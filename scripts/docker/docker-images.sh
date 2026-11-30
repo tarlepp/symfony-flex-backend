@@ -31,10 +31,11 @@
 #   BUILDER     buildx builder name for multi-platform builds (push)
 #   DOCKER_VERIFY_WRAPPED  Set by Make to suppress duplicate success/failure outcomes
 #
-# Input values are prompted for only when running in an interactive terminal.
-# check-updates defaults to external FROM and COPY --from images in project
-# Dockerfiles. Its optional --advisory flag reports confirmed updates as
-# warnings with a successful exit status; the check does not change files.
+# Details:
+#   Input values are prompted for only when running in an interactive terminal.
+#   check-updates defaults to external FROM and COPY --from images in project
+#   Dockerfiles. Its optional --advisory flag reports confirmed updates as
+#   warnings with a successful exit status; the check does not change files.
 #
 # Requirements:
 #   - docker with buildx plugin (host machine)
@@ -43,16 +44,19 @@
 #
 # Callers:
 #   Makefile:
-#     - `docker-builder-platforms`, `docker-image-check-updates`,
-#       `docker-image-digest`, `docker-image-verify-pins`, `docker-setup-qemu`,
-#       `docker-build-multi-platform`, `docker-build-platform`, and
-#       `docker-image-update-pins` targets.
+#     - `docker-builder-platforms` target.
+#     - `docker-image-check-updates` target.
+#     - `docker-image-digest` target.
+#     - `docker-image-verify-pins` target.
+#     - `docker-setup-qemu` target.
+#     - `docker-build-multi-platform` target.
+#     - `docker-build-platform` target.
+#     - `docker-image-update-pins` target.
 #     - `test-docker-images` runs its offline regression fixture.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` runs `check-updates --advisory`.
-#     - `.github/workflows/docker-image-updates.yml` runs
-#       `docker-image-update-pins`, `docker-image-verify-pins`, and
-#       `test-docker-images` through Make.
+#     - `.github/workflows/docker-image-updates.yml` runs pin updates,
+#       verification and offline regressions through Make.
 #
 
 set -euo pipefail

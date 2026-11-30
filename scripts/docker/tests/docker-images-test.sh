@@ -4,7 +4,10 @@
 # Exercise docker-images.sh with isolated Dockerfiles and command mocks.
 #
 # Usage:
-#   Run from the repository root with make test-docker-images.
+#   From the repository root on the Docker host or in the PHP container:
+#     make test-docker-images
+#   Direct invocation from the repository root inside the container:
+#     bash scripts/docker/tests/docker-images-test.sh
 #
 # Details:
 #   Docker, curl, and sleep are mocked; no daemon or registry is contacted, and
@@ -15,8 +18,8 @@
 #   Makefile:
 #     - `test-docker-images` target.
 #   GitHub Actions:
-#     - `.github/workflows/main.yml` and
-#       `.github/workflows/docker-image-updates.yml` run the target through Make.
+#     - `.github/workflows/main.yml` runs the target through Make.
+#     - `.github/workflows/docker-image-updates.yml` runs the target through Make.
 #
 
 set -Eeuo pipefail

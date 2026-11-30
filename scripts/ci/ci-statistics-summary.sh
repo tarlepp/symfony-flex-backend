@@ -4,7 +4,9 @@
 # Append CI command output or analyzer reports to the job summary.
 #
 # Usage:
-#   run TITLE COMMAND [ARG ...] | {file|versions|insights} TITLE PATH.
+#   From the repository root on the GitHub runner:
+#     bash scripts/ci/ci-statistics-summary.sh run TITLE COMMAND [ARG ...]
+#     bash scripts/ci/ci-statistics-summary.sh {file|versions|insights} TITLE PATH
 #
 # Details:
 #   Requires GITHUB_STEP_SUMMARY. Run mode preserves the command status and
@@ -15,6 +17,8 @@
 # Callers:
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` statistics, analyzer, and report jobs.
+#   Scripts:
+#     - `scripts/ci/ci-workflow-steps.sh` renders versions and PR statistics.
 #
 
 set -euo pipefail
@@ -130,6 +134,7 @@ esac
 
     sed 's/^/    /' "$output"
     printf '\n\n'
+
     if [ "${STATISTICS_COLLAPSED:-false}" = true ]; then
         printf '</details>\n'
     fi

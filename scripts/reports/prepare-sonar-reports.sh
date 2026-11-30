@@ -4,8 +4,11 @@
 # Prepare local Sonar copies of PHPUnit Clover and JUnit reports.
 #
 # Usage:
-#   Invoke after tests have generated build/logs/clover.xml and
-#   build/logs/junit.xml.
+#   From the repository root on the Docker host or in the PHP container:
+#     make prepare-sonar-reports
+#   Direct invocation from the repository root inside the container:
+#     bash scripts/reports/prepare-sonar-reports.sh
+#   Invoke after tests have generated build/logs/clover.xml and build/logs/junit.xml.
 #
 # Details:
 #   Writes normalized copies under build/sonar, replacing prior copies without

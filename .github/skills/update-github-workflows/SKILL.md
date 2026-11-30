@@ -157,6 +157,8 @@ replacement for their actual event filters and conditions:
    change. Repository scripts require checkout first, including draft rejection
    and reporting selection. Keep checkout credentials disabled and leave
    dependency installation, downloads and uploads behind their existing gates.
+   Review extracted scripts against the [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+   and applicable language adapter, not only their workflow callers.
 6. Preserve trust boundaries and least-privilege intent. Keep external actions
    SHA-pinned and runner hardening in place. Review permissions at workflow and
    job scope, checkout credentials, cache keys/restore scope, and shell handling

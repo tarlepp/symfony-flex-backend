@@ -4,8 +4,13 @@
 # Render registered Make targets and their help metadata.
 #
 # Usage:
-#   Run from the repository root with an optional group name.
-#   Pass --targets as the sole argument for tab-separated completion entries.
+#   From the repository root on the Docker host or in the PHP container:
+#     make help
+#     make help GROUP=checks
+#   Direct invocation from the repository root:
+#     bash scripts/make/make-help.sh checks
+#     bash scripts/make/make-help.sh --targets
+#   The --targets mode emits tab-separated completion entries.
 #
 # Details:
 #   Reads registrations and descriptions from Makefile without invoking Docker.
@@ -14,7 +19,8 @@
 #   Makefile:
 #     - `help` target.
 #   Scripts:
-#     - `scripts/make/make-shell.sh` and `scripts/make/make-shell.fish`.
+#     - `scripts/make/make-shell.sh`.
+#     - `scripts/make/make-shell.fish`.
 #
 
 set -euo pipefail

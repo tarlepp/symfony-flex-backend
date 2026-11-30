@@ -13,7 +13,8 @@
 #
 # Callers:
 #   GitHub Actions:
-#     - `.github/workflows/main.yml` and `dependency-review.yml`.
+#     - `.github/workflows/main.yml`.
+#     - `.github/workflows/dependency-review.yml`.
 #
 
 set -euo pipefail

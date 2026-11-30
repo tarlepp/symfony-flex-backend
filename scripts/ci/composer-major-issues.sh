@@ -3,13 +3,24 @@
 #
 # Create/update one bot-managed Composer major-upgrade issue per base branch.
 #
-# Usage (GitHub runner, repository root):
-#   bash scripts/ci/composer-major-issues.sh
+# Usage:
+#   From the repository root on the GitHub runner:
+#     bash scripts/ci/composer-major-issues.sh
 #
-# Reads build/composer-updates/majors.json and BASE_BRANCH, UPDATE_RUN_URL,
-# GH_TOKEN/GH_REPO. Requires gh/jq; errors fail the workflow. Reuses an open
-# marker-matched issue; closed issues are not reopened. Never closes issues.
-# Caller: .github/workflows/composer-updates.yml.
+# Inputs:
+#   Reads build/composer-updates/majors.json and BASE_BRANCH, UPDATE_RUN_URL,
+#   GH_TOKEN and GH_REPO from the workflow environment.
+#
+# Requirements:
+#   gh and jq; errors fail the workflow.
+#
+# Effects:
+#   Creates or refreshes one open marker-matched issue. Closed issues are not
+#   reopened, and existing issues are never closed automatically.
+#
+# Callers:
+#   GitHub Actions:
+#     - `.github/workflows/composer-updates.yml`.
 #
 
 set -euo pipefail
@@ -20,11 +31,13 @@ marker="<!-- composer-major-upgrades:$branch_id -->"
 endpoint="repos/$GH_REPO/issues"
 
 jq -e 'type == "array"' "$reports/majors.json" > /dev/null
+
 gh api --paginate --slurp "$endpoint?state=open&per_page=100" > "$reports/issues.json"
 jq -e 'type == "array" and all(.[]; type == "array")' "$reports/issues.json" > /dev/null
 jq --arg marker "$marker" \
     '[.[][] | select(has("pull_request") | not) | select((.body // "") | contains($marker))]' \
     "$reports/issues.json" > "$reports/matches.json"
+
 count=$(jq 'length' "$reports/matches.json")
 
 if (( count > 1 )); then
@@ -43,6 +56,7 @@ fi
     printf 'This body is refreshed by automation. Keep review notes in comments.\n\n'
     printf 'Latest discovery: %s\n\n' "$UPDATE_RUN_URL"
     printf 'These releases are not installed automatically. Platform requirements,\nconstraints and migration work still require review.\n\n'
+
     if [[ $(jq 'length' "$reports/majors.json") == 0 ]]; then
         echo 'No outstanding stable major-upgrade candidates were found. Review before closing this issue.'
     else

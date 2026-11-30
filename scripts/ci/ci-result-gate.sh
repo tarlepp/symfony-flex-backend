@@ -89,6 +89,7 @@ write_summary() {
     fi
 
     local change_selection=true
+
     [ "$EVENT_NAME" != "schedule" ] || change_selection=false
     queue_summary_row "$(summary_row "Change detection" "$CHANGES" "$change_selection" "")" result "$change_expected" "$CHANGES"
     queue_summary_row "$(summary_row "Prerequisite gate" "$CI_SUMMARY" true "")" result success "$CI_SUMMARY"
@@ -121,6 +122,7 @@ write_summary() {
     else
         report_row="| External reporting | skipped | Unexpected skip: uploads were expected. The merge gate rejects this result. |"
     fi
+
     queue_summary_row "$report_row" result "$report_expected" "$REPORT"
 
     echo "## Core CI result"
@@ -134,6 +136,7 @@ write_summary() {
     else
         echo '✅ Required gate inputs match expected results.'
     fi
+
     echo
     echo "| Check | Result | Explanation |"
     echo "| --- | --- | --- |"

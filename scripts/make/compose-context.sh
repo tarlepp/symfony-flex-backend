@@ -13,8 +13,15 @@
 # Callers:
 #   Makefile:
 #     - Host target forwarding checks the PHP service before dispatch.
-#     - `bash`, `fish`, `logs`, `start`, `start-build`, `start-prod`, `daemon`,
-#       `daemon-build`, and `daemon-prod` use the `COMPOSE_CONTEXT` helper.
+#     - `bash` uses the `COMPOSE_CONTEXT` helper.
+#     - `fish` uses the `COMPOSE_CONTEXT` helper.
+#     - `logs` uses the `COMPOSE_CONTEXT` helper.
+#     - `start` uses the `COMPOSE_CONTEXT` helper.
+#     - `start-build` uses the `COMPOSE_CONTEXT` helper.
+#     - `start-prod` uses the `COMPOSE_CONTEXT` helper.
+#     - `daemon` uses the `COMPOSE_CONTEXT` helper.
+#     - `daemon-build` uses the `COMPOSE_CONTEXT` helper.
+#     - `daemon-prod` uses the `COMPOSE_CONTEXT` helper.
 #
 
 set -euo pipefail

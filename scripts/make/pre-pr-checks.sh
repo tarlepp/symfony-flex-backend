@@ -27,7 +27,8 @@
 #
 # Callers:
 #   Makefile:
-#     - `pre-pr-checks` and `pre-pr-checks-all` targets run this script on host.
+#     - `pre-pr-checks` target runs this script on the Docker host.
+#     - `pre-pr-checks-all` target runs this script on the Docker host.
 #
 
 set -euo pipefail
@@ -220,7 +221,6 @@ if selected tests; then
     run_host_command 'Verify generated test reports' "${compose[@]}" exec -T php \
         python3 scripts/ci/ci-test-reports.py verify
 fi
-
 
 if selected docker; then
     run_host_make docker-build-pre-pr-development

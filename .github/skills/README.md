@@ -87,20 +87,20 @@ references only for layers the task actually changes:
   catalogs, or timezone behavior, use [update-localization](update-localization/SKILL.md).
   User preferences, translator fallback, and storage timezone are distinct
   contracts.
-* For shell or Python readability reviews, repository scripts, Make targets,
-  checker behavior, container forwarding, or script regression tests, use
+* For script readability reviews, repository scripts, Make targets, checker
+  behavior, container forwarding, or script regression tests, use
   [maintain-development-tooling](maintain-development-tooling/SKILL.md). Use the
   workflow and dependency skills for those separate contracts.
-* For adding or changing scripts under `scripts/`, including responsibility
-  placement, group-local tests, and caller/path updates, use
-  [maintain-repository-scripts](maintain-repository-scripts/SKILL.md). Use maintain-development-tooling
-  for behavior and tooling contracts.
-* For `.sh` file headers and explanatory comments, use [document-shell-scripts](document-shell-scripts/SKILL.md).
-  Use [maintain-development-tooling](maintain-development-tooling/SKILL.md) when
-  script behavior or tooling contracts change.
-* For Python headers, function contracts, and non-obvious logic, use
-  [document-python-scripts](document-python-scripts/SKILL.md). Use [maintain-development-tooling](maintain-development-tooling/SKILL.md)
-  when script behavior or tooling contracts change.
+* For shared script formatting, headers, comments and caller lists in any
+  language, use [maintain-repository-scripts](maintain-repository-scripts/SKILL.md).
+  It also covers responsibility placement, group-local tests and caller/path
+  updates under `scripts/`. Use maintain-development-tooling for behavior and
+  tooling contracts.
+* For shell-specific documentation details, use [document-shell-scripts](document-shell-scripts/SKILL.md)
+  as an adapter to the shared script conventions.
+* For Python-specific docstrings, function contracts and runner details, use
+  [document-python-scripts](document-python-scripts/SKILL.md) as an adapter to the
+  same shared conventions.
 * For Docker build behavior, Compose services, entrypoints, runtime mounts, or
   Dev Container setup, use [update-docker-environment](update-docker-environment/SKILL.md).
   Image tag/digest-only changes remain in the image-update skill.
@@ -125,13 +125,13 @@ references only for layers the task actually changes:
 | [add-security-voter](add-security-voter/SKILL.md) | Changing voters, subject-based permissions, or authorization call sites. |
 | [add-validation-constraint](add-validation-constraint/SKILL.md) | Adding or changing a project-specific Symfony Validator constraint and validator. |
 | [debug](debug/SKILL.md) | Diagnosing unexpected application behavior, runtime errors, or failing tests. |
-| [document-python-scripts](document-python-scripts/SKILL.md) | Documenting Python headers, function contracts, and non-obvious logic. |
-| [document-shell-scripts](document-shell-scripts/SKILL.md) | Adding or revising shell-script file headers and explanatory comments. |
+| [document-python-scripts](document-python-scripts/SKILL.md) | Python-specific docstring, import and runner documentation safeguards. |
+| [document-shell-scripts](document-shell-scripts/SKILL.md) | Shell-specific header placement, sourcing and quoting safeguards. |
 | [fix-cve](fix-cve/SKILL.md) | Remediating reported CVEs or failing vulnerability gates with artifact evidence and original-scanner verification. |
 | [implement-api-authentication](implement-api-authentication/SKILL.md) | Changing JWT/API-key authentication or broader access policy. |
 | [maintain-ai-guidance](maintain-ai-guidance/SKILL.md) | Changing AI instructions, agent profiles, skill contracts, indexes, or approval and repair routing. |
 | [maintain-development-tooling](maintain-development-tooling/SKILL.md) | Reviewing shell or Python readability or changing repository scripts, Make targets, checkers, container forwarding, or script regression tests. |
-| [maintain-repository-scripts](maintain-repository-scripts/SKILL.md) | Adding or changing scripts under `scripts/`, their tests, or callers. |
+| [maintain-repository-scripts](maintain-repository-scripts/SKILL.md) | Shared script conventions for all languages, placement, tests and callers. |
 | [plan-pull-requests](plan-pull-requests/SKILL.md) | Recommending direct, independent, or stacked PRs based on dependencies and reviewability. |
 | [resolve-git-conflicts](resolve-git-conflicts/SKILL.md) | Resolving authorized Git rebase conflicts, including rewritten stacked PR parents. |
 | [update-api-documentation](update-api-documentation/SKILL.md) | Changing OpenAPI metadata, schemas, reusable responses, security descriptions, or documentation areas. |

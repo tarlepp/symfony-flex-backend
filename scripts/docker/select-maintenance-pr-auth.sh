@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #
-# Select authentication for a Docker image maintenance pull request.
+# Select authentication for a maintenance pull request.
 #
 # Usage:
 #   From the repository root on the GitHub runner:
@@ -15,11 +15,13 @@
 #   credentials are never passed as arguments or written to outputs. Writes the
 #   selected method to GITHUB_OUTPUT and any applicable warning to the log or
 #   GITHUB_STEP_SUMMARY. PRs require an App or PAT, never GITHUB_TOKEN. Missing
-#   credentials skip PHP minor PRs and fail routine image updates.
+#   credentials skip PHP minor PRs and fail other maintenance updates.
 #
 # Callers:
 #   GitHub Actions:
 #     - `.github/workflows/docker-image-updates.yml`.
+#     - `.github/workflows/cve-remediation.yml`.
+#     - `.github/workflows/composer-updates.yml`.
 #
 
 set -e

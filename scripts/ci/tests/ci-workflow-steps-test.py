@@ -14,8 +14,8 @@
 #
 # Callers:
 #   Scripts:
-#     - `scripts/checks/lint-workflows.sh`.
-#
+#     - `scripts/checks/lint-workflows.sh` loads this suite through
+#       `scripts/tests/run-workflow-tests.py`.
 
 import os
 from pathlib import Path

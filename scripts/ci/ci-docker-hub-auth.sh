@@ -4,7 +4,8 @@
 # Authenticate to Docker Hub for CI image maintenance when credentials exist.
 #
 # Usage:
-#   bash scripts/ci/ci-docker-hub-auth.sh ANONYMOUS_NOTICE
+#   From the repository root on the GitHub runner:
+#     bash scripts/ci/ci-docker-hub-auth.sh ANONYMOUS_NOTICE
 #
 # Details:
 #   DOCKERHUB_USERNAME and DOCKERHUB_TOKEN must both be set or both be empty.
@@ -12,7 +13,9 @@
 #   requests. Docker login failures are returned to the calling workflow.
 #
 # Callers:
-#   `.github/workflows/main.yml` and `.github/workflows/docker-image-updates.yml`
+#   GitHub Actions:
+#     - `.github/workflows/main.yml`.
+#     - `.github/workflows/docker-image-updates.yml`.
 #
 
 set -euo pipefail

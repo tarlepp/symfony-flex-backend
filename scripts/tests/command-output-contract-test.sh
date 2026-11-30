@@ -4,7 +4,10 @@
 # Run offline command-output and Make contract regression suites.
 #
 # Usage:
-#   Run from the repository root with make test-command-output.
+#   From the repository root on the Docker host or in the PHP container:
+#     make test-command-output
+#   Direct invocation from the repository root inside the container:
+#     bash scripts/tests/command-output-contract-test.sh
 #
 # Details:
 #   Docker, registries, and uploaders are mocked; no application data is mutated

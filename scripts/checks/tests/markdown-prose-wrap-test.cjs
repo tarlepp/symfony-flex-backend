@@ -1,5 +1,21 @@
 "use strict";
 
+/*
+ * Exercise the Markdown prose-wrap rule through the configured linter.
+ *
+ * Usage:
+ *   From the repository root inside the PHP development container with Node
+ *   loaded through the existing nvm environment:
+ *     node scripts/checks/tests/markdown-prose-wrap-test.cjs
+ *
+ * Requirements:
+ *   Node.js and npx with markdownlint-cli2 available from cache or the registry.
+ *
+ * Details:
+ *   Supplies Markdown fixtures on stdin and checks diagnostics without editing
+ *   repository files. Covers atomic spans, exact widths and intentional breaks.
+ */
+
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 
@@ -28,6 +44,7 @@ for (const [markdown, expected] of cases) {
         encoding: "utf8"
     });
     const output = result.stdout + result.stderr;
+
     assert.ifError(result.error);
     assert.match(output, /Linting: 1 file\b/);
     assert.equal(output.includes("MD999/prose-wrap"), expected, output + markdown);

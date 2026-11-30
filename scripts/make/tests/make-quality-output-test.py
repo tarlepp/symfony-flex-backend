@@ -793,13 +793,13 @@ done
             self.assertIn(b"\x1b[34m3.57\x1b[0m", output)
             self.assertIn(b"\x1b[32mDone\x1b[0m", output)
             self.assertEqual(
-                    re.sub(rb"\x1b\[[0-9;]*m", b"", output),
-                    b"Complexity\n    Average 3.57\nDone",
+                re.sub(rb"\x1b\[[0-9;]*m", b"", output),
+                b"Complexity\n    Average 3.57\nDone",
             )
         finally:
             if process.poll() is None:
-                    process.kill()
-                    process.wait()
+                process.kill()
+                process.wait()
 
     def test_mutation_dry_run_and_overwrite_failure(self):
         self.prepare_mutation_fixtures()

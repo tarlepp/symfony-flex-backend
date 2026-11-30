@@ -4,8 +4,10 @@
 # Select CI validation categories from the event's Git change range.
 #
 # Usage:
-#   Run in GitHub Actions with EVENT_NAME, BASE_SHA, HEAD_SHA, and
-#   GITHUB_OUTPUT set.
+#   From the repository root on the Docker host or in the PHP container:
+#     make ci-detect-changes
+#   On the GitHub runner with EVENT_NAME, BASE_SHA, HEAD_SHA and GITHUB_OUTPUT set:
+#     bash scripts/ci/ci-detect-changes.sh
 #
 # Details:
 #   Manual runs or uncertain comparisons retain full validation. Writes
@@ -554,6 +556,7 @@ write_summary() {
             "${job_labels[$category]}" "$category" \
             "${job_states[$category]}" "${job_notes[$category]}"
     done
+
     printf '\n</details>\n'
 }
 

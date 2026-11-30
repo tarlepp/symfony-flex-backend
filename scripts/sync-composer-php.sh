@@ -29,9 +29,8 @@
 #   Scripts:
 #     - `scripts/docker/docker-images.sh` runs --next-minor in the candidate
 #       image when preparing PHP minor readiness.
-#   GitHub Actions:
-#     - `.github/workflows/docker-image-updates.yml` runs patch mode in the
-#       maintenance container.
+#     - `scripts/ci/standalone-workflow-steps.sh` runs patch mode in the
+#       maintenance container for `.github/workflows/docker-image-updates.yml`.
 #
 
 set -euo pipefail

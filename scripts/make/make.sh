@@ -14,10 +14,16 @@
 #   Makefile:
 #     - Host-side forwarding and wrapped-target dispatch.
 #   GitHub Actions:
-#     - `.github/workflows/main.yml`, `.github/workflows/action-updates.yml`,
-#       and `.github/workflows/docker-image-updates.yml` invoke Make through it.
+#     - `.github/workflows/main.yml` invokes Make through it.
+#     - `.github/workflows/action-updates.yml` invokes Make through it.
+#     - `.github/workflows/docker-image-updates.yml` invokes Make through it.
+#     - `.github/workflows/cve-remediation.yml` invokes Make through it.
+#     - `.github/workflows/composer-updates.yml` invokes Make through it.
 #     - `.github/actions/php-bootstrap/action.yml` starts the PHP service and
 #       runs setup targets through it.
+#   Scripts:
+#     - `scripts/ci/ci-workflow-steps.sh` invokes Make for extracted workflow steps.
+#     - `scripts/ci/ci-run-analyzer.sh` invokes Make for analyzer steps.
 #
 
 # Resolve native and status colors, and progress, before stderr redirection.

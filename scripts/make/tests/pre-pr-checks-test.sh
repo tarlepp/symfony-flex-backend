@@ -4,14 +4,18 @@
 # Test pre-PR check selection and command routing with mocked host tools.
 #
 # Usage:
-#   Run from the repository root with make test-command-output.
+#   From the repository root on the Docker host or in the PHP container:
+#     make test-command-output
+#   Direct invocation from the repository root inside the container:
+#     bash scripts/make/tests/pre-pr-checks-test.sh
 #
 # Details:
 #   Uses the real CI change selector with controlled changed paths. Make and
 #   Docker calls are mocked; no checks, builds, or external services run.
 #
 # Callers:
-#   scripts/tests/command-output-contract-test.sh includes this suite.
+#   Scripts:
+#     - `scripts/tests/command-output-contract-test.sh` includes this suite.
 #
 
 set -euo pipefail

@@ -20,19 +20,20 @@
 set -e
 
 status=0
+
 docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php \
-  bash scripts/checks/check-action-updates.sh || status=$?
+    bash scripts/checks/check-action-updates.sh || status=$?
 
 case "$status" in
-  0)
-    echo "result=current" >> "$GITHUB_OUTPUT"
-    ;;
-  1)
-    echo "result=updates available" >> "$GITHUB_OUTPUT"
-    ;;
-  *)
-    echo "result=incomplete" >> "$GITHUB_OUTPUT"
-    echo "::error::Action and workflow tool update checks failed (exit $status)."
-    exit "$status"
-    ;;
+    0)
+        echo "result=current" >> "$GITHUB_OUTPUT"
+        ;;
+    1)
+        echo "result=updates available" >> "$GITHUB_OUTPUT"
+        ;;
+    *)
+        echo "result=incomplete" >> "$GITHUB_OUTPUT"
+        echo "::error::Action and workflow tool update checks failed (exit $status)."
+        exit "$status"
+        ;;
 esac

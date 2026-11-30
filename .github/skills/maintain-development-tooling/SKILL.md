@@ -7,17 +7,13 @@ description: Review and improve shell and Python script readability, repository 
 
 <a id="what-is-this"></a>
 
-Use this skill for shell and Python readability reviews, development scripts,
+Use this skill for repository script readability reviews, development scripts,
 Make targets, checker behavior, command routing, or script regression tests.
 Dependency upgrades and application features are outside its scope.
 
-Use [document-shell-scripts](../document-shell-scripts/SKILL.md) for shell-script
-file headers and explanatory comments.
-
-For `.py` docs, use [document-python-scripts](../document-python-scripts/SKILL.md).
-
-Use [maintain-repository-scripts](../maintain-repository-scripts/SKILL.md) for adding
-or changing scripts under `scripts/`, including tests and callers. Use
+Use [maintain-repository-scripts](../maintain-repository-scripts/SKILL.md) for shared
+script conventions, placement, tests and callers. Its language adapters cover
+shell and Python documentation details without duplicating the common rules. Use
 [update-github-workflows](../update-github-workflows/SKILL.md) for CI job behavior,
 [update-github-actions](../update-github-actions/SKILL.md) for action pins, and
 [update-docker-images](../update-docker-images/SKILL.md) for image inspection and
@@ -249,17 +245,29 @@ Inspect the implementation and its actual callers:
 <a id="script-readability-reviews"></a>
 
 For repository-wide reviews, inventory tracked files for the requested language
-from the repository root on the Docker host:
+from the repository root on the Docker host. For a review of `scripts/`, include
+the whole folder inventory, not only Bash and Python:
 
 ```bash
 git ls-files '*.sh'
 git ls-files '*.py'
+git ls-files 'scripts/*'
 ```
+
+Classify documentation separately and review every script language found. Apply
+the [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+and [interpreter-specific validation](../maintain-repository-scripts/SKILL.md#tests-and-validation)
+rather than claiming Bash/Python checks cover the entire folder.
 
 Read every inventoried file, including entrypoints, helpers, runners, and
 regression fixtures. Inspect actual callers in Make, CI, Docker, and other
 scripts as relevant. Do not execute or import a script merely to review it:
 entrypoints, imports, and tests can have side effects.
+
+Review the entire file against that contract, not only its header or the first
+example reported. Include tests and sourced helpers. Passing syntax, ShellCheck
+or Ruff correctness checks alone does not establish readability or documentation
+consistency.
 
 Return a backlog grouped by exact file path. For each file, give concrete
 observations with function names or line references, proposed improvements,
