@@ -67,7 +67,7 @@ INDENT_OUTPUT := python3 scripts/output/native-output.py --indent --compact-stat
 # Progress indicator policy: auto (interactive terminal outside CI), always or never
 export PROGRESS ?= auto
 CONTAINER_ENV = --env COLOR --env NO_COLOR --env NATIVE_COLOR --env PROGRESS --env OUTPUT_PROGRESS_SHARED $(foreach name,\
-	CI DATABASE_URL XDEBUG_MODE OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
+	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
 	BASE_SHA HEAD_SHA EVENT_NAME \
 	GITHUB_TOKEN GITHUB_ACTIONS GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_JOB \
@@ -464,20 +464,23 @@ ecs-fix: ## Runs The Easiest Way to Use Any Coding Standard to fix issues
 
 # Dependency, security and license checks
 
+# Optional Symfony command options, for example --format=json --locked.
+export DEPENDENCY_OPTIONS ?=
+
 check-action-updates: ## Check pinned GitHub Actions and available updates
 	@bash scripts/output/command-output.sh --progress "GitHub Action pins and available updates" bash scripts/output/action-update-output.sh ./scripts/checks/check-action-updates.sh
 
 check-dependencies-latest: ## Checks if any vendor dependency can be updated (latest versions)
 	@bash scripts/output/command-output.sh "Vendor dependency update check (latest)" \
-		$(INDENT_OUTPUT) bin/console check-dependencies $(ANSI_FLAG)
+		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
 check-dependencies-minor: ## Checks if any vendor dependency can be updated (only minor versions)
 	@bash scripts/output/command-output.sh "Vendor dependency update check (minor)" \
-		$(INDENT_OUTPUT) bin/console check-dependencies --level=minor $(ANSI_FLAG)
+		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=minor $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
 check-dependencies-patch: ## Checks if any vendor dependency can be updated (only patch versions)
 	@bash scripts/output/command-output.sh "Vendor dependency update check (patch)" \
-		$(INDENT_OUTPUT) bin/console check-dependencies --level=patch $(ANSI_FLAG)
+		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=patch $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
 check-licenses: ## Check vendor licenses
 	@bash -o pipefail -c 'XDEBUG_MODE=off composer license --format=json | \

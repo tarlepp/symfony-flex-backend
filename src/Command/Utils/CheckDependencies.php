@@ -40,10 +40,12 @@ use function count;
 use function filter_var;
 use function in_array;
 use function is_array;
+use function is_file;
 use function is_finite;
 use function is_string;
 use function iterator_to_array;
 use function json_decode;
+use function json_encode;
 use function max;
 use function min;
 use function property_exists;
@@ -83,6 +85,21 @@ class CheckDependencies extends Command
             'Maximum time in seconds for each dependency group (must be greater than zero)',
             '60',
         );
+
+        $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: table or json', 'table');
+        $this->addOption('locked', null, InputOption::VALUE_NONE, 'Inspect lockfiles instead of installed packages');
+        $this->addOption(
+            'all',
+            null,
+            InputOption::VALUE_NONE,
+            'Include transitive packages, not just direct requirements',
+        );
+        $this->addOption(
+            'ignore-platform-reqs',
+            null,
+            InputOption::VALUE_NONE,
+            'Ignore platform limits for future-upgrade discovery only, never dependency resolution',
+        );
     }
 
     /**
@@ -94,6 +111,7 @@ class CheckDependencies extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $level = $input->getOption('level');
+        $format = $input->getOption('format');
         $timeout = filter_var($input->getOption('timeout'), FILTER_VALIDATE_FLOAT);
         $status = Command::INVALID;
 
@@ -101,10 +119,22 @@ class CheckDependencies extends Command
 
         if (!in_array($level, ['latest', 'minor', 'patch'], true)) {
             $io->error('The --level option must be one of: latest, minor, patch.');
+        } elseif (!in_array($format, ['table', 'json'], true)) {
+            $io->error('The --format option must be one of: table, json.');
         } elseif ($timeout === false || $timeout <= 0 || !is_finite($timeout)) {
             $io->error('The --timeout option must be positive, finite seconds.');
         } else {
-            $this->checkDependencies($io, $output, $level, $timeout);
+            $options = [
+                'locked' => $input->getOption('locked') === true,
+                'all' => $input->getOption('all') === true,
+                'ignore-platform-reqs' => $input->getOption('ignore-platform-reqs') === true,
+            ];
+
+            if ($format === 'json') {
+                $this->writeJsonReport($output, $level, $timeout, $options);
+            } else {
+                $this->checkDependencies($io, $output, $level, $timeout, $options);
+            }
 
             $status = Command::SUCCESS;
         }
@@ -112,11 +142,37 @@ class CheckDependencies extends Command
         return $status;
     }
 
+    /**
+     * @param array{locked: bool, all: bool, ignore-platform-reqs: bool} $options
+     */
+    private function writeJsonReport(OutputInterface $output, string $level, float $timeout, array $options): void
+    {
+        $directories = $this->getNamespaceDirectories();
+        array_unshift($directories, $this->projectDir);
+
+        $reports = [];
+
+        foreach ($directories as $directory) {
+            $reports[] = [
+                'path' => $this->getGroupPath($directory),
+                'packages' => $this->processNamespacePath($directory, $level, $timeout, $options),
+            ];
+        }
+
+        $output->writeln(json_encode([
+            'projects' => $reports,
+        ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), OutputInterface::OUTPUT_RAW);
+    }
+
+    /**
+     * @param array{locked: bool, all: bool, ignore-platform-reqs: bool} $options
+     */
     private function checkDependencies(
         SymfonyStyle $io,
         OutputInterface $output,
         string $level,
         float $timeout,
+        array $options,
     ): void {
         $io->info([
             'Starting to check dependencies...',
@@ -131,7 +187,7 @@ class CheckDependencies extends Command
 
         array_unshift($directories, $this->projectDir);
 
-        $rows = $this->determineTableRows($io, $directories, $level, $timeout);
+        $rows = $this->determineTableRows($io, $directories, $level, $timeout, $options);
 
         $packageNameLength = max(
             array_map(
@@ -195,20 +251,26 @@ class CheckDependencies extends Command
      * Method to determine table rows.
      *
      * @param array<int, string> $directories
+     * @param array{locked: bool, all: bool, ignore-platform-reqs: bool} $options
      *
      * @throws JsonException
      *
      * @psalm-return array<int, array<int, string>|TableSeparator>
      */
-    private function determineTableRows(SymfonyStyle $io, array $directories, string $level, float $timeout): array
-    {
+    private function determineTableRows(
+        SymfonyStyle $io,
+        array $directories,
+        string $level,
+        float $timeout,
+        array $options,
+    ): array {
         // Initialize progress bar for process
         $progressBar = $this->getProgressBar($io, count($directories), 'Checking all vendor dependencies');
 
         // Initialize output rows
         $rows = [];
 
-        $iterator = function (string $directory) use ($level, $timeout, $progressBar, &$rows): void {
+        $iterator = function (string $directory) use ($level, $timeout, $options, $progressBar, &$rows): void {
             $groupPath = $this->getGroupPath($directory);
 
             $progressBar->setMessage(sprintf(
@@ -217,7 +279,7 @@ class CheckDependencies extends Command
             ));
             $progressBar->display();
 
-            foreach ($this->processNamespacePath($directory, $level, $timeout) as $row => $data) {
+            foreach ($this->processNamespacePath($directory, $level, $timeout, $options) as $row => $data) {
                 $relativePath = '';
 
                 // First row of current library
@@ -268,16 +330,36 @@ class CheckDependencies extends Command
      * @throws JsonException
      *
      * @return list<OutdatedPackage>
+     *
+     * @param array{locked: bool, all: bool, ignore-platform-reqs: bool} $options
      */
-    private function processNamespacePath(string $path, string $level, float $timeout): array
+    private function processNamespacePath(string $path, string $level, float $timeout, array $options): array
     {
         $command = [
             'composer',
             'outdated',
-            '-D',
             '-f',
             'json',
         ];
+
+        if (!$options['all']) {
+            $command[] = '--direct';
+        }
+
+        if ($options['locked']) {
+            if (!is_file($path . '/composer.lock')) {
+                throw new RuntimeException(sprintf("Missing Composer lockfile in '%s'.", $path));
+            }
+
+            $command[] = '--locked';
+            $command[] = '--no-interaction';
+            $command[] = '--no-plugins';
+            $command[] = '--no-scripts';
+        }
+
+        if ($options['ignore-platform-reqs']) {
+            $command[] = '--ignore-platform-reqs';
+        }
 
         if ($level === 'minor') {
             $command[] = '-m';
@@ -290,7 +372,7 @@ class CheckDependencies extends Command
 
         $this->runProcess($process);
 
-        return $this->decodeComposerOutput($process->getOutput(), $path);
+        return $this->decodeComposerOutput($process->getOutput(), $path, $options['locked'] ? 'locked' : 'installed');
     }
 
     private function runProcess(Process $process): void
@@ -313,7 +395,7 @@ class CheckDependencies extends Command
      *
      * @return list<OutdatedPackage>
      */
-    private function decodeComposerOutput(string $output, string $path): array
+    private function decodeComposerOutput(string $output, string $path, string $key = 'installed'): array
     {
         try {
             /** @var mixed $decoded */
@@ -327,8 +409,8 @@ class CheckDependencies extends Command
 
         $installed = [];
 
-        if ($decoded !== []) {
-            $installed = $this->validateComposerResponse($decoded, $path);
+        if ($decoded !== [] || $key === 'locked') {
+            $installed = $this->validateComposerResponse($decoded, $path, $key);
         }
 
         return $installed;
@@ -337,22 +419,22 @@ class CheckDependencies extends Command
     /**
      * @return list<OutdatedPackage>
      */
-    private function validateComposerResponse(mixed $decoded, string $path): array
+    private function validateComposerResponse(mixed $decoded, string $path, string $key): array
     {
-        if (!$decoded instanceof stdClass
-            || !isset($decoded->installed)
-            || !is_array($decoded->installed)
-            || !array_is_list($decoded->installed)
-        ) {
+        /** @var mixed $packages */
+        $packages = $decoded instanceof stdClass ? ($decoded->{$key} ?? null) : null;
+
+        if (!is_array($packages) || !array_is_list($packages)) {
             throw new RuntimeException(sprintf(
-                "Invalid Composer response in '%s': expected an object with an 'installed' package list.",
+                "Invalid Composer response in '%s': expected an object with a '%s' package list.",
                 $path,
+                $key,
             ));
         }
 
         $installed = [];
 
-        foreach ($decoded->installed as $index => $package) {
+        foreach ($packages as $index => $package) {
             if (!$package instanceof stdClass) {
                 throw new RuntimeException(sprintf(
                     "Invalid Composer response in '%s': package at index %d must be an object.",

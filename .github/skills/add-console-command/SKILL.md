@@ -69,6 +69,14 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 9. Update command documentation, help text, or related usage docs when the
    command's public CLI contract or expected operations change.
 
+The existing `check-dependencies` command also has a kernel-free Make runner at
+`scripts/checks/check-dependencies.php`. Keep that runner and its
+`make check-dependencies-*` callers aligned with the Symfony command. Preserve
+default installed-package tables and informational findings; automation uses
+`DEPENDENCY_OPTIONS='--format=json --locked'` for complete root/tool reports.
+JSON stdout must remain parseable, with diagnostics/statuses on stderr and
+failures nonzero. See the [command reference](../../../doc/COMMANDS.md#check-dependencies).
+
 ## Validation [ᐞ](#table-of-contents)
 
 <a id="validation"></a>
@@ -76,6 +84,11 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 * Inspect the generated command help or invoke the command with safe test inputs
   when that verifies its CLI contract. Do not run destructive commands against
   production or alter persistent data without explicit approval.
+* For PHP command or test changes, follow the [PHP validation selection](../../../doc/TESTING.md#selecting-validation),
+  including `make phpcs`, `make ecs` and `make phpinsights` after the final edit.
+  ECS does not replace CodeSniffer's 120-character line check or PHP Insights'
+  style threshold. Include option declarations and embedded fixture strings;
+  passing tests or type analysis do not prove these separate CI gates pass.
 
 ---
 

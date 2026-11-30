@@ -59,6 +59,11 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/action-updates.yml`: weekly/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.
+* `.github/workflows/composer-updates.yml`: weekly/manual same-major application
+  and tool updates with separate commits, package-only PRs and one consolidated
+  major-upgrade tracking issue per base branch. Preserve runtime requirements,
+  Symfony release lines, App/PAT PR authentication and issue-token separation;
+  final application verification belongs to normal PR CI. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
 * `.github/actions/php-bootstrap/action.yml`: shared Compose development
   container setup, Composer download cache, optional installation, and version
   reporting.
@@ -197,6 +202,9 @@ replacement for their actual event filters and conditions:
   test behavior, use the [testing skill](../write-tests/SKILL.md); a targeted test
   does not verify coverage artifact generation. Exercise the report producer
   when changing its paths or upload contract.
+* Workflow tooling that changes PHP commands or PHPUnit fixtures also needs PHP
+  checks. ECS/type checks do not replace CodeSniffer or PHP Insights. Follow the
+  [validation guide](../../../doc/TESTING.md#selecting-validation).
 * For Compose validation changes, run these commands from the host:
 
   ```bash

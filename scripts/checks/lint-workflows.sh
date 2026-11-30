@@ -194,4 +194,8 @@ output_run 'Docker maintenance workflow regressions (offline)' \
 output_run 'CVE remediation regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/docker/tests/cve-remediation-test.py
+
+output_run 'Composer package update regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/checks/tests/composer-updates-test.py
 OUTPUT_STATUS_INDENT='' output_status OK '5/5 - Validate tooling scripts'

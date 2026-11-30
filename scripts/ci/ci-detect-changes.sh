@@ -146,6 +146,9 @@ classify_path() {
         tests/*)
             enable_checks php tests
             ;;
+        scripts/checks/check-dependencies.php)
+            enable_checks php tests workflows tooling
+            ;;
         *.php)
             enable_checks runtime php tests docker
             ;;
@@ -209,7 +212,9 @@ classify_path() {
         scripts/docker/cve-remediation.py)
             enable_checks security workflows tooling
             ;;
-        scripts/docker/cve-source-run.sh|scripts/docker/tests/cve-remediation-test.py)
+        scripts/docker/cve-source-run.sh|scripts/docker/tests/cve-remediation-test.py|\
+        scripts/checks/update-composer-packages.py|scripts/checks/tests/composer-updates-test.py|\
+        scripts/ci/composer-major-issues.sh)
             enable_checks workflows tooling
             ;;
         scripts/*)

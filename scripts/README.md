@@ -99,12 +99,24 @@ directory relationships so they do not depend on files remaining siblings.
     on the GitHub runner. Offline regressions run through `make lint-workflows`.
 * [Maintenance PR authentication](docker/select-maintenance-pr-auth.sh)
   * Requires App or PAT authentication on the GitHub runner; missing credentials
-    skip PHP minor PRs and fail routine image updates before bootstrap.
+    skip PHP minor PRs and fail image, CVE and Composer updates before bootstrap.
 * [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
   * Validate same-repository CI evidence on the runner, audit application/tool
     lockfiles in the development container, and prepare patch-only Composer and
     targeted Debian updates. The [manual workflow guide](../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation)
     covers UI inputs, supported fixes, credentials and pending PR CI.
+* [Composer package updater](checks/update-composer-packages.py) and
+  [major-upgrade issue reconciliation](ci/composer-major-issues.sh)
+  * Consume JSON/lockfile reports from existing `make check-dependencies-*`
+    targets, resolve same-major updates inside the development container and
+    reconcile one issue per base branch on the GitHub runner. The
+    [Composer workflow guide](../doc/GITHUB_WORKFLOWS.md#composer-package-updates)
+    covers UI dispatch, scheduling, credentials, update policy and pending CI.
+* [Kernel-free dependency command runner](checks/check-dependencies.php)
+  * Registers the existing Symfony `check-dependencies` command for Make without
+    requiring application configuration or Runtime plugin initialization. Root
+    dependencies must be installed. See the [command reference](../doc/COMMANDS.md#check-dependencies)
+    for default tables, lockfile/JSON mode and direct invocations.
 * [PHP minor PR outcome](docker/php-minor-pr-outcome.sh)
   * Appends the migration PR outcome to the Actions job summary.
 * [Image update overview](docker/image-update-overview.sh)
@@ -775,7 +787,9 @@ Update and security checks distinguish findings from execution failures:
   explicitly reporting that policy rather than claiming a clean result.
 * `check-dependencies-*` keeps its existing informational success status for
   available updates, with yellow new-version values and a warning summary. A
-  failed Composer invocation still fails the command and Make.
+  failed Composer invocation still fails the command and Make. Optional
+  `DEPENDENCY_OPTIONS='--format=json --locked'` produces machine-readable
+  root/tool reports; statuses remain on stderr and missing locks fail.
 * `docker-image-check-updates` keeps exit 1 for updates **or** failed checks.
   Its yellow summary means updates only; its red summary separately counts
   failed checks and updates. Skipped versions remain yellow and return success.
@@ -1100,6 +1114,20 @@ ShellCheck's script pass is labeled `Repository shell scripts (ShellCheck)`.
 The offline CVE suite, `scripts/docker/tests/cve-remediation-test.py`, also runs
 here. It covers discovery, patch-only updates, package-only publication,
 unsupported findings, source-run trust and final-validation reporting.
+
+The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
+here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
+platform preservation, tool/application ordering and consolidated issue errors.
+Most cases mock Composer/GitHub; a network-disabled local package repository
+also verifies actual Composer solver constraints. Direct invocation inside the
+PHP development container, from `/app`, is:
+
+```bash
+python3 scripts/checks/tests/composer-updates-test.py
+```
+
+For the complete workflow validation from the Docker host or PHP development
+container, run this from the repository root:
 
 ```bash
 make lint-workflows

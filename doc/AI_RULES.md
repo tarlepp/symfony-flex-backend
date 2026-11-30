@@ -247,6 +247,13 @@ publication. Final verification remains with normal PR CI, including both PHP
 image targets and application/tool Composer lockfile audits. See the [operator
 guide](GITHUB_WORKFLOWS.md#manual-cve-remediation) for inputs and limits.
 
+Weekly/manual Composer maintenance reuses the existing dependency Make targets
+in JSON/lockfile mode. It proposes same-major package-only updates, with tools
+committed separately before application changes, and maintains one consolidated
+major-upgrade issue per base branch. Preserve runtime/Symfony requirements and
+App/PAT PR authentication; the workflow token writes issues only. Final
+verification belongs to normal PR CI. See the [operator guide](GITHUB_WORKFLOWS.md#composer-package-updates).
+
 BuildKit layer caches are imported for ordinary builds and exported only by
 `master` pushes. Bootstrap loads an explicitly tagged development image before
 `make ci-start CI_PREBUILT=true`; the ordinary local target still builds.

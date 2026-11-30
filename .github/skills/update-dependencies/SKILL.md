@@ -53,6 +53,22 @@ not Composer package upgrades; this tool-first ordering does not apply to them.
 Follow [update-symfony-recipes](../update-symfony-recipes/SKILL.md) without upgrading
 packages.
 
+For weekly/manual automation, use **Actions > Update Composer packages** as
+described in the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
+It covers the root and all tool projects, preserves runtime requirements and the
+Symfony release line, and may advance exact pins to stable same-major releases.
+Discovery must reuse `make check-dependencies-latest`,
+`make check-dependencies-minor` and `make check-dependencies-patch` with
+`DEPENDENCY_OPTIONS='--format=json --locked'`; only the major-tracking inventory
+adds `--all --ignore-platform-reqs`. Do not add a parallel outdated checker.
+Scripts/plugins are disabled to prevent forwarding and recipe edits. Tools are
+validated and committed separately before application updates. Generated PRs
+contain only Composer manifests/lockfiles, preserve the PR template and leave
+application verification to normal PR CI. Never describe preparation as final
+validation. One branch-scoped consolidated issue tracks stable major candidates,
+not individual issues per package; its bot-managed body is refreshed before
+resolution. Keep this policy generic rather than pinning package names/versions.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>
@@ -114,6 +130,10 @@ packages.
   `make run-tests`.
 * For Docker and GitHub Actions updates, run their documented pin/update checks
   and relevant CI checks.
+* For Composer automation changes, run `make lint-workflows`, including its
+  offline Composer/issue suite and real network-disabled solver fixture, plus
+  Python lint/type checks. Hosted scheduling, credentials and actual publication
+  remain unverified until explicitly exercised; do not dispatch without approval.
 
 ---
 
