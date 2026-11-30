@@ -100,6 +100,11 @@ directory relationships so they do not depend on files remaining siblings.
 * [Maintenance PR authentication](docker/select-maintenance-pr-auth.sh)
   * Requires App or PAT authentication on the GitHub runner; missing credentials
     skip PHP minor PRs and fail routine image updates before bootstrap.
+* [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
+  * Validate same-repository CI evidence on the runner, audit application/tool
+    lockfiles in the development container, and prepare patch-only Composer and
+    targeted Debian updates. The [manual workflow guide](../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation)
+    covers UI inputs, supported fixes, credentials and pending PR CI.
 * [PHP minor PR outcome](docker/php-minor-pr-outcome.sh)
   * Appends the migration PR outcome to the Actions job summary.
 * [Image update overview](docker/image-update-overview.sh)
@@ -1091,6 +1096,10 @@ The validator uses non-exported `OUTPUT_RUN_GROUPED=1` and
 aggregate success status follows the final suite outcome with no blank line.
 
 ShellCheck's script pass is labeled `Repository shell scripts (ShellCheck)`.
+
+The offline CVE suite, `scripts/docker/tests/cve-remediation-test.py`, also runs
+here. It covers discovery, patch-only updates, package-only publication,
+unsupported findings, source-run trust and final-validation reporting.
 
 ```bash
 make lint-workflows

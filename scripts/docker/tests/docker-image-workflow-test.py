@@ -964,7 +964,8 @@ class DockerImageWorkflowTest(unittest.TestCase):
                     self.assertEqual(len(cleanup), 1)
                     guard = (
                         " && steps.bootstrap.outcome != 'skipped'"
-                        if path.name == "main.yml" and name == "report" else ""
+                        if (path.name == "main.yml" and name == "report")
+                        or path.name == "cve-remediation.yml" else ""
                     )
 
                     self.assertEqual(diagnostics[0]["if"], f"${{{{ failure(){guard} }}}}")

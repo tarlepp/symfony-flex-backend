@@ -52,6 +52,10 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/docker-image-updates.yml`: scheduled/manual same-major
   image version and digest updates, pin verification, and maintenance PR
   creation against the selected branch.
+* `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation,
+  fresh Composer/image discovery and bounded package-only remediation PRs; final
+  verification remains with normal PR CI. Keep supported scopes and blockers
+  aligned with the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation).
 * `.github/workflows/action-updates.yml`: weekly/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.

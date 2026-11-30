@@ -240,6 +240,13 @@ changes or trigger PR CI. Partial App settings fail rather than silently
 selecting weaker automation. Offline maintenance workflow contracts run through
 `make lint-workflows`.
 
+The manual CVE workflow validates same-commit CI evidence before fresh package
+discovery. It prepares package-only Composer patch and Debian upgrade PRs, not
+documentation changes or general dependency upgrades. Unsupported fixes block
+publication. Final verification remains with normal PR CI, including both PHP
+image targets and application/tool Composer lockfile audits. See the [operator
+guide](GITHUB_WORKFLOWS.md#manual-cve-remediation) for inputs and limits.
+
 BuildKit layer caches are imported for ordinary builds and exported only by
 `master` pushes. Bootstrap loads an explicitly tagged development image before
 `make ci-start CI_PREBUILT=true`; the ordinary local target still builds.
