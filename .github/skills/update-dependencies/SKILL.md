@@ -14,8 +14,9 @@ new package. For coordinated changes to the supported PHP runtime baseline, use
 [update-php-runtime](../update-php-runtime/SKILL.md).
 
 For a reported CVE or failing vulnerability gate, start with [fix-cve](../fix-cve/SKILL.md)
-for artifact evidence and remediation proof, then use this skill for the
-affected package update mechanics.
+for artifact evidence, package-only scope, and CI-backed remediation proof, then
+use this skill for the affected package update mechanics. Its CVE validation
+guidance takes precedence over this skill's general local checklist.
 
 Follow the [shared skill guidance](../shared-guidance.md), including
 [repository instructions](../../copilot-instructions.md) and [AI rules](../../../doc/AI_RULES.md).
@@ -34,13 +35,18 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 
 <a id="update-order"></a>
 
-For Composer dependency updates, update the tool dependencies under `tools/`
+For routine Composer dependency updates, update the tool dependencies under `tools/`
 first. Validate and commit those changes separately before updating the main
 application dependencies in the root `composer.json` and `composer.lock`. Do not
 combine tool and application dependency updates in the same commit. If commit
 authorization has not been given, ask for it and wait before committing or
 starting the main dependency update. If no tool updates are available, state
 that and proceed without an empty commit.
+
+For a bounded CVE fix, update only affected tool and application packages and
+necessary dependencies; do not upgrade unrelated tools first. If both tool and
+application changes are required, preserve their separate-commit rule and obtain
+commit approval before proceeding past that boundary.
 
 Standalone Symfony Flex recipe updates are configuration/scaffolding updates,
 not Composer package upgrades; this tool-first ordering does not apply to them.

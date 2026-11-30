@@ -1,6 +1,6 @@
 ---
 name: fix-cve
-description: Diagnose and remediate reported CVEs using CI evidence, minimal compatible fixes, and the original blocking scanner.
+description: Diagnose and remediate reported CVEs with scoped package updates and CI-backed verification.
 ---
 # What is this?
 
@@ -53,7 +53,13 @@ Trace the package to its owning input:
 Inspect `.github/workflows/main.yml`, `vulnerability-scan.yml`, and
 `dependency-review.yml` for the gate that actually failed. Composer security
 checks do not prove an OS image is clean; a SARIF step with exit code zero does
-not prove the blocking scan passed.
+not prove the blocking scan passed. Application and tool Composer lockfiles have
+different coverage; verify that the selected check actually covers the affected
+lockfile rather than assuming a green root-package check does.
+
+The package names, versions, CVE identifiers, scanner versions, and fixed
+versions come from the current finding and artifact. Examples and existing
+Dockerfile package lists are not a fixed list of packages to update.
 
 ## Workflow [ᐞ](#table-of-contents)
 
@@ -62,13 +68,14 @@ not prove the blocking scan passed.
 1. Establish the affected scope and acceptance criteria from the failing
    artifact, not just the current branch. Check the advisory with the package
    vendor or distribution tracker, including backported fixes and version
-   semantics. A finding on `linux-libc-dev` identifies headers in the image, not
-   proof that an exploitable kernel runs in that container. Record applicability
-   separately from the gate's remediation requirement.
-2. Reproduce with the owning check or inspect the exact failed artifact before
-   mutation. Use disposable containers/images without running application
-   entrypoints or modifying shared services. Missing logs, package sources,
-   network access, or scanners remain explicit evidence gaps.
+   semantics. An image header-package finding does not prove that an exploitable
+   kernel runs in that container. Record applicability separately from the
+   gate's remediation requirement.
+2. Inspect the exact failed CI report or artifact before mutation; reproduce
+   locally only if needed to establish the scope or diagnose the fix. Use
+   disposable containers/images without running application entrypoints or
+   modifying shared services. Missing logs, package sources, network access, or
+   scanners remain explicit evidence gaps.
 3. Select the smallest compatible fix: upgrade the affected package and
    necessary transitive dependencies, refresh a verified upstream digest, or
    correct the package-install/cache boundary. Compare the candidate with the
@@ -107,83 +114,48 @@ not prove the blocking scan passed.
    remove package metadata, or skip checks merely to make CI green. Any proposed
    exception requires a separate explicit decision with evidence and review; it
    is not a package fix.
-7. Inspect the generated diff and final artifact for unrelated version churn,
-   lost security checks, secret copies, compatibility changes, and stale
-   documentation. Add focused regression coverage when behavior changes, using
-   [write-tests](../write-tests/SKILL.md). Keep publication and shared runtime actions
-   under the existing approval rules.
+7. Inspect the generated diff for unrelated version churn, lost security checks,
+   secret copies, and compatibility changes. CVE update pull requests contain
+   only the affected package updates and necessary dependency, manifest,
+   lockfile, or build-input changes; do not update documentation. If application
+   code, tests, documentation, or other changes are necessary for a safe fix,
+   stop and request a separate scope decision rather than silently expanding the
+   package-only pull request. Keep publication and shared runtime actions under
+   the existing approval rules.
 
 ## Validation [ᐞ](#table-of-contents)
 
 <a id="validation"></a>
 
-Repeat the original blocking check on final contents with fresh advisory data
-and equivalent scope/flags. Verify installed versions in the rebuilt artifact,
-not just a manifest or a running container using an older image. Report both the
-targeted finding and any remaining findings; a new CVE or unavailable check
-cannot be hidden behind the disappearance of the original identifier.
+Use CI for checks it actually runs on the final commit, rather than repeating
+every check locally. Inspect the selected jobs, commit SHA, artifact targets,
+scanner settings and results; a skipped, pending, failed, or unrelated job is
+not a pass. Confirm the original finding is addressed with fresh advisory data
+and equivalent coverage, and report any remaining findings. A CI run with
+different filters or artifact scope is not equivalent merely because it is
+green. Run a focused local check only when needed to diagnose the change or
+cover a required criterion that CI does not cover. Explicitly report missing
+coverage or unavailable checks; do not weaken gates or suppress findings.
 
-For Composer changes, use the owning skill's validation, including
-`make composer-validate`, `make check-security`, and affected application tests.
-Check affected tool locks separately; do not claim installed-dependency coverage
-when an optional scanner reports `SKIP`.
+For Composer updates, inspect the generated manifest and lockfile changes and
+compare affected versions with the advisory. Identify whether CI checks the root
+application or each affected tool lockfile; an optional scanner's `SKIP` does
+not establish coverage. CI can run Composer validation, security checks, and
+affected application tests instead of duplicating them locally.
 
-For an OS-image fix, enumerate every target containing the affected package,
-then build and scan each exact image without recreating shared services. Shared
-packages such as `linux-libc-dev` require both development and production
-evidence even when remediation lives in separate target stages. Confirm the
-package-manager output changes only the identified packages and necessary
-dependencies, and compare installed versions with the advisory using the
-distribution's version comparator.
+For image fixes, identify every affected target and confirm CI builds and scans
+each final image. Compare the installed package version with the advisory and
+inspect package-manager changes when CI exposes that evidence. Where cache
+behavior matters, verify the relevant update executes in the CI-equivalent
+build; a fully uncached build alone does not prove cache invalidation. An
+existing container or a clean scan of a different image is not evidence for the
+final artifact. If CI does not expose required installed-version, cache, or scan
+evidence, obtain it with a focused check or report it as unavailable. Do not
+recreate shared services for validation.
 
-These examples run from the repository root on the Docker host. Choose the
-scanner version resolved by the failing CI job before using them; they match
-Trivy 0.70.0 and the current blocking HIGH/CRITICAL, fixable OS/library scope.
-Run each applicable target's checks separately so a passing second scan cannot
-hide a failing first scan.
-
-Production:
-
-```bash
-docker buildx build --load --no-cache-filter production \
-  --target production -t symfony-flex-backend:cve-production .
-mkdir -p build
-docker save -o build/cve-production.tar symfony-flex-backend:cve-production
-docker run --rm \
-  -v "$PWD/build/cve-production.tar:/scan/image.tar:ro" \
-  aquasec/trivy:0.70.0 image --input /scan/image.tar --scanners vuln \
-  --ignore-unfixed --severity CRITICAL,HIGH --exit-code 1 --format json \
-  > build/cve-production-trivy.json
-```
-
-Development:
-
-```bash
-docker buildx build --load --no-cache-filter development \
-  --target development -t symfony-flex-backend:cve-development .
-mkdir -p build
-docker save -o build/cve-development.tar symfony-flex-backend:cve-development
-docker run --rm \
-  -v "$PWD/build/cve-development.tar:/scan/image.tar:ro" \
-  aquasec/trivy:0.70.0 image --input /scan/image.tar --scanners vuln \
-  --ignore-unfixed --severity CRITICAL,HIGH --exit-code 1 --format json \
-  > build/cve-development-trivy.json
-```
-
-Where cache behavior is part of the fix, also build through the ordinary
-CI-equivalent cached path and verify the targeted step executes after the
-changed inputs. A fully uncached build alone cannot prove cache invalidation.
-
-The report remains available when the scanner fails. The scanner receives only
-the image archive, not the Docker socket or repository secrets. Delete only the
-named temporary archive after collecting evidence. Preserve logs/reports needed
-for handoff outside tracked source.
-
-Run relevant PHP/FPM configuration and application smoke checks on the rebuilt
-runtime without invoking mutating entrypoints; select application tests by the
-actual package/runtime impact. Existing-container tests alone do not prove the
-new image works. Image build success and zero filtered findings do not establish
-absence of all vulnerabilities or host-kernel safety.
+PR CI may be unavailable until separately authorized publication. Report the fix
+as awaiting CI, and do not claim independent verification or a passing scanner
+until the matching final-commit jobs have completed successfully.
 
 Guidance changes require `make lint-markdown` and `make check-skills` from the
 repository root on the Docker host with development services running. These
@@ -195,11 +167,11 @@ documentation checks do not execute the remediation workflow.
 
 Report the original CI/advisory source, affected artifact and package, old/new
 versions, explicitly updated packages and necessary dependencies, chosen fix and
-cache behavior, changed paths, exact check commands and exit outcomes for each
-affected target, remaining findings, skipped/blocked checks, and compatibility
-risks. Distinguish local rebuilt-image evidence from a hosted CI rerun and
-independent verification. Include required operator rebuilds without claiming
-running services were updated.
+cache behavior, changed paths, CI run/job URLs, commit and outcomes for each
+affected artifact, local commands and outcomes if any, remaining findings,
+skipped/pending/blocked checks, and compatibility risks. Distinguish pending CI,
+local evidence, hosted CI results, and independent verification. Include
+required operator rebuilds without claiming running services were updated.
 
 When used by a specialist, return this evidence through the existing caller;
 follow the agent contract for approvals, baseline, accumulated paths, and repair
