@@ -119,7 +119,7 @@ publishes several platforms.
 The root `Dockerfile` has a shared `base` stage for two application targets:
 
 * `development` includes Xdebug, the host-mapped `dev` user, Bash/Fish
-  completions, editors, Python helpers and Node.js via nvm. It uses
+  completions, editors, ShellCheck, Python helpers and Node.js via nvm. It uses
   `php-dev.ini`, `www-dev.conf` and `docker-entrypoint-dev.sh`, which installs
   development dependencies when the container starts.
 * `production` uses `php.ini`, `www.conf` and `docker-entrypoint.sh`, sets

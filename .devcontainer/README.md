@@ -26,7 +26,9 @@ This project includes a Dev Container definition in `.devcontainer/`.
 * A small Compose override: `.devcontainer/docker-compose.devcontainer.yml`
 
 The shared development image also includes [fzf](../doc/FZF.md), with Bash and Fish
-key bindings for fuzzy file selection, history search, and navigation.
+key bindings for fuzzy file selection, history search, and navigation, and
+ShellCheck for directly linting shell scripts. The [testing guide](../doc/TESTING.md#selecting-validation)
+describes its use and the separate workflow lint.
 
 CI validates the merged Compose override and parses `devcontainer.json` when the
 Compose validation category is selected. Keep `devcontainer.json` strict JSON,

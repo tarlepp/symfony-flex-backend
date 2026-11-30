@@ -13,6 +13,7 @@ the [fzf guide](../doc/FZF.md).
 * [What is this](#what-is-this)
   * [Table of Contents](#table-of-contents)
     * [Fish help](#fish-help)
+    * [ShellCheck](#shellcheck)
     * [Python development dependencies](#python-development-dependencies)
     * [Node toolchain build arguments](#node-toolchain-build-arguments)
 
@@ -25,6 +26,29 @@ terminal browser. In a Fish session started with `make fish` on the Docker host,
 run `help` or `help string` to browse the documentation without a graphical
 browser or network connection. Press `q` and confirm with `y` to exit `w3m`.
 Fish respects an explicitly configured `BROWSER` or `fish_help_browser`.
+
+## ShellCheck [ᐞ](#table-of-contents)
+
+<a id="shellcheck"></a>
+
+The development image installs Debian's `shellcheck` package with its other
+developer tools. It is available on `PATH` in the Compose PHP service and Dev
+Container, but is not installed in the production or maintenance targets.
+`make lint-workflows` instead downloads and verifies its own pinned ShellCheck;
+the versions and diagnostics can differ. See the [testing guide](../doc/TESTING.md#selecting-validation)
+for direct use and workflow validation.
+
+After changing the image, rebuild and recreate the PHP service from the
+repository root on the Docker host:
+
+```bash
+docker compose build php
+docker compose up -d --no-deps php
+```
+
+Recreation runs the development entrypoint, which can install Composer
+dependencies, generate missing JWT keys, and run database migrations. Coordinate
+this operation in shared environments.
 
 ## Python development dependencies [ᐞ](#table-of-contents)
 

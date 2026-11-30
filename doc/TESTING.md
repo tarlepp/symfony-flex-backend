@@ -124,6 +124,34 @@ changes can invalidate several categories at once. The [CI selection table](GITH
 documents the conservative automated counterpart; local checks can be more
 focused with caller/behavior evidence. Unknown impact expands validation.
 
+The development image provides Debian's ShellCheck for direct script linting.
+From the repository root on the Docker host with the PHP development service
+running, lint a specific script directly:
+
+```bash
+docker compose exec -T php shellcheck scripts/checks/download-workflow-validator.sh
+```
+
+Replace the example path with each changed shell script. Rebuild and recreate the
+development service after the image changes before relying on the installed tool;
+this can run the development entrypoint and its initialization steps. The
+workflow validator downloads its own pinned ShellCheck release, which can differ
+from the Debian package and produce different diagnostics. Run `make
+lint-workflows` for its CI-equivalent checks.
+
+To run ShellCheck from an interactive shell, enter the PHP development container
+from the repository root on the Docker host:
+
+```bash
+make bash
+```
+
+Then run from the repository root inside the container:
+
+```bash
+shellcheck scripts/checks/download-workflow-validator.sh
+```
+
 At handoff, state which checks ran, their results, and why PHPUnit was not
 applicable or could not run. Missing containers, dependencies, credentials, or
 services are blockers, not exemptions: do not claim blocked checks passed. Use
