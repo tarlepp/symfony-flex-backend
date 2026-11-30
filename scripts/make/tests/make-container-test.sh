@@ -99,7 +99,7 @@ export PATH="$temporary:$PATH"
 unset PROGRESS OUTPUT_PROGRESS_SHARED GITHUB_WORKFLOW DATABASE_URL CI XDEBUG_MODE COVERALLS_REPO_TOKEN \
     COVERALLS_RUN_LOCALLY GITHUB_TOKEN GITHUB_ACTIONS GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_JOB \
     GITHUB_REF GITHUB_SHA GITHUB_HEAD_REF GITHUB_REPOSITORY GITHUB_EVENT_NAME GITHUB_BASE_REF \
-    GITHUB_SERVER_URL GITHUB_OUTPUT
+    GITHUB_SERVER_URL GITHUB_OUTPUT DEPENDENCY_OPTIONS
 
 host_make() {
     make --no-print-directory INSIDE_DOCKER_CONTAINER=0 INSIDE_CONTAINER_RUNTIME=0 "$@"
@@ -211,6 +211,15 @@ fi
 : > "$DOCKER_CALLS"
 OUTPUT_RUN_TARGET=php-parallel-lint host_make php-parallel-lint
 grep -Eq 'compose exec -T .*--env OUTPUT_RUN_TARGET .*php bash scripts/make/make.sh php-parallel-lint$' "$DOCKER_CALLS"
+
+# Dependency report options survive host forwarding as environment names only.
+: > "$DOCKER_CALLS"
+host_make check-dependencies-minor DEPENDENCY_OPTIONS='--format=json --locked'
+grep -Eq 'compose exec -T .*--env DEPENDENCY_OPTIONS .*php bash scripts/make/make.sh check-dependencies-minor$' "$DOCKER_CALLS"
+if grep -q -- '--format=json' "$DOCKER_CALLS"; then
+    echo "Dependency options must be forwarded by name, not interpolated into Docker arguments." >&2
+    exit 1
+fi
 
 # Host-side stack inventory honors color controls.
 host_make tool-versions COLOR=always > "$temporary/stack-output" 2>&1

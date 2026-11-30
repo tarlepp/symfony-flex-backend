@@ -741,16 +741,52 @@ Each dependency group has a 60-second timeout. Use `--timeout=120` to allow 120
 seconds per group. The timeout must be a positive, finite number of seconds;
 decimal values are supported.
 
+From the repository root on the Docker host with the PHP development service
+running, or from `/app` inside that container:
+
 ```bash
-./bin/console check-dependencies                             # Latest updates
-./bin/console check-dependencies --level=minor               # Minor updates
-./bin/console check-dependencies --level=patch               # Patch updates
-./bin/console check-dependencies --level=patch --timeout=120 # Custom timeout
+make check-dependencies-latest
+make check-dependencies-minor
+make check-dependencies-patch
+make check-dependencies-patch DEPENDENCY_OPTIONS='--timeout=120'
 ```
 
-The corresponding container-aware Makefile targets are
-`make check-dependencies-latest`, `make check-dependencies-minor`, and
-`make check-dependencies-patch`.
+Automation uses the same targets with `--format=json --locked` to inspect
+lockfiles without installing tool dependencies. Add `--all` for transitive
+packages. `--ignore-platform-reqs` is supported only for discovery of future
+work, never for resolving updates. For example, on either execution surface:
+
+```bash
+make check-dependencies-minor DEPENDENCY_OPTIONS='--format=json --locked'
+make check-dependencies-latest DEPENDENCY_OPTIONS='--format=json --locked --all --ignore-platform-reqs'
+```
+
+JSON stdout contains `{"projects":[{"path":".","packages":[]}]}`, with one entry
+per root/tool project and package fields `name`, `version`, `description`,
+`latest` and `warning`. Make status messages stay on stderr. JSON has no progress
+or informational update warning; available updates still return success, while
+missing locks, malformed Composer output and process failures remain nonzero.
+The default `--format=table` retains installed-package checks and their progress
+and warning output.
+
+Make invokes `scripts/checks/check-dependencies.php`, which registers the same
+Symfony command without booting the application kernel. It needs installed root
+dependencies but not application configuration, a database or Runtime plugin
+initialization. Direct equivalents inside the PHP development container, from
+`/app`, are:
+
+```bash
+php scripts/checks/check-dependencies.php --level=minor --format=json --locked
+bin/console check-dependencies --level=minor --format=json --locked
+```
+
+The `bin/console` entry point remains available when the application is
+configured. To open a container shell from the Docker host:
+
+```bash
+cd /path/to/symfony-flex-backend
+make bash
+```
 
 #### user:management [ᐞ](#table-of-contents)
 

@@ -21,6 +21,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
+use function dirname;
 use function getenv;
 use function json_encode;
 use function putenv;
@@ -110,6 +111,133 @@ final class CheckDependenciesTest extends TestCase
         self::assertTrue($definition->getOption('level')->isValueRequired());
         self::assertFalse($definition->hasOption('minor'));
         self::assertFalse($definition->hasOption('patch'));
+    }
+
+    public function testInvalidOutputFormatsAreRejected(): void
+    {
+        $tester = new CommandTester(new CheckDependencies(__DIR__));
+
+        self::assertSame(Command::INVALID, $tester->execute([
+            '--format' => 'xml',
+        ]));
+        self::assertStringContainsString('The --format option must be one of: table, json.', $tester->getDisplay());
+    }
+
+    public function testKernelFreeMakeRunnerExposesTheExistingCommandOptions(): void
+    {
+        $process = new Process([
+            PHP_BINARY,
+            dirname(__DIR__, 4) . '/scripts/checks/check-dependencies.php',
+            '--help',
+        ], env: [
+            'XDEBUG_MODE' => 'off',
+            'SHELL_VERBOSITY' => '0',
+        ]);
+        $process->mustRun();
+
+        self::assertStringContainsString('--locked', $process->getOutput());
+        self::assertStringContainsString('--format', $process->getOutput());
+        self::assertStringContainsString('--ignore-platform-reqs', $process->getOutput());
+    }
+
+    #[TestWith(['latest', true, true])]
+    #[TestWith(['minor', false, false])]
+    #[TestWith(['patch', false, false])]
+    public function testLockedJsonReportsReuseDiscoveryAcrossEveryProject(
+        string $level,
+        bool $all,
+        bool $ignorePlatform,
+    ): void {
+        $filesystem = new Filesystem();
+        $projectDir = $filesystem->tempnam(sys_get_temp_dir(), 'dependency-json-');
+        $filesystem->remove($projectDir);
+        $originalPath = getenv('PATH');
+
+        try {
+            $filesystem->mkdir([$projectDir . '/tools/analyzer', $projectDir . '/bin']);
+            $filesystem->dumpFile($projectDir . '/composer.lock', '{}');
+            $filesystem->dumpFile($projectDir . '/tools/analyzer/composer.json', '{}');
+            $filesystem->dumpFile($projectDir . '/tools/analyzer/composer.lock', '{}');
+            $filesystem->dumpFile(
+                $projectDir . '/bin/composer',
+                "#!/bin/sh\nprintf '%s\\n' \"\$*\" >> '" . $projectDir . "/calls'\n"
+                . "printf '%s' '{\"locked\":[{\"name\":\"vendor/package\",\"version\":\"1.0.0\",\"latest\":\"2.0.0\"}]}'\n",
+            );
+            $filesystem->chmod($projectDir . '/bin/composer', 0755);
+            putenv('PATH=' . $projectDir . '/bin:' . ($originalPath === false ? '' : $originalPath));
+
+            $tester = new CommandTester(new CheckDependencies($projectDir));
+            self::assertSame(Command::SUCCESS, $tester->execute([
+                '--format' => 'json',
+                '--locked' => true,
+                '--level' => $level,
+                '--all' => $all,
+                '--ignore-platform-reqs' => $ignorePlatform,
+            ]));
+
+            $package = new OutdatedPackage('vendor/package', '1.0.0', latest: '2.0.0');
+            self::assertJsonStringEqualsJsonString(json_encode([
+                'projects' => [
+                    [
+                        'path' => '.',
+                        'packages' => [$package],
+                    ],
+                    [
+                        'path' => 'tools/analyzer',
+                        'packages' => [$package],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR), $tester->getDisplay());
+
+            $calls = $filesystem->readFile($projectDir . '/calls');
+            self::assertStringContainsString('--locked', $calls);
+            self::assertStringContainsString('--no-plugins', $calls);
+            self::assertStringContainsString('--no-scripts', $calls);
+
+            if ($all) {
+                self::assertStringNotContainsString('--direct', $calls);
+            } else {
+                self::assertStringContainsString('--direct', $calls);
+            }
+
+            if ($ignorePlatform) {
+                self::assertStringContainsString('--ignore-platform-reqs', $calls);
+            } else {
+                self::assertStringNotContainsString('--ignore-platform-reqs', $calls);
+            }
+
+            if ($level !== 'latest') {
+                self::assertStringContainsString($level === 'minor' ? '-m' : '-p', $calls);
+            }
+        } finally {
+            putenv($originalPath === false ? 'PATH' : 'PATH=' . $originalPath);
+            $filesystem->remove($projectDir);
+        }
+    }
+
+    public function testLockedDiscoveryRequiresAnExistingLockfile(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIs("Missing Composer lockfile in '" . __DIR__ . "'.");
+
+        PhpUnitUtil::callMethod(new CheckDependencies(__DIR__), 'processNamespacePath', [
+            __DIR__, 'latest', 60.0, [
+                'locked' => true,
+                'all' => false,
+                'ignore-platform-reqs' => false,
+            ],
+        ]);
+    }
+
+    #[TestWith(['[]'])]
+    #[TestWith(['{"installed":[]}'])]
+    #[TestWith(['{"locked":null}'])]
+    public function testLockedDiscoveryRejectsMissingLockedPackageInventory(string $response): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains("expected an object with a 'locked' package list.");
+
+        PhpUnitUtil::callMethod(new CheckDependencies(__DIR__), 'decodeComposerOutput', [$response, __DIR__, 'locked']);
     }
 
     public function testTimeoutDefaultsToSixtySeconds(): void

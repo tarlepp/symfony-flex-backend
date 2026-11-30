@@ -188,7 +188,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             target = f"check-dependencies-{level}"
             for status in (0, 7):
                 with self.subTest(target=target, status=status):
-                    direct, _ = self.run_check(target, status=status)
+                    direct, calls = self.run_check(target, status=status)
                     grouped, _ = self.run_check(target, status=status, run_target=target, grouped="1")
                     self.assertEqual(direct.returncode, grouped.returncode)
                     self.assertEqual(direct.stdout, "  fixture stdout\n")
@@ -196,6 +196,7 @@ class MakeCheckOutputTest(unittest.TestCase):
                     self.assertIn("  fixture diagnostic\n", direct.stderr)
                     self.assertIn("  fixture diagnostic\n", grouped.stderr)
                     self.assertIn("[OK]" if status == 0 else "[FAIL]", grouped.stderr)
+                    self.assertIn("php scripts/checks/check-dependencies.php", calls)
 
     def test_make_color_controls(self):
         for target, label, _ in CHECKS:

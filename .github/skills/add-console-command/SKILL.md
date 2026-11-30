@@ -69,6 +69,14 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 9. Update command documentation, help text, or related usage docs when the
    command's public CLI contract or expected operations change.
 
+The existing `check-dependencies` command also has a kernel-free Make runner at
+`scripts/checks/check-dependencies.php`. Keep that runner and its
+`make check-dependencies-*` callers aligned with the Symfony command. Preserve
+default installed-package tables and informational findings; automation uses
+`DEPENDENCY_OPTIONS='--format=json --locked'` for complete root/tool reports.
+JSON stdout must remain parseable, with diagnostics/statuses on stderr and
+failures nonzero. See the [command reference](../../../doc/COMMANDS.md#check-dependencies).
+
 ## Validation [ᐞ](#table-of-contents)
 
 <a id="validation"></a>

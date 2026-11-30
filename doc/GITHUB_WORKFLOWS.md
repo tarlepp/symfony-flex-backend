@@ -27,6 +27,7 @@ application or publishes application images.
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
       * [Manual CVE remediation](#manual-cve-remediation)
+      * [Composer package updates](#composer-package-updates)
     * [Reports and artifacts](#reports-and-artifacts)
     * [Reproducing checks locally](#reproducing-checks-locally)
     * [Troubleshooting](#troubleshooting)
@@ -114,6 +115,7 @@ cross-workflow dependency on core CI.
 | [Update Docker image pins][docker-image-updates] | Daily | Yes |
 | [Check GitHub Action updates][action-updates] | Weekly | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | None | Yes |
+| [Update Composer packages][composer-updates] | Weekly | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -123,6 +125,7 @@ cross-workflow dependency on core CI.
 [docker-image-updates]: ../.github/workflows/docker-image-updates.yml
 [action-updates]: ../.github/workflows/action-updates.yml
 [cve-remediation]: ../.github/workflows/cve-remediation.yml
+[composer-updates]: ../.github/workflows/composer-updates.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new commits),
 `reopened`, `ready_for_review` and `converted_to_draft` events. Drafts skip
@@ -854,6 +857,72 @@ tools not installed in production. Neither successful preparation nor opening
 the PR proves that the original CVEs are fixed; require the matching final-commit
 checks before merging. Existing vulnerability thresholds and required gates
 remain unchanged.
+
+### Composer package updates [ᐞ](#table-of-contents)
+
+<a id="composer-package-updates"></a>
+
+After this workflow reaches `master`, open **Actions**, select **Update Composer
+packages**, then **Run workflow** and choose the base branch. It runs Mondays at
+05:43 UTC on the default branch. Dispatch can publish a package-only PR and create
+or refresh an issue; it is not a dry run. From a Docker host checkout with
+authenticated GitHub CLI, the UI-equivalent invocation is:
+
+```bash
+cd /path/to/symfony-flex-backend
+gh workflow run composer-updates.yml --ref master
+```
+
+Discovery reuses `make check-dependencies-latest`,
+`make check-dependencies-minor` and `make check-dependencies-patch` in their
+lockfile/JSON mode, covering the root and every `tools/*/composer.json`. Their
+default table output is unchanged. The kernel-free command runner needs root
+dependencies, installed without scripts/plugins; it does not need application
+secrets, a database or installed tool dependencies for lockfile checks. Stable
+minor/patch releases may update existing packages within their installed major;
+exact direct pins may advance to those releases. Existing non-exact requirements,
+PHP/extensions and the configured Symfony release line stay unchanged. Symfony
+components following that line receive patches only; independently versioned
+Symfony packages follow their own major. Necessary stable dependency
+additions/removals are allowed. Development branch dependencies may refresh
+references without changing their declared version. Unavailable compatible
+solutions, discovery failures, unexpected major changes, prereleases, downgrades
+and base-branch movement block PR publication.
+
+Resolving respects the existing Composer platform configuration and development
+container extensions; it never ignores platform requirements. Scripts and
+plugins are explicitly disabled to avoid broad hooks, tool forwarding and Flex
+recipe/configuration changes. Each project must pass Composer validation and a
+locked security audit.
+
+Tool changes are committed separately before application updates; unchanged tools
+produce no empty commit. Final application tests, static analysis and image scans
+run in normal PR CI. Preparation does not prove that the updated application works.
+
+The workflow requires the same App or PAT settings described above for image
+maintenance; the App token requests Contents and Pull requests write, not
+Workflows. Missing PR credentials fail before bootstrap. The workflow token has
+separate Issues write permission for tracking only, never for PR creation. The
+PR branch is stable per base branch, so reruns refresh one open update PR. Its
+template-based body reports actual changes and pending CI. Only application/tool
+Composer manifests and lockfiles are included, never documentation or recipes.
+No package names or versions are hard-coded into the updater or this policy.
+
+One consolidated, marker-identified **Track Composer major upgrades** issue is
+maintained per base branch. It lists stable major candidates across application
+and tool lockfiles, including transitive dependencies. Discovery ignores platform
+limits only for this future-work inventory: tracked releases may require a newer
+runtime or other migration work and are never installed automatically. The issue
+is refreshed before resolving updates, so solver failures do not hide known
+major work. Automation owns its body; keep human review notes in comments.
+
+No candidates and no matching open issue means no issue is created. Existing
+open issues are refreshed, including a no-outstanding-candidates message; they
+are not automatically closed. A manually closed issue is not reopened, but a
+later run can create a new issue if candidates remain. Duplicate matching open
+issues and GitHub API errors fail explicitly. Step logs and the seven-day
+`composer-update-reports` artifact retain discovery, changes and issue evidence.
+No compatible updates means no update PR, even if a major-tracking issue exists.
 
 ## Reports and artifacts [ᐞ](#table-of-contents)
 
