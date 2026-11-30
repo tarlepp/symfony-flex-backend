@@ -145,7 +145,11 @@ replacement for their actual event filters and conditions:
    `${{ matrix.* }}` values in `run:`. Set `persist-credentials: false` on every
    checkout that does not push. A deliberate zizmor exception needs an inline
    `# zizmor: ignore[rule]` comment with the reason; rule-wide changes go in
-   `.github/zizmor.yml`.
+   `.github/zizmor.yml`. Docker maintenance PRs require the configured App or
+   PAT; never restore a `GITHUB_TOKEN` fallback. That token cannot push workflow
+   changes or trigger PR CI. Missing routine-update credentials fail before
+   bootstrap; PHP minor readiness remains advisory when PR credentials are
+   absent. Keep setup instructions aligned with the [maintenance guide](../../../doc/GITHUB_WORKFLOWS.md#security-and-maintenance-workflows).
 7. Preserve reporting and artifact contracts. External coverage/Sonar uploads
    are eligible on all PRs and successful `master` pushes, after both tests and
    `ci-summary` succeed. The reporting job must succeed for `ci-result` on

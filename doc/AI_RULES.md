@@ -234,10 +234,11 @@ runner's PHP or Composer.
 Docker PR maintenance opts into the independent lightweight `maintenance`
 target, retaining the idle Compose PHP service and host-side registry checks.
 Docker Hub authentication precedes image pulls. PR authentication prefers a
-repository-scoped, short-lived App token, then a configured PAT, and explicitly
-warns when `GITHUB_TOKEN` fallback cannot trigger PR CI. Partial App settings
-fail rather than silently selecting weaker automation. Offline maintenance
-workflow contracts run through `make lint-workflows`.
+repository-scoped, short-lived App token, then a configured PAT. Missing image
+update credentials fail before bootstrap; `GITHUB_TOKEN` cannot push workflow
+changes or trigger PR CI. Partial App settings fail rather than silently
+selecting weaker automation. Offline maintenance workflow contracts run through
+`make lint-workflows`.
 
 BuildKit layer caches are imported for ordinary builds and exported only by
 `master` pushes. Bootstrap loads an explicitly tagged development image before
