@@ -116,10 +116,12 @@ For example, `config/services.yaml` needs Symfony YAML/wiring checks and
 affected application tests even when no PHP file changed; a workflow YAML file
 needs `make lint-workflows`, not `make lint-yaml`. An ECS/PHPStan/Psalm
 configuration-only edit needs the affected analyzer, not PHPUnit. A shell helper
-needs syntax checks, relevant lint, and its regression suite, not PHP static
-analysis. Inspect the ShellCheck invocation in
-`scripts/checks/lint-workflows.sh` and run `make lint-workflows` when a changed
-script is listed; it does not lint every shell script. Container and dependency
+needs syntax checks, ShellCheck, and its regression suite, not PHP static
+analysis. Run ShellCheck for every added or changed Bash/POSIX shell script,
+including entrypoints, sourced helpers, and tests. `make lint-workflows` discovers
+all tracked and non-ignored untracked `*.sh` files and checks them with its pinned
+ShellCheck; deleted files are excluded. Fish scripts use Fish validation instead.
+Every `*.sh` change selects this blocking CI check. Container and dependency
 changes can invalidate several categories at once. The [CI selection table](GITHUB_WORKFLOWS.md#choosing-the-validation-path)
 documents the conservative automated counterpart; local checks can be more
 focused with caller/behavior evidence. Unknown impact expands validation.
@@ -136,8 +138,13 @@ Replace the example path with each changed shell script. Rebuild and recreate th
 development service after the image changes before relying on the installed tool;
 this can run the development entrypoint and its initialization steps. The
 workflow validator downloads its own pinned ShellCheck release, which can differ
-from the Debian package and produce different diagnostics. Run `make
-lint-workflows` for its CI-equivalent checks.
+from the Debian package and produce different diagnostics. Run the CI-equivalent
+repository-wide check from the repository root on the Docker host or inside the
+PHP development container:
+
+```bash
+make lint-workflows
+```
 
 To run ShellCheck from an interactive shell, enter the PHP development container
 from the repository root on the Docker host:

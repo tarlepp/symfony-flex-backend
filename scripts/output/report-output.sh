@@ -20,6 +20,7 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "$0")/command-output.sh"
 
 if [ "$#" -lt 2 ]; then

@@ -16,6 +16,7 @@
 #
 
 script_dir=${BASH_SOURCE[0]%/*}
+# shellcheck source=scripts/output/command-output.sh
 source "$script_dir/command-output.sh"
 
 if [ "$#" -eq 0 ]; then

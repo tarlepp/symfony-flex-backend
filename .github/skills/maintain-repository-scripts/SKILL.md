@@ -127,7 +127,9 @@ make check-skills
 
 For executable Bash or Python changes, follow the tooling skill's syntax check
 for each exact changed path inside the PHP development container. Run the
-focused suite and any affected aggregate or CI entry point when relevant. Python
+focused suite and any affected aggregate or CI entry point when relevant. All
+Bash/POSIX shell scripts, including helpers and tests, require ShellCheck;
+`make lint-workflows` covers repository `*.sh` files in local and CI checks. Python
 scripts, regression tests, and runners also require the tooling skill's
 [Python type check](../maintain-development-tooling/SKILL.md#validation); compilation
 and passing runtime tests are not substitutes.

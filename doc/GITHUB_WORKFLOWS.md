@@ -210,6 +210,7 @@ still matter. Other workflows and individual steps are not enumerated.
 | Other workflows and validators | Workflow checks; selected output tests |
 | Image helper and regressions | Pins/updates, helper and output regressions |
 | Other scripts and tooling metadata | Offline tooling regressions |
+| Any `*.sh` file | Workflow checks, in addition to the path's checks above |
 | Shared execution inputs or unclassified paths | Full validation |
 
 Here PHP means both analyzer jobs; builds mean both application image targets.
@@ -348,16 +349,19 @@ unrelated workflow, application, analyzer, security and image jobs skip.
 
 `lint-workflows` runs actionlint with ShellCheck, zizmor security auditing,
 local composite-action schema validation and offline tooling regressions.
-Explicit ShellCheck inputs also cover the Action update checker, Docker image
-helper, Make launcher, dependency security script and Sonar report preparation.
-The maintained script list lives in `scripts/checks/lint-workflows.sh`; this is
-not a repository-wide shell lint. Composite Bash/sh steps are also parsed with
-PyYAML and checked individually using the pinned ShellCheck, with action/step
-diagnostics. These checks do not execute scripts; GitHub expressions become
-inert placeholders for shell analysis. Unsupported shells fail explicitly, and
-metadata validation still covers non-composite actions. Validator downloads are
-cached under `build/cache/workflow-validators`, shared through the repository
-mount. GitHub cache keys include OS, architecture and the validator script hash;
+ShellCheck discovers all tracked and non-ignored untracked `*.sh` files, including
+entrypoints, sourced helpers, and tests; deleted files are excluded. Any `*.sh`
+change selects workflow validation, in addition to its other affected checks.
+Ignored dependencies are not added to the lint inventory.
+
+Composite Bash/sh steps are parsed with PyYAML and checked individually using the
+pinned ShellCheck, with action/step diagnostics. These checks do not execute
+scripts; GitHub expressions become inert placeholders for shell analysis.
+Unsupported shells fail explicitly, and metadata validation still covers
+non-composite actions.
+
+Validator downloads are cached under `build/cache/workflow-validators`, shared
+through the repository mount. Cache keys include OS, architecture and script hash;
 individual files use platform/checksum keys and are reverified on every hit
 before extraction or execution. Corrupt cached files fail validation explicitly;
 failed downloads never populate the cache. `make lint-yaml` checks Symfony

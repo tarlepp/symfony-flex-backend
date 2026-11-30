@@ -22,6 +22,7 @@
 set -Eeuo pipefail
 
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/docker-images.sh"
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "$SCRIPT")/../output/command-output.sh"
 
 WORK="$(mktemp -d)"
@@ -671,6 +672,7 @@ verify_pin_parity 'multiline external COPY pin and local stage exclusions' \
     'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 0 \
     'Tag digest matches'
 grep -Fq 'line 7: test:fixture@sha256:' "$WORK/output"
+# shellcheck disable=SC2016 # Literal backticks delimit Markdown code.
 grep -Fq '| `Dockerfile` | 7 | `test:fixture@sha256:' "$GITHUB_STEP_SUMMARY"
 [ "$(grep -c 'Tag digest matches' "$WORK/output")" -eq 1 ]
 if grep -q '\[WARN\]\|ignored/tool\|line [2345]:' "$WORK/output"; then

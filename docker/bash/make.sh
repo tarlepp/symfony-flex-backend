@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 #
 # Load repository Make tooling and the interactive Bash line editor.
 #
@@ -26,6 +27,7 @@ if [[ $- == *i* && -t 0 && -t 1 && ${TERM:-dumb} != dumb &&
         export USER
     fi
 
+    # shellcheck source=/dev/null
     if mkdir -p -- "${XDG_CACHE_HOME:-$HOME/.cache}" &&
         source /usr/local/share/blesh/ble.sh --noattach; then
         bleopt complete_auto_menu=250

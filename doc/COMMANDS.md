@@ -625,9 +625,10 @@ the host or inside the PHP container:
 make check-action-updates
 ```
 
-`make lint-workflows` runs actionlint (with ShellCheck), action-validator and
-zizmor. Zizmor audits workflows for template injection, credential persistence
-and excessive permissions using [`.github/zizmor.yml`](../.github/zizmor.yml). Fix
+`make lint-workflows` runs actionlint (with ShellCheck), repository-wide `*.sh`
+lint, action-validator and zizmor. It includes entrypoints, sourced helpers and
+tests, not just CI scripts. Zizmor audits workflows for template injection,
+credential persistence and excessive permissions using `.github/zizmor.yml`. Fix
 findings where possible. For a deliberate exception, add an inline comment on
 the reported line with the reason:
 
