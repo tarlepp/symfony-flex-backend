@@ -162,6 +162,8 @@ esac
             shutil.copyfile(self.fixture, self.root / "bin" / name)
             (self.root / "bin" / name).chmod(0o755)
 
+        subprocess.run(["git", "init", "--quiet"], cwd=self.root, check=True)
+
     def run_script(self, **overrides):
         """Return the process result and tool calls for this run, keeping the cache."""
         (self.root / "calls").unlink(missing_ok=True)
@@ -197,7 +199,7 @@ esac
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",
             "Composite action shell regressions (offline)",
-            "CI tooling scripts (ShellCheck)",
+            "Repository shell scripts (ShellCheck)",
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
@@ -210,22 +212,12 @@ esac
         self.assertEqual(calls.count("sha256sum --check --quiet"), 4)
         self.assertIn("zizmor --no-progress --offline --min-severity low", calls)
         self.assertIn("RUST_LOG=warn", calls)
-        self.assertIn(
-            "shellcheck scripts/checks/lint-workflows.sh scripts/checks/download-workflow-validator.sh "
-            "scripts/output/command-output.sh scripts/ci/check-composer-cache.sh scripts/ci/ci-docker-hub-auth.sh "
-            "scripts/ci/ci-action-update-status.sh scripts/ci/ci-run-analyzer.sh scripts/ci/ci-detect-changes.sh "
-            "scripts/ci/ci-prerequisite-gate.sh scripts/ci/ci-result-gate.sh "
-            "scripts/ci/ci-gate-common.sh scripts/ci/ci-workflow-overview.sh scripts/ci/ci-statistics-summary.sh scripts/ci/ci-validate-compose.sh "
-            "scripts/ci/ci-failure-diagnostics.sh scripts/ci/ci-validate-bootstrap.sh "
-            "scripts/checks/check-action-updates.sh scripts/docker/docker-images.sh "
-            "scripts/docker/sync-doctrine-mariadb.sh scripts/docker/sync-ci-mariadb.sh "
-            "scripts/docker/prepare-php-minor-pr.sh scripts/docker/prepare-image-update-pr.sh "
-            "scripts/docker/select-maintenance-pr-auth.sh scripts/docker/php-minor-pr-outcome.sh "
-            "scripts/docker/image-update-overview.sh scripts/sync-composer-php.sh "
-            "scripts/make/make.sh scripts/make/pre-pr-checks.sh "
-            "scripts/make/tests/pre-pr-checks-test.sh "
-            "scripts/checks/check-security.sh scripts/reports/prepare-sonar-reports.sh", calls,
-        )
+        script_call = next(line for line in calls.splitlines()
+                           if "shellcheck -- scripts/" in line)
+
+        self.assertIn("scripts/checks/lint-workflows.sh", script_call)
+        self.assertIn("scripts/checks/download-workflow-validator.sh", script_call)
+        self.assertIn("scripts/output/command-output.sh", script_call)
         self.assertNotIn("\033", result.stderr)
         self.assertIn("shellcheck --shell bash -", calls)
         self.assertIn("echo fixture", calls)
@@ -397,14 +389,68 @@ esac
             "scripts/make/make.sh",
             "scripts/checks/check-security.sh",
             "scripts/reports/prepare-sonar-reports.sh",
+            "docker-entrypoint.sh",
+            "docker/bash/make.sh",
+            "scripts/make/tests/new-test.sh",
         ):
             with self.subTest(script=script):
+                path = self.root / script
+
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if not path.exists():
+                    path.write_text("#!/usr/bin/env bash\nexit 0\n")
                 result, _ = self.run_script(FAIL_SHELLCHECK_SCRIPT=script)
 
                 self.assertEqual(result.returncode, 7, result.stderr)
                 self.assertIn(f"fixture shell finding: {script}", result.stderr)
-                self.assertIn("[FAIL] CI tooling scripts (ShellCheck)", result.stderr)
+                self.assertIn("[FAIL] Repository shell scripts (ShellCheck)", result.stderr)
                 self.assertNotIn("[RUN] Composer cache mount regressions", result.stderr)
+
+    def test_shell_discovery_handles_tracked_new_deleted_and_ignored_files(self):
+        tracked = self.root / "tracked.sh"
+        deleted = self.root / "deleted.sh"
+        spaced = self.root / "new script.sh"
+        leading_dash = self.root / "-option.sh"
+
+        tracked.write_text("#!/bin/sh\nexit 0\n")
+        deleted.write_text("#!/bin/sh\nexit 0\n")
+        subprocess.run(["git", "add", "tracked.sh", "deleted.sh"], cwd=self.root, check=True)
+        deleted.unlink()
+        spaced.write_text("#!/bin/sh\nexit 0\n")
+        leading_dash.write_text("#!/bin/sh\nexit 0\n")
+        (self.root / ".gitignore").write_text("vendor/\n")
+        (self.root / "vendor").mkdir()
+        (self.root / "vendor/ignored.sh").write_text("invalid shell\n")
+        result, calls = self.run_script(FAIL_SHELLCHECK_SCRIPT="new script.sh")
+
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("fixture shell finding: new script.sh", result.stderr)
+        self.assertIn("tracked.sh", calls)
+        self.assertIn("shellcheck -- -option.sh", calls)
+        self.assertNotIn("deleted.sh", calls)
+        self.assertNotIn("vendor/ignored.sh", calls)
+
+    def test_shell_discovery_failure_blocks_validation(self):
+        git = self.root / "bin/git"
+
+        git.write_text("#!/bin/sh\necho 'fixture git failure' >&2\nexit 9\n")
+        git.chmod(0o755)
+        result, _ = self.run_script()
+
+        self.assertEqual(result.returncode, 9, result.stderr)
+        self.assertIn("fixture git failure", result.stderr)
+        self.assertNotIn("[RUN] Repository shell scripts", result.stderr)
+
+    def test_empty_shell_inventory_blocks_validation(self):
+        git = self.root / "bin/git"
+
+        git.write_text("#!/bin/sh\nexit 0\n")
+        git.chmod(0o755)
+        result, _ = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected repository shell scripts were not found.", result.stderr)
+        self.assertNotIn("[RUN] Repository shell scripts", result.stderr)
 
     def test_warm_cache_is_verified_without_downloads(self):
         cold, cold_calls = self.run_script()

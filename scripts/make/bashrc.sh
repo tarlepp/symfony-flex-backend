@@ -16,7 +16,9 @@
 #
 
 if [ -f "$HOME/.bashrc" ]; then
+    # shellcheck source=/dev/null
     source "$HOME/.bashrc"
 fi
 
+# shellcheck source=scripts/make/make-shell.sh
 source "$(dirname "${BASH_SOURCE[0]}")/make-shell.sh"

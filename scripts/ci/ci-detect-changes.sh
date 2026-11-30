@@ -221,6 +221,7 @@ classify_path() {
 
     case "$file" in
         *.py) enable_checks tooling ;;
+        *.sh) enable_checks workflows ;;
     esac
 
     # Tool locks include audit inputs even for report/test tools.

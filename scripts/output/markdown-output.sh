@@ -17,6 +17,7 @@
 #     - `.github/workflows/main.yml` documentation validation job (via Make).
 #
 
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "${BASH_SOURCE[0]}")/command-output.sh"
 
 decorate_diagnostics() {
@@ -53,7 +54,7 @@ output_pid=$!
 exec {diagnostics}> >(decorate_diagnostics >&2)
 diagnostics_pid=$!
 
-"$@" >&"$output" 2>&"$diagnostics"
+"$@" 1>&"$output" 2>&"$diagnostics"
 status=$?
 
 # Close both streams and drain their decorators before returning the command status.

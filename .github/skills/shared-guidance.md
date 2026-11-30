@@ -177,6 +177,11 @@ safeguards; do not replace them with generic assumptions.
   commit; do not run PHPUnit or PHP static analysis merely because a skill
   documents test commands. Select other checks using
   [the validation selection guide](../../doc/TESTING.md#selecting-validation).
+* Run ShellCheck for every added or changed Bash/POSIX shell script, including
+  root entrypoints, sourced helpers, and tests. Use the development container's
+  ShellCheck for focused checks and `make lint-workflows` for CI-equivalent
+  repository-wide `*.sh` coverage. Syntax checks and regression tests do not
+  replace shell lint. Fish scripts require Fish-specific validation instead.
 * Apply the same selection to non-Markdown work: Symfony YAML lint is for
   `config/` YAML, workflow lint is for workflows/actions and their validators,
   Compose checks are for container configuration, and script regressions are for

@@ -96,6 +96,7 @@ RUN printf '%s\n' \
         nano \
         python3 \
         python3-venv \
+        shellcheck \
         sudo \
         vim \
         w3m \

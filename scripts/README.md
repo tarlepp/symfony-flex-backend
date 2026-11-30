@@ -1090,8 +1090,7 @@ The validator uses non-exported `OUTPUT_RUN_GROUPED=1` and
 `OUTPUT_STATUS_INDENT='  '`; other commands retain their existing spacing. The
 aggregate success status follows the final suite outcome with no blank line.
 
-ShellCheck's script pass is labeled `CI tooling scripts (ShellCheck)` to reflect
-its full explicit input list.
+ShellCheck's script pass is labeled `Repository shell scripts (ShellCheck)`.
 
 ```bash
 make lint-workflows
@@ -1167,14 +1166,13 @@ permissions. A deliberate exception needs an inline `# zizmor: ignore[rule]`
 comment with the reason. `.github/zizmor.yml` holds rule-wide settings; it
 currently disables only the `self-repository` rule, because local actions use
 `./` rather than `$/`. Disable or configure a rule there only with a comment
-explaining why. ShellCheck also checks the validator, shared command-output and
-Composer-cache helpers, the CI change detector, and both result gates and their
-shared helper. Its explicit script inputs also include the Action update checker
-(`check-action-updates.sh`), Docker image helper (`docker-images.sh`), Make
-launcher (`make.sh`), dependency security checks (`check-security.sh`) and Sonar
-report preparation (`prepare-sonar-reports.sh`). These scripts are linted, not
-executed by ShellCheck; coverage is limited to the explicit input list in
-`scripts/checks/lint-workflows.sh`, not every shell script in the repository.
+explaining why. ShellCheck discovers all tracked and non-ignored untracked `*.sh`
+files through Git, including root entrypoints, sourced shell integrations,
+helpers, and regression tests. Deleted files are excluded, and discovery
+failures or an empty inventory fail validation. These scripts are linted, not
+executed by ShellCheck. Any `*.sh` change selects the workflow validation job.
+Fish scripts are outside ShellCheck's supported languages. See the [testing guide](../doc/TESTING.md#selecting-validation)
+for focused local use of the development image's Debian ShellCheck package.
 
 The `Validate GitHub workflows` job is a prerequisite of `ci-summary`; failures,
 cancellations, or unexpected skips fail that gate and the final merge gate. An

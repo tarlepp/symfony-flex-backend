@@ -16,6 +16,7 @@
 #     - `check-action-updates` target.
 #
 
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "${BASH_SOURCE[0]}")/command-output.sh"
 
 output_status RUN 'GitHub Action pins and available updates (informational)'

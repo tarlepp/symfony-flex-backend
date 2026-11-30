@@ -160,40 +160,24 @@ OUTPUT_STATUS_INDENT='' output_status OK '4/5 - Validate local actions'
 printf '\n' >&2
 OUTPUT_STATUS_INDENT='' output_status RUN '5/5 - Validate tooling scripts'
 
-output_run 'CI tooling scripts (ShellCheck)' \
+git ls-files --cached --others --exclude-standard -z -- '*.sh' > "$tools/shell-scripts"
+shell_scripts=()
+
+while IFS= read -r -d '' script; do
+    if [[ -f "$script" ]]; then
+        shell_scripts+=("$script")
+    fi
+done < "$tools/shell-scripts"
+
+if (( ${#shell_scripts[@]} == 0 )); then
+    echo "Expected repository shell scripts were not found." >&2
+    exit 1
+fi
+
+output_run 'Repository shell scripts (ShellCheck)' \
     python3 scripts/output/native-output.py --indent \
-    python3 scripts/output/native-output.py --indent "$tools/shellcheck" \
-    scripts/checks/lint-workflows.sh \
-    scripts/checks/download-workflow-validator.sh \
-    scripts/output/command-output.sh \
-    scripts/ci/check-composer-cache.sh \
-    scripts/ci/ci-docker-hub-auth.sh \
-    scripts/ci/ci-action-update-status.sh \
-    scripts/ci/ci-run-analyzer.sh \
-    scripts/ci/ci-detect-changes.sh \
-    scripts/ci/ci-prerequisite-gate.sh \
-    scripts/ci/ci-result-gate.sh \
-    scripts/ci/ci-gate-common.sh \
-    scripts/ci/ci-workflow-overview.sh \
-    scripts/ci/ci-statistics-summary.sh \
-    scripts/ci/ci-validate-compose.sh \
-    scripts/ci/ci-failure-diagnostics.sh \
-    scripts/ci/ci-validate-bootstrap.sh \
-    scripts/checks/check-action-updates.sh \
-    scripts/docker/docker-images.sh \
-    scripts/docker/sync-doctrine-mariadb.sh \
-    scripts/docker/sync-ci-mariadb.sh \
-    scripts/docker/prepare-php-minor-pr.sh \
-    scripts/docker/prepare-image-update-pr.sh \
-    scripts/docker/select-maintenance-pr-auth.sh \
-    scripts/docker/php-minor-pr-outcome.sh \
-    scripts/docker/image-update-overview.sh \
-    scripts/sync-composer-php.sh \
-    scripts/make/make.sh \
-    scripts/make/pre-pr-checks.sh \
-    scripts/make/tests/pre-pr-checks-test.sh \
-    scripts/checks/check-security.sh \
-    scripts/reports/prepare-sonar-reports.sh
+    python3 scripts/output/native-output.py --indent "$tools/shellcheck" -- \
+    "${shell_scripts[@]}"
 
 output_run 'Composer cache mount regressions (offline)' \
     python3 scripts/output/native-output.py --indent \

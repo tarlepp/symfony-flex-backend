@@ -22,6 +22,7 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../output/command-output.sh"
 
 # Version queries do not need debugger connections; Xdebug stays in the inventory.
@@ -136,6 +137,7 @@ project_dependencies() {
 
 platform_versions() {
     local PRETTY_NAME
+    # shellcheck source=/dev/null
     source /etc/os-release
 
     printf 'OS: %s\n' "$PRETTY_NAME" | installed_entries '  '
@@ -150,15 +152,15 @@ platform_versions() {
 }
 
 optional_version() {
-    local label=$1 command=$2
+    local label=$1 executable=$2
     shift 2
 
-    if command -v "$command" >/dev/null 2>&1; then
-        if [ "$command" = thefuck ]; then
+    if command -v "$executable" >/dev/null 2>&1; then
+        if [ "$executable" = thefuck ]; then
             # thefuck writes its version to stderr rather than stdout.
-            "$command" "$@" 2>&1 | version_line "$label: "
+            "$executable" "$@" 2>&1 | version_line "$label: "
         else
-            "$command" "$@" | version_line "$label: "
+            "$executable" "$@" | version_line "$label: "
         fi
     else
         printf '  %s%s: not installed or not on PATH%s\n' \
@@ -231,6 +233,7 @@ section 'Development environment tool inventory (current container)'
 
 # Noninteractive Compose exec does not load the shell's nvm initialization.
 if ! command -v node >/dev/null 2>&1 && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+    # shellcheck source=/dev/null
     source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
 fi
 

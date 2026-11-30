@@ -399,14 +399,18 @@ producer tests and `make lint-workflows` do not replace these consumer checks.
 See [command output contracts](../../../doc/TESTING.md#command-output-contracts)
 for coverage and limits.
 
-For changed Bash scripts, check syntax inside the container with `bash -n`
-against each exact changed path. Inspect the ShellCheck invocation in
-`scripts/checks/lint-workflows.sh` and run `make lint-workflows` when any changed
-script is listed there. That validator also checks workflow and composite action
-shell, but does not check every shell script in the repository. Use other
-relevant lint commands for scripts outside that list; syntax checks and behavior
-tests do not replace lint. Exercise the real read-only caller where feasible,
-and distinguish network-dependent checks from offline tests.
+For every added or changed Bash/POSIX shell script, including entrypoints,
+sourced helpers, and tests, run ShellCheck inside the development container.
+Check Bash syntax with `bash -n` against each changed Bash path. Run
+`make lint-workflows` for CI-equivalent validation: it discovers all tracked and
+non-ignored untracked `*.sh` files, excludes deleted files, and checks them with
+its pinned ShellCheck. CI selects this job for every `*.sh` change. Fish scripts
+need Fish validation, not ShellCheck. The development image provides Debian's
+ShellCheck for focused local use; its version can differ from the workflow
+validator's pinned release. Follow the [testing guide](../../../doc/TESTING.md#selecting-validation)
+for commands and scope. Syntax checks and behavior tests do not replace lint.
+Exercise the real read-only caller where feasible, and distinguish
+network-dependent checks from offline tests.
 
 For executable Python changes, compile each changed file in memory inside the
 PHP development container without importing it or writing bytecode. For example,

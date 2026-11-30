@@ -19,6 +19,7 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/output/command-output.sh
 source "$(dirname "$0")/../output/command-output.sh"
 
 mode=${1:-}
