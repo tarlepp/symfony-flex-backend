@@ -12,7 +12,8 @@
 #   Reads APP_CLIENT_ID, APP_PRIVATE_KEY and UPDATE_TOKEN from the environment;
 #   credentials are never passed as arguments or written to outputs. Writes the
 #   selected method to GITHUB_OUTPUT and any applicable warning to the log or
-#   GITHUB_STEP_SUMMARY. PHP minor PRs do not fall back to GITHUB_TOKEN.
+#   GITHUB_STEP_SUMMARY. PRs require an App or PAT, never GITHUB_TOKEN. Missing
+#   credentials skip PHP minor PRs and fail routine image updates.
 #
 # Callers:
 #   GitHub Actions:
@@ -50,7 +51,8 @@ elif [ -n "$UPDATE_TOKEN" ]; then
 elif [ "$mode" = php-minor ]; then
     echo 'No PHP migration PR: configure the Docker image update App or PAT so that the PR triggers CI.' >> "$GITHUB_STEP_SUMMARY"
 else
-    echo 'app=false' >> "$GITHUB_OUTPUT"
-    echo '::warning::Using GITHUB_TOKEN: generated PRs will not trigger CI. Configure the update App or PAT, or close and reopen the PR as a maintainer before merging.'
-    echo 'Warning: GITHUB_TOKEN fallback does not trigger PR CI; maintainer action is required.' >> "$GITHUB_STEP_SUMMARY"
+    message='No Docker image PR: configure DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or DOCKER_IMAGE_UPDATE_TOKEN. Grant Contents, Pull requests and Workflows read/write permissions. GITHUB_TOKEN cannot push workflow changes or trigger PR CI. See doc/GITHUB_WORKFLOWS.md for setup.'
+    echo "::error::$message"
+    echo "$message" >> "$GITHUB_STEP_SUMMARY"
+    exit 1
 fi

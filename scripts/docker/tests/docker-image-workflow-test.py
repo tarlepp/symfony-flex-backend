@@ -416,7 +416,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             update["pull-request"]["with"]["token"],
-            "${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN || github.token }}",
+            "${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}",
         )
 
         for mode, name in (
@@ -437,16 +437,15 @@ class DockerImageWorkflowTest(unittest.TestCase):
                     output = self.output.read_text() if self.output.exists() else ""
                     summary = self.summary.read_text() if self.summary.exists() else ""
                     partial = has_id != has_key
+                    missing_required = mode == "image-update" and not has_id and not has_key and not has_pat
 
-                    self.assertEqual(result.returncode, 1 if partial else 0, result.stderr)
+                    self.assertEqual(result.returncode, 1 if partial or missing_required else 0, result.stderr)
                     expected = ""
 
                     if not partial and has_id:
                         expected = "method=app\n" if mode == "php-minor" else "app=true\n"
                     elif not partial and has_pat:
                         expected = "method=pat\n" if mode == "php-minor" else "app=false\n"
-                    elif not partial and mode == "image-update":
-                        expected = "app=false\n"
 
                     self.assertEqual(output, expected)
 
@@ -454,7 +453,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                         self.assertIn("configure both", (summary + result.stdout).lower())
                     elif not has_id and not has_pat:
                         self.assertIn(
-                            "No PHP migration PR:" if mode == "php-minor" else "does not trigger PR CI",
+                            "No PHP migration PR:" if mode == "php-minor" else "No Docker image PR:",
                             summary,
                         )
                     else:
@@ -1010,7 +1009,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertNotIn("skip-token-revoke:", action)
         self.assertRegex(action, r"actions/create-github-app-token@[a-f0-9]{40}")
         self.assertIn(
-            "steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN || github.token",
+            "steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN",
             step(WORKFLOW, "Create or update the Docker image pull request"),
         )
 
@@ -1022,12 +1021,29 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertNotIn("::warning::", result.stdout)
         self.assertFalse(self.summary.exists())
 
-    def test_default_token_warns_in_logs_and_summary(self):
-        result = self.authentication()
+    def test_default_token_cannot_replace_required_credentials(self):
+        result = self.authentication(GITHUB_TOKEN="fixture-default-token")
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("::warning::Using GITHUB_TOKEN", result.stdout)
-        self.assertIn("does not trigger PR CI", self.summary.read_text())
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("::error::No Docker image PR:", result.stdout)
+        self.assertFalse(self.output.exists())
+
+        for text in (result.stdout, self.summary.read_text()):
+            self.assertIn("DOCKER_IMAGE_UPDATE_APP_CLIENT_ID", text)
+            self.assertIn("DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY", text)
+            self.assertIn("DOCKER_IMAGE_UPDATE_TOKEN", text)
+            self.assertIn("Contents, Pull requests and Workflows", text)
+            self.assertIn("GITHUB_TOKEN cannot push workflow changes or trigger PR CI", text)
+            self.assertNotIn("fixture-default-token", text)
+
+        steps = yaml.safe_load(WORKFLOW)["jobs"]["update"]["steps"]
+        names = [item["name"] for item in steps]
+
+        self.assertLess(names.index("Make checkout"), names.index("Select pull request authentication"))
+        self.assertLess(names.index("Select pull request authentication"), names.index("Bootstrap maintenance container"))
+        pr = next(item for item in steps if item.get("id") == "pull-request")
+
+        self.assertNotIn("github.token", pr["with"]["token"])
 
     def test_partial_app_configuration_fails_even_with_pat(self):
         for overrides in ({"APP_CLIENT_ID": "example"}, {"APP_PRIVATE_KEY": "example"}):

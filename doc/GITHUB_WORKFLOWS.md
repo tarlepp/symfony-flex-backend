@@ -682,23 +682,22 @@ workflow**, choose the branch that should receive the update PR. For a stacked
 demonstration, choose the implementation branch, not its parent, so the run
 includes the new helper and workflow.
 
-Enable **Settings > Actions > General > Workflow permissions > Allow GitHub
-Actions to create and approve pull requests** when using `GITHUB_TOKEN`. Prefer
-a GitHub App installed on this repository with **Contents: Read and write**,
-**Pull requests: Read and write**, and **Workflows: Read and write**. Configure
-its client ID as the `DOCKER_IMAGE_UPDATE_APP_CLIENT_ID` repository variable and
-its private key as the `DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY` repository secret.
+Image-update PRs require a GitHub App or PAT. Use a GitHub App installed on this
+repository with **Contents: Read and write**, **Pull requests: Read and write**,
+and **Workflows: Read and write**. Configure its client ID as the
+`DOCKER_IMAGE_UPDATE_APP_CLIENT_ID` repository variable and its private key as the
+`DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY` repository secret.
+
 The workflow mints a short-lived token scoped to this repository. The routine
 updater requests all three permissions because its PR can change the CI workflow;
 the PHP minor updater requests only Contents and Pull requests. The token action
 revokes it during job cleanup.
 
 Authentication precedence is App, then `DOCKER_IMAGE_UPDATE_TOKEN` (a
-fine-grained PAT with the same permissions), then `GITHUB_TOKEN`. Update
-existing App or PAT permissions before enabling workflow-file synchronization.
-Generated PRs trigger CI automatically with the App or PAT. A partial App
-configuration fails explicitly, even if a PAT exists. Failed App authentication
-does not silently fall back.
+fine-grained PAT with the same permissions). Update existing App or PAT permissions
+before enabling workflow-file synchronization. Generated PRs trigger CI
+automatically with the App or PAT. A partial App configuration fails explicitly,
+even if a PAT exists. Failed App authentication does not silently fall back.
 
 From a Docker host checkout with GitHub CLI installed and authenticated, set the
 App configuration interactively; the private-key file stays outside Git:
@@ -717,14 +716,16 @@ cd /path/to/symfony-flex-backend
 gh secret set DOCKER_IMAGE_UPDATE_TOKEN
 ```
 
-The default `GITHUB_TOKEN` creates PRs but does not trigger PR workflows;
-fallback emits a warning in the logs and run summary. A maintainer must close
-and reopen the PR to start validation before merging. Existing optional Docker
-Hub credentials are supported, and login runs before bootstrap pulls. Token or
-registry errors fail the workflow, not an empty success. `make lint-workflows`
-includes offline maintenance contracts for authentication, schedule, bootstrap
-guards, PR branch/base selection and no-change summaries; these do not execute
-the GitHub App or PR actions.
+The default `GITHUB_TOKEN` cannot push workflow-file changes and does not trigger
+PR workflows, so it is never used for maintenance PRs. Missing credentials fail
+the image-update job before container bootstrap, with setup instructions in the
+logs and run summary. Enabling PR creation in repository Actions settings does
+not grant workflow-write permission. Existing optional Docker Hub credentials
+are supported, and login runs before bootstrap pulls. Token or registry errors
+fail the workflow, not an empty success. `make lint-workflows` includes offline
+maintenance contracts for authentication, schedule, bootstrap guards, PR
+branch/base selection and no-change summaries; these do not execute the GitHub App
+or PR actions.
 
 From a Docker host checkout of this repository, with GitHub CLI installed and
 authenticated, dispatch after the workflow is available on `master`. Set
