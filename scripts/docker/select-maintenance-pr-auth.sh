@@ -7,6 +7,7 @@
 #   From the repository root on the GitHub runner:
 #     bash scripts/docker/select-maintenance-pr-auth.sh php-minor
 #     bash scripts/docker/select-maintenance-pr-auth.sh image-update
+#     bash scripts/docker/select-maintenance-pr-auth.sh cve-fix
 #
 # Details:
 #   Reads APP_CLIENT_ID, APP_PRIVATE_KEY and UPDATE_TOKEN from the environment;
@@ -22,8 +23,8 @@
 
 set -e
 
-if [ "$#" -ne 1 ] || { [ "$1" != php-minor ] && [ "$1" != image-update ]; }; then
-    echo "Usage: $0 {php-minor|image-update}" >&2
+if [ "$#" -ne 1 ] || { [ "$1" != php-minor ] && [ "$1" != image-update ] && [ "$1" != cve-fix ]; }; then
+    echo "Usage: $0 {php-minor|image-update|cve-fix}" >&2
     exit 2
 fi
 
@@ -51,7 +52,13 @@ elif [ -n "$UPDATE_TOKEN" ]; then
 elif [ "$mode" = php-minor ]; then
     echo 'No PHP migration PR: configure the Docker image update App or PAT so that the PR triggers CI.' >> "$GITHUB_STEP_SUMMARY"
 else
-    message='No Docker image PR: configure DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or DOCKER_IMAGE_UPDATE_TOKEN. Grant Contents, Pull requests and Workflows read/write permissions. GITHUB_TOKEN cannot push workflow changes or trigger PR CI. See doc/GITHUB_WORKFLOWS.md for setup.'
+    label='Docker image'
+    permissions='Contents, Pull requests and Workflows'
+    if [ "$mode" = cve-fix ]; then
+        label='CVE remediation'
+        permissions='Contents and Pull requests'
+    fi
+    message="No $label PR: configure DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or DOCKER_IMAGE_UPDATE_TOKEN. Grant $permissions read/write permissions. GITHUB_TOKEN cannot push workflow changes or trigger PR CI. See doc/GITHUB_WORKFLOWS.md for setup."
     echo "::error::$message"
     echo "$message" >> "$GITHUB_STEP_SUMMARY"
     exit 1

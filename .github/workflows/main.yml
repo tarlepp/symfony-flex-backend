@@ -288,6 +288,13 @@ jobs:
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         run: bash scripts/make/make.sh check-security
 
+      - name: Audit application and tool Composer lockfiles
+        id: locked-security
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
+            php python3 scripts/docker/cve-remediation.py audit
+
       - name: Publish job overview
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -299,11 +306,13 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           SYMFONY_SECURITY: ${{ steps.symfony-security.outcome || 'skipped' }}
           DEPENDENCY_SECURITY: ${{ steps.dependency-security.outcome || 'skipped' }}
+          LOCKED_SECURITY: ${{ steps.locked-security.outcome || 'skipped' }}
         run: |
           bash scripts/ci/ci-workflow-overview.sh \
             'See the security check logs for advisories and failure details.' \
             'Bootstrap' "$BOOTSTRAP" 'Symfony security checker' "$SYMFONY_SECURITY" \
-            'Installed dependency audit' "$DEPENDENCY_SECURITY" >> "$GITHUB_STEP_SUMMARY"
+            'Installed dependency audit' "$DEPENDENCY_SECURITY" \
+            'Application and tool lockfile audits' "$LOCKED_SECURITY" >> "$GITHUB_STEP_SUMMARY"
 
       - *failure_diagnostics_step
       - *stop_php_step

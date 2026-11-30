@@ -263,6 +263,7 @@ class CiGatesTest(unittest.TestCase):
                 "BOOTSTRAP": ("bootstrap", "Bootstrap"),
                 "SYMFONY_SECURITY": ("symfony-security", "Symfony security checker"),
                 "DEPENDENCY_SECURITY": ("dependency-security", "Installed dependency audit"),
+                "LOCKED_SECURITY": ("locked-security", "Application and tool lockfile audits"),
             },
             "gitleaks": {"SCAN": ("scan", "Gitleaks scan")},
             "docker-image-verify-pins": {"VERIFY": ("verify", "Multi-platform pin verification")},

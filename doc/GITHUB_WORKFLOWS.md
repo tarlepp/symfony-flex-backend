@@ -26,6 +26,7 @@ application or publishes application images.
       * [Gates and cancellation](#gates-and-cancellation)
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
+      * [Manual CVE remediation](#manual-cve-remediation)
     * [Reports and artifacts](#reports-and-artifacts)
     * [Reproducing checks locally](#reproducing-checks-locally)
     * [Troubleshooting](#troubleshooting)
@@ -112,6 +113,7 @@ cross-workflow dependency on core CI.
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
 | [Update Docker image pins][docker-image-updates] | Daily | Yes |
 | [Check GitHub Action updates][action-updates] | Weekly | Yes |
+| [Prepare CVE fix pull request][cve-remediation] | None | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -120,6 +122,7 @@ cross-workflow dependency on core CI.
 [vulnerability-scan]: ../.github/workflows/vulnerability-scan.yml
 [docker-image-updates]: ../.github/workflows/docker-image-updates.yml
 [action-updates]: ../.github/workflows/action-updates.yml
+[cve-remediation]: ../.github/workflows/cve-remediation.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new commits),
 `reopened`, `ready_for_review` and `converted_to_draft` events. Drafts skip
@@ -793,6 +796,64 @@ image checks, workflow validation and tooling checks. Registry/checker errors,
 invalid pins and helper regression failures still fail. Pin verification and
 vulnerability enforcement remain blocking. See [Docker image maintenance](DOCKER_MULTI_PLATFORM.md)
 for update procedures.
+
+### Manual CVE remediation [ᐞ](#table-of-contents)
+
+<a id="manual-cve-remediation"></a>
+
+After this workflow reaches `master`, open **Actions > Prepare CVE fix pull
+request > Run workflow**. Select the affected branch and paste a completed core
+CI or Vulnerability Scan run URL or ID into **source-run**. The run must belong
+to this repository, match that branch's current commit, and originate from a
+push, schedule or manual event. PR merge runs, forks, stale evidence and other
+workflows fail explicitly; run CI manually on the selected branch first when
+needed. Dispatch performs real builds and may publish a PR, not a dry run.
+
+The workflow requires the same App or PAT settings described above for image
+maintenance; its App token requests only Contents and Pull requests write
+permissions. Missing credentials fail before bootstrap. From a Docker host
+checkout with authenticated GitHub CLI, the UI-equivalent invocation is:
+
+```bash
+cd /path/to/symfony-flex-backend
+gh workflow run cve-remediation.yml --ref master -f source-run=RUN_ID
+```
+
+Replace `RUN_ID` with the selected run ID and `master` with its branch. Fresh
+Composer audits cover the application and all `tools/*` lockfiles. Vulnerable
+packages and necessary dependencies may move only to stable patches within their
+installed major/minor; exact direct pins may advance to those patches. Other
+constraints are preserved. Plugins, recipes and scripts are disabled to avoid
+unrelated generated changes and tool forwarding. Tool fixes are committed
+separately before application updates.
+
+Both PHP targets, including Composer updates, are rebuilt without cache and
+scanned with current Trivy data using the existing fixable HIGH/CRITICAL OS and
+library scope. Debian findings generate targeted upgrade blocks before each
+affected target's entrypoint, after source copies, with minimum-version checks.
+Only affected installed packages and required apt dependencies are upgraded,
+using configured repositories. No package names, CVEs or fixed versions are
+hard-coded into the workflow or these instructions.
+
+Unsupported ecosystem findings, missing evidence and solver failures block PRs.
+Dependency additions/removals, broader releases and base-branch changes also block
+publication. This is deliberately not a universal automated fixer. A clean fresh
+discovery can produce no diff and therefore no PR, even if the historical run
+failed. A clean uncached rebuild does not repair cached CI images; rerun the
+original scanner with its cache bypassed before declaring that finding resolved.
+
+Reports and diagnostics remain in step logs and the seven-day
+`cve-remediation-evidence` artifact; inspect them when a run is blocked.
+
+Generated PRs contain only affected manifests, lockfiles and Dockerfile package
+updates, never documentation. They preserve the PR template and distinguish
+fresh discovery from final validation. Proposed Debian upgrades have not yet
+been built or scanned: normal PR CI validates the final images, packages and
+application. Core security CI audits application and tool lockfiles, including
+tools not installed in production. Neither successful preparation nor opening
+the PR proves that the original CVEs are fixed; require the matching final-commit
+checks before merging. Existing vulnerability thresholds and required gates
+remain unchanged.
 
 ## Reports and artifacts [ᐞ](#table-of-contents)
 

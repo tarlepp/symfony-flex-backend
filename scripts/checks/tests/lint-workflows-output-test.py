@@ -88,6 +88,7 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/ci/tests/composer-cache-test.py", "CACHE_TEST_EXIT"),
             ("scripts/ci/tests/analyzer-workflow-test.py", "ANALYZER_TEST_EXIT"),
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
+            ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
             ("scripts/checks/tests/composite-action-shell-test.py", "COMPOSITE_TEST_EXIT"),
         ):
             (self.root / path).write_text(
@@ -194,7 +195,7 @@ esac
             "Prepare and verify ShellCheck v0.11.0",
             "Prepare and verify action-validator v0.9.0",
             "Prepare and verify zizmor v1.32.0",
-            "Workflow syntax and embedded shell (7 files)",
+            "Workflow syntax and embedded shell (8 files)",
             "Workflow and action security audit (zizmor)",
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",
@@ -203,6 +204,7 @@ esac
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
+            "CVE remediation regressions (offline)",
         ):
             self.assertIn("[RUN] " + label, result.stderr)
             self.assertIn("[OK] " + label, result.stderr)
@@ -271,6 +273,7 @@ esac
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
+            "CVE remediation regressions (offline)",
         ):
             self.assertRegex(
                 result.stderr,
@@ -583,6 +586,13 @@ esac
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn("[FAIL] Docker maintenance workflow regressions (offline)", result.stderr)
         self.assertNotIn("[OK] Docker maintenance workflow regressions (offline)", result.stderr)
+
+    def test_cve_regression_failure_blocks_validation(self):
+        result, _ = self.run_script(CVE_TEST_EXIT="7")
+
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("[FAIL] CVE remediation regressions (offline)", result.stderr)
+        self.assertNotIn("[OK] CVE remediation regressions (offline)", result.stderr)
 
     def test_composite_shell_regression_failure_blocks_validation(self):
         result, _ = self.run_script(COMPOSITE_TEST_EXIT="7")

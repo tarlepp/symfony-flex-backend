@@ -206,6 +206,12 @@ classify_path() {
         scripts/checks/check-security.sh)
             enable_checks security tooling
             ;;
+        scripts/docker/cve-remediation.py)
+            enable_checks security workflows tooling
+            ;;
+        scripts/docker/cve-source-run.sh|scripts/docker/tests/cve-remediation-test.py)
+            enable_checks workflows tooling
+            ;;
         scripts/*)
             enable_checks tooling
             ;;
