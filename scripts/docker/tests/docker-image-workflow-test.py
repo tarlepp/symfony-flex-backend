@@ -1249,7 +1249,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(maintenance_pin.group(1), application_pin.group(1))
         maintenance = dockerfile.split(" AS maintenance\n", 1)[1].split("\nFROM ", 1)[0]
 
-        self.assertIn("jq make", maintenance)
+        self.assertIn("jq make python3", maintenance)
         self.assertNotIn("install-php-extensions", maintenance)
         self.assertNotIn("nvm", maintenance)
         self.assertTrue(dockerfile.rsplit("\nFROM ", 1)[1].startswith("base AS production"))
