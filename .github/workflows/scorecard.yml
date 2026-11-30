@@ -93,9 +93,4 @@ jobs:
           ANALYSIS: ${{ steps.analysis.outcome || 'skipped' }}
           ARTIFACT: ${{ steps.artifact.outcome || 'skipped' }}
           UPLOAD: ${{ steps.upload.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the SARIF artifact, Code scanning and step logs for findings.' \
-            'Scorecard analysis' "$ANALYSIS" \
-            'SARIF artifact upload' "$ARTIFACT" \
-            'Code scanning upload' "$UPLOAD" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/standalone-workflow-steps.sh scorecard-overview

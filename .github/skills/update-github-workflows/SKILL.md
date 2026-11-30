@@ -64,6 +64,17 @@ replacement for their actual event filters and conditions:
   major-upgrade tracking issue per base branch. Preserve runtime requirements,
   Symfony release lines, App/PAT PR authentication and issue-token separation;
   final application verification belongs to normal PR CI. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
+* `scripts/ci/package-maintenance.sh`: host-side phase runner for the Composer
+  and CVE workflows. Keep executable shell logic here rather than in workflow
+  `run` blocks. Preserve named steps, environments, conditions, permissions and
+  action-based builds/publication in YAML. Exercise extracted phases through
+  their owning Composer/CVE regression suites, not real updates or commits.
+* `scripts/ci/ci-workflow-steps.sh`, `ci-reporting.sh`, `ci-job-overview.sh` and
+  `standalone-workflow-steps.sh`: named phases for core CI commands, reporting,
+  overviews and standalone workflow/bootstrap steps. Keep executable shell logic
+  in these scripts or its existing owner, not inline YAML. Simple single
+  commands may stay in YAML; pipelines, conditionals and command sequences
+  belong in scripts. The CI gate regressions enforce single-command callers.
 * `.github/actions/php-bootstrap/action.yml`: shared Compose development
   container setup, Composer download cache, optional installation, and version
   reporting.
@@ -101,8 +112,8 @@ replacement for their actual event filters and conditions:
    the gate, analyzers, tests, Docker builds and reporting. It uses
    `!cancelled()` so superseded workflows release their concurrency slot, while
    failed prerequisites still reach the result checks. On draft PRs it fails
-   before checkout; the prerequisite gate is skipped. It is the required merge
-   gate, so add every new blocking job to its `needs` and result checks. The
+   after read-only checkout; the prerequisite gate is skipped. It is the required
+   merge gate, so add every new blocking job to its `needs` and result checks. The
    informational `statistics` job is deliberately independent: retain its own
    summaries without making either gate wait for or consume its result. The
    `changes` job selects configuration, dependency security, Docker
@@ -143,7 +154,9 @@ replacement for their actual event filters and conditions:
    YAML anchors and aliases in `main.yml`; changing an anchored checkout or
    hardening step affects every alias. Retain suitable timeouts and intentional
    matrix `fail-fast` behavior; inspect all matrix variants affected by a shared
-   change.
+   change. Repository scripts require checkout first, including draft rejection
+   and reporting selection. Keep checkout credentials disabled and leave
+   dependency installation, downloads and uploads behind their existing gates.
 6. Preserve trust boundaries and least-privilege intent. Keep external actions
    SHA-pinned and runner hardening in place. Review permissions at workflow and
    job scope, checkout credentials, cache keys/restore scope, and shell handling

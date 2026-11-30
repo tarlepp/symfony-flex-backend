@@ -67,6 +67,25 @@ def without_overview(section):
     return result
 
 
+def run_command(step):
+    """Read the actual single-command workflow caller, not an inline shell body."""
+    match = re.search(r"^        run: (.+)$", step, re.MULTILINE)
+
+    assert match is not None
+    return match[1]
+
+
+def copy_workflow_steps(root):
+    """Keep isolated command fixtures aligned with the extracted script caller."""
+    destination = root / "scripts/ci"
+
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(
+        WORKFLOW.parents[2] / "scripts/ci/ci-workflow-steps.sh",
+        destination / "ci-workflow-steps.sh",
+    )
+
+
 def dependencies(name):
     """Read the scalar or block-list needs forms used by this workflow."""
     section = job(name)
@@ -349,7 +368,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 "        if: ${{ github.event_name == 'pull_request' && "
                 "github.event.pull_request.draft }}\n", block,
             )
-            command = block.split("        run: |\n", 1)[1]
+            command = run_command(block)
             result = subprocess.run(
                 ["bash", "-c", textwrap.dedent(command)],
                 text=True, capture_output=True, check=False,
@@ -660,7 +679,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         for token in ("COVERALLS_REPO_TOKEN", "SONAR_TOKEN"):
             self.assertIn(token + ": ${{ secrets." + token + " }}\n", selection.group(1))
 
-        script = textwrap.dedent(selection.group(1).split("        run: |\n", 1)[1])
+        script = run_command(selection.group(1))
 
         for coveralls, sonar in (("", ""), ("coveralls-fixture", ""),
                                  ("", "sonar-fixture"),
@@ -693,7 +712,13 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                     )
                     self.assertEqual(result.stdout + result.stderr, "")
 
-        for name in ("Checkout tested source", "Download Clover coverage report",
+        self.assertLess(section.index("Checkout tested source"), selection.start())
+        checkout = section.split("      - name: Checkout tested source\n", 1)[1].split("\n      - ", 1)[0]
+
+        self.assertNotIn("        if:", checkout)
+        self.assertIn("persist-credentials: false", checkout)
+
+        for name in ("Download Clover coverage report",
                      "Download JUnit test report", "Bootstrap PHP tools"):
             step = re.search(
                 rf"^      - name: {name}\n(.*?)(?=^      - )",
@@ -752,9 +777,20 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         )
 
         assert upload is not None
-        script = textwrap.dedent(upload.group(1).split("        run: |\n", 1)[1]
-                                 .split("        env:\n", 1)[0])
-        command = shlex.split(script.replace("\\\n", ""))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docker = root / "docker"
+
+            docker.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n')
+            docker.chmod(0o755)
+            result = subprocess.run(
+                ["bash", "-c", run_command(upload[1])],
+                env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
+                text=True, capture_output=True, check=False,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        command = ["docker", *result.stdout.splitlines()]
 
         self.assertEqual(
             command[:9],
@@ -1079,7 +1115,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 )
                 self.assertEqual(CONTENT.count(f"run: bash scripts/make/make.sh {target}\n"), 1)
 
-        self.assertIn('run: bash scripts/make/make.sh phploc | tee "$RUNNER_TEMP/phploc-output.txt"', section)
+        self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh phploc", section)
         phploc = section.split("      - name: Run PHPLoc\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("        shell: bash\n", phploc)
@@ -1142,7 +1178,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
         self.assertIn("github.event_name == 'pull_request'", pr_step)
         self.assertIn("continue-on-error: true", pr_step)
-        self.assertIn('python3 scripts/reports/project-stats.py --base "$BASE_SHA" --head "$HEAD_SHA"', pr_step)
+        self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh pr-changes", pr_step)
 
     def test_phploc_pipeline_preserves_analyzer_failure(self):
         section = job("lightweight-analyzers")
@@ -1157,6 +1193,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
             (root / "scripts/make").mkdir(parents=True)
             (root / "scripts/make/make.sh").write_text("echo metric; echo diagnostic >&2; exit 7\n")
+            copy_workflow_steps(root)
             result = subprocess.run(
                 ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", command],
                 cwd=root, env={**os.environ, "RUNNER_TEMP": str(root)},
@@ -1185,13 +1222,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         step = section.split("      - name: Create PhpMetrics report\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("        shell: bash\n", step)
-        command = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        command = run_command(step)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
 
             (root / "scripts/make").mkdir(parents=True)
             (root / "scripts/make/make.sh").write_text("echo metrics; exit 7\n")
+            copy_workflow_steps(root)
             docker = root / "docker"
 
             docker.write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -1591,13 +1629,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         self.assertIn(
             "        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' && "
             "needs.changes.outputs.tooling == 'true' }}\n"
-            "        run: |\n          bash scripts/make/make.sh test-command-output\n", section,
-        )
-        self.assertIn(
-            "          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php "
-            "python3 scripts/checks/tests/check-workflow-tool-updates-test.py\n"
-            "          bash scripts/make/make.sh lint-python\n",
-            section,
+            "        run: bash scripts/ci/ci-workflow-steps.sh tooling\n", section,
         )
         self.assertIn(
             "      - name: Check Python types with Pyright\n"
@@ -1847,11 +1879,15 @@ class TestReportProcessingTest(unittest.TestCase):
                 f"exec -T php python3 scripts/ci/ci-test-reports.py {operation}"
             )
 
-            self.assertIn(command, step)
-            self.assertEqual("continue-on-error: true" in step, operation == "summary")
-
             if operation == "validate-junit":
-                self.assertLess(step.index(command), step.index("bash scripts/make/make.sh phpmetrics"))
+                self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh metrics", step)
+                script = (WORKFLOW.parents[2] / "scripts/ci/ci-workflow-steps.sh").read_text()
+
+                self.assertIn(command, script)
+                self.assertLess(script.index(command), script.index("bash scripts/make/make.sh phpmetrics"))
+            else:
+                self.assertIn(command, step)
+            self.assertEqual("continue-on-error: true" in step, operation == "summary")
 
             if operation == "summary":
                 self.assertIn(command + ' >> "$GITHUB_STEP_SUMMARY"\n', step)
@@ -2496,6 +2532,10 @@ class ChangeDetectionTest(unittest.TestCase):
             ".github/actionlint.yaml": {"workflows"},
             ".github/zizmor.yml": {"workflows"},
             "scripts/ci/tests/ci-gates-test.py": {"workflows", "tooling"},
+            "scripts/ci/tests/ci-workflow-steps-test.py": {"workflows", "tooling"},
+            "scripts/ci/tests/standalone-workflow-steps-test.py": {"workflows", "tooling"},
+            "scripts/ci/ci-job-overview.sh": {"workflows", "tooling"},
+            "scripts/ci/ci-block-draft.sh": {"workflows", "tooling"},
             "scripts/docker/tests/docker-image-workflow-test.py": {"workflows"},
             "scripts/docker/cve-remediation.py": {"security", "workflows", "tooling"},
             "scripts/docker/cve-source-run.sh": {"workflows", "tooling"},
@@ -2504,6 +2544,7 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/checks/check-dependencies.php": {"php", "tests", "workflows", "tooling"},
             "scripts/checks/tests/composer-updates-test.py": {"workflows", "tooling"},
             "scripts/ci/composer-major-issues.sh": {"workflows", "tooling"},
+            "scripts/ci/package-maintenance.sh": {"workflows", "tooling"},
             "scripts/docker/docker-image-digest-summary.py": {"workflows", "tooling"},
             "scripts/docker/php-minor-readiness-report.py": {"workflows", "tooling"},
             "scripts/docker/php-minor-issues.py": {"workflows", "tooling"},
@@ -2580,6 +2621,8 @@ class ChangeDetectionTest(unittest.TestCase):
             "Makefile", "Dockerfile", "requirements.txt", ".dockerignore",
             ".github/actions/php-bootstrap/action.yml",
             "scripts/ci/ci-validate-bootstrap.sh",
+            "scripts/ci/ci-workflow-steps.sh", "scripts/ci/ci-reporting.sh",
+            "scripts/ci/standalone-workflow-steps.sh",
             ".github/workflows/main.yml", "scripts/make/make.sh", "scripts/output/command-output.sh",
             "scripts/output/native-output.sh", "scripts/ci/ci-detect-changes.sh", "unclassified.new-format",
         )):

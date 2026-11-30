@@ -52,8 +52,4 @@ jobs:
           PRIOR_STATUS: ${{ job.status }}
           UPDATES: ${{ steps.updates.outcome || 'skipped' }}
           UPDATE_RESULT: ${{ steps.updates.outputs.result || 'unavailable' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Updates are advisory; incomplete checks fail the workflow. See the step log for details.' \
-            'Action and workflow tool update check' "$UPDATES" \
-            'Update finding' "$UPDATE_RESULT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/standalone-workflow-steps.sh action-updates-overview

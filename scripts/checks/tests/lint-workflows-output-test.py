@@ -69,6 +69,8 @@ class WorkflowOutputTest(unittest.TestCase):
             "ci/ci-action-update-status.sh",
             "ci/ci-run-analyzer.sh",
             "ci/ci-statistics-summary.sh",
+            "ci/ci-job-overview.sh",
+            "ci/standalone-workflow-steps.sh",
             "docker/image-update-overview.sh",
             "output/command-output.sh",
             "output/native-output.py",
@@ -87,6 +89,8 @@ class WorkflowOutputTest(unittest.TestCase):
         for path, variable in (
             ("scripts/ci/tests/composer-cache-test.py", "CACHE_TEST_EXIT"),
             ("scripts/ci/tests/analyzer-workflow-test.py", "ANALYZER_TEST_EXIT"),
+            ("scripts/ci/tests/ci-workflow-steps-test.py", "CORE_WORKFLOW_TEST_EXIT"),
+            ("scripts/ci/tests/standalone-workflow-steps-test.py", "STANDALONE_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
@@ -204,6 +208,8 @@ esac
             "Repository shell scripts (ShellCheck)",
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
+            "Core workflow script regressions (offline)",
+            "Standalone workflow script regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -243,7 +249,7 @@ esac
         gate_start = result.stderr.index("[RUN] CI gate regressions (offline)\n")
         gate_end = result.stderr.index("[OK] CI gate regressions (offline)\n")
 
-        self.assertIn("Ran 22 tests", result.stderr[gate_start:gate_end])
+        self.assertIn("Ran 23 tests", result.stderr[gate_start:gate_end])
         self.assertTrue(result.stderr.startswith(
             "[RUN] 1/5 - Validate CI gate contracts\n"
             "  [RUN] CI gate regressions (offline)\n",
@@ -264,7 +270,7 @@ esac
             self.assertIn(f"[OK] {stage}\n", result.stderr)
         self.assertRegex(
             result.stderr,
-            r"\n    Ran 22 tests in [^\n]+\n  \[OK\] CI gate regressions \(offline\)\n",
+            r"\n    Ran 23 tests in [^\n]+\n  \[OK\] CI gate regressions \(offline\)\n",
         )
         self.assertNotIn("\nOK\n", result.stderr)
         self.assertNotIn("\n  OK\n", result.stderr)
@@ -274,6 +280,8 @@ esac
             "Composite action shell regressions (offline)",
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
+            "Core workflow script regressions (offline)",
+            "Standalone workflow script regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -605,6 +613,19 @@ esac
         self.assertNotIn("[OK] Composer package update regressions (offline)", result.stderr)
         self.assertNotIn("[OK] 5/5", result.stderr)
 
+    def test_extracted_workflow_regression_failures_block_validation(self):
+        for variable, label in (
+            ("CORE_WORKFLOW_TEST_EXIT", "Core workflow script regressions (offline)"),
+            ("STANDALONE_WORKFLOW_TEST_EXIT", "Standalone workflow script regressions (offline)"),
+        ):
+            with self.subTest(suite=variable):
+                result, _ = self.run_script(**{variable: "7"})
+
+                self.assertEqual(result.returncode, 7, result.stderr)
+                self.assertIn("[FAIL] " + label, result.stderr)
+                self.assertNotIn("[OK] " + label, result.stderr)
+                self.assertNotIn("[OK] 5/5", result.stderr)
+
     def test_composite_shell_regression_failure_blocks_validation(self):
         result, _ = self.run_script(COMPOSITE_TEST_EXIT="7")
 
@@ -617,7 +638,9 @@ esac
         result, _ = self.run_script()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("[FAIL] Local composite action shell (ShellCheck)", result.stderr)
+        self.assertIn("[FAIL] CI gate regressions (offline)", result.stderr)
+        self.assertIn("yaml.parser.ParserError", result.stderr)
+        self.assertNotIn("[RUN] Local composite action shell (ShellCheck)", result.stderr)
         self.assertNotIn("[RUN] 5/5", result.stderr)
 
 

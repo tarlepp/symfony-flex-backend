@@ -23,6 +23,8 @@
 #     - `.github/workflows/scorecard.yml`
 #     - `.github/workflows/codeql.yml`
 #     - `.github/workflows/vulnerability-scan.yml`
+#   Scripts:
+#     - `scripts/ci/package-maintenance.sh` (Composer overview phase).
 #
 
 set -euo pipefail

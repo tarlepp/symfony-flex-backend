@@ -87,6 +87,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
         (self.root / "scripts/ci/ci-docker-hub-auth.sh").write_text(
             (ROOT / "scripts/ci/ci-docker-hub-auth.sh").read_text(),
         )
+        (self.root / "scripts/ci/standalone-workflow-steps.sh").write_text(
+            (ROOT / "scripts/ci/standalone-workflow-steps.sh").read_text(),
+        )
         (self.root / "scripts/docker").mkdir(parents=True)
 
         for name in (
@@ -165,7 +168,8 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(readiness["steps"][1]["with"], {
             "ref": "${{ github.ref_name }}", "persist-credentials": False,
         })
-        self.assertIn("bash scripts/docker/docker-images.sh check-php-minor --prepare", readiness["steps"][2]["run"])
+        self.assertEqual(readiness["steps"][2]["run"],
+                         "bash scripts/ci/standalone-workflow-steps.sh php-minor-readiness")
         steps = {item.get("id"): item for item in readiness["steps"]}
 
         self.assertEqual(steps["php-minor"]["shell"], "bash")
@@ -175,9 +179,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(readiness["outputs"]["report"], "${{ steps.readiness-report.outputs.report }}")
         self.assertEqual(readiness["outputs"]["summary-outcome"], "${{ steps.readiness-report.outcome }}")
         self.assertNotIn("GITHUB_STEP_SUMMARY", steps["php-minor"].get("env", {}))
-        self.assertIn(
-            'GITHUB_STEP_SUMMARY="$RUNNER_TEMP/php-minor-readiness.md"', steps["php-minor"]["run"],
-        )
+        helper = (ROOT / "scripts/ci/standalone-workflow-steps.sh").read_text()
+
+        self.assertIn('GITHUB_STEP_SUMMARY="$RUNNER_TEMP/php-minor-readiness.md"', helper)
         self.assertIn("steps.php-minor.outputs.prepared == 'true'", steps["minor-auth"]["if"])
         self.assertIn("steps.php-minor.outcome == 'success'", steps["minor-issues"]["if"])
         self.assertIn("steps.minor-auth.outputs.method != ''", steps["minor-details"]["if"])

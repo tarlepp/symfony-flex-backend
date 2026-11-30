@@ -82,6 +82,23 @@ directory relationships so they do not depend on files remaining siblings.
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.
+* [Core CI workflow steps](ci/ci-workflow-steps.sh)
+  * Replace executable YAML shell bodies with named Bash phases. Core phases
+    cover tooling, lockfile audits, versions, PR statistics and metrics;
+    reporting selects tokens and uploads Coveralls; overview phases reuse the
+    shared renderer. Standalone phases cover bootstrap identity, PHP readiness,
+    Composer synchronization and standalone overviews. YAML retains step
+    conditions, environments, actions, permissions and artifacts. Run helpers
+    from the repository root on the GitHub runner after checkout. They use the
+    existing CI container for project commands; do not invoke maintenance or
+    upload phases against a developer checkout for validation. Offline fixtures
+    run through `make lint-workflows` on the Docker host or inside the PHP
+    development container.
+  * Related helpers: `ci-reporting.sh`, `ci-job-overview.sh` and
+    `standalone-workflow-steps.sh`, all under `scripts/ci/`.
+* [Draft pull request guard](ci/ci-block-draft.sh)
+  * Fails required CI and dependency-review checks under their draft-PR
+    conditions, after read-only checkout makes the script available.
 * [Docker multi-platform image helper](docker/docker-images.sh)
   * Checks image version updates, resolves multi-platform image digests,
     verifies pinned base images and builds images for other platforms. Version
@@ -100,6 +117,18 @@ directory relationships so they do not depend on files remaining siblings.
 * [Maintenance PR authentication](docker/select-maintenance-pr-auth.sh)
   * Requires App or PAT authentication on the GitHub runner; missing credentials
     skip PHP minor PRs and fail image, CVE and Composer updates before bootstrap.
+* [Package maintenance workflow phases](ci/package-maintenance.sh)
+  * Owns extracted Composer/CVE workflow shell logic: existing-container
+    execution, Make discovery, separate tool commits, package-only/base guards
+    and summaries. Workflows retain named steps, environments, permissions,
+    conditions, builds/scans, publication and cleanup. Invoke from the repository
+    root on the Docker host with the existing CI PHP service, not inside it. The
+    `{composer|cve}` mode selects policy; phases are `tools`, `commit-tools`,
+    `application`, `prepare`, `verify` and `overview`. Composer also supports
+    `install`, `discover` and `plan`. Discovery still uses the existing Make
+    checks; this helper does not implement a second dependency checker.
+    `commit-tools` creates runner-local commits and update phases modify files;
+    do not run them against a developer checkout merely to validate wiring.
 * [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
   * Validate same-repository CI evidence on the runner, audit application/tool
     lockfiles in the development container, and prepare patch-only Composer and
@@ -1118,6 +1147,8 @@ unsupported findings, source-run trust and final-validation reporting.
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
 platform preservation, tool/application ordering and consolidated issue errors.
+It also runs the extracted package-maintenance phases with mocked Docker/Git,
+covering both workflows, failure propagation, empty commits and summary output.
 Most cases mock Composer/GitHub; a network-disabled local package repository
 also verifies actual Composer solver constraints. Direct invocation inside the
 PHP development container, from `/app`, is:
