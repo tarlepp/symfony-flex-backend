@@ -848,6 +848,11 @@ original scanner with its cache bypassed before declaring that finding resolved.
 Reports and diagnostics remain in step logs and the seven-day
 `cve-remediation-evidence` artifact; inspect them when a run is blocked.
 
+Composer execution, tool commits, package-only/base guards and summary rendering
+run through the [phase helper](../scripts/ci/package-maintenance.sh). Named steps
+and their environments/conditions remain in YAML; validation and publication
+policy are unchanged.
+
 Generated PRs contain only affected manifests, lockfiles and Dockerfile package
 updates, never documentation. They preserve the PR template and distinguish
 fresh discovery from final validation. Proposed Debian upgrades have not yet
@@ -888,6 +893,10 @@ additions/removals are allowed. Development branch dependencies may refresh
 references without changing their declared version. Unavailable compatible
 solutions, discovery failures, unexpected major changes, prereleases, downgrades
 and base-branch movement block PR publication.
+
+The shared phase runner also handles Composer shell phases. It runs project
+commands inside the already-started CI PHP container. Named steps, credentials,
+publication and cleanup remain in YAML.
 
 Resolving respects the existing Composer platform configuration and development
 container extensions; it never ignores platform requirements. Scripts and

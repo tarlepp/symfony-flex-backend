@@ -64,6 +64,11 @@ replacement for their actual event filters and conditions:
   major-upgrade tracking issue per base branch. Preserve runtime requirements,
   Symfony release lines, App/PAT PR authentication and issue-token separation;
   final application verification belongs to normal PR CI. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
+* `scripts/ci/package-maintenance.sh`: host-side phase runner for the Composer
+  and CVE workflows. Keep executable shell logic here rather than in workflow
+  `run` blocks. Preserve named steps, environments, conditions, permissions and
+  action-based builds/publication in YAML. Exercise extracted phases through
+  their owning Composer/CVE regression suites, not real updates or commits.
 * `.github/actions/php-bootstrap/action.yml`: shared Compose development
   container setup, Composer download cache, optional installation, and version
   reporting.

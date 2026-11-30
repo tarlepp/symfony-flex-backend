@@ -21,6 +21,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "scripts/checks/update-composer-packages.py"
+PHASES = ROOT / "scripts/ci/package-maintenance.sh"
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/composer-updates.yml").read_text())
 
 
@@ -319,6 +320,7 @@ else:
 
     def test_publication_guard_executes_package_allowlist_and_moved_base_checks(self):
         guard = next(item["run"] for item in WORKFLOW["jobs"]["update"]["steps"] if item.get("id") == "details")
+        guard = guard.replace("scripts/ci/package-maintenance.sh", str(PHASES))
         git = self.bin / "git"
         git.write_text("""#!/usr/bin/env python3
 import os, sys
@@ -356,13 +358,7 @@ else:
         steps = job["steps"]
         names = [item["name"] for item in steps]
         discovery = next(item["run"] for item in steps if item["name"] == "Discover updates through existing Make checks")
-
-        for level in ("latest", "minor", "patch"):
-            self.assertIn(f"make check-dependencies-{level}", discovery)
-            self.assertIn(f"> build/composer-updates/{level}.json", discovery)
-
-        self.assertEqual(discovery.count("--ignore-platform-reqs"), 1)
-        self.assertEqual(discovery.count("--locked"), 3)
+        self.assertEqual(discovery, "bash scripts/ci/package-maintenance.sh composer discover")
         self.assertLess(names.index("Commit tool updates separately"),
                         names.index("Update and validate application packages"))
         pr = next(item for item in steps if item.get("id") == "pull-request")
@@ -372,8 +368,143 @@ else:
             "composer.json", "composer.lock", "tools/*/composer.json", "tools/*/composer.lock",
         })
         self.assertIn("steps.details.outputs.branch", pr["with"]["branch"])
-        self.assertIn("git diff --cached --quiet", next(item["run"] for item in steps
-                                                     if item["name"] == "Commit tool updates separately"))
+        self.assertEqual(next(item["run"] for item in steps if item["name"] == "Commit tool updates separately"),
+                         "bash scripts/ci/package-maintenance.sh composer commit-tools")
+
+        for path in (".github/workflows/composer-updates.yml", ".github/workflows/cve-remediation.yml"):
+            workflow = yaml.safe_load((ROOT / path).read_text())
+
+            for job in workflow["jobs"].values():
+                for item in job["steps"]:
+                    self.assertNotIn("\n", item.get("run", ""), item["name"])
+
+    def run_phase(self, mode, phase, **environment):
+        return subprocess.run(
+            ["bash", str(PHASES), mode, phase], cwd=self.root, env=self.env | environment,
+            text=True, capture_output=True, check=False, timeout=10,
+        )
+
+    def mock_docker(self):
+        docker = self.bin / "docker"
+        docker.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+with Path("docker-calls").open("a") as out:
+    out.write(json.dumps(sys.argv[1:]) + "\\n")
+if os.environ.get("DOCKER_FAIL") == "1":
+    sys.exit(7)
+print('{"projects":[]}')
+""")
+        docker.chmod(0o755)
+
+    def test_extracted_discovery_calls_existing_make_targets_and_stops_on_failure(self):
+        self.mock_docker()
+        result = self.run_phase("composer", "discover")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [json.loads(line) for line in (self.root / "docker-calls").read_text().splitlines()]
+        self.assertEqual(len(calls), 3)
+
+        for args, level in zip(calls, ("latest", "minor", "patch"), strict=True):
+            self.assertEqual(args[:7], ["compose", "-f", "compose.yaml", "-f", "docker/ci-compose.yaml", "exec", "-T"])
+            self.assertIn(f"check-dependencies-{level}", args)
+            self.assertIn("COMPOSER_HOME=/tmp/composer", args)
+            options = args[-1]
+            self.assertIn("--format=json --locked --timeout=600", options)
+            self.assertEqual("--ignore-platform-reqs" in options, level == "latest")
+            self.assertEqual("--all" in options, level == "latest")
+            self.assertEqual(json.loads((self.reports / f"{level}.json").read_text()), {"projects": []})
+
+        (self.root / "docker-calls").unlink()
+        result = self.run_phase("composer", "discover", DOCKER_FAIL="1")
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(len((self.root / "docker-calls").read_text().splitlines()), 1)
+
+    def test_extracted_container_phases_preserve_commands_and_environment(self):
+        self.mock_docker()
+
+        for mode, phase, suffix in (
+            ("composer", "install", ["composer", "--no-interaction", "--no-plugins", "--no-scripts",
+                                     "install", "--no-progress", "--prefer-dist"]),
+            ("composer", "plan", ["python3", "scripts/checks/update-composer-packages.py", "discover"]),
+            ("composer", "tools", ["python3", "scripts/checks/update-composer-packages.py", "tools"]),
+            ("composer", "application", ["python3", "scripts/checks/update-composer-packages.py", "application"]),
+            ("composer", "prepare", ["python3", "scripts/checks/update-composer-packages.py", "report"]),
+            ("cve", "tools", ["python3", "scripts/docker/cve-remediation.py", "update-tools"]),
+            ("cve", "application", ["python3", "scripts/docker/cve-remediation.py", "update-application"]),
+            ("cve", "prepare", ["python3", "scripts/docker/cve-remediation.py", "prepare"]),
+        ):
+            with self.subTest(mode=mode, phase=phase):
+                result = self.run_phase(mode, phase)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                call = json.loads((self.root / "docker-calls").read_text().splitlines()[-1])
+                self.assertEqual(call[-len(suffix):], suffix)
+
+                if phase == "prepare":
+                    self.assertIn("UPDATE_RUN_URL" if mode == "composer" else "SOURCE_RUN_URL", call)
+
+                result = self.run_phase(mode, phase, DOCKER_FAIL="1")
+                self.assertEqual(result.returncode, 7)
+
+        for mode, phase in (("bad", "tools"), ("cve", "install"), ("cve", "discover"),
+                            ("cve", "plan"), ("composer", "bad")):
+            self.assertEqual(self.run_phase(mode, phase).returncode, 2)
+
+    def test_extracted_commit_phase_limits_paths_skips_empty_and_propagates_errors(self):
+        git = self.bin / "git"
+        git.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+with Path("git-calls").open("a") as out:
+    out.write(json.dumps(sys.argv[1:]) + "\\n")
+if sys.argv[1] == "add":
+    sys.exit(int(os.environ.get("ADD_STATUS", "0")))
+if sys.argv[1] == "diff":
+    sys.exit(int(os.environ.get("DIFF_STATUS", "0")))
+if "commit" in sys.argv:
+    sys.exit(int(os.environ.get("COMMIT_STATUS", "0")))
+sys.exit(99)
+""")
+        git.chmod(0o755)
+
+        for mode in ("composer", "cve"):
+            for diff, add, commit, expected in (("0", "0", "0", 0), ("1", "0", "0", 0),
+                                                 ("1", "7", "0", 7), ("1", "0", "7", 7)):
+                (self.root / "git-calls").unlink(missing_ok=True)
+                result = self.run_phase(mode, "commit-tools", DIFF_STATUS=diff, ADD_STATUS=add, COMMIT_STATUS=commit)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                calls = [json.loads(line) for line in (self.root / "git-calls").read_text().splitlines()]
+                self.assertEqual(calls[0], ["add", "--", "tools/*/composer.json", "tools/*/composer.lock"])
+                self.assertEqual(any("commit" in call for call in calls), diff == "1" and add == "0")
+
+                if len(calls) == 3:
+                    self.assertIn("Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>", calls[2])
+                    self.assertIn("Chore(deps):" if mode == "composer" else "Fix(deps):", " ".join(calls[2]))
+
+    def test_extracted_overviews_preserve_success_no_changes_and_failure_reporting(self):
+        summary = self.root / "summary"
+
+        for mode in ("composer", "cve"):
+            for status, url in (("success", "https://github.com/owner/repo/pull/42"),
+                                ("success", ""), ("failure", "")):
+                summary.unlink(missing_ok=True)
+                result = self.run_phase(
+                    mode, "overview", GITHUB_STEP_SUMMARY=str(summary), RESULT=status,
+                    PRIOR_STATUS=status, SOURCE_URL="https://github.com/owner/repo/actions/runs/42",
+                    PR_URL=url, BOOTSTRAP="success", PR_OUTCOME=status, EVENT_NAME="workflow_dispatch",
+                    OVERVIEW_TITLE="Composer package maintenance",
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                body = summary.read_text()
+
+                if url:
+                    self.assertIn(url, body)
+
+                if mode == "cve":
+                    self.assertIn(f"Result: {status}", body)
+                    self.assertIn("Final validation awaits PR CI." if url else
+                                  "no PR was created." if status == "success" else "No verified fix", body)
+                else:
+                    self.assertIn("Final validation awaits normal PR CI.", body)
 
     def test_real_composer_solver_keeps_transitive_majors_bounded(self):
         """Use a local package repository to verify real --with solver semantics."""

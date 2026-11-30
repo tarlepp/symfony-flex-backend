@@ -100,6 +100,18 @@ directory relationships so they do not depend on files remaining siblings.
 * [Maintenance PR authentication](docker/select-maintenance-pr-auth.sh)
   * Requires App or PAT authentication on the GitHub runner; missing credentials
     skip PHP minor PRs and fail image, CVE and Composer updates before bootstrap.
+* [Package maintenance workflow phases](ci/package-maintenance.sh)
+  * Owns extracted Composer/CVE workflow shell logic: existing-container
+    execution, Make discovery, separate tool commits, package-only/base guards
+    and summaries. Workflows retain named steps, environments, permissions,
+    conditions, builds/scans, publication and cleanup. Invoke from the repository
+    root on the Docker host with the existing CI PHP service, not inside it. The
+    `{composer|cve}` mode selects policy; phases are `tools`, `commit-tools`,
+    `application`, `prepare`, `verify` and `overview`. Composer also supports
+    `install`, `discover` and `plan`. Discovery still uses the existing Make
+    checks; this helper does not implement a second dependency checker.
+    `commit-tools` creates runner-local commits and update phases modify files;
+    do not run them against a developer checkout merely to validate wiring.
 * [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
   * Validate same-repository CI evidence on the runner, audit application/tool
     lockfiles in the development container, and prepare patch-only Composer and
@@ -1118,6 +1130,8 @@ unsupported findings, source-run trust and final-validation reporting.
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
 platform preservation, tool/application ordering and consolidated issue errors.
+It also runs the extracted package-maintenance phases with mocked Docker/Git,
+covering both workflows, failure propagation, empty commits and summary output.
 Most cases mock Composer/GitHub; a network-disabled local package repository
 also verifies actual Composer solver constraints. Direct invocation inside the
 PHP development container, from `/app`, is:

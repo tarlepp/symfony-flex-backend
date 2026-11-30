@@ -54,31 +54,13 @@ jobs:
           print-versions: 'false'
 
       - name: Install dependency checker without application hooks
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php composer \
-            --no-interaction --no-plugins --no-scripts install --no-progress --prefer-dist
+        run: bash scripts/ci/package-maintenance.sh composer install
 
       - name: Discover updates through existing Make checks
-        run: |
-          mkdir -p build/composer-updates
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php make check-dependencies-latest \
-            DEPENDENCY_OPTIONS='--format=json --locked --all --ignore-platform-reqs --timeout=600' \
-            > build/composer-updates/latest.json
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php make check-dependencies-minor \
-            DEPENDENCY_OPTIONS='--format=json --locked --timeout=600' \
-            > build/composer-updates/minor.json
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php make check-dependencies-patch \
-            DEPENDENCY_OPTIONS='--format=json --locked --timeout=600' \
-            > build/composer-updates/patch.json
+        run: bash scripts/ci/package-maintenance.sh composer discover
 
       - name: Plan non-major and future major updates
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php python3 scripts/checks/update-composer-packages.py discover
+        run: bash scripts/ci/package-maintenance.sh composer plan
 
       - name: Create or refresh consolidated major-upgrade issue
         env:
@@ -89,52 +71,25 @@ jobs:
         run: bash scripts/ci/composer-major-issues.sh
 
       - name: Update and validate Composer tools
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php python3 scripts/checks/update-composer-packages.py tools
+        run: bash scripts/ci/package-maintenance.sh composer tools
 
       - name: Commit tool updates separately
-        run: |
-          git add -- 'tools/*/composer.json' 'tools/*/composer.lock'
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'Chore(deps): update non-major Composer tool packages' \
-              -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
-          fi
+        run: bash scripts/ci/package-maintenance.sh composer commit-tools
 
       - name: Update and validate application packages
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e COMPOSER_HOME=/tmp/composer php python3 scripts/checks/update-composer-packages.py application
+        run: bash scripts/ci/package-maintenance.sh composer application
 
       - name: Prepare template-based update report
         env:
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            -e UPDATE_RUN_URL php python3 scripts/checks/update-composer-packages.py report
+        run: bash scripts/ci/package-maintenance.sh composer prepare
 
       - name: Verify package-only diff and unchanged base
         id: details
         env:
           BASE_BRANCH: ${{ github.ref_name }}
           SOURCE_SHA: ${{ github.sha }}
-        run: |
-          git diff --name-only -z "$SOURCE_SHA" > build/composer-updates/changed-paths
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              composer.json|composer.lock|tools/*/composer.json|tools/*/composer.lock) ;;
-              *) printf '::error::Unexpected package update path: %s\n' "$path"; exit 1 ;;
-            esac
-          done < build/composer-updates/changed-paths
-          remote_sha=$(git ls-remote --exit-code origin "refs/heads/$BASE_BRANCH" | cut -f1)
-          if [[ "$remote_sha" != "$SOURCE_SHA" ]]; then
-            echo '::error::The base branch moved during discovery. Run the updater again.'
-            exit 1
-          fi
-          branch_id=$(printf '%s' "$BASE_BRANCH" | sha256sum | cut -c1-16)
-          printf 'branch=chore(deps)/composer-updates-%s\n' "$branch_id" >> "$GITHUB_OUTPUT"
+        run: bash scripts/ci/package-maintenance.sh composer verify
 
       - name: Create repository-scoped GitHub App token
         id: app-token
@@ -184,14 +139,7 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
           PR_URL: ${{ steps.pull-request.outputs.pull-request-url }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Only same-major updates are proposed; major upgrades are tracked in one branch-scoped issue. Final validation awaits normal PR CI. See step logs and the report artifact for blocked updates or no-change results.' \
-            'Development container' "$BOOTSTRAP" \
-            'Composer update pull request' "$PR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "$PR_URL" ]]; then
-            printf '\nUpdate PR: %s\n' "$PR_URL" >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: bash scripts/ci/package-maintenance.sh composer overview
 
       - name: Diagnose PHP container failure
         if: ${{ failure() && steps.bootstrap.outcome != 'skipped' }}

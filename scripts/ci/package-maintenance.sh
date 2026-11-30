@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+
+#
+# Run a single Composer-update or CVE-remediation workflow phase.
+#
+# Usage (Docker host/GitHub runner, repository root):
+#   bash scripts/ci/package-maintenance.sh {composer|cve} PHASE
+#
+# Phases: tools, commit-tools, application, prepare, verify, overview.
+# Composer additionally supports install, discover and plan. Container commands use
+# the existing CI Compose PHP service; bootstrap/cleanup remain workflow steps.
+# Discovery writes ignored build/composer-updates/{latest,minor,patch}.json
+# through the existing Make targets. No application hooks or plugins are run.
+#
+# verify reads SOURCE_SHA/BASE_BRANCH and writes the Composer branch output to
+# GITHUB_OUTPUT. prepare forwards report URLs from the workflow environment;
+# overview reads the workflow outcomes/URLs and writes GITHUB_STEP_SUMMARY.
+# commit-tools commits on the ephemeral runner only, skipping an unchanged index.
+# Requires Bash, Docker Compose, Git and standard Linux tools. Failures propagate.
+# Callers: .github/workflows/{composer-updates,cve-remediation}.yml.
+#
+
+set -euo pipefail
+
+if [[ $# != 2 || ( "$1" != composer && "$1" != cve ) ]]; then
+    echo "Usage: $0 {composer|cve} PHASE" >&2
+    exit 2
+fi
+
+mode=$1
+phase=$2
+compose=(docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T)
+container=("${compose[@]}" -e COMPOSER_HOME=/tmp/composer)
+
+if [[ "$mode" == composer ]]; then
+    reports=build/composer-updates
+    updater=scripts/checks/update-composer-packages.py
+    tool_message='Chore(deps): update non-major Composer tool packages'
+else
+    reports=build/cve-remediation
+    updater=scripts/docker/cve-remediation.py
+    tool_message='Fix(deps): remediate Composer tool vulnerabilities'
+fi
+
+case "$phase" in
+    install)
+        if [[ "$mode" != composer ]]; then
+            echo '::error::Only Composer maintenance installs the dependency checker.' >&2
+            exit 2
+        fi
+        "${container[@]}" php composer \
+            --no-interaction --no-plugins --no-scripts install --no-progress --prefer-dist
+        ;;
+    discover)
+        if [[ "$mode" != composer ]]; then
+            echo '::error::CVE discovery belongs to its remediation and scanner steps.' >&2
+            exit 2
+        fi
+        mkdir -p "$reports"
+        for level in latest minor patch; do
+            options='--format=json --locked --timeout=600'
+            if [[ "$level" == latest ]]; then
+                options+=' --all --ignore-platform-reqs'
+            fi
+            "${container[@]}" php make "check-dependencies-$level" \
+                "DEPENDENCY_OPTIONS=$options" > "$reports/$level.json"
+        done
+        ;;
+    plan)
+        if [[ "$mode" != composer ]]; then
+            echo '::error::Only Composer maintenance has a separate planning phase.' >&2
+            exit 2
+        fi
+        "${container[@]}" php python3 "$updater" discover
+        ;;
+    tools|application)
+        operation=$phase
+        if [[ "$mode" == cve ]]; then
+            operation="update-$phase"
+        fi
+        "${container[@]}" php python3 "$updater" "$operation"
+        ;;
+    commit-tools)
+        git add -- 'tools/*/composer.json' 'tools/*/composer.lock'
+        if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "$tool_message" \
+                -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
+        fi
+        ;;
+    prepare)
+        if [[ "$mode" == composer ]]; then
+            "${compose[@]}" -e UPDATE_RUN_URL php python3 "$updater" report
+        else
+            "${container[@]}" -e SOURCE_RUN_URL -e PREPARATION_RUN_URL \
+                php python3 "$updater" prepare
+        fi
+        ;;
+    verify)
+        git diff --name-only -z "$SOURCE_SHA" > "$reports/changed-paths"
+        while IFS= read -r -d '' path; do
+            case "$path" in
+                composer.json|composer.lock|tools/*/composer.json|tools/*/composer.lock) ;;
+                Dockerfile)
+                    if [[ "$mode" != cve ]]; then
+                        printf '::error::Unexpected package update path: %s\n' "$path" >&2
+                        exit 1
+                    fi
+                    ;;
+                *) printf '::error::Unexpected package update path: %s\n' "$path" >&2; exit 1 ;;
+            esac
+        done < "$reports/changed-paths"
+        remote_sha=$(git ls-remote --exit-code origin "refs/heads/$BASE_BRANCH" | cut -f1)
+        if [[ "$remote_sha" != "$SOURCE_SHA" ]]; then
+            echo '::error::The base branch moved during discovery. Run CI and maintenance again.' >&2
+            exit 1
+        fi
+        if [[ "$mode" == composer ]]; then
+            branch_id=$(printf '%s' "$BASE_BRANCH" | sha256sum | cut -c1-16)
+            printf 'branch=chore(deps)/composer-updates-%s\n' "$branch_id" >> "$GITHUB_OUTPUT"
+        fi
+        ;;
+    overview)
+        if [[ "$mode" == composer ]]; then
+            bash "$(dirname "${BASH_SOURCE[0]}")/ci-workflow-overview.sh" \
+                'Only same-major updates are proposed; major upgrades are tracked in one branch-scoped issue. Final validation awaits normal PR CI. See step logs and the report artifact for blocked updates or no-change results.' \
+                'Development container' "$BOOTSTRAP" \
+                'Composer update pull request' "$PR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+            if [[ -n "$PR_URL" ]]; then
+                printf '\nUpdate PR: %s\n' "$PR_URL" >> "$GITHUB_STEP_SUMMARY"
+            fi
+        else
+            {
+                printf '## CVE remediation\n\nResult: %s\n\nSource: %s\n\n' "$RESULT" "$SOURCE_URL"
+                if [[ -n "$PR_URL" ]]; then
+                    printf 'Proposed fix: %s\n\nFinal validation awaits PR CI.\n' "$PR_URL"
+                elif [[ "$RESULT" == success ]]; then
+                    echo 'Fresh discovery produced no package changes; no PR was created.'
+                else
+                    echo 'No verified fix was published. See the failed step and evidence artifact for blockers.'
+                fi
+            } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        ;;
+    *)
+        printf '::error::Unknown package maintenance phase: %s\n' "$phase" >&2
+        exit 2
+        ;;
+esac

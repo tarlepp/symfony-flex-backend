@@ -2504,6 +2504,7 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/checks/check-dependencies.php": {"php", "tests", "workflows", "tooling"},
             "scripts/checks/tests/composer-updates-test.py": {"workflows", "tooling"},
             "scripts/ci/composer-major-issues.sh": {"workflows", "tooling"},
+            "scripts/ci/package-maintenance.sh": {"workflows", "tooling"},
             "scripts/docker/docker-image-digest-summary.py": {"workflows", "tooling"},
             "scripts/docker/php-minor-readiness-report.py": {"workflows", "tooling"},
             "scripts/docker/php-minor-issues.py": {"workflows", "tooling"},
