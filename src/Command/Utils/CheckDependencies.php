@@ -88,7 +88,12 @@ class CheckDependencies extends Command
 
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: table or json', 'table');
         $this->addOption('locked', null, InputOption::VALUE_NONE, 'Inspect lockfiles instead of installed packages');
-        $this->addOption('all', null, InputOption::VALUE_NONE, 'Include transitive packages, not just direct requirements');
+        $this->addOption(
+            'all',
+            null,
+            InputOption::VALUE_NONE,
+            'Include transitive packages, not just direct requirements',
+        );
         $this->addOption(
             'ignore-platform-reqs',
             null,

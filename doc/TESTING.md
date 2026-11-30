@@ -77,6 +77,13 @@ verification must still obtain its own scoped evidence.
   relevant PHP quality checks and expand to the broader application suite in
   [AGENTS.md](../AGENTS.md#testing-and-validation) for cross-cutting changes, shared
   infrastructure, or uncertain regression impact.
+* **PHP style:** source/test edits need `make phpcs`, `make ecs` and
+  `make phpinsights` from the repository root on the Docker host with the PHP
+  development service running. These are distinct checks: ECS does not enforce
+  every CodeSniffer rule, and PHP Insights requires a style score of 100. Keep PHP
+  lines within 120 characters, including command option declarations and
+  embedded fixture strings. Passing PHPUnit, ECS, PHPStan or Psalm alone does
+  not establish that the other selected CI style gates pass.
 * **Tests only:** run changed tests and affected consumers of shared fixtures,
   test helpers, or bootstrap code, plus relevant PHP quality checks. Changes to
   PHPUnit configuration, suite discovery, coverage configuration, or test

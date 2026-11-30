@@ -202,6 +202,9 @@ replacement for their actual event filters and conditions:
   test behavior, use the [testing skill](../write-tests/SKILL.md); a targeted test
   does not verify coverage artifact generation. Exercise the report producer
   when changing its paths or upload contract.
+* Workflow tooling that changes PHP commands or PHPUnit fixtures also needs PHP
+  checks. ECS/type checks do not replace CodeSniffer or PHP Insights. Follow the
+  [validation guide](../../../doc/TESTING.md#selecting-validation).
 * For Compose validation changes, run these commands from the host:
 
   ```bash

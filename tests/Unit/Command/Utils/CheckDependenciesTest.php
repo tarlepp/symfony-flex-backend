@@ -161,7 +161,8 @@ final class CheckDependenciesTest extends TestCase
             $filesystem->dumpFile(
                 $projectDir . '/bin/composer',
                 "#!/bin/sh\nprintf '%s\\n' \"\$*\" >> '" . $projectDir . "/calls'\n"
-                . "printf '%s' '{\"locked\":[{\"name\":\"vendor/package\",\"version\":\"1.0.0\",\"latest\":\"2.0.0\"}]}'\n",
+                . "printf '%s' '{\"locked\":[{\"name\":\"vendor/package\","
+                . "\"version\":\"1.0.0\",\"latest\":\"2.0.0\"}]}'\n",
             );
             $filesystem->chmod($projectDir . '/bin/composer', 0755);
             putenv('PATH=' . $projectDir . '/bin:' . ($originalPath === false ? '' : $originalPath));

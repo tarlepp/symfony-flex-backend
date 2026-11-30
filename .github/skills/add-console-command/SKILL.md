@@ -84,6 +84,11 @@ failures nonzero. See the [command reference](../../../doc/COMMANDS.md#check-dep
 * Inspect the generated command help or invoke the command with safe test inputs
   when that verifies its CLI contract. Do not run destructive commands against
   production or alter persistent data without explicit approval.
+* For PHP command or test changes, follow the [PHP validation selection](../../../doc/TESTING.md#selecting-validation),
+  including `make phpcs`, `make ecs` and `make phpinsights` after the final edit.
+  ECS does not replace CodeSniffer's 120-character line check or PHP Insights'
+  style threshold. Include option declarations and embedded fixture strings;
+  passing tests or type analysis do not prove these separate CI gates pass.
 
 ---
 
