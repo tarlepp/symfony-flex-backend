@@ -69,7 +69,7 @@ hidden specialists, called only through their approved routes.
 | [implementer](../.github/agents/implementer.agent.md) | Writes the approved changes, tests, and related documentation. | Pauses during verification and bounded conflict/CVE work. |
 | [verifier](../.github/agents/verifier.agent.md) | Independently inspects and checks the final result. | Does not edit or run fixers. |
 | [conflict-resolver](../.github/agents/conflict-resolver.agent.md) | Resolves authorized Git rebase conflicts without losing either side's intent. | Called only by an implementer; cannot delegate or publish. |
-| [cve-fixer](../.github/agents/cve-fixer.agent.md) | Fixes approved CVE findings and checks the rebuilt artifact with the original scanner. | Called only by an implementer; cannot delegate, publish, or suppress findings. |
+| [cve-fixer](../.github/agents/cve-fixer.agent.md) | Fixes approved CVE findings with scoped package updates and CI-backed checks. | Called only by an implementer; cannot delegate, publish, or suppress findings. |
 
 Tool lists help clients expose the right capabilities; they are not security
 isolation. Actual discovery, tools, and nesting vary by client. See
@@ -202,7 +202,7 @@ sequenceDiagram
     Note over Writer: Pause all edits and commands
     Fixer-->>Writer: FIXED or BLOCKED, paths, versions, scan evidence
     Writer->>Check: Initial handoff or repair-only return
-    Note over Check: Independently inspect and repeat blocking checks
+    Note over Check: Independently inspect final-commit CI and coverage
 ```
 
 For a verification defect, the existing verifier calls a repair-only
@@ -214,9 +214,12 @@ See the [CVE contract](FEATURE_AGENTS.md#cve-remediation) for the complete hando
 and client limits.
 
 The plan names only CVE-affected package updates and necessary dependencies, not
-blanket upgrades. For packages shared by development and production, both images
-need installed-version and blocking-scan evidence. Cached-build checks must also
-prove the fix actually executes; one clean image is not enough.
+blanket upgrades or documentation changes. It covers both application and tool
+Composer packages as well as affected image packages. CI can supply the checks
+it actually covers; pending or skipped jobs are not passing evidence. For
+packages shared by image targets, each affected image needs installed-version
+and blocking-scan evidence. Cached-build checks must also prove the fix actually
+executes; one clean image is not enough.
 
 ## How skills support the agents [ᐞ](#table-of-contents)
 
@@ -267,7 +270,7 @@ its precise trigger.
 | Change developer scripts or Make targets | [maintain-development-tooling](../.github/skills/maintain-development-tooling/SKILL.md) | Container boundaries and script regressions. |
 | Change containers or CI behavior | [update-docker-environment](../.github/skills/update-docker-environment/SKILL.md) or [update-github-workflows](../.github/skills/update-github-workflows/SKILL.md) | Image-pin and Action-pin skills only when those inputs change. |
 | Update dependencies | [update-dependencies](../.github/skills/update-dependencies/SKILL.md) | Runtime baseline or Symfony recipes when affected. |
-| Fix a reported CVE | [fix-cve](../.github/skills/fix-cve/SKILL.md) | Owning dependency/image/workflow skills and the original blocking scanner. |
+| Fix a reported CVE | [fix-cve](../.github/skills/fix-cve/SKILL.md) | Owning dependency/image/workflow skills and CI-backed scanner evidence. |
 | Maintain agents or skills | [maintain-ai-guidance](../.github/skills/maintain-ai-guidance/SKILL.md) | Contract/routing review and documentation checks. |
 | Resolve a rebase conflict | [resolve-git-conflicts](../.github/skills/resolve-git-conflicts/SKILL.md) | Explicit Git authorization and affected behavior checks. |
 

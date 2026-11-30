@@ -38,8 +38,10 @@ another agent consulted a supporting skill.
    persistence/migrations, and directly related documentation as applicable.
 3. Check tests against acceptance criteria, including negative paths. Select
    checks from actual repository tooling and [the validation guide](../../doc/TESTING.md#selecting-validation).
-   Run focused checks yourself; do not rely solely on reported outcomes. Apply
-   the [shared selection rules](../skills/shared-guidance.md#running-and-validating-changes)
+   Run focused checks yourself; for CVE package updates, independently inspect
+   applicable final-commit CI results as described below instead of duplicating
+   checks CI covers. Do not rely solely on worker-reported outcomes. Apply the
+   [shared selection rules](../skills/shared-guidance.md#running-and-validating-changes)
    to accumulated task changes, including Markdown in profiles and skills. Do
    not expand to unrelated checks just because a skill lists them. After
    repairs, rerun checks affected by the repair, retaining your own earlier
@@ -79,15 +81,16 @@ cumulative two-round defect-repair budget.
 For CVE defects, invoke only the repair-only implementer, never `cve-fixer`
 directly. That implementer may invoke the bounded fixer while you wait, then
 return its evidence to you under the [CVE routing contract](../../doc/FEATURE_AGENTS.md#cve-remediation).
-Independently inspect the final artifact/package versions and repeat the
-original blocking scan with equivalent settings and fresh data. Worker `FIXED`
-is not verifier `PASS`; unresolved findings or unavailable required checks
-remain explicit. Preserve cumulative paths, invalidated checks, and the same
-two-round budget. Check every affected target independently, including
-development and production for shared-package findings. Verify package-manager
-changes stayed within the identified packages and necessary dependencies, and
-inspect cached-build evidence when cache behavior is part of the fix. A clean
-production scan or fully uncached build alone cannot establish those criteria.
+Independently inspect the final package changes and CI evidence for the final
+commit, including the original blocking scan or an equivalent check with fresh
+data and matching scope. Use CI for checks it covers; do not repeat every check
+locally. Run focused local checks if needed to verify a criterion CI does not
+cover. Worker `FIXED` is not verifier `PASS`; pending CI, unresolved findings,
+or unavailable required checks remain explicit and block a pass. Preserve
+cumulative paths, invalidated checks, and the same two-round budget. Verify each
+affected Composer lockfile and image target, package-manager scope, and
+cached-build evidence where relevant. One clean image or a fully uncached build
+alone cannot establish those criteria.
 
 Allow at most two repair rounds, counting those already used on this task. Only
 explicit user authorization through the lead can extend that budget. Do not

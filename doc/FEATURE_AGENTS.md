@@ -186,7 +186,7 @@ series, behavior, and evidence affected by the new base or resolutions.
 
 Reported CVEs still enter through the lead's brief and design approval stops.
 The architect identifies the affected artifact/package and compatible fix, using
-[fix-cve](../.github/skills/fix-cve/SKILL.md) for triage and scanner proof. The
+[fix-cve](../.github/skills/fix-cve/SKILL.md) for triage and CI-backed proof. The
 approved plan may assign a bounded CVE scope or investigation to `cve-fixer`
 through `implementer`; no other agent invokes the fixer. Routine upgrades and
 general security reviews are not this route.
@@ -207,9 +207,10 @@ In addition to the normal approved handoff, supply:
 * Original CI job/advisory source, CVE IDs, failed artifact commit/target/digest,
   installed and fixed versions/ranges, scanner version, data freshness,
   filtering/failure settings, and known evidence gaps.
-* Every affected image target, explicitly scoped package updates and necessary
-  dependencies, and acceptance criteria for installed versions, per-target
-  blocking scans, and execution through the CI-equivalent cached build path.
+* Every affected application or tool Composer lockfile and image target,
+  explicitly scoped package updates and necessary dependencies, and applicable
+  acceptance criteria for versions, scans, and cached-build execution. Identify
+  the CI jobs expected to cover them and any coverage gaps.
 * Original baseline and integration base if applicable, cumulative paths,
   earlier checks, unresolved findings, prior fixer reports, caller mode, and
   repair rounds already used. Repairs also carry verifier reproduction and the
@@ -217,31 +218,37 @@ In addition to the normal approved handoff, supply:
 
 The worker follows the CVE and owning update skills within the approved scope.
 Updates stay limited to identified CVE-affected packages and necessary
-dependencies, not blanket OS or dependency upgrades. Shared-package findings
-require checking development and production even when only one failing job was
-supplied. Newly discovered out-of-scope targets or broader updates return for
-approval before edits; they cannot be silently omitted from verification. No
-compatible fix, missing evidence/tooling, unsupported nesting, unapproved
-major/contract changes, or proposed exceptions return `BLOCKED` through the
-caller to the lead. Do not suppress findings, weaken scanner gates, or silently
-flatten unsupported delegation. Git conflicts return their exact state for the
-implementer's separately authorized conflict route after the fixer stops.
+dependencies, manifests, locks, and build inputs, not blanket upgrades or
+documentation changes. A fix requiring code, tests, or other non-package edits
+returns for a separate scope decision. Shared-package findings require checking
+all affected image targets even when only one failing job was supplied. Newly
+discovered out-of-scope targets or broader updates return for approval before
+edits; they cannot be silently omitted from verification. No compatible fix,
+missing evidence/tooling, unsupported nesting, unapproved major/contract
+changes, or proposed exceptions return `BLOCKED` through the caller to the lead.
+Do not suppress findings, weaken scanner gates, or silently flatten unsupported
+delegation. Git conflicts return their exact state for the implementer's
+separately authorized conflict route after the fixer stops.
 
-Return `FIXED` only with all assigned criteria and scoped checks satisfied on
-the final artifact; otherwise return `BLOCKED`, including partial edits and
-remaining findings. Reports retain old/new versions, artifact identity, exact
-commands/results, accumulated paths, preserved unrelated work, approvals, repair
-count, and invalidated evidence. `FIXED` is not independent `PASS`.
+Return `FIXED` when assigned package edits and available checks are complete,
+with any final-commit CI explicitly pending. Otherwise return `BLOCKED`,
+including partial edits, failures, and missing coverage. Reports retain old/new
+versions, artifact identity, CI jobs and outcomes, local commands/results if
+any, accumulated paths, preserved unrelated work, approvals, repair count, and
+invalidated evidence. `FIXED` is not independent `PASS`.
 
 The implementer inspects the diff/report and merges evidence into the cumulative
 handoff. Initial mode invokes the verifier after the worker stops; repair-only
 mode returns to the existing verifier. The verifier independently checks final
-versions and repeats the original blocking scanner with fresh data and
-equivalent settings. No worker call resets the cumulative two-round repair
-limit; unresolved findings or blocked checks cannot become `PASS`. Reports and
-independent verification cover each affected artifact, actual package-manager
-changes, and cached-build execution where relevant. A clean single image or
-fully uncached build is not proof of the other targets or cache invalidation.
+versions and examines final-commit CI results for the original blocking scanner
+or equivalent coverage with fresh data and matching settings. The verifier need
+not repeat CI checks locally, but must obtain focused evidence for uncovered
+criteria. Pending publication or CI, skipped checks, and unresolved findings
+cannot become `PASS`. No worker call resets the cumulative two-round repair
+limit. Reports and independent verification cover each affected artifact, actual
+package-manager changes, and cached-build execution where relevant. A clean
+single image or fully uncached build is not proof of the other targets or cache
+invalidation.
 
 ## Using the agents [ᐞ](#table-of-contents)
 

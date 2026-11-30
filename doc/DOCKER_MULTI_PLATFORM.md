@@ -145,19 +145,16 @@ Docker Compose selects `development` explicitly, including when used by Dev
 Containers. Both targets inherit the same PHP extensions, Composer version,
 security updates, working directory and PHP-FPM port from `base`.
 
-Both application targets update only the explicitly named CVE-affected Debian
-package `linux-libc-dev` in their own stages, using
-`apt-get install --only-upgrade`. This fixes the reported header-package CVEs,
-including CVE-2026-99083 (fixed in Debian version `6.1.192-1`), without adding a
-blanket package upgrade. The command selects the available distribution
-candidate rather than freezing an exact version, allowing later security fixes
-for the same package.
+Both application targets apply targeted security updates to installed Debian
+packages in their own stages using `apt-get install --only-upgrade`. The
+Dockerfile is the source of truth for the current package list; the available
+distribution candidate is selected rather than a fixed package version.
 
-Keep future CVE fixes scoped to explicitly identified packages and necessary
-dependencies; do not replace this list with `apt-get upgrade`. Verify the
-installed version against the advisory and inspect the package-manager changes
-and final image scan for unrelated churn. Updating image headers does not patch
-the Docker host's kernel.
+Keep future CVE fixes scoped to the packages identified by the current finding
+and necessary dependencies; do not replace targeted updates with a blanket
+`apt-get upgrade`. Verify the installed version against the advisory and inspect
+the package-manager changes and final image scan for unrelated churn. Updating
+image headers does not patch the Docker host's kernel.
 
 CI bypasses the `production` stage cache, including this targeted update and the
 Composer install/audit, so cached shared-base packages can still receive the

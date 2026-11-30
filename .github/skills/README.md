@@ -55,8 +55,9 @@ references only for layers the task actually changes:
   tests change.
 * For a reported CVE or failing vulnerability gate, start with [fix-cve](fix-cve/SKILL.md)
   to identify the affected artifact, choose the owning update workflow, and
-  repeat the original scanner. Routine upgrades remain in the dependency and
-  image skills; a general security review is a separate task.
+  verify the fix with matching CI or focused local evidence. Routine upgrades
+  remain in the dependency and image skills; a general security review is a
+  separate task.
 * For the supported PHP runtime baseline, start with [update-php-runtime](update-php-runtime/SKILL.md).
   For other package versions, use [update-dependencies](update-dependencies/SKILL.md);
   for installed recipe scaffolding, use [update-symfony-recipes](update-symfony-recipes/SKILL.md);

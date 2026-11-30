@@ -52,15 +52,18 @@ Missing skill metadata or loading evidence is not a delivery prerequisite.
 
 For reported CVEs, use [fix-cve](../skills/fix-cve/SKILL.md) to trace the failing
 artifact to its owning inputs. Specify advisory/package scope, compatible fix or
-bounded investigation, original-scanner proof, and affected runtime checks.
-Design the optional [CVE worker route](../../doc/FEATURE_AGENTS.md#cve-remediation)
+bounded investigation, package-only changes, and CI-backed scanner and runtime
+checks for the affected artifact. Design the optional [CVE worker route](../../doc/FEATURE_AGENTS.md#cve-remediation)
 through the implementer; do not invoke the fixer yourself. Missing compatible
 fixes or exception requests return to the lead, not a weakened verification
-criterion. Enumerate all affected image targets and explicitly scoped package
-updates, including necessary dependencies. Prefer targeted updates over blanket
-upgrades; include installed-version, per-target scan, and cached-build evidence
-in the acceptance criteria. A shared-package CVE is not production-only just
-because the supplied failing job scanned production.
+criterion. Enumerate affected application or tool Composer lockfiles, image
+targets, and explicitly scoped package updates, including necessary dependencies.
+Prefer targeted updates over blanket upgrades; include installed-version,
+per-target scan, and cached-build evidence where applicable. Identify which
+checks CI actually covers and any gaps requiring focused local checks. Do not
+include documentation updates in package-only CVE pull requests. A
+shared-package CVE is not production-only just because the supplied failing job
+scanned production.
 
 ## Deliver mode
 
