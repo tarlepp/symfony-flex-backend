@@ -102,6 +102,13 @@ the new directory layout rather than placing files at the old flat paths. Search
 for old references after updates and inspect each match; avoid blind global
 replacements that can alter unrelated names or behavior.
 
+Follow the workflow skill when extracting shell logic into named scripts. Keep
+simple callers in YAML and put pipelines, command sequences and conditionals in
+their owning Bash script. Repository scripts require checkout first. Update
+isolated fixtures that copy the original helpers so they also contain the new
+entrypoint, and exercise the real YAML command rather than a copied version of
+its old inline body.
+
 When script behavior is part of Make, workflow, or container execution, use
 [maintain-development-tooling](../maintain-development-tooling/SKILL.md) and, as
 applicable, [update-github-workflows](../update-github-workflows/SKILL.md) or [update-docker-environment](../update-docker-environment/SKILL.md).

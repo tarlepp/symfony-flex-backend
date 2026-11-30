@@ -35,20 +35,14 @@ jobs:
       - name: Check the next PHP minor against locked platform requirements
         id: php-minor
         shell: bash
-        run: |
-          GITHUB_STEP_SUMMARY="$RUNNER_TEMP/php-minor-readiness.md" \
-            bash scripts/docker/docker-images.sh check-php-minor --prepare 2>&1 |
-            tee "$RUNNER_TEMP/php-minor-readiness.log"
+        run: bash scripts/ci/standalone-workflow-steps.sh php-minor-readiness
 
       - name: Publish PHP readiness evidence
         id: readiness-report
         if: ${{ !cancelled() && steps.php-minor.outcome != 'skipped' }}
         env:
           CHECK_OUTCOME: ${{ steps.php-minor.outcome }}
-        run: |
-          python3 scripts/docker/php-minor-readiness-report.py \
-            --source "$RUNNER_TEMP/php-minor-readiness.md" \
-            --log "$RUNNER_TEMP/php-minor-readiness.log" --outcome "$CHECK_OUTCOME"
+        run: python3 scripts/docker/php-minor-readiness-report.py --source "$RUNNER_TEMP/php-minor-readiness.md" --log "$RUNNER_TEMP/php-minor-readiness.log" --outcome "$CHECK_OUTCOME"
 
       - name: Track confirmed PHP minor blockers
         id: minor-issues
@@ -59,10 +53,7 @@ jobs:
           BASE_BRANCH: ${{ github.ref_name }}
           CHECK_OUTCOME: ${{ steps.php-minor.outcome }}
           PHP_READINESS_REPORT: ${{ steps.readiness-report.outputs.report }}
-        run: |
-          python3 scripts/docker/php-minor-issues.py \
-            --source "$RUNNER_TEMP/php-minor-readiness.md" \
-            --log "$RUNNER_TEMP/php-minor-readiness.log" --outcome "$CHECK_OUTCOME"
+        run: python3 scripts/docker/php-minor-issues.py --source "$RUNNER_TEMP/php-minor-readiness.md" --log "$RUNNER_TEMP/php-minor-readiness.log" --outcome "$CHECK_OUTCOME"
 
       - name: Select PHP minor PR authentication
         id: minor-auth
@@ -177,10 +168,7 @@ jobs:
       - name: Synchronize Composer with the PHP image
         id: composer
         shell: bash
-        run: |
-          git show HEAD:Dockerfile |
-            docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-              -e COMPOSER_HOME=/tmp/composer php bash scripts/sync-composer-php.sh
+        run: bash scripts/ci/standalone-workflow-steps.sh sync-composer
 
       - name: Synchronize Doctrine with the MariaDB image
         id: doctrine

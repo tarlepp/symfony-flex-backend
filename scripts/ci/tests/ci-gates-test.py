@@ -23,11 +23,13 @@
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
-import textwrap
 import unittest
+
+import yaml
 
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/main.yml"
@@ -43,6 +45,36 @@ class CiGatesTest(unittest.TestCase):
             r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)",
             cls.workflow, re.MULTILINE | re.DOTALL,
         ))
+
+    def test_workflow_shell_logic_stays_in_scripts(self):
+        def check_steps(steps, path):
+            for step in steps:
+                command = step.get("run")
+
+                if command is None:
+                    continue
+
+                with self.subTest(path=path, step=step.get("name")):
+                    self.assertIsInstance(command, str)
+                    self.assertNotIn("\n", command.strip())
+                    tokens = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+                    tokens.whitespace_split = True
+                    self.assertFalse(
+                        any(token in (";", "&", "&&", "|", "||", ";;") for token in tokens),
+                        "Move executable shell logic into a named Bash script.",
+                    )
+
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            data = yaml.safe_load(path.read_text())
+
+            for item in data["jobs"].values():
+                check_steps(item.get("steps", []), path.name)
+
+        for path in sorted((WORKFLOW.parents[1] / "actions").rglob("action.yml")):
+            data = yaml.safe_load(path.read_text())
+
+            if data["runs"]["using"] == "composite":
+                check_steps(data["runs"]["steps"], str(path))
 
     def test_statistics_summary_preserves_output_and_failure(self):
         helper = WORKFLOW.parents[2] / "scripts/ci/ci-statistics-summary.sh"
@@ -328,7 +360,10 @@ class CiGatesTest(unittest.TestCase):
                 condition = "!cancelled()"
 
                 if job == "report":
-                    condition += " && steps.checkout-report.outcome == 'success'"
+                    condition += (
+                        " && steps.checkout-report.outcome == 'success'"
+                        " && steps.reporting.outputs.enabled == 'true'"
+                    )
 
                 if job == "gitleaks":
                     condition += " && (job.status != 'success' || steps.scan.outcome != 'success')"
@@ -397,7 +432,10 @@ class CiGatesTest(unittest.TestCase):
 
                         self.assertEqual(eval(expression, {"__builtins__": {}}), eligible)
 
-                shell = textwrap.dedent(step.split("        run: |\n", 1)[1])
+                command = re.search(r"^        run: (.+)$", step, re.MULTILINE)
+
+                assert command is not None
+                shell = command[1]
                 variants = (
                     ("development", "production") if job in ("docker-build", "docker-scan")
                     else ("Psalm", "PHPStan", "PHP Insights") if job == "static-analyzers"
@@ -681,9 +719,11 @@ class CiGatesTest(unittest.TestCase):
 
                     self.assertIn("bash scripts/ci/ci-workflow-overview.sh", helper)
                 else:
-                    shell = textwrap.dedent(step.split("        run: |\n", 1)[1])
+                    command = re.search(r"^        run: (.+)$", step, re.MULTILINE)
 
-                    self.assertIn("bash scripts/ci/ci-workflow-overview.sh", shell)
+                    assert command is not None
+                    shell = command[1]
+                    self.assertIn("bash scripts/ci/standalone-workflow-steps.sh", shell)
 
                 summary = Path(directory) / "summary"
 
@@ -758,7 +798,10 @@ class CiGatesTest(unittest.TestCase):
                 )
 
                 self.assertNotEqual(unavailable.returncode, 0)
-                missing = "image-update-overview.sh" if filename == "docker-image-updates.yml" else "ci-workflow-overview.sh"
+                missing = (
+                    "image-update-overview.sh" if filename == "docker-image-updates.yml"
+                    else "standalone-workflow-steps.sh"
+                )
 
                 self.assertIn(missing, unavailable.stderr)
 
@@ -1056,7 +1099,10 @@ class CiGatesTest(unittest.TestCase):
         step = match.group(1)
 
         self.assertIn("UPDATE_RESULT: ${{ steps.updates.outputs.result || 'unavailable' }}", step)
-        shell = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        command = re.search(r"^        run: (.+)$", step, re.MULTILINE)
+
+        assert command is not None
+        shell = command[1]
 
         for outcome, finding in (
             ("success", "current"), ("success", "updates available"),
@@ -1210,10 +1256,7 @@ class CiGatesTest(unittest.TestCase):
 
                 if name == "report":
                     self.assertIn("          ref: ${{ github.sha }}\n", checkouts[0])
-                    self.assertIn(
-                        "        if: ${{ steps.reporting.outputs.enabled == 'true' }}\n",
-                        checkouts[0],
-                    )
+                    self.assertNotIn("        if:", checkouts[0])
 
     def test_missing_shared_helper_or_required_inputs_fail_explicitly(self):
         for script in ("ci/ci-prerequisite-gate.sh", "ci/ci-result-gate.sh"):

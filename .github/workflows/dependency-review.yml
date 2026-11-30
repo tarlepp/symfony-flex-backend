@@ -36,16 +36,14 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Block draft pull requests
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          echo "::error::Draft pull requests require dependency review after being marked ready for review."
-          exit 1
-
       - name: 'Checkout Repository'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Block draft pull requests
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: bash scripts/ci/ci-block-draft.sh dependency-review
 
       - name: 'Dependency Review'
         id: review
@@ -59,7 +57,4 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PRIOR_STATUS: ${{ job.status }}
           REVIEW: ${{ steps.review.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the dependency review step log for findings and failure details.' \
-            'Dependency review' "$REVIEW" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/standalone-workflow-steps.sh dependency-review-overview

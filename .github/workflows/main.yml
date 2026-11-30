@@ -117,10 +117,7 @@ jobs:
       - name: Check development tooling
         id: tooling
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' && needs.changes.outputs.tooling == 'true' }}
-        run: |
-          bash scripts/make/make.sh test-command-output
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php python3 scripts/checks/tests/check-workflow-tool-updates-test.py
-          bash scripts/make/make.sh lint-python
+        run: bash scripts/ci/ci-workflow-steps.sh tooling
 
       - name: Check Python types with Pyright
         id: pyright
@@ -148,14 +145,7 @@ jobs:
           TOOLING: ${{ steps.tooling.outcome || 'skipped' }}
           PYRIGHT: ${{ steps.pyright.outcome || 'skipped' }}
           COMPOSE: ${{ steps.compose.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Checks are selected by changed paths; see step logs for details.' \
-            'Bootstrap' "$BOOTSTRAP" 'Application information' "$INFO" \
-            'Composer validation' "$COMPOSER" 'Runtime requirements' "$REQUIREMENTS" \
-            'Symfony YAML' "$YAML" 'Development tooling checks' "$TOOLING" \
-            'Pyright' "$PYRIGHT" \
-            'Compose and Dev Container' "$COMPOSE" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh lint-configuration
 
       - &failure_diagnostics_step
         name: Diagnose PHP container failure
@@ -208,11 +198,7 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           MARKDOWN: ${{ steps.markdown.outcome || 'skipped' }}
           DOCUMENTATION: ${{ steps.documentation.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Markdown lint is selected by changed paths; see step logs for details.' \
-            'Bootstrap' "$BOOTSTRAP" 'Markdown lint' "$MARKDOWN" \
-            'Metadata and links' "$DOCUMENTATION" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh lint-documentation
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -255,10 +241,7 @@ jobs:
           PRIOR_STATUS: ${{ job.status }}
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           VALIDATION: ${{ steps.validation.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the validation step log for errors and supported checks.' \
-            'Bootstrap' "$BOOTSTRAP" 'Workflow and action validation' "$VALIDATION" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh lint-workflows
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -291,9 +274,7 @@ jobs:
       - name: Audit application and tool Composer lockfiles
         id: locked-security
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            php python3 scripts/docker/cve-remediation.py audit
+        run: bash scripts/ci/ci-workflow-steps.sh audit-lockfiles
 
       - name: Publish job overview
         if: ${{ !cancelled() }}
@@ -307,12 +288,7 @@ jobs:
           SYMFONY_SECURITY: ${{ steps.symfony-security.outcome || 'skipped' }}
           DEPENDENCY_SECURITY: ${{ steps.dependency-security.outcome || 'skipped' }}
           LOCKED_SECURITY: ${{ steps.locked-security.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the security check logs for advisories and failure details.' \
-            'Bootstrap' "$BOOTSTRAP" 'Symfony security checker' "$SYMFONY_SECURITY" \
-            'Installed dependency audit' "$DEPENDENCY_SECURITY" \
-            'Application and tool lockfile audits' "$LOCKED_SECURITY" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh security-check
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -342,10 +318,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PRIOR_STATUS: ${{ job.status }}
           SCAN: ${{ steps.scan.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the Gitleaks step log and annotations for findings.' \
-            'Gitleaks scan' "$SCAN" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh gitleaks
 
   docker-image-verify-pins:
     name: Verify Docker base image pins (multi-platform)
@@ -380,10 +353,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PRIOR_STATUS: ${{ job.status }}
           VERIFY: ${{ steps.verify.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the verification log and annotations for image pin details.' \
-            'Multi-platform pin verification' "$VERIFY" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh docker-image-verify-pins
 
   docker-image-check-updates:
     name: Check Docker image versions
@@ -441,14 +411,7 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           TESTS: ${{ steps.tests.outcome || 'skipped' }}
           UPDATES: ${{ steps.updates.outcome || 'skipped' }}
-        run: |
-          if [[ "$AUTHENTICATION_ELIGIBLE" == false && "$AUTHENTICATION" == skipped ]]; then
-            AUTHENTICATION='skipped (expected)'
-          fi
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Version updates are advisory; see the update check log for candidates.' \
-            'Docker Hub credential check' "$AUTHENTICATION" 'Bootstrap' "$BOOTSTRAP" \
-            'Helper regression tests' "$TESTS" 'Image version check' "$UPDATES" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh docker-image-check-updates
 
       - name: Log out of Docker Hub
         if: ${{ always() }}
@@ -485,9 +448,7 @@ jobs:
           COLOR: never
           NO_COLOR: '1'
           NATIVE_COLOR: never
-        run: |
-          bash scripts/make/make.sh tool-versions | tee "$RUNNER_TEMP/tool-versions.txt"
-          bash scripts/ci/ci-statistics-summary.sh versions 'Tool versions' "$RUNNER_TEMP/tool-versions.txt"
+        run: bash scripts/ci/ci-workflow-steps.sh versions
 
       - name: Summarize project files
         id: project
@@ -502,10 +463,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          bash scripts/ci/ci-statistics-summary.sh run 'PR changes by area' \
-            docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php \
-            python3 scripts/reports/project-stats.py --base "$BASE_SHA" --head "$HEAD_SHA"
+        run: bash scripts/ci/ci-workflow-steps.sh pr-changes
 
       - name: Summarize dependency licenses
         id: licenses
@@ -533,12 +491,7 @@ jobs:
           PR_CHANGES: ${{ steps.pr-changes.outcome || 'skipped' }}
           LICENSES: ${{ steps.licenses.outcome || 'skipped' }}
           PLATFORMS: ${{ steps.platforms.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Informational only; failures do not block the merge gate. See step logs for diagnostics.' \
-            'Bootstrap' "$BOOTSTRAP" 'Tool versions' "$VERSIONS" 'Project files' "$PROJECT" \
-            'PR changes' "$PR_CHANGES" \
-            'Dependency licenses' "$LICENSES" 'Docker builder platforms' "$PLATFORMS" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh statistics
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -586,7 +539,7 @@ jobs:
           COLOR: never
           NO_COLOR: '1'
           NATIVE_COLOR: never
-        run: bash scripts/make/make.sh phploc | tee "$RUNNER_TEMP/phploc-output.txt"
+        run: bash scripts/ci/ci-workflow-steps.sh phploc
 
       - name: Publish PHPLoc statistics
         if: ${{ !cancelled() && (steps.phploc.outcome == 'success' || steps.phploc.outcome == 'failure') }}
@@ -621,12 +574,7 @@ jobs:
           PARALLEL_LINT: ${{ steps.parallel-lint.outcome || 'skipped' }}
           PHPLOC: ${{ steps.phploc.outcome || 'skipped' }}
           ARTIFACT: ${{ steps.artifact.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See step logs for findings; phploc.json is available as an artifact when uploaded.' \
-            'Bootstrap' "$BOOTSTRAP" 'PHP CodeSniffer' "$PHPCS" 'ECS' "$ECS" \
-            'PHPLint' "$PHPLINT" 'PHP Parallel Lint' "$PARALLEL_LINT" \
-            'PHPLoc' "$PHPLOC" 'PHPLoc artifact' "$ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh lightweight-analyzers
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -690,14 +638,7 @@ jobs:
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           ANALYSIS: ${{ steps.analyzer.outcome || 'skipped' }}
           ARTIFACT: ${{ steps.artifact.outcome || 'skipped' }}
-        run: |
-          if [[ "$ARTIFACT" == skipped && ( "$ANALYZER" == PHPStan || "$ANALYZER" == 'PHP Insights' ) ]]; then
-            ARTIFACT='skipped (expected)'
-          fi
-          bash scripts/ci/ci-workflow-overview.sh \
-            'See the analyzer log and annotations for findings; only Psalm uploads a JSON artifact.' \
-            'Analyzer' "$ANALYZER" 'Bootstrap' "$BOOTSTRAP" \
-            'Analysis' "$ANALYSIS" 'Psalm artifact' "$ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh static-analyzers
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -798,9 +739,7 @@ jobs:
           COLOR: never
           NO_COLOR: '1'
           NATIVE_COLOR: never
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php python3 scripts/ci/ci-test-reports.py validate-junit
-          bash scripts/make/make.sh phpmetrics | tee "$RUNNER_TEMP/phpmetrics-output.txt"
+        run: bash scripts/ci/ci-workflow-steps.sh metrics
 
       - name: Publish PhpMetrics statistics
         if: ${{ !cancelled() && (steps.metrics.outcome == 'success' || steps.metrics.outcome == 'failure') }}
@@ -880,15 +819,7 @@ jobs:
           JUNIT: ${{ steps.junit.outcome || 'skipped' }}
           COVERAGE: ${{ steps.coverage.outcome || 'skipped' }}
           METRICS_ARTIFACT: ${{ steps.metrics-artifact.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Test totals and coverage appear separately when reports are available; see logs and artifacts for details.' \
-            'Bootstrap' "$BOOTSTRAP" 'CI configuration' "$CONFIGURE" \
-            'Dependency installation' "$INSTALL" 'PHPUnit' "$PHPUNIT" \
-            'PhpMetrics report' "$METRICS" 'Report verification' "$VERIFY" \
-            'Test and coverage summary' "$SUMMARY" 'Clover artifact' "$CLOVER" \
-            'JUnit artifact' "$JUNIT" 'HTML coverage artifact' "$COVERAGE" \
-            'PhpMetrics artifact' "$METRICS_ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh test
 
       - *failure_diagnostics_step
       - *stop_php_step
@@ -906,37 +837,20 @@ jobs:
     steps:
       - *harden_runner_step
 
-      - name: Select external reporting
-        id: reporting
-        env:
-          COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          if [[ -n "$COVERALLS_REPO_TOKEN" ]]; then
-            echo "coveralls=available" >> "$GITHUB_OUTPUT"
-          else
-            echo "coveralls=not available" >> "$GITHUB_OUTPUT"
-          fi
-          if [[ -n "$SONAR_TOKEN" ]]; then
-            echo "sonar=available" >> "$GITHUB_OUTPUT"
-          else
-            echo "sonar=not available" >> "$GITHUB_OUTPUT"
-          fi
-          if [[ -n "$COVERALLS_REPO_TOKEN" || -n "$SONAR_TOKEN" ]]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "External reporting skipped: neither upload token is available." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Checkout tested source
         id: checkout-report
-        if: ${{ steps.reporting.outputs.enabled == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: '0'
           persist-credentials: false
+
+      - name: Select external reporting
+        id: reporting
+        env:
+          COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: bash scripts/ci/ci-reporting.sh select
 
       - name: Download Clover coverage report
         id: clover
@@ -973,11 +887,7 @@ jobs:
       - name: Report results to Coveralls (https://coveralls.io/github/tarlepp/symfony-flex-backend)
         id: coveralls
         if: ${{ env.COVERALLS_REPO_TOKEN != '' }}
-        run: |
-          docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-            --env GITHUB_TOKEN --env COVERALLS_REPO_TOKEN --env COVERALLS_RUN_LOCALLY \
-            --env GITHUB_ACTIONS --env GITHUB_EVENT_NAME --env GITHUB_REF --env GITHUB_RUN_ID \
-            php php ./tools/06_php-coveralls/vendor/bin/php-coveralls -v
+        run: bash scripts/ci/ci-reporting.sh coveralls
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
@@ -1003,7 +913,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Publish job overview
-        if: ${{ !cancelled() && steps.checkout-report.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.checkout-report.outcome == 'success' && steps.reporting.outputs.enabled == 'true' }}
         continue-on-error: true
         env:
           OVERVIEW_TITLE: External reporting
@@ -1020,22 +930,7 @@ jobs:
           COVERALLS: ${{ steps.coveralls.outcome || 'skipped' }}
           PREPARE: ${{ steps.prepare-sonar.outcome || 'skipped' }}
           SONAR: ${{ steps.sonar.outcome || 'skipped' }}
-        run: |
-          if [[ "$COVERALLS_TOKEN" == 'not available' ]]; then
-            [[ "$INSTALL" != skipped ]] || INSTALL='skipped (expected)'
-            [[ "$COVERALLS" != skipped ]] || COVERALLS='skipped (expected)'
-          fi
-          if [[ "$SONAR_TOKEN_STATUS" == 'not available' ]]; then
-            [[ "$PREPARE" != skipped ]] || PREPARE='skipped (expected)'
-            [[ "$SONAR" != skipped ]] || SONAR='skipped (expected)'
-          fi
-          bash scripts/ci/ci-workflow-overview.sh \
-            'Uploads require their respective tokens; see step logs for reporting details.' \
-            'Reporting selection' "$REPORTING" 'Clover download' "$CLOVER" \
-            'JUnit download' "$JUNIT" 'Bootstrap' "$BOOTSTRAP" \
-            'Coveralls token' "$COVERALLS_TOKEN" 'Sonar token' "$SONAR_TOKEN_STATUS" \
-            'Coveralls installation' "$INSTALL" 'Coveralls upload' "$COVERALLS" \
-            'Sonar report preparation' "$PREPARE" 'SonarQube scan' "$SONAR" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh report
 
       - name: Diagnose PHP container failure
         if: ${{ failure() && steps.bootstrap.outcome != 'skipped' }}
@@ -1108,11 +1003,7 @@ jobs:
           BUILDX: ${{ steps.buildx.outcome || 'skipped' }}
           BUILD: ${{ steps.build.outcome || 'skipped' }}
           ARTIFACT: ${{ steps.artifact.outcome || 'skipped' }}
-        run: |
-          bash scripts/ci/ci-workflow-overview.sh \
-            'The image artifact is retained for one day for the Trivy scan; Docker Build supplies its own build details.' \
-            'Buildx setup' "$BUILDX" 'Image build' "$BUILD" \
-            'Image artifact upload' "$ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh docker-build
 
   docker-scan:
     name: Scan application Docker image with Trivy (${{ matrix.target }})
@@ -1189,16 +1080,7 @@ jobs:
           SARIF_ELIGIBILITY: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'eligible' || 'not eligible' }}
           SARIF: ${{ steps.sarif.outcome || 'skipped' }}
           UPLOAD: ${{ steps.upload.outcome || 'skipped' }}
-        run: |
-          if [[ "$SARIF_ELIGIBILITY" == 'not eligible' ]]; then
-            [[ "$SARIF" != skipped ]] || SARIF='skipped (expected)'
-            [[ "$UPLOAD" != skipped ]] || UPLOAD='skipped (expected)'
-          fi
-          bash scripts/ci/ci-workflow-overview.sh \
-            'The blocking scan checks fixable HIGH and CRITICAL OS and library vulnerabilities. Failure can indicate findings or an error; see scan logs. SARIF generation does not imply upload success or absence of findings.' \
-            'Image artifact download' "$IMAGE" 'Blocking Trivy scan' "$SCAN" \
-            'PR SARIF eligibility (same-repository PRs only)' "$SARIF_ELIGIBILITY" \
-            'PR SARIF generation' "$SARIF" 'Code scanning upload' "$UPLOAD" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/ci-job-overview.sh docker-scan
 
   ci-result:
     name: Validate CI result
@@ -1217,13 +1099,11 @@ jobs:
     steps:
       - *harden_runner_step
 
+      - *checkout_step
+
       - name: Block draft pull requests
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          echo "::error::Draft pull requests require fresh CI after being marked ready for review."
-          exit 1
-
-      - *checkout_step
+        run: bash scripts/ci/ci-block-draft.sh ci
 
       - name: Validate final job results
         env:

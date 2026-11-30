@@ -107,6 +107,8 @@ classify_path() {
         Makefile|Dockerfile|requirements.txt|.dockerignore|\
         .github/workflows/main.yml|.github/actions/*|\
         scripts/ci/ci-detect-changes.sh|scripts/ci/ci-validate-bootstrap.sh|\
+        scripts/ci/ci-workflow-steps.sh|scripts/ci/ci-reporting.sh|\
+        scripts/ci/standalone-workflow-steps.sh|\
         scripts/make/make.sh|scripts/output/command-output.sh|scripts/output/native-output.*|\
         scripts/output/report-output.sh|scripts/output/command-progress.py|\
         scripts/make/compose-context.sh)
@@ -190,8 +192,10 @@ classify_path() {
         scripts/checks/check-composite-action-shell.py|\
         scripts/ci/ci-prerequisite-gate.sh|scripts/ci/ci-result-gate.sh|\
         scripts/ci/ci-gate-common.sh|scripts/ci/ci-workflow-overview.sh|\
+        scripts/ci/ci-job-overview.sh|scripts/ci/ci-block-draft.sh|\
         scripts/ci/ci-statistics-summary.sh|scripts/ci/ci-action-update-status.sh|\
         scripts/ci/tests/ci-gates-test.py|\
+        scripts/ci/tests/ci-workflow-steps-test.py|scripts/ci/tests/standalone-workflow-steps-test.py|\
         scripts/docker/docker-image-digest-summary.py|scripts/docker/php-minor-readiness-report.py|\
         scripts/docker/php-minor-issues.py)
             enable_checks workflows tooling

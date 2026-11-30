@@ -202,6 +202,16 @@ eligibility assumes the workflow starts and does not guarantee execution.
 Prerequisite results, cancellation, event details, and optional reporting tokens
 still matter. Other workflows and individual steps are not enumerated.
 
+Workflow YAML keeps event rules, step conditions, environment bindings, actions
+and artifact contracts. Executable shell logic lives in named Bash scripts under
+`scripts/ci/`; single-command callers replace inline command sequences,
+conditionals and pipelines. Core commands, reporting, job overviews and
+standalone/bootstrap phases are listed in the [scripts guide](../scripts/README.md#directory-layout).
+The workflow regression suite rejects multiline shell bodies and compound
+commands in workflows and local actions. Read-only checkout precedes draft
+rejection and reporting-token selection so those scripts are available; missing
+tokens still skip container setup, artifact downloads and uploads.
+
 | Changed inputs | Selected validation |
 | --- | --- |
 | Markdown or lint configuration | Markdown lint, skill/link checks |

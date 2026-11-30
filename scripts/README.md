@@ -82,6 +82,23 @@ directory relationships so they do not depend on files remaining siblings.
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.
+* [Core CI workflow steps](ci/ci-workflow-steps.sh)
+  * Replace executable YAML shell bodies with named Bash phases. Core phases
+    cover tooling, lockfile audits, versions, PR statistics and metrics;
+    reporting selects tokens and uploads Coveralls; overview phases reuse the
+    shared renderer. Standalone phases cover bootstrap identity, PHP readiness,
+    Composer synchronization and standalone overviews. YAML retains step
+    conditions, environments, actions, permissions and artifacts. Run helpers
+    from the repository root on the GitHub runner after checkout. They use the
+    existing CI container for project commands; do not invoke maintenance or
+    upload phases against a developer checkout for validation. Offline fixtures
+    run through `make lint-workflows` on the Docker host or inside the PHP
+    development container.
+  * Related helpers: `ci-reporting.sh`, `ci-job-overview.sh` and
+    `standalone-workflow-steps.sh`, all under `scripts/ci/`.
+* [Draft pull request guard](ci/ci-block-draft.sh)
+  * Fails required CI and dependency-review checks under their draft-PR
+    conditions, after read-only checkout makes the script available.
 * [Docker multi-platform image helper](docker/docker-images.sh)
   * Checks image version updates, resolves multi-platform image digests,
     verifies pinned base images and builds images for other platforms. Version

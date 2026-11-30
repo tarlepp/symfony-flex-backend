@@ -187,6 +187,14 @@ output_run 'Analyzer job and gate regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/analyzer-workflow-test.py
 
+output_run 'Core workflow script regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/ci-workflow-steps-test.py
+
+output_run 'Standalone workflow script regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/standalone-workflow-steps-test.py
+
 output_run 'Docker maintenance workflow regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/docker/tests/docker-image-workflow-test.py

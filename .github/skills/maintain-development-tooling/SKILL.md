@@ -207,13 +207,18 @@ Inspect the implementation and its actual callers:
    duplicates, ignored paths, file variants, anchors, or index relationships.
    For script/helper moves, make fixtures preserve or explicitly resolve the
    real directory relationships instead of assuming moved files remain siblings.
-   Run the owning regression suite and any aggregate/CI entry point that
-   includes it. For routing changes, cover local/CI forwarding, mixed goals, dry
-   runs, environment isolation, and failure propagation. Reuse fixtures without
-   duplicating the production algorithm in test expectations. For streaming
-   fixtures, separate the output assertion from teardown and cover inherited
-   ignored SIGINT. Use isolated process groups and bounded cleanup of all
-   descendants, not just the group leader; see the [streaming fixture guidance](../../../doc/TESTING.md#command-output-contracts).
+   For workflow shell extraction, test the actual YAML caller with mocked
+   commands, including pipeline failure, argument boundaries, environment
+   forwarding and output destinations. Update CI change selection for the
+   extracted path: moving logic out of a shared workflow must not silently
+   narrow the checks selected for that logic. Run the owning regression suite
+   and any aggregate/CI entry point that includes it. For routing changes, cover
+   local/CI forwarding, mixed goals, dry runs, environment isolation, and failure
+   propagation. Reuse fixtures without duplicating the production algorithm in
+   test expectations. For streaming fixtures, separate the output assertion from
+   teardown and cover inherited ignored SIGINT. Use isolated process groups and
+   bounded cleanup of all descendants, not just the group leader; see the
+   [streaming fixture guidance](../../../doc/TESTING.md#command-output-contracts).
 
    For visual output changes, assert the requested whitespace literally at the
    real caller boundary, including representative section headings, nested
