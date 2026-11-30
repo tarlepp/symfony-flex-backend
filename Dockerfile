@@ -12,7 +12,7 @@ FROM php-upstream AS maintenance
 COPY --from=composer-upstream /usr/bin/composer /usr/bin/composer
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y jq make \
+    && apt-get install --no-install-recommends -y jq make python3 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -513,15 +513,15 @@ Application image builds retain their Docker build summaries.
 By default, bootstrap installs Composer dependencies and prints tool versions.
 Documentation/workflow checks and image-update checks disable both. Docker PR
 maintenance and core image-update checks opt into `build-target: maintenance`, a
-minimal PHP target containing the Bash/Make/jq tooling used by the offline image
-tests. It uses the same idle Compose PHP service without development-only
-packages, Composer, Xdebug or application initialization. Other bootstrap
-callers default to `development`; maintenance rejects dependency installation,
-Composer caching and version reporting. Maintenance never imports or exports the
-development build cache. Tests defer installation and version output until CI
-configuration and JWT keys exist. Tests and reporting opt into Composer download
-caching despite deferring installation; cache keys include all Composer
-lockfiles.
+minimal PHP target containing Composer and the Bash, Make, jq and Python tools
+used by maintenance and offline image tests. It uses the same idle Compose PHP
+service without development-only packages, Xdebug or application initialization.
+Other bootstrap callers default to `development`; maintenance rejects dependency
+installation, Composer caching and version reporting. Maintenance never imports
+or exports the development build cache. Tests defer installation and version
+output until CI configuration and JWT keys exist. Tests and reporting opt into
+Composer download caching despite deferring installation; cache keys include all
+Composer lockfiles.
 
 The `install-dependencies`, `cache-dependencies`, and `print-versions` inputs
 accept only the exact strings `'true'` and `'false'`. Bootstrap calls
