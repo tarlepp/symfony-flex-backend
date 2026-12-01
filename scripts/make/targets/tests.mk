@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Application tests and tooling regressions
 $(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,run-tests,tests,wrapped)

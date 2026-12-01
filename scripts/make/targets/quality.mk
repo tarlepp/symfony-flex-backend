@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Linting and static analysis
 $(call REGISTER_TARGET,check-requirements,quality,direct)
 $(call REGISTER_TARGET,check-skills,quality,direct)

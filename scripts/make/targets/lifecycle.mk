@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Docker lifecycle and interactive sessions (host)
 $(call REGISTER_TARGET,bash,lifecycle,host)
 $(call REGISTER_TARGET,ci-start,lifecycle,host)

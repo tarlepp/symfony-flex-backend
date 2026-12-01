@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Configuration and information
 $(call REGISTER_TARGET,application-info,information,wrapped,,Read application information)
 $(call REGISTER_TARGET,ci-detect-changes,information,wrapped,,Preview CI validation selection)

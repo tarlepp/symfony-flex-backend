@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Reports and uploads
 $(call REGISTER_TARGET,phploc,reports,wrapped,,Generate PHPLOC report)
 $(call REGISTER_TARGET,phpmetrics,reports,wrapped,,Generate PhpMetrics report)
