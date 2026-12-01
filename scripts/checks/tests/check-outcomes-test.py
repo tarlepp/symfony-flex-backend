@@ -184,6 +184,10 @@ class CheckOutcomesTest(unittest.TestCase):
             (root / "scripts/make/targets").mkdir(parents=True)
             shutil.copyfile(ROOT / "Makefile", root / "Makefile")
             shutil.copyfile(
+                ROOT / "scripts/make/targets/tests.mk",
+                root / "scripts/make/targets/tests.mk",
+            )
+            shutil.copyfile(
                 ROOT / "scripts/make/targets/reports.mk",
                 root / "scripts/make/targets/reports.mk",
             )
