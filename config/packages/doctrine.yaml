@@ -14,7 +14,7 @@ doctrine:
         profiling_collect_backtrace: '%kernel.debug%'
         #use_savepoints: true
         # Server version is detected automatically unless explicitly configured.
-        server_version: 'mariadb-13.0.2'
+        server_version: 'mariadb-13.1.2'
     orm:
         use_schema_editor_api: true
         validate_xml_mapping: true
