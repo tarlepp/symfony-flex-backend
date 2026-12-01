@@ -35,6 +35,22 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def help_entries(output):
+    """Reconstruct descriptions from aligned help continuation lines."""
+    entries = {}
+    name = None
+    for line in re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines():
+        match = re.match(r"^    ([a-zA-Z0-9-]+) +(.*)$", line)
+        if match:
+            name = match.group(1)
+            entries[name] = match.group(2)
+        elif name and re.match(r"^ {5,}\S", line):
+            entries[name] += " " + line.strip()
+        else:
+            name = None
+    return entries
+
+
 def make_source_text():
     """Expand target registrations and recipes at their Make parse locations."""
     makefile = ROOT / "Makefile"
@@ -601,6 +617,66 @@ exit 0
                     if no_color or color == "never":
                         self.assertNotIn("\033", result.stdout)
 
+    def test_help_wraps_descriptions_without_changing_completion(self):
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        expected = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+        for group in ("all", "docker", "reports"):
+            for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+                with self.subTest(group=group, color=color, no_color=no_color):
+                    result = self.make(
+                        "help", f"GROUP={group}", COLOR=color, NO_COLOR=no_color, merged_output=True,
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    entries = help_entries(plain)
+                    self.assertTrue(entries)
+                    for name, description in entries.items():
+                        self.assertEqual(description, expected[name], name)
+                    if group == "all":
+                        self.assertEqual(entries, expected)
+                        self.assertIn(
+                            "    docker-prune                    [DESTRUCTIVE] [HOST] Kill running containers across the host and\n"
+                            "                                                         prune unused Docker resources, including\n",
+                            plain,
+                        )
+                    self.assertTrue(all(len(line) <= 100 for line in plain.splitlines()), plain)
+                    self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+
+        grouped = self.make("help", "GROUP=docker", OUTPUT_RUN_GROUPED="1", merged_output=True)
+        direct = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "docker"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(grouped.returncode, 0, grouped.stdout)
+        self.assertEqual(help_entries(grouped.stdout), help_entries(direct.stdout))
+        self.assertEqual(direct.stderr, "")
+
+        makefile = self.root / "scripts/make/targets/reports.mk"
+        original = "Generate a PHPLOC JSON report"
+        baseline = self.make("help", "GROUP=reports")
+        line = next(line for line in baseline.stdout.splitlines() if "phploc " in line)
+        prefix = line.index(original)
+        exact = "x" * (100 - prefix)
+        original_makefile = makefile.read_text()
+        makefile.write_text(original_makefile.replace(original, f"{exact} next"))
+        result = self.make("help", "GROUP=reports")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"{exact}\n{' ' * prefix}next\n", result.stdout)
+        long_word = "x" * 120
+        makefile.write_text(original_makefile.replace(original, f"Report {long_word} finished"))
+        result = self.make("help", "GROUP=reports")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(help_entries(result.stdout)["phploc"], f"[OVERWRITE] Report {long_word} finished")
+        self.assertIn(long_word, result.stdout)
+
     def test_full_help_groups_destructive_commands_and_preserves_host_context(self):
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
             with self.subTest(color=color, no_color=no_color):
@@ -656,11 +732,7 @@ exit 0
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for name, description in descriptions.items():
-                    self.assertRegex(
-                        result.stdout,
-                        rf"(?m)^    {re.escape(name)} +\[DESTRUCTIVE\] \[HOST\] "
-                        rf"{re.escape(description)}$",
-                    )
+                    self.assertEqual(help_entries(result.stdout)[name], f"[DESTRUCTIVE] [HOST] {description}")
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -683,7 +755,7 @@ exit 0
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for name, description in descriptions.items():
-                    self.assertRegex(result.stdout, rf"(?m)^    {re.escape(name)} +{re.escape(description)}$")
+                    self.assertEqual(help_entries(result.stdout)[name], description)
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -889,7 +961,7 @@ exit 0
             "Run PHPUnit tests with phpdbg",
             "Test Docker helpers offline with mocks (live pins: docker-image-verify-pins)",
         ):
-            self.assertIn(description, result.stdout)
+            self.assertIn(description, " ".join(help_entries(result.stdout).values()))
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -919,7 +991,7 @@ exit 0
                     if group == "tests":
                         section = result.stdout.split("  Destructive commands\n", 1)[1] if not arguments else result.stdout
                         for name in names:
-                            self.assertRegex(section, rf"(?m)^    {name} +\[DESTRUCTIVE\] .*clear build/logs and test cache$")
+                            self.assertRegex(help_entries(section)[name], r"^\[DESTRUCTIVE\] .*clear build/logs and test cache$")
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -941,7 +1013,7 @@ exit 0
                 result = self.make("help", *arguments)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertRegex(result.stdout, rf"(?m)^    phpmetrics +{re.escape(description)}$")
+                self.assertEqual(help_entries(result.stdout)["phpmetrics"], description)
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -960,16 +1032,14 @@ exit 0
                 result = self.make("help", *arguments, COLOR=color, NO_COLOR=no_color)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
-                self.assertRegex(
-                    plain,
-                    r"(?m)^    pre-pr-checks +\[OVERWRITE\] \[HOST\] "
-                    r"Run locally reproducible checks selected for the PR commit range$",
+                entries = help_entries(result.stdout)
+                self.assertEqual(
+                    entries["pre-pr-checks"],
+                    "[OVERWRITE] [HOST] Run locally reproducible checks selected for the PR commit range",
                 )
-                self.assertRegex(
-                    plain,
-                    r"(?m)^    pre-pr-checks-all +\[OVERWRITE\] \[HOST\] "
-                    r"Run every locally reproducible core PR check$",
+                self.assertEqual(
+                    entries["pre-pr-checks-all"],
+                    "[OVERWRITE] [HOST] Run every locally reproducible core PR check",
                 )
 
         result = subprocess.run(

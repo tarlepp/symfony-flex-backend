@@ -697,7 +697,9 @@ of an empty successful listing. Each group heading shows its filter name; the
 full help's destructive section combines multiple groups. Filtering changes only
 help output, not command routing. The heading and introductory lines use the
 standard two-space Make output indentation, with target entries indented four
-spaces beneath their group.
+spaces beneath their group. Descriptions wrap at 100 columns when possible, with
+continuations aligned to the description; long unbreakable words or target names
+may exceed that width. Shell completion entries stay unwrapped.
 
 From the repository root on the Docker host (no running services required):
 

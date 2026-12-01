@@ -62,8 +62,9 @@ Each group heading shows its `GROUP` filter; the final destructive section
 combines commands from multiple groups and has no separate filter. In both views
 and shell completion, `[HOST]` marks host-only entries. Registration order groups
 related commands at each risk level, including Python checks and PHP linting and
-analysis. Filter from the same host working directory without requiring running
-containers:
+analysis. Descriptions wrap at 100 columns when possible; a single long word or
+target name can exceed that width. Shell completion descriptions remain unwrapped.
+Filter from the same host working directory without requiring running containers:
 
 ```bash
 bash scripts/make/make.sh help GROUP=quality
