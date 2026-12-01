@@ -1,22 +1,14 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Application tests and tooling regressions
-$(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,run-tests,tests,wrapped)
 $(call REGISTER_TARGET,run-tests-php,tests,wrapped,,Run PHPUnit tests)
 $(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped)
+$(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
 $(call REGISTER_TARGET,test-make-routing,tests,direct)
 else
 # Application tests and tooling regressions
-
-infection: ## Run Infection mutation tests
-	@mkdir -p build/infection
-	@bin/console cache:clear --env=test $(ANSI_FLAG)
-
-	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
-
-	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
 
 run-tests: ## Run PHPUnit tests with phpdbg if available
 ifndef PHPDBG
@@ -50,6 +42,14 @@ run-tests-phpdbg: ## Run PHPUnit tests with phpdbg
 	@phpdbg -qrr ./vendor/bin/phpunit --coverage-clover build/logs/clover.xml --log-junit build/logs/junit.xml --colors=$(NATIVE_COLOR)
 
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
+
+infection: ## Run Infection mutation tests
+	@mkdir -p build/infection
+	@bin/console cache:clear --env=test $(ANSI_FLAG)
+
+	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
+
+	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
 
 test-command-output: ## Run offline command-output contract regression suites
 	@env -u NATIVE_COLOR bash scripts/tests/command-output-contract-test.sh

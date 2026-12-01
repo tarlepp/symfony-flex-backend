@@ -61,7 +61,7 @@ if [ "$group" != --targets ]; then
 fi
 
 # REGISTER_TARGET fields are name, group, execution, risk and label. Help uses
-# name, group and risk, then joins them with the adjacent recipe descriptions.
+# name, group, risk and registration order, then joins the recipe descriptions.
 awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     /^\$\(call REGISTER_TARGET,/ {
         record = $0
@@ -77,6 +77,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
 
         groups[name] = fields[2]
         risks[name] = fields[4]
+        registration_order[name] = ++registrations
     }
     /^[a-zA-Z0-9-]+:.*## / {
         name = $0
@@ -106,7 +107,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         }
 
         for (name in descriptions) {
-            print name "\t" descriptions[name] "\t" groups[name] "\t" risks[name]
+            print name "\t" descriptions[name] "\t" groups[name] "\t" risks[name] "\t" registration_order[name]
         }
     }
 ' "${makefiles[@]}" | LC_ALL=C sort -t $'\t' -k1,1 | awk -F '\t' \
@@ -134,7 +135,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         order[8] = 2
     }
     {
-        # Input columns: target, description, group, risk.
+        # Input columns: target, description, group, risk, registration order.
         if (!($3 in groups) || ($4 != "" && $4 != "DESTRUCTIVE" && $4 != "OVERWRITE")) {
             print indent red "[FAIL]" reset " Invalid help metadata: " $1 > "/dev/stderr"
             invalid = 1
@@ -155,13 +156,16 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         risk = $4 == "DESTRUCTIVE" ? 2 : ($4 == "OVERWRITE" ? 1 : 0)
         marker = $4 == "" ? "" : "[" $4 "] "
         marker_color = risk == 2 ? red : yellow
-        entry_index = ++entry_counts[group, risk]
+        entry_index = $5
         entry_names[group, risk, entry_index] = $1
         entry_markers[group, risk, entry_index] = marker
         entry_marker_colors[group, risk, entry_index] = marker_color
         entry_descriptions[group, risk, entry_index] = $2
         if (length($1) > max_name_width) {
             max_name_width = length($1)
+        }
+        if (entry_index > max_entry_index) {
+            max_entry_index = entry_index
         }
         populated[group] = 1
     }
@@ -194,14 +198,14 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                 first = 0
                 printf "  %s%s%s\n", blue, titles[group], reset
                 for (risk = 0; risk <= 2; risk++) {
-                    for (entry_index = 1;
-                        entry_index <= entry_counts[group, risk];
-                        entry_index++) {
-                        printf "    %s%-*s%s %s%s%s%s\n",
-                            green, max_name_width, entry_names[group, risk, entry_index],
-                            reset, entry_marker_colors[group, risk, entry_index],
-                            entry_markers[group, risk, entry_index],
-                            reset, entry_descriptions[group, risk, entry_index]
+                    for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
+                        if ((group, risk, entry_index) in entry_names) {
+                            printf "    %s%-*s%s %s%s%s%s\n",
+                                green, max_name_width, entry_names[group, risk, entry_index],
+                                reset, entry_marker_colors[group, risk, entry_index],
+                                entry_markers[group, risk, entry_index],
+                                reset, entry_descriptions[group, risk, entry_index]
+                        }
                     }
                 }
 

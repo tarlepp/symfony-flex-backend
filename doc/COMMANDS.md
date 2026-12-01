@@ -54,10 +54,11 @@ List commands grouped by purpose from the repository root on the Docker host:
 make help
 ```
 
-Everyday application groups appear before setup and Docker maintenance. Within
-each group, routine commands precede overwrite and destructive commands, with
-alphabetical target names at each risk level. Filter from the same host working
-directory without requiring running containers:
+Help follows the development workflow, from Docker lifecycle and setup through
+tests, checks, reports, and Docker image maintenance. Within each group, routine
+commands precede overwrite and destructive commands; registration order groups
+related commands at each risk level. Filter from the same host working directory
+without requiring running containers:
 
 ```bash
 bash scripts/make/make.sh help GROUP=quality
@@ -74,11 +75,10 @@ checks.
 [Make comparison]: TESTING.md#comparing-make-commands
 
 Target metadata and recipes are grouped in the matching files under
-`scripts/make/targets/`, following help order: group, then
-routine/overwrite/destructive risk, then alphabetical target name. Before
-dispatch, the Makefile reads each fragment to register targets; after routing,
-it reads them again to define recipes. Keep both sections aligned when adding
-commands.
+`scripts/make/targets/`. Help groups by purpose and risk, then follows
+registration order within each risk level. Before dispatch, the Makefile reads
+each fragment to register targets; after routing, it reads them again to define
+recipes. Keep both sections aligned when adding commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:
