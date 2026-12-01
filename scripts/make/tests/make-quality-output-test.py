@@ -83,6 +83,10 @@ class QualityOutputTest(unittest.TestCase):
         (nvm_directory / "nvm.sh").write_text(":")
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
         shutil.copyfile(
+            ROOT / "scripts/make/targets/lifecycle.mk",
+            self.root / "scripts/make/targets/lifecycle.mk",
+        )
+        shutil.copyfile(
             ROOT / "scripts/make/targets/docker.mk",
             self.root / "scripts/make/targets/docker.mk",
         )

@@ -365,7 +365,8 @@ class MakeLauncherTest(unittest.TestCase):
         bin_path.mkdir()
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
         self.copy_scripts(
-            "make/make.sh", "make/compose-context.sh", "make/targets/docker.mk",
+            "make/make.sh", "make/compose-context.sh", "make/targets/lifecycle.mk",
+            "make/targets/docker.mk",
             "output/command-output.sh", "output/native-output.sh", "output/native-output.py",
         )
         docker = bin_path / "docker"
@@ -436,7 +437,7 @@ class MakeLauncherTest(unittest.TestCase):
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
         self.copy_scripts(
             "make/make.sh", "make/compose-context.sh", "make/make-help.sh",
-            "make/targets/docker.mk",
+            "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "output/command-output.sh", "output/native-output.py", "output/report-output.sh",
         )
         docker = bin_path / "docker"
