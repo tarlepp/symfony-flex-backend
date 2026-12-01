@@ -43,8 +43,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 
 Inspect the implementation and its actual callers:
 
-* `Makefile`: host-target allowlist, forwarding, Compose selection, environment
-  propagation, help, task recipes, runner/report paths, and exit decoration.
+* `Makefile` and `scripts/make/targets/*.mk`: host-target allowlist, forwarding,
+  Compose selection, environment propagation, help, task recipes, runner/report
+  paths, and exit decoration.
 * [Scripts guide](../../../scripts/README.md) and scripts in `scripts/`: documentation
   checking, action/tool update discovery, workflow validation, Docker image
   helpers, and project statistics.
@@ -93,10 +94,11 @@ Inspect the implementation and its actual callers:
    filtering container-side Make recipe errors. Application recipes must not add
    a second host-forwarding path; keep native commands in the recipe and routing
    in the central dispatch. Add target metadata through `REGISTER_TARGET` (name,
-   group, execution, risk, label) and keep its `##` description beside the
-   recipe. The registry derives `HOST_TARGETS`, `WRAPPED_TARGETS`, and labels;
-   help uses the same groups and markers. Do not maintain parallel target lists
-   or name-based help rules. Registered commands are declared `.PHONY` through
+   group, execution, risk, label) in the Makefile and keep its `##` description
+   beside the recipe in the Makefile or an included target fragment. The
+   registry derives `HOST_TARGETS`, `WRAPPED_TARGETS`, and labels; help uses the
+   same groups and markers. Do not maintain parallel target lists or name-based
+   help rules. Registered commands are declared `.PHONY` through
    `COMMAND_TARGETS`; preserve execution despite same-named files, including raw
    recursive recipes. Help accepts `GROUP` filtering without Docker access;
    preserve the full default inventory and routine/overwrite/destructive

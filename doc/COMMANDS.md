@@ -68,13 +68,15 @@ bash scripts/make/make.sh help GROUP=docker COLOR=never
 `checks`, `reports`, `setup`, `lifecycle`, and `docker`. Invalid groups fail
 explicitly and list supported choices.
 
-When changing target metadata or behavior, see [comparing Make commands](TESTING.md#comparing-make-commands)
-for help snapshots and targeted before-and-after checks.
+For target changes, see [Make comparison][] for help snapshots and before-and-after
+checks.
 
-The Makefile target registry and recipes use the same order as help: group, then
-routine/overwrite/destructive risk, then alphabetical target name. Group
-comments mark both sections; keep registrations and recipes aligned when adding
-commands.
+[Make comparison]: TESTING.md#comparing-make-commands
+
+The Makefile target registry and included recipe fragments use the same order as
+help: group, then routine/overwrite/destructive risk, then alphabetical target
+name. Group comments mark both sections; keep registrations and recipes aligned
+when adding commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:

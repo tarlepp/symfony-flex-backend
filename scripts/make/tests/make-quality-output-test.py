@@ -72,7 +72,7 @@ class QualityOutputTest(unittest.TestCase):
 
         for directory in (
             "scripts/output", "scripts/make", "bin", "vendor/bin",
-            "tools/02_phpstan/vendor/phpstan/phpstan", "scripts/docker/tests",
+            "scripts/make/targets", "tools/02_phpstan/vendor/phpstan/phpstan", "scripts/docker/tests",
             "scripts/ci",
         ):
             (self.root / directory).mkdir(parents=True)
@@ -82,6 +82,10 @@ class QualityOutputTest(unittest.TestCase):
         nvm_directory.mkdir(parents=True)
         (nvm_directory / "nvm.sh").write_text(":")
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
+        shutil.copyfile(
+            ROOT / "scripts/make/targets/docker.mk",
+            self.root / "scripts/make/targets/docker.mk",
+        )
         shutil.copyfile(ROOT / "scripts/output/command-output.sh", self.root / "scripts/output/command-output.sh")
         shutil.copyfile(ROOT / "scripts/output/native-output.sh", self.root / "scripts/output/native-output.sh")
         shutil.copyfile(ROOT / "scripts/output/native-output.py", self.root / "scripts/output/native-output.py")

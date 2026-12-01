@@ -1069,11 +1069,16 @@ class CommandOutputTest(unittest.TestCase):
             tests.mkdir(parents=True)
             (scripts / "output").mkdir()
             (scripts / "make").mkdir()
+            (scripts / "make/targets").mkdir()
             shutil.copyfile(ROOT / "scripts/make/pre-pr-checks.sh", scripts / "make/pre-pr-checks.sh")
             shutil.copyfile(HELPER, scripts / "output/command-output.sh")
             shutil.copyfile(ROOT / "scripts/output/command-progress.py", scripts / "output/command-progress.py")
             shutil.copyfile(ROOT / "scripts/output/native-output.py", scripts / "output/native-output.py")
             shutil.copyfile(ROOT / "Makefile", Path(directory) / "Makefile")
+            shutil.copyfile(
+                ROOT / "scripts/make/targets/docker.mk",
+                scripts / "make/targets/docker.mk",
+            )
             shutil.copy(
                 ROOT / "scripts/docker/docker-images.sh",
                 scripts / "docker/docker-images.sh",
@@ -1104,11 +1109,16 @@ class CommandOutputTest(unittest.TestCase):
             tests.mkdir(parents=True)
             (scripts / "output").mkdir()
             (scripts / "make").mkdir()
+            (scripts / "make/targets").mkdir()
             shutil.copyfile(ROOT / "scripts/make/pre-pr-checks.sh", scripts / "make/pre-pr-checks.sh")
             shutil.copyfile(HELPER, scripts / "output/command-output.sh")
             shutil.copyfile(ROOT / "scripts/output/command-progress.py", scripts / "output/command-progress.py")
             shutil.copyfile(ROOT / "scripts/output/native-output.py", scripts / "output/native-output.py")
             shutil.copyfile(ROOT / "Makefile", Path(directory) / "Makefile")
+            shutil.copyfile(
+                ROOT / "scripts/make/targets/docker.mk",
+                scripts / "make/targets/docker.mk",
+            )
             shutil.copy(
                 ROOT / "scripts/docker/docker-images.sh",
                 scripts / "docker/docker-images.sh",

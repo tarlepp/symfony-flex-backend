@@ -53,6 +53,7 @@ class MakeCheckOutputTest(unittest.TestCase):
 
         for directory in (
             "scripts/make",
+            "scripts/make/targets",
             "scripts/make/tests",
             "scripts/output",
             "scripts/checks",
@@ -62,6 +63,10 @@ class MakeCheckOutputTest(unittest.TestCase):
             (self.root / directory).mkdir(parents=True)
 
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
+        shutil.copyfile(
+            ROOT / "scripts/make/targets/docker.mk",
+            self.root / "scripts/make/targets/docker.mk",
+        )
 
         for name in (
             "output/command-output.sh",

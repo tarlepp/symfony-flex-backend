@@ -13,7 +13,7 @@
 #   The --targets mode emits tab-separated completion entries.
 #
 # Details:
-#   Reads registrations and descriptions from Makefile without invoking Docker.
+#   Reads registrations and descriptions from Makefiles without invoking Docker.
 #
 # Callers:
 #   Makefile:
@@ -29,11 +29,23 @@ set -euo pipefail
 source "$(dirname "$0")/../output/command-output.sh"
 
 group=${1:-all}
+if [ "$#" -gt 0 ]; then
+    shift
+fi
 
-if [ "$#" -gt 1 ] || [[ ! "$group" =~ ^(all|information|tests|quality|checks|reports|setup|lifecycle|docker|--targets)$ ]]; then
+if [[ ! "$group" =~ ^(all|information|tests|quality|checks|reports|setup|lifecycle|docker|--targets)$ ]]; then
     OUTPUT_STATUS_INDENT='  ' output_status FAIL "Unknown help group: $group"
     OUTPUT_STATUS_INDENT='  ' output_status INFO 'Use GROUP=all|information|tests|quality|checks|reports|setup|lifecycle|docker'
     exit 64
+fi
+
+makefiles=("$@")
+if [ "${#makefiles[@]}" -eq 0 ]; then
+    for makefile in Makefile scripts/make/targets/*.mk; do
+        if [ -f "$makefile" ]; then
+            makefiles+=("$makefile")
+        fi
+    done
 fi
 
 if [ "$group" != --targets ]; then
@@ -94,7 +106,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
             print name "\t" descriptions[name] "\t" groups[name] "\t" risks[name]
         }
     }
-' Makefile | LC_ALL=C sort -t $'\t' -k1,1 | awk -F '\t' \
+' "${makefiles[@]}" | LC_ALL=C sort -t $'\t' -k1,1 | awk -F '\t' \
     -v blue="$OUTPUT_BLUE" -v green="$OUTPUT_GREEN" \
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
     -v indent='  ' -v selected="$group" '

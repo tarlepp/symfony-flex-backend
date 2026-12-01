@@ -35,6 +35,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def make_source_text():
+    """Read the root Makefile and registered target fragments in parse order."""
+    sources = [ROOT / "Makefile", *sorted((ROOT / "scripts/make/targets").glob("*.mk"))]
+
+    return "\n".join(source.read_text() for source in sources)
+
+
 class InformationOutputTest(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="make-information-")
@@ -44,7 +51,7 @@ class InformationOutputTest(unittest.TestCase):
 
         for directory in (
             "scripts/output", "scripts/make", "scripts/reports", "scripts/docker",
-            "scripts/ci", "bin", "vendor/bin", "build/logs", "src", "tests",
+            "scripts/make/targets", "scripts/ci", "bin", "vendor/bin", "build/logs", "src", "tests",
             "public", "migrations",
         ):
             (self.root / directory).mkdir(parents=True)
@@ -55,6 +62,7 @@ class InformationOutputTest(unittest.TestCase):
             "output/command-output.sh", "output/command-progress.py",
             "output/native-output.sh", "output/native-output.py",
             "output/report-output.sh", "make/make.sh", "make/make-help.sh",
+            "make/targets/docker.mk",
             "reports/prepare-sonar-reports.sh", "reports/project-stats.sh",
             "reports/project-stats.py", "reports/tool-versions.sh",
             "docker/docker-images.sh", "ci/ci-detect-changes.sh",
@@ -232,7 +240,7 @@ exit 0
         self.assertEqual(combined.returncode, 0, combined.stdout)
         self.assertTrue(combined.stdout.endswith("\n[OK] Command help\n"), combined.stdout)
         self.assertNotIn("\n\n[OK] Command help\n", combined.stdout)
-        expected = re.findall(r"^([a-zA-Z0-9-]+):.*## ", (ROOT / "Makefile").read_text(), re.M)
+        expected = re.findall(r"^([a-zA-Z0-9-]+):.*## ", make_source_text(), re.M)
         actual = re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M)
         self.assertCountEqual(actual, expected)
         self.assertEqual(len(actual), len(set(actual)))
@@ -476,7 +484,7 @@ exit 0
 
         self.assertEqual(result.returncode, 0, result.stderr)
         listed = re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M)
-        makefile = (ROOT / "Makefile").read_text()
+        makefile = make_source_text()
         registered = re.findall(r"^\$\(call REGISTER_TARGET,([^,]+),", makefile, re.M)
         recipes = re.findall(r"^([a-zA-Z0-9-]+):(?:.*## .*|)\n", makefile, re.M)
 
@@ -496,7 +504,7 @@ exit 0
     def test_help_filters_each_group_and_rejects_invalid_selection(self):
         registrations = re.findall(
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),",
-            (ROOT / "Makefile").read_text(), re.M,
+            make_source_text(), re.M,
         )
 
         for group in ("information", "tests", "quality", "checks", "reports",
