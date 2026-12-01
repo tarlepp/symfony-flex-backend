@@ -68,14 +68,23 @@ INDENT_OUTPUT := python3 scripts/output/native-output.py --indent --compact-stat
 # Progress indicator policy: auto (interactive terminal outside CI), always or never
 export PROGRESS ?= auto
 
-# Pass only environment variable names into the container.
-CONTAINER_ENV = --env COLOR --env NO_COLOR --env NATIVE_COLOR --env PROGRESS --env OUTPUT_PROGRESS_SHARED $(foreach name,\
-	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
+# Forward environment variable names only; never interpolate their values.
+CONTAINER_ENVIRONMENT := \
+	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS \
+	OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
 	BASE_SHA HEAD_SHA EVENT_NAME \
 	GITHUB_TOKEN GITHUB_ACTIONS GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_JOB \
 	GITHUB_REF GITHUB_SHA GITHUB_HEAD_REF GITHUB_REPOSITORY GITHUB_EVENT_NAME \
-	GITHUB_BASE_REF GITHUB_SERVER_URL,$(if $(filter undefined,$(origin $(name))),,--env $(name)))
+	GITHUB_BASE_REF GITHUB_SERVER_URL
+
+CONTAINER_ENVIRONMENT_OPTIONS = \
+	--env COLOR \
+	--env NO_COLOR \
+	--env NATIVE_COLOR \
+	--env PROGRESS \
+	--env OUTPUT_PROGRESS_SHARED \
+	$(foreach name,$(CONTAINER_ENVIRONMENT),$(if $(filter undefined,$(origin $(name))),,--env $(name)))
 
 .DEFAULT_GOAL := help
 
@@ -146,7 +155,7 @@ $(HOST_APPLICATION_GOALS):
 		export OUTPUT_PROGRESS_SHARED; \
 	fi; \
 	$(if $(filter tool-versions,$@),bash scripts/output/command-output.sh --run "Read Docker and stack service versions" bash scripts/reports/tool-versions.sh --stack $(COMPOSE_EXEC) || exit $$?;,) \
-	HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) $(COMPOSE_EXEC) exec -T $(CONTAINER_ENV) php bash scripts/make/make.sh $@
+	HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) $(COMPOSE_EXEC) exec -T $(CONTAINER_ENVIRONMENT_OPTIONS) php bash scripts/make/make.sh $@
 endif # Host-forwarded goals
 
 ifneq ($(strip $(HOST_TARGET_GOALS)),)

@@ -110,8 +110,8 @@ Inspect the implementation and its actual callers:
 4. Preserve container detection and CI selection as separate concerns.
    `/.dockerenv` determines the current container context; `GITHUB_WORKFLOW`
    selects the CI Compose override, not proof of running inside a container.
-   Forward intended environment names through the existing `CONTAINER_ENV`
-   allowlist without interpolating secret values into command arguments.
+   Forward environment names to Compose, never their values.
+
    Preserve UID/GID and required configuration visibility; never fall back to
    host PHP, Composer, Python, or Node when the container is unavailable.
 5. Treat exit status as part of the API. Distinguish invalid arguments, missing
