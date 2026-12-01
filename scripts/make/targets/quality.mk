@@ -16,8 +16,8 @@ $(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files paralle
 $(call REGISTER_TARGET,ecs,quality,wrapped,,Check PHP coding style)
 $(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)
 $(call REGISTER_TARGET,phpinsights,quality,wrapped,,Analyze PHP code quality)
-$(call REGISTER_TARGET,phpstan,quality,wrapped,,Analyze PHP with PHPStan)
-$(call REGISTER_TARGET,phpstan-github,quality,wrapped)
+$(call REGISTER_TARGET,phpstan,quality,wrapped,DESTRUCTIVE,Analyze PHP with PHPStan)
+$(call REGISTER_TARGET,phpstan-github,quality,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,psalm,quality,wrapped,DESTRUCTIVE,Analyze PHP with Psalm)
 $(call REGISTER_TARGET,psalm-github,quality,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,psalm-shepherd,quality,wrapped,DESTRUCTIVE)
@@ -107,7 +107,7 @@ phpcs: ## Check PHP coding standards with PHP CodeSniffer
 phpinsights: ## Analyze PHP code quality with PHP Insights
 	@php -d error_reporting=0 ./vendor/bin/phpinsights analyse $(ANSI_FLAG) --no-interaction --min-quality=95 --min-complexity=85 --min-architecture=100 --min-style=100
 
-phpstan: ## Analyze PHP code with PHPStan
+phpstan: ## Analyze PHP code with PHPStan; clear application cache
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
@@ -116,7 +116,7 @@ phpstan: ## Analyze PHP code with PHPStan
 
 	@./tools/02_phpstan/vendor/phpstan/phpstan/phpstan -v $(ANSI_FLAG)
 
-phpstan-github: ## Analyze PHP with PHPStan using GitHub output
+phpstan-github: ## Analyze PHP with PHPStan using GitHub output; clear application cache
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
