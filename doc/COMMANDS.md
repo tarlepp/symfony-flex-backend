@@ -56,13 +56,11 @@ make help
 ```
 
 Help follows the development workflow, from Docker lifecycle and setup through
-tests, checks, reports, and Docker image maintenance. Routine commands precede
-overwrite commands in each group. Full help puts destructive commands in a final
-section; filtered help keeps destructive commands last in their original group.
-Each group heading shows its `GROUP` filter; the final destructive section
-combines commands from multiple groups and has no separate filter. In both views
-and shell completion, `[HOST]` marks host-only entries. Registration order groups
-related commands at each risk level, including Python checks and PHP linting and
+tests, checks, reports, and Docker image maintenance. Both full and filtered help
+list routine commands first, followed by overwrite and destructive commands in
+each group. Each group heading shows its `GROUP` filter. In both views and shell
+completion, `[HOST]` marks host-only entries. Registration order groups related
+commands at each risk level, including Python checks and PHP linting and
 analysis. Descriptions align within each displayed section and wrap at 100 columns
 when possible; a single long word or target name can exceed that width. Shell
 completion descriptions remain unwrapped.
@@ -97,10 +95,9 @@ checks.
 
 Target metadata and recipes are grouped in the matching files under
 `scripts/make/targets/`. Help groups by purpose and risk, then follows
-registration order within each risk level, except that full help moves destructive
-commands to its final section. Before dispatch, the Makefile reads each fragment
-to register targets; after routing, it reads them again to define recipes. Keep
-both sections aligned when adding commands.
+registration order within each risk level. Before dispatch, the Makefile reads
+each fragment to register targets; after routing, it reads them again to define
+recipes. Keep both sections aligned when adding commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:

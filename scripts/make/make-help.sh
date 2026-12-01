@@ -71,11 +71,7 @@ if [ "$group" != --targets ]; then
         printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
             "$OUTPUT_BLUE" "$OUTPUT_RESET"
     fi
-    if [ "$group" = all ]; then
-        printf '  Routine commands precede overwrite commands; destructive commands appear last.\n'
-    else
-        printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
-    fi
+    printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
     printf '  %s[HOST]%s marks commands that must run on the Docker host.\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     if [ "$compact" = 1 ]; then
         printf '  %s[DESTRUCTIVE]%s deletes/stops resources;\n' "$OUTPUT_RED" "$OUTPUT_RESET"
@@ -145,7 +141,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     function print_entry(group, risk, entry_index, section, host_marker, host_text, column, padding, width, words, count, line, i) {
         host_text = entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
         host_marker = host_text == "" ? "" : blue "[HOST]" reset " "
-        section = selected == "all" && risk == 2 ? 0 : group
+        section = group
         column = compact == 1 ? 6 : 5 + max_name_width + section_marker_width[section]
         padding = section_marker_width[section] - length(entry_markers[group, risk, entry_index]) - length(host_text)
         width = (compact == 1 ? 80 : 100) - column
@@ -227,7 +223,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         entry_marker_colors[group, risk, entry_index] = marker_color
         entry_descriptions[group, risk, entry_index] = $2
         entry_executions[group, risk, entry_index] = $6
-        section = selected == "all" && risk == 2 ? 0 : group
+        section = group
         marker_width = length(marker) + ($6 == "host" ? length("[HOST] ") : 0)
         if (marker_width > section_marker_width[section]) {
             section_marker_width[section] = marker_width
@@ -238,11 +234,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         if (entry_index > max_entry_index) {
             max_entry_index = entry_index
         }
-        if (selected == "all" && risk == 2) {
-            destructive_populated = 1
-        } else {
-            populated[group] = 1
-        }
+        populated[group] = 1
     }
     END {
         if (invalid) {
@@ -272,7 +264,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                 }
                 first = 0
                 printf "  %s%s [GROUP=%s]%s\n", blue, titles[group], group_names[group], reset
-                for (risk = 0; risk <= (selected == "all" ? 1 : 2); risk++) {
+                for (risk = 0; risk <= 2; risk++) {
                     for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
                         if ((group, risk, entry_index) in entry_names) {
                             print_entry(group, risk, entry_index)
@@ -280,21 +272,6 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                     }
                 }
 
-            }
-        }
-        if (destructive_populated) {
-            if (!first) {
-                printf "\n"
-            }
-            first = 0
-            printf "  %sDestructive commands%s\n", red, reset
-            for (i = 1; i <= 8; i++) {
-                group = order[i]
-                for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
-                    if ((group, 2, entry_index) in entry_names) {
-                        print_entry(group, 2, entry_index)
-                    }
-                }
             }
         }
         if (!first && ENVIRON["OUTPUT_COMPACT_TOP_LEVEL"] != "1") {
