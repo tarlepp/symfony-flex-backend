@@ -103,6 +103,10 @@ class QualityOutputTest(unittest.TestCase):
             self.root / "scripts/make/targets/quality.mk",
         )
         shutil.copyfile(
+            ROOT / "scripts/make/targets/checks.mk",
+            self.root / "scripts/make/targets/checks.mk",
+        )
+        shutil.copyfile(
             ROOT / "scripts/make/targets/tests.mk",
             self.root / "scripts/make/targets/tests.mk",
         )
