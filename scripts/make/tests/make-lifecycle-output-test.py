@@ -208,7 +208,7 @@ class LifecycleOutputTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
-        for directory in ("scripts/make", "scripts/docker", "scripts/output"):
+        for directory in ("scripts/make/targets", "scripts/docker", "scripts/output"):
             (self.root / directory).mkdir(parents=True)
 
         (self.root / "bin").mkdir()
@@ -216,7 +216,8 @@ class LifecycleOutputTest(unittest.TestCase):
 
         for path in (
             "output/command-output.sh", "make/make.sh", "docker/docker-maintenance.sh",
-            "docker/docker-images.sh", "make/compose-context.sh", "output/native-output.py",
+            "docker/docker-images.sh", "make/compose-context.sh", "make/targets/docker.mk",
+            "output/native-output.py",
         ):
             shutil.copyfile(ROOT / "scripts" / path, self.root / "scripts" / path)
             (self.root / "scripts" / path).chmod(0o755)

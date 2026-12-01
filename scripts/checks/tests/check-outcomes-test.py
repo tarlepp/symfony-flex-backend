@@ -181,7 +181,12 @@ class CheckOutcomesTest(unittest.TestCase):
 
             (root / "scripts/checks").mkdir(parents=True)
             (root / "scripts/output").mkdir(parents=True)
+            (root / "scripts/make/targets").mkdir(parents=True)
             shutil.copyfile(ROOT / "Makefile", root / "Makefile")
+            shutil.copyfile(
+                ROOT / "scripts/make/targets/docker.mk",
+                root / "scripts/make/targets/docker.mk",
+            )
 
             for path in (
                 "output/command-output.sh", "output/action-update-output.sh",
