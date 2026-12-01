@@ -626,6 +626,29 @@ exit 0
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[DESTRUCTIVE] [HOST] {description}\n", completion.stdout)
 
+    def test_lifecycle_help_describes_logs_and_stop_effects(self):
+        descriptions = {
+            "logs": "[HOST] Follow PHP, nginx and MariaDB container logs",
+            "ci-stop": "[DESTRUCTIVE] [HOST] Stop and remove CI containers and networks; retain named volumes",
+            "stop": "[DESTRUCTIVE] [HOST] Stop and remove application containers and networks; retain named volumes",
+        }
+
+        for arguments in ((), ("GROUP=lifecycle",)):
+            with self.subTest(arguments=arguments):
+                result = self.make("help", *arguments)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name, description in descriptions.items():
+                    self.assertRegex(result.stdout, rf"(?m)^    {re.escape(name)} +{re.escape(description)}$")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t{description}\n", completion.stdout)
+
     def test_help_and_completion_mark_every_host_target(self):
         registrations = re.findall(
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,)]+)",

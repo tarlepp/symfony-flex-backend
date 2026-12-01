@@ -487,7 +487,8 @@ check-action-updates        # Check pinned GitHub Actions and available updates
 check-skills                # Validate skills and Markdown links inside Docker
 check-requirements          # Check application runtime requirements
 ci-start                    # Start development command container (CI host)
-ci-stop                     # Stop CI containers (CI host)
+ci-stop                     # Stop and remove CI containers and networks;
+                            # retain named volumes (CI host)
 clear                       # Remove application and tool dependencies
 clear-tools                 # Remove tool dependencies
 composer-normalize          # Normalize composer.json
@@ -544,7 +545,7 @@ lint-python                 # Lint Python files with Ruff
 lint-workflows              # Validate GitHub workflows, shell, and action metadata
 lint-yaml                   # Lint config YAML files
 local-configuration         # Create local configuration files
-logs                        # Show logs from all containers
+logs                        # Follow PHP, nginx and MariaDB container logs
 phpcs                       # Check PHP coding standards with PHP CodeSniffer
 phpinsights                 # Analyze PHP code quality with PHP Insights
 phplint                     # Lint PHP files with PHPLint
@@ -567,7 +568,8 @@ start                       # Start application in development mode + watch
 start-build                 # Build containers and start application in
                             # development mode + watch output
 start-prod                  # Build and start local production + watch output
-stop                        # Stop application containers
+stop                        # Stop and remove application containers and
+                            # networks; retain named volumes
 test-make-routing           # Test local and CI Make command forwarding
 test-docker-images          # Test Docker helpers offline with mocks (live pins:
                             # docker-image-verify-pins)
