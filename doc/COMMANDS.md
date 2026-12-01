@@ -500,8 +500,10 @@ check-dependencies-minor    # Check vendor dependencies for minor updates
 check-dependencies-patch    # Check vendor dependencies for patch updates
 check-licenses              # Check vendor licenses
 check-security              # Check installed dependencies for known vulnerabilities
-pre-pr-checks               # [OVERWRITE] Run CI-selected local PR checks (host only)
-pre-pr-checks-all           # [OVERWRITE] Run all locally reproducible PR checks (host only)
+pre-pr-checks               # [OVERWRITE] Run checks selected for the PR commit
+                            # range; may overwrite reports and image tags (host only)
+pre-pr-checks-all           # [OVERWRITE] Run all local core PR checks; may
+                            # overwrite reports; builds images overwriting local pre-PR tags
 check-action-updates        # Check pinned GitHub Actions and available updates
 check-skills                # Validate skills and Markdown links inside Docker
 check-requirements          # Check application runtime requirements
