@@ -618,6 +618,30 @@ exit 0
         self.assertNotIn("Available commands", result.stdout)
         self.assertEqual(self.calls.read_text(), "")
 
+    def test_help_and_completion_describe_test_variants(self):
+        result = self.make("help", "GROUP=tests")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for description in (
+            "Run Infection mutation tests",
+            "Run PHPUnit tests with phpdbg if available",
+            "Run PHPUnit tests with PHP",
+            "Run PHPUnit tests with phpdbg",
+            "Test Docker helpers offline with mocks (live pins: docker-image-verify-pins)",
+        ):
+            self.assertIn(description, result.stdout)
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn(
+            "test-docker-images\tTest Docker helpers offline with mocks "
+            "(live pins: docker-image-verify-pins)\n",
+            completion.stdout,
+        )
+
     def test_pre_pr_help_identifies_host_only_commands(self):
         for arguments, color, no_color in (
             ((), "never", ""),

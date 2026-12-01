@@ -24,10 +24,10 @@ ci-detect-changes: ## Preview CI selection for committed changes (BASE_SHA=HEAD^
 			GITHUB_STEP_SUMMARY= \
 			bash scripts/ci/ci-detect-changes.sh'
 
-configuration: ## Prints out application current configuration
+configuration: ## Display the current application configuration
 	@echo | jq -r . ${APPLICATION_CONFIG}
 
-project-stats: ## Create simple project stats
+project-stats: ## Display project statistics
 	@./scripts/reports/project-stats.sh
 
 tool-versions: ## Display PHP development-container runtimes, dependencies, and tools
