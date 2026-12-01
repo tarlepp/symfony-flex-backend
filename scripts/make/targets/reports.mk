@@ -25,7 +25,7 @@ phploc: ## Generate a PHPLOC JSON report
 
 	$(call REPORT_PATHS,JSON report: build/phploc.json,build/phploc.json)
 
-phpmetrics: ## Generate a PhpMetrics HTML report
+phpmetrics: ## Generate a PhpMetrics HTML report; run tests if build/logs/junit.xml is missing
 	@mkdir -p build/phpmetrics
 
 	$(call MUTATION_WARNING,Writing the HTML report to build/phpmetrics; existing report files may be replaced)

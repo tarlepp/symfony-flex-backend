@@ -550,7 +550,8 @@ phpcs                       # Check PHP coding standards with PHP CodeSniffer
 phpinsights                 # Analyze PHP code quality with PHP Insights
 phplint                     # Lint PHP files with PHPLint
 phploc                      # [OVERWRITE] Generate a PHPLOC JSON report
-phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report
+phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report;
+                            # run tests if build/logs/junit.xml is missing
 php-parallel-lint           # Lint PHP files with `php-parallel-lint`
 phpstan-github              # Analyze PHP with PHPStan using GitHub output
 phpstan                     # Analyze PHP code with PHPStan
@@ -594,13 +595,14 @@ only one final status. Setup, dependency mutation, cache, configuration,
 key/certificate generation, cleanup, and PhpMetrics targets likewise report
 success only after completion. Yellow warnings describe overwrites and deletions
 before they happen, without adding new confirmation prompts. PhpMetrics requires
-`build/logs/junit.xml`, automatically runs tests if it is missing, and stops if
-that prerequisite fails. Update-check colors distinguish available updates
-(yellow) from failed checks (red). Existing exit policies are preserved,
-including the informational action-update Make wrapper. See the scripts guide
-for each target's outcome policy and explicitly skipped optional security
-checks. See [command status output](../scripts/README.md#command-status-output)
-for color controls, regression checks, and offline versus live-check behavior.
+`build/logs/junit.xml`, automatically runs tests if it is missing (clearing
+`build/logs` and the test cache), and stops if that prerequisite fails.
+Update-check colors distinguish available updates (yellow) from failed checks
+(red). Existing exit policies are preserved, including the informational
+action-update Make wrapper. See the scripts guide for each target's outcome
+policy and explicitly skipped optional security checks. See
+[command status output](../scripts/README.md#command-status-output) for color controls,
+regression checks, and offline versus live-check behavior.
 
 To hide GNU Make's redundant recipe error-location lines without hiding command
 diagnostics or changing the failure exit status, use the optional launcher from

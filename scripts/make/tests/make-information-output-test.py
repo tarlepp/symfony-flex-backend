@@ -873,6 +873,25 @@ exit 0
         for name in report_targets:
             self.assertRegex(completion.stdout, rf"(?m)^{name}\t\[OVERWRITE\] ")
 
+    def test_phpmetrics_help_discloses_missing_junit_fallback(self):
+        description = (
+            "[OVERWRITE] Generate a PhpMetrics HTML report; "
+            "run tests if build/logs/junit.xml is missing"
+        )
+        for arguments in ((), ("GROUP=reports",)):
+            with self.subTest(arguments=arguments):
+                result = self.make("help", *arguments)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertRegex(result.stdout, rf"(?m)^    phpmetrics +{re.escape(description)}$")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn(f"phpmetrics\t{description}\n", completion.stdout)
+
     def test_pre_pr_help_identifies_host_only_commands(self):
         for arguments, color, no_color in (
             ((), "never", ""),
