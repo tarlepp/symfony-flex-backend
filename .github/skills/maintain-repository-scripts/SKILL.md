@@ -1,21 +1,23 @@
 ---
 name: maintain-repository-scripts
-description: Add or change scripts under scripts/ with correct responsibility-based placement, group-local tests, and complete caller and path updates.
+description: Maintain repository scripts using shared formatting, header, comment and caller rules, responsibility-based placement, and focused validation.
 ---
 
 # What is this?
 
 <a id="what-is-this"></a>
 
-Use this skill when adding or changing scripts under `scripts/`, including shell
-and Python helpers, regression tests, test runners, and their callers. It covers
-placement, path integrity, and focused behavior validation. Use
-[maintain-development-tooling](../maintain-development-tooling/SKILL.md) for tooling
-contracts, Make routing, checker behavior, and script readability reviews. Use
-[document-shell-scripts](../document-shell-scripts/SKILL.md) for `.sh` headers and
-explanatory comments and [document-python-scripts](../document-python-scripts/SKILL.md)
-for Python headers and explanatory comments. For CI behavior or dependency pins,
-also use the relevant workflow or dependency skill.
+Use this skill when adding, changing or reviewing repository scripts in any
+language, including helpers, entrypoints, sourced integrations, modules and
+tests. It owns the shared formatting, header, comment and caller-list rules,
+including scripts outside `scripts/`. Its placement rules apply to `scripts/`.
+
+For Make routing, checker behavior and detailed readability reviews, consult
+[maintain-development-tooling](../maintain-development-tooling/SKILL.md).
+
+The [shell](../document-shell-scripts/SKILL.md) and [Python](../document-python-scripts/SKILL.md)
+adapters add language-specific details to this contract. For CI behavior or
+dependency pins, use the relevant workflow or dependency skill.
 
 Follow the [shared skill guidance](../shared-guidance.md), including
 [repository instructions](../../copilot-instructions.md) and [AI rules](../../../doc/AI_RULES.md).
@@ -28,6 +30,10 @@ Follow the [shared skill guidance](../shared-guidance.md), including
   * [Table of Contents](#table-of-contents)
     * [Script tree and ownership](#script-tree-and-ownership)
     * [Workflow](#workflow)
+    * [Shared script conventions](#shared-script-conventions)
+      * [Headers](#headers)
+      * [Caller lists](#caller-lists)
+      * [Code comments](#code-comments)
     * [Callers and path integrity](#callers-and-path-integrity)
     * [Tests and validation](#tests-and-validation)
 
@@ -60,7 +66,10 @@ changes.
 
 1. Read the scripts guide, the owning script or nearest equivalent, its focused
    tests, and relevant callers before editing. Check both direct invocation and
-   indirect routes through Make, CI, Docker, actions, or another script.
+   indirect routes through Make, CI, Docker, actions, or another script. For a
+   folder-wide review, inventory every tracked path under `scripts/` rather than
+   filtering only `.sh` and `.py`. Classify documentation separately, but include
+   other languages, sourced integrations, modules and tests in the review.
 2. Place new scripts and tests according to the ownership rules above. Extend
    existing helpers and test mechanisms where appropriate; do not create
    parallel wrappers or a new testing framework for a localized change.
@@ -79,6 +88,86 @@ changes.
    fixture patterns; unexpected external calls should fail.
 6. Review the complete diff for stale paths, executable modes, accidental
    behavior changes, and generated artifacts. Keep unrelated work untouched.
+
+## Shared script conventions [ᐞ](#table-of-contents)
+
+<a id="shared-script-conventions"></a>
+
+These are the common rules for every script language; other skills should link
+here rather than restating them. Read the complete script and actual callers
+before documenting its contract. Verify inputs, working directory, environment,
+prerequisites, output, exit statuses, side effects and execution context.
+
+Use `.editorconfig` and the established language convention for formatting.
+Executable blocks and continuations use four spaces unless the owning format
+requires otherwise; do not retain indentation copied from workflow YAML.
+Separate meaningful setup, validation, execution, assertion and reporting phases
+with blank lines, keeping closely related statements together. Do not introduce
+a formatter, quote style or structural refactor solely to make files identical.
+
+Preserve interpreter declarations, language directives, source-only behavior,
+observable docstrings, executable modes and literal data. Strings, regular
+expressions, heredocs and fixture whitespace are not formatting targets. For
+folder-wide work, record each script as changed or reviewed without action in a
+session artifact; leave already-consistent files unchanged. Follow the
+[complete-file review safeguards](../maintain-development-tooling/SKILL.md#script-readability-reviews)
+for deeper readability analysis.
+
+### Headers [ᐞ](#table-of-contents)
+
+<a id="headers"></a>
+
+Start with a concise, unlabeled purpose sentence, not `Purpose:`. Use native
+comment syntax and preserve required declarations or directives. Language
+adapters define placement and docstring exceptions, not separate common rules.
+
+Separate the purpose and sections with blank comment lines. Put each section
+label on its own line, including its colon, and indent content two spaces beyond
+the normal comment-text position. Use only applicable sections, such as
+`Usage:`, `Inputs:`, `Environment:`, `Requirements:`, `Details:`, `Effects:`,
+`Exit Status:`, `Security Note:` and `Callers:`. Do not add empty sections or
+force every script into an identical list of headings.
+
+Follow the [shared command guidance](../shared-guidance.md#updating-documentation):
+show existing Make targets first, then supported direct invocations. Identify
+the working directory and host/container context. List meaningful modes as
+separate commands and preserve argument boundaries. Do not present an import-only
+or source-only helper as a standalone executable.
+
+Keep headers factual and specific. Describe non-obvious defaults, limitations
+and safety boundaries without repeating the implementation or copying a manual.
+Do not execute mutation, upload or lifecycle operations merely to verify their
+documentation.
+
+### Caller lists [ᐞ](#table-of-contents)
+
+<a id="caller-lists"></a>
+
+Include `Callers:` when repository integration adds useful context. Group
+callers under applicable categories such as `Makefile:`, `GitHub Actions:`,
+`Docker:` or `Scripts:`. Put each named target, workflow, action, script or other
+caller in its own list item. Do not combine caller names with commas, "and", or
+brace shorthand. Wrapped descriptions must refer to that one caller; inspect
+continuation lines as well as the first line of each item.
+
+Use exact target names and full repository-relative paths. Verify direct
+invocation, sourcing and relevant Make/workflow chains from current files.
+Explain relations such as "sources" or "via Make" when not apparent. Static file
+lists, path filters, documentation and source-inspection tests are not runtime
+callers. Omit the section when no useful caller exists rather than guessing.
+Document a shared macro or dispatcher as its own caller instead of enumerating
+all transitive consumers of a generic helper.
+
+### Code comments [ᐞ](#table-of-contents)
+
+<a id="code-comments"></a>
+
+Explain non-obvious intent, language semantics, safety constraints or meaningful
+phase boundaries, not obvious statements. Keep comments next to the code they
+clarify and update or remove stale explanations. Describe only behavior proven
+by the implementation and callers; do not promise safety, cleanup, portability
+or read-only operation without evidence. Do not add comments merely to increase
+coverage or turn documentation work into a refactor.
 
 ## Callers and path integrity [ᐞ](#table-of-contents)
 
@@ -140,6 +229,15 @@ Bash/POSIX shell scripts, including helpers and tests, require ShellCheck;
 scripts, regression tests, and runners also require the tooling skill's
 [Python type check](../maintain-development-tooling/SKILL.md#validation); compilation
 and passing runtime tests are not substitutes.
+
+Do not treat Bash and Python checks as coverage for other script languages.
+Inside the PHP development container, check changed PHP scripts with `php -l`,
+CommonJS files with `node --check`, and Fish scripts with `fish --no-execute`. Use
+the existing nvm environment when Node is not on the noninteractive PATH; do not
+install another tool or fall back to host execution. Run the affected existing
+regression or read-only caller as appropriate. For comments/formatting work,
+compare executable tokens or syntax trees where available and preserve all
+literal data; syntax checks alone do not prove behavior equivalence.
 
 Documentation checks and offline mocks do not prove that a live workflow or
 external service ran.

@@ -16,9 +16,11 @@
 #   The helper only reads reports; it does not generate or modify them.
 #
 # Callers:
+#   Scripts:
+#     - `scripts/ci/ci-workflow-steps.sh` runs validate-junit.
 #   GitHub Actions:
-#     - `.github/workflows/main.yml` runs these operations in separate test-job
-#       steps and redirects summary stdout to GITHUB_STEP_SUMMARY on the runner.
+#     - `.github/workflows/main.yml` runs validate-junit via that helper and
+#       verify and summary directly, redirecting summary stdout to GITHUB_STEP_SUMMARY.
 
 import argparse
 from pathlib import Path

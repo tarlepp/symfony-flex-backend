@@ -3,10 +3,30 @@
 #
 # Run one standalone workflow or PHP bootstrap phase on the GitHub runner.
 #
-# Usage: bash scripts/ci/standalone-workflow-steps.sh PHASE
-# Callers: standalone maintenance/security workflows and php-bootstrap.
-# The readiness and Composer synchronization pipelines propagate both failures;
-# overview phases append to GITHUB_STEP_SUMMARY using the shared renderer.
+# Usage:
+#   From the repository root on the GitHub runner after checkout:
+#     bash scripts/ci/standalone-workflow-steps.sh PHASE
+#
+# Details:
+#   Phases: php-minor-readiness, sync-composer, bootstrap-identity and
+#   {action-updates,dependency-review,codeql,scorecard,vulnerability-scan}-overview.
+#   The readiness and Composer pipelines propagate failures from either command.
+#   Overview phases append to GITHUB_STEP_SUMMARY using the shared renderer;
+#   bootstrap-identity appends the runner UID/GID to GITHUB_OUTPUT.
+#
+# Effects:
+#   Readiness can prepare migration files and build a candidate image. Composer
+#   synchronization updates manifests/locks through the existing CI PHP service.
+#
+# Callers:
+#   GitHub Actions:
+#     - `.github/actions/php-bootstrap/action.yml` reads the runner identity.
+#     - `.github/workflows/docker-image-updates.yml` runs readiness and sync.
+#     - `.github/workflows/action-updates.yml` renders its overview.
+#     - `.github/workflows/dependency-review.yml` renders its overview.
+#     - `.github/workflows/codeql.yml` renders its overview.
+#     - `.github/workflows/scorecard.yml` renders its overview.
+#     - `.github/workflows/vulnerability-scan.yml` renders its overview.
 #
 
 set -eo pipefail

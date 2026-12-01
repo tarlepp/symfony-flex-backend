@@ -4,7 +4,10 @@
 # Test Make's local and CI command routing with a strict Docker mock.
 #
 # Usage:
-#   Run from the repository root with make test-make-routing.
+#   From the repository root on the Docker host or in the PHP container:
+#     make test-make-routing
+#   Direct invocation from the repository root inside the container:
+#     bash scripts/make/tests/make-container-test.sh
 #
 # Details:
 #   Covers forwarding, forbidden commands, dry runs, environment-name isolation,

@@ -30,6 +30,7 @@ if [ "$cache" != "$COMPOSER_CACHE_DIR" ]; then
 fi
 
 mkdir -p "$cache"
+
 if [ ! -w "$cache" ]; then
     echo "Composer cache directory is not writable by the container user." >&2
     exit 1

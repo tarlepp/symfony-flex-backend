@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
 """Test Composer automation, major-issue reconciliation and workflow boundaries."""
 
-# Usage (repository root inside the PHP development container):
-#   python3 scripts/checks/tests/composer-updates-test.py
-# Aggregate caller: scripts/checks/lint-workflows.sh (make lint-workflows).
-# Commands use temporary fixtures and mocked Composer/GitHub by default.
-# A local Composer repository test exercises the real solver without network.
+#
+# Usage:
+#   From the repository root on the Docker host or in the PHP development container:
+#     make lint-workflows
+#   To run only this suite from the repository root inside the container:
+#     python3 scripts/checks/tests/composer-updates-test.py
+#
+# Details:
+#   Commands use temporary fixtures and mocked Composer/GitHub by default.
+#   A local Composer repository test exercises the real solver without network.
+#
+# Callers:
+#   Scripts:
+#     - `scripts/checks/lint-workflows.sh` loads this suite through
+#       `scripts/tests/run-workflow-tests.py`.
 
 import hashlib
 import json

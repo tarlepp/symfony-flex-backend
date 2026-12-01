@@ -8,8 +8,8 @@
 #
 # Details:
 #   Validates configuration, prepares development dependencies and the
-# database, then replaces itself with the requested command. A failed setup
-# step prevents command startup.
+#   database, then replaces itself with the requested command. A failed setup
+#   step prevents command startup.
 #
 # Callers:
 #   Docker:

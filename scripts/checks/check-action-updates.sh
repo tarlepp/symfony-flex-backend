@@ -33,7 +33,7 @@
 #   Makefile:
 #     - `check-action-updates` target, through `action-update-output.sh`.
 #   GitHub Actions:
-#     - `.github/workflows/action-updates.yml`.
+#     - `.github/workflows/action-updates.yml` via `scripts/ci/ci-action-update-status.sh`.
 #
 
 # Collect discovery and lookup failures so remaining checks still run.

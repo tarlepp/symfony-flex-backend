@@ -36,8 +36,8 @@
 #       color is disabled.
 #     - `scripts/output/action-update-output.sh` uses indent mode for nested
 #       Make output.
-#     - `scripts/checks/lint-workflows.sh` and
-#       `scripts/tests/command-output-contract-test.sh` use indent mode.
+#     - `scripts/checks/lint-workflows.sh` uses indent mode.
+#     - `scripts/tests/command-output-contract-test.sh` uses indent mode.
 
 import errno
 import fcntl
@@ -124,15 +124,19 @@ class DeprecationInfoFilter:
 
     def feed(self, data, final=False):
         output = bytearray()
+
         for value in data:
             if self.state == "skip":
                 if value == 10:
                     self.state = "start"
+
                 continue
             if self.state == "pass":
                 output.append(value)
+
                 if value == 10:
                     self.state = "start"
+
                 continue
 
             self.pending.append(value)
@@ -477,6 +481,7 @@ if __name__ == "__main__":
     indent = False
     compact_status_spacing = False
     suppress_deprecation_info = False
+
     while arguments and arguments[0] in (
         "--indent", "--compact-status-spacing", "--suppress-deprecation-info",
     ):
@@ -487,16 +492,20 @@ if __name__ == "__main__":
             compact_status_spacing = True
         else:
             suppress_deprecation_info = True
+
     if suppress_deprecation_info and (indent or compact_status_spacing):
         print("--suppress-deprecation-info cannot be combined with indentation", file=sys.stderr)
         sys.exit(64)
+
     if compact_status_spacing:
         if not indent:
             print("--compact-status-spacing requires --indent", file=sys.stderr)
             sys.exit(64)
+
         filter_type = CompactStatusIndentFilter
     elif indent:
         filter_type = IndentFilter
+
     if not arguments:
         print(
             "Usage: native-output.py [--indent] [--compact-status-spacing] "
@@ -504,5 +513,6 @@ if __name__ == "__main__":
             "<command> [arguments...]",
             file=sys.stderr,
         )
-        sys.exit(64        )
+        sys.exit(64)
+
     sys.exit(run(arguments, filter_type, suppress_deprecation_info))

@@ -4,9 +4,12 @@
 # Render a reusable GitHub Actions job-summary overview.
 #
 # Usage:
-#   FOOTER CHECK RESULT [CHECK RESULT ...], with EVENT_NAME and PRIOR_STATUS set
-#   in the environment. Callers may annotate a verified skip as
-#   "skipped (expected)".
+#   From the repository root on the GitHub runner:
+#     bash scripts/ci/ci-workflow-overview.sh FOOTER CHECK RESULT [CHECK RESULT ...]
+#
+# Environment:
+#   Requires EVENT_NAME and PRIOR_STATUS. Callers may annotate a verified skip
+#   as "skipped (expected)".
 #
 # Details:
 #   Optional TARGET and OVERVIEW_TITLE customize the heading. Set
@@ -15,16 +18,11 @@
 #   Writes Markdown to stdout for the calling workflow step to append.
 #
 # Callers:
-#   GitHub Actions:
-#     - `.github/workflows/main.yml`
-#     - `.github/workflows/action-updates.yml`
-#     - `.github/workflows/dependency-review.yml`
-#     - `.github/workflows/docker-image-updates.yml`
-#     - `.github/workflows/scorecard.yml`
-#     - `.github/workflows/codeql.yml`
-#     - `.github/workflows/vulnerability-scan.yml`
 #   Scripts:
+#     - `scripts/ci/ci-job-overview.sh` renders core CI job summaries.
+#     - `scripts/ci/standalone-workflow-steps.sh` renders standalone summaries.
 #     - `scripts/ci/package-maintenance.sh` (Composer overview phase).
+#     - `scripts/docker/image-update-overview.sh` renders image maintenance.
 #
 
 set -euo pipefail
@@ -98,23 +96,31 @@ if [ "${OVERVIEW_COLLAPSED:-false}" = true ]; then
     else
         echo '<details>'
     fi
+
     printf '<summary>%s' "${OVERVIEW_TITLE:-Workflow run overview}"
+
     if [ -n "${TARGET:-}" ]; then
         printf ' · %s' "$TARGET"
     fi
+
     printf ' · %s</summary>\n' "$overview"
 else
     printf '## %s' "${OVERVIEW_TITLE:-Workflow run overview}"
+
     if [ -n "${TARGET:-}" ]; then
         printf ' · %s' "$TARGET"
     fi
+
     printf '\n\n%s\n' "$overview"
 fi
+
 echo
 printf 'Event: %s' "$EVENT_NAME"
+
 if [ -n "${TARGET:-}" ]; then
     printf ' · Image: %s' "$TARGET"
 fi
+
 printf ' · Job status before overview: **%s**\n\n' "$PRIOR_STATUS"
 echo '| Check | Result |'
 echo '| --- | --- |'
@@ -126,6 +132,7 @@ done
 
 echo
 printf '%s\n' "$footer"
+
 if [ "${OVERVIEW_COLLAPSED:-false}" = true ]; then
     printf '\n</details>\n'
 fi

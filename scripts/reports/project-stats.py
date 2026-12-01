@@ -23,8 +23,10 @@
 # Callers:
 #   Makefile:
 #     - `project-stats` invokes this script via `scripts/reports/project-stats.sh`.
+#   Scripts:
+#     - `scripts/ci/ci-workflow-steps.sh` invokes PR mode.
 #   GitHub Actions:
-#     - `.github/workflows/main.yml` invokes PR mode with the event's commit IDs.
+#     - `.github/workflows/main.yml` invokes PR mode via that helper.
 
 import argparse
 import os

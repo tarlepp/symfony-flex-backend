@@ -1881,7 +1881,10 @@ class TestReportProcessingTest(unittest.TestCase):
 
             if operation == "validate-junit":
                 self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh metrics", step)
-                script = (WORKFLOW.parents[2] / "scripts/ci/ci-workflow-steps.sh").read_text()
+                script = re.sub(
+                    r"\\\n[ \t]*", "",
+                    (WORKFLOW.parents[2] / "scripts/ci/ci-workflow-steps.sh").read_text(),
+                )
 
                 self.assertIn(command, script)
                 self.assertLess(script.index(command), script.index("bash scripts/make/make.sh phpmetrics"))

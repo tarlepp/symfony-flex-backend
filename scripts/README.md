@@ -50,6 +50,11 @@ tests, including paths derived from a script's location and fixture setup that
 copies or invokes helpers. Keep those fixtures aligned with the production
 directory relationships so they do not depend on files remaining siblings.
 
+Use the [shared script conventions](../.github/skills/maintain-repository-scripts/SKILL.md#shared-script-conventions)
+for formatting, headers, comments and caller lists in every script language. The
+same skill covers placement and validation; language adapters add only
+language-specific details.
+
 * [Project stats script](reports/project-stats.sh)
   * This script is used to generate simple project stats. It will generate
     output with some basic stats about project.

@@ -1,19 +1,29 @@
 #!/usr/bin/env python3
 """Discover Composer major upgrades and prepare same-major package updates."""
 
-# Usage (repository root inside the PHP development container):
-#   python3 scripts/checks/update-composer-packages.py discover
-#   python3 scripts/checks/update-composer-packages.py tools
-#   python3 scripts/checks/update-composer-packages.py application
-#   python3 scripts/checks/update-composer-packages.py report
 #
-# The scheduled/manual composer-updates workflow calls these phases in order,
-# committing validated tool changes before updating application dependencies.
-# Reports live under ignored build/composer-updates/. Composer scripts/plugins
-# are disabled to prevent Flex recipe edits and bin-plugin forwarding.
-# Discovery consumes latest/minor/patch JSON reports from the existing
-# make check-dependencies-* targets with --locked --format=json.
-# Requires Python 3, Composer and network access. Errors block publication.
+# Usage:
+#   From the repository root inside the PHP development container:
+#     python3 scripts/checks/update-composer-packages.py discover
+#     python3 scripts/checks/update-composer-packages.py tools
+#     python3 scripts/checks/update-composer-packages.py application
+#     python3 scripts/checks/update-composer-packages.py report
+#
+# Requirements:
+#   Python 3, Composer, and network access.
+#
+# Details:
+#   Discovery consumes latest/minor/patch JSON reports from the existing
+#   make check-dependencies-* targets with --locked --format=json. Reports live
+#   under ignored build/composer-updates/. Composer scripts and plugins are
+#   disabled to prevent Flex recipe edits and bin-plugin forwarding.
+#
+# Callers:
+#   Scripts:
+#     - `scripts/ci/package-maintenance.sh` invokes the individual phases.
+#   GitHub Actions:
+#     - `.github/workflows/composer-updates.yml` runs the phases via that helper,
+#       committing validated tool changes before application updates.
 
 import hashlib
 import json
@@ -198,6 +208,7 @@ def update(project):
         raise ValueError(f"Unexpected manifest edit in {project}")
 
     changes = []
+
     for name in sorted(before.keys() | after.keys()):
         previous, current = before.get(name), after.get(name)
 

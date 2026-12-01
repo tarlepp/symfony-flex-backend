@@ -13,18 +13,29 @@
 #
 # Callers:
 #   Makefile:
-#     - Shared target dispatch and `COMPOSE_RUN`, `STREAM_COMMAND`,
-#       `REPORT_PATHS`, and status-message helpers.
+#     - Shared target dispatch.
+#     - `COMPOSE_RUN` helper.
+#     - `STREAM_COMMAND` helper.
+#     - `REPORT_PATHS` helper.
+#     - Status-message helpers.
 #   Scripts:
-#     - `scripts/output/action-update-output.sh`, `scripts/checks/check-action-updates.sh`,
-#       `scripts/checks/check-security.sh`, `scripts/ci/ci-detect-changes.sh`,
-#       `scripts/make/compose-context.sh`, `scripts/docker/docker-images.sh`,
-#       `scripts/docker/docker-maintenance.sh`, `scripts/checks/lint-workflows.sh`,
-#       `scripts/make/make-help.sh`, `scripts/output/markdown-output.sh`,
-#       `scripts/output/native-output.sh`, `scripts/reports/prepare-sonar-reports.sh`,
-#       `scripts/output/report-output.sh`, and `scripts/reports/tool-versions.sh` source it.
-#     - `scripts/tests/command-output-contract-test.sh` and
-#       `scripts/docker/tests/docker-images-test.sh` source it.
+#     - `scripts/output/action-update-output.sh` sources it.
+#     - `scripts/checks/check-action-updates.sh` sources it.
+#     - `scripts/checks/check-security.sh` sources it.
+#     - `scripts/ci/ci-detect-changes.sh` sources it.
+#     - `scripts/make/compose-context.sh` sources it.
+#     - `scripts/docker/docker-images.sh` sources it.
+#     - `scripts/docker/docker-maintenance.sh` sources it.
+#     - `scripts/checks/lint-workflows.sh` sources it.
+#     - `scripts/make/make-help.sh` sources it.
+#     - `scripts/output/markdown-output.sh` sources it.
+#     - `scripts/output/native-output.sh` sources it.
+#     - `scripts/reports/prepare-sonar-reports.sh` sources it.
+#     - `scripts/output/report-output.sh` sources it.
+#     - `scripts/reports/tool-versions.sh` sources it.
+#     - `scripts/tests/command-output-contract-test.sh` sources it.
+#     - `scripts/docker/tests/docker-images-test.sh` sources it.
+#     - `scripts/make/pre-pr-checks.sh` sources it for local CI checks.
 #
 
 OUTPUT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

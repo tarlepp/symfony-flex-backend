@@ -12,7 +12,10 @@
 #
 # Callers:
 #   Makefile:
-#     - `check-requirements`, `ecs`, `ecs-fix`, and `phpmetrics` targets.
+#     - `check-requirements` target.
+#     - `ecs` target.
+#     - `ecs-fix` target.
+#     - `phpmetrics` target.
 #
 
 script_dir=${BASH_SOURCE[0]%/*}

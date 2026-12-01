@@ -19,8 +19,10 @@
 #
 # Callers:
 #   Makefile:
-#     - `docker-kill-containers`, `docker-prune`, `docker-remove-containers`,
-#       and `docker-remove-images` targets.
+#     - `docker-kill-containers` target.
+#     - `docker-prune` target.
+#     - `docker-remove-containers` target.
+#     - `docker-remove-images` target.
 #
 
 set -euo pipefail

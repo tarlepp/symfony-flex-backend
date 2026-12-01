@@ -2,12 +2,23 @@
 """Exercise standalone workflow phases and their actual YAML callers offline."""
 
 #
-# Usage (repository root inside the PHP development container):
-#   python3 scripts/ci/tests/standalone-workflow-steps-test.py
+# Usage:
+#   From the repository root on the Docker host or in the PHP development container:
+#     make lint-workflows
+#   To run only this suite from the repository root inside the container:
+#     python3 scripts/ci/tests/standalone-workflow-steps-test.py
 #
-# Requires Python 3, PyYAML, Bash and standard Linux tools. External commands are
-# mocked; no image update, synchronization, network access or Git mutation occurs.
+# Requirements:
+#   Python 3, PyYAML, Bash, and standard Linux tools.
 #
+# Details:
+#   External commands are mocked; no image update, synchronization, network
+#   access, or Git mutation occurs.
+#
+# Callers:
+#   Scripts:
+#     - `scripts/checks/lint-workflows.sh` loads this suite through
+#       `scripts/tests/run-workflow-tests.py`.
 
 import os
 from pathlib import Path
