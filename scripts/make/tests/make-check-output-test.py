@@ -64,6 +64,10 @@ class MakeCheckOutputTest(unittest.TestCase):
 
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
         shutil.copyfile(
+            ROOT / "scripts/make/targets/reports.mk",
+            self.root / "scripts/make/targets/reports.mk",
+        )
+        shutil.copyfile(
             ROOT / "scripts/make/targets/setup.mk",
             self.root / "scripts/make/targets/setup.mk",
         )
