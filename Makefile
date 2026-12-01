@@ -103,7 +103,8 @@ CONTAINER_ENVIRONMENT_OPTIONS = \
 
 .DEFAULT_GOAL := help
 
-# Target metadata: name, help group, execution (host/wrapped/direct), risk, label.
+# REGISTER_TARGET fields: $(1) name, $(2) help group, $(3) execution
+# (host/wrapped/direct), $(4) risk, $(5) optional display label.
 define REGISTER_TARGET
 $(if $(filter $(1),$(COMMAND_TARGETS)),$(error Duplicate target metadata: $(1)))
 $(if $(filter host wrapped direct,$(3)),,$(error Invalid execution metadata: $(1)))
