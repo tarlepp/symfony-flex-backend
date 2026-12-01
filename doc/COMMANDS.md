@@ -540,7 +540,8 @@ ecs                         # Check PHP coding style with ECS
 fish                        # Get fish inside PHP container
 generate-jwt-keys           # Generate JWT authentication keys
 generate-ssl-cert           # Generate self-signed SSL certificates in the PHP container
-infection                   # Run Infection mutation tests
+infection                   # [DESTRUCTIVE] Run Infection mutation tests;
+                            # clear test cache and overwrite reports in build/infection
 install-tools               # Install Composer tool dependencies
 install                     # Install project Composer dependencies
 lint-configuration          # Validate the configured application JSON
@@ -562,9 +563,14 @@ phpstan-github              # Analyze PHP with PHPStan using GitHub output
 phpstan                     # Analyze PHP code with PHPStan
 prepare-sonar-reports       # Prepare relative report paths for host-side Sonar
 project-stats               # Display project statistics
-psalm                       # Analyze PHP code with Psalm
-psalm-github                # Analyze PHP with Psalm using GitHub output and Shepherd
-psalm-shepherd              # Analyze PHP with Psalm and submit to Shepherd
+psalm                       # [DESTRUCTIVE] Analyze PHP code with Psalm;
+                            # clear application cache and overwrite build/psalm.json
+psalm-github                # [DESTRUCTIVE] Analyze PHP with Psalm using GitHub
+                            # output and Shepherd; clear application cache and
+                            # overwrite build/psalm.json
+psalm-shepherd              # [DESTRUCTIVE] Analyze PHP with Psalm and submit to
+                            # Shepherd; clear application cache and overwrite
+                            # build/psalm.json
 report-coveralls            # Upload coverage to Coveralls
 run-tests-phpdbg            # [DESTRUCTIVE] Run PHPUnit tests with phpdbg;
                             # clear build/logs and test cache

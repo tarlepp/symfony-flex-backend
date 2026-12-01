@@ -18,9 +18,9 @@ $(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)
 $(call REGISTER_TARGET,phpinsights,quality,wrapped,,Analyze PHP code quality)
 $(call REGISTER_TARGET,phpstan,quality,wrapped,,Analyze PHP with PHPStan)
 $(call REGISTER_TARGET,phpstan-github,quality,wrapped)
-$(call REGISTER_TARGET,psalm,quality,wrapped,,Analyze PHP with Psalm)
-$(call REGISTER_TARGET,psalm-github,quality,wrapped)
-$(call REGISTER_TARGET,psalm-shepherd,quality,wrapped)
+$(call REGISTER_TARGET,psalm,quality,wrapped,DESTRUCTIVE,Analyze PHP with Psalm)
+$(call REGISTER_TARGET,psalm-github,quality,wrapped,DESTRUCTIVE)
+$(call REGISTER_TARGET,psalm-shepherd,quality,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,composer-normalize,quality,wrapped,OVERWRITE)
 $(call REGISTER_TARGET,ecs-fix,quality,wrapped,OVERWRITE)
 else
@@ -125,7 +125,7 @@ phpstan-github: ## Analyze PHP with PHPStan using GitHub output
 
 	@./vendor/bin/phpstan -v --error-format=github --no-ansi
 
-psalm: ## Analyze PHP code with Psalm
+psalm: ## Analyze PHP code with Psalm; clear application cache and overwrite build/psalm.json
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
@@ -135,7 +135,7 @@ psalm: ## Analyze PHP code with Psalm
 
 	$(call REPORT_PATHS,JSON report: build/psalm.json,build/psalm.json)
 
-psalm-github: ## Analyze PHP with Psalm using GitHub output and Shepherd
+psalm-github: ## Analyze PHP with Psalm using GitHub output and Shepherd; clear application cache and overwrite build/psalm.json
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
@@ -145,7 +145,7 @@ psalm-github: ## Analyze PHP with Psalm using GitHub output and Shepherd
 
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
 
-psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd
+psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd; clear application cache and overwrite build/psalm.json
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
