@@ -37,7 +37,13 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def make_source_text():
     """Read the root Makefile and registered target fragments in parse order."""
-    sources = [ROOT / "Makefile", *sorted((ROOT / "scripts/make/targets").glob("*.mk"))]
+    makefile = ROOT / "Makefile"
+    fragments = re.findall(
+        r"^include (scripts/make/targets/\S+)$",
+        makefile.read_text(),
+        re.M,
+    )
+    sources = [makefile, *(ROOT / fragment for fragment in fragments)]
 
     return "\n".join(source.read_text() for source in sources)
 
@@ -62,7 +68,7 @@ class InformationOutputTest(unittest.TestCase):
             "output/command-output.sh", "output/command-progress.py",
             "output/native-output.sh", "output/native-output.py",
             "output/report-output.sh", "make/make.sh", "make/make-help.sh",
-            "make/targets/docker.mk",
+            "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "reports/prepare-sonar-reports.sh", "reports/project-stats.sh",
             "reports/project-stats.py", "reports/tool-versions.sh",
             "docker/docker-images.sh", "ci/ci-detect-changes.sh",

@@ -89,6 +89,7 @@ cleanup() {
         "$WORK/scripts/output/native-output.py" "$WORK/scripts/output/command-progress.py" \
         "$WORK/stdout" "$WORK/stderr" \
         "$WORK/scripts/docker/docker-images-real.sh" "$WORK/scripts/make/pre-pr-checks.sh" \
+        "$WORK/scripts/make/targets/lifecycle.mk" \
         "$WORK/scripts/make/targets/docker.mk" \
         "$WORK/bin/make"
     rmdir "$WORK/scripts/docker" "$WORK/scripts/make/targets" "$WORK/scripts/make" \
@@ -218,6 +219,7 @@ cp "$(dirname "$SCRIPT")/../output/command-output.sh" \
     "$(dirname "$SCRIPT")/../output/command-progress.py" \
     "$(dirname "$SCRIPT")/../output/native-output.py" "$WORK/scripts/output/"
 cp "$(dirname "$SCRIPT")/../../Makefile" "$WORK/Makefile"
+cp "$(dirname "$SCRIPT")/../make/targets/lifecycle.mk" "$WORK/scripts/make/targets/lifecycle.mk"
 cp "$(dirname "$SCRIPT")/../make/targets/docker.mk" "$WORK/scripts/make/targets/docker.mk"
 cat > "$WORK/bin/docker" << 'EOF'
 #!/bin/bash

@@ -216,7 +216,8 @@ class LifecycleOutputTest(unittest.TestCase):
 
         for path in (
             "output/command-output.sh", "make/make.sh", "docker/docker-maintenance.sh",
-            "docker/docker-images.sh", "make/compose-context.sh", "make/targets/docker.mk",
+            "docker/docker-images.sh", "make/compose-context.sh", "make/targets/lifecycle.mk",
+            "make/targets/docker.mk",
             "output/native-output.py",
         ):
             shutil.copyfile(ROOT / "scripts" / path, self.root / "scripts" / path)

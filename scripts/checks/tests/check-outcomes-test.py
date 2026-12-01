@@ -184,6 +184,10 @@ class CheckOutcomesTest(unittest.TestCase):
             (root / "scripts/make/targets").mkdir(parents=True)
             shutil.copyfile(ROOT / "Makefile", root / "Makefile")
             shutil.copyfile(
+                ROOT / "scripts/make/targets/lifecycle.mk",
+                root / "scripts/make/targets/lifecycle.mk",
+            )
+            shutil.copyfile(
                 ROOT / "scripts/make/targets/docker.mk",
                 root / "scripts/make/targets/docker.mk",
             )
