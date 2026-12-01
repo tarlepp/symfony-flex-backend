@@ -34,8 +34,10 @@ update-tools: ## Update composer tools dependencies
 configure-ci: ## Configure the application and JWT keys for CI only
 	@test "$$GITHUB_ACTIONS" = true || { bash scripts/output/command-output.sh --status FAIL "configure-ci is restricted to GitHub Actions."; exit 1; }
 	$(call MUTATION_WARNING,Overwriting .env and .env.test from CI templates and replacing configured JWT keys)
+
 	@cp .env.gh-actions .env
 	@cp .env.gh-actions .env.test
+
 	@$(MAKE) generate-jwt-keys
 
 generate-jwt-keys: ## Generates JWT auth keys
@@ -43,8 +45,10 @@ generate-jwt-keys: ## Generates JWT auth keys
 	@mkdir -p config/jwt
 	@rm -f ${JWT_SECRET_KEY}
 	@rm -f ${JWT_PUBLIC_KEY}
+
 	@openssl genrsa -passout pass:${JWT_PASSPHRASE} -out ${JWT_SECRET_KEY} -aes256 4096
 	@openssl rsa -passin pass:${JWT_PASSPHRASE} -pubout -in ${JWT_SECRET_KEY} -out ${JWT_PUBLIC_KEY}
+
 	@chmod 644 ${JWT_SECRET_KEY}
 	@chmod 644 ${JWT_PUBLIC_KEY}
 

@@ -33,6 +33,7 @@ Follow the [shared skill guidance](../shared-guidance.md), including
     * [Tooling path map](#tooling-path-map)
     * [Workflow](#workflow)
     * [Script readability reviews](#script-readability-reviews)
+      * [Makefile and fragment readability reviews](#makefile-and-fragment-readability-reviews)
       * [Shell review checks](#shell-readability-reviews)
       * [Python review checks](#python-readability-reviews)
     * [Validation](#validation)
@@ -250,13 +251,15 @@ from the repository root on the Docker host. For a review of `scripts/`, include
 the whole folder inventory, not only Bash and Python:
 
 ```bash
+git ls-files 'Makefile' '**/Makefile' '*.mk'
 git ls-files '*.sh'
 git ls-files '*.py'
 git ls-files 'scripts/*'
 ```
 
-Classify documentation separately and review every script language found. Apply
-the [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+Classify documentation separately and review every script language found. For
+Make sources, use the [Makefile-specific readability checks](#makefile-and-fragment-readability-reviews).
+For scripts, apply the [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
 and [interpreter-specific validation](../maintain-repository-scripts/SKILL.md#tests-and-validation)
 rather than claiming Bash/Python checks cover the entire folder.
 
@@ -348,6 +351,42 @@ Establish focused behavior coverage before restructuring a complex script. Use
 the validation section below; documentation checks alone do not prove script
 behavior or live CI execution.
 
+### Makefile and fragment readability reviews [ᐞ](#table-of-contents)
+
+<a id="makefile-and-fragment-readability-reviews"></a>
+
+Review the top-level `Makefile` and every tracked `*.mk` file in scope, including
+the target fragments under `scripts/make/targets/`. Treat them as Make source,
+not as shell scripts: `.editorconfig` uses tabs for the top-level `Makefile`,
+while fragment formatting uses the default four-space indentation. Every recipe
+line must begin with a tab.
+
+Use the same readability goals as script reviews, adapted to Make semantics:
+
+* Separate configuration, registration, dispatch, helper definitions and target
+  recipes into visible phases. Within recipes, use blank lines between distinct
+  setup, validation, execution and reporting steps, but keep related commands
+  together.
+* Use descriptive variable and target names, and comments for non-obvious Make
+  expansion, routing or phase behavior. Do not add a comment or abstraction for
+  syntax that is already clear.
+* Split dense shell recipes and long Make expressions into readable
+  continuations. Preserve tabbed recipe starts, continuations, dollar escaping,
+  quoting, argument boundaries, and the intended single-shell scope. Do not insert
+  blank lines inside continued commands without checking Make/shell semantics.
+* Keep each `REGISTER_TARGET` declaration and its `##` help description beside
+  its recipe in the owning fragment. Preserve two-pass fragment loading,
+  registration and help order, `.PHONY` behavior, host/wrapped/direct routing,
+  mixed goals, dry runs, environment forwarding, and output contracts.
+* Avoid mechanical line wrapping, cosmetic churn, or splitting simple commands.
+  Leave already readable targets and fragments unchanged. Record reviewed files
+  with no justified action rather than manufacturing edits.
+
+For review backlogs, group observations by exact file and identify priority,
+quick-win or structural scope, status, and the relevant Make behavior boundary.
+Keep correctness findings separate from readability proposals. A review does not
+authorize implementation or changes to target behavior.
+
 ### Shell review checks [ᐞ](#table-of-contents)
 
 <a id="shell-readability-reviews"></a>
@@ -402,6 +441,14 @@ running:
 ```bash
 make test-command-output
 ```
+
+For Makefile or `.mk` recipe and dispatcher changes, select
+`make test-command-output` for affected command, help, registration or recipe
+behavior, and `make test-make-routing` for forwarding, mixed-goal, dry-run or
+environment behavior. Compare `make help` output when target inventory or
+ordering is in scope. Exercise an affected read-only Make target when feasible.
+These regression suites use offline fixtures; they do not prove a real Docker
+daemon or application is healthy.
 
 Trace these changes into `scripts/output/tests/command-output-test.py`,
 `scripts/make/tests/make-information-output-test.py`, and
