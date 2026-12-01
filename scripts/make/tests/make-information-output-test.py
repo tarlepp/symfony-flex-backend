@@ -487,7 +487,7 @@ exit 0
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(result.stdout.split("Reports and uploads\n", 1)[1],
+        self.assertRegex(result.stdout.split("Reports and uploads [GROUP=reports]\n", 1)[1],
                          r"phpcs +\[OVERWRITE\]")
         information_makefile = self.root / "scripts/make/targets/information.mk"
         information_original = information_makefile.read_text()
@@ -527,12 +527,14 @@ exit 0
 
         self.assertEqual(result.returncode, 0, result.stderr)
         titles = (
-            "Docker lifecycle and interactive sessions (host)",
-            "Setup, dependencies and application maintenance",
-            "Configuration and information", "Application tests and tooling regressions",
-            "Linting and static analysis", "Dependency, security and license checks",
-            "Reports and uploads",
-            "Docker images and host maintenance (host)",
+            "Docker lifecycle and interactive sessions (host) [GROUP=lifecycle]",
+            "Setup, dependencies and application maintenance [GROUP=setup]",
+            "Configuration and information [GROUP=information]",
+            "Application tests and tooling regressions [GROUP=tests]",
+            "Linting and static analysis [GROUP=quality]",
+            "Dependency, security and license checks [GROUP=checks]",
+            "Reports and uploads [GROUP=reports]",
+            "Docker images and host maintenance (host) [GROUP=docker]",
             "Destructive commands",
         )
         positions = [result.stdout.index(title + "\n") for title in titles]
@@ -556,6 +558,48 @@ exit 0
             result.stdout,
         )
         self.assertIn("make help GROUP=<group>", result.stdout)
+
+    def test_help_group_headings_identify_filters_in_color_and_plain_output(self):
+        headings = {
+            "lifecycle": "Docker lifecycle and interactive sessions (host)",
+            "setup": "Setup, dependencies and application maintenance",
+            "information": "Configuration and information",
+            "tests": "Application tests and tooling regressions",
+            "quality": "Linting and static analysis",
+            "checks": "Dependency, security and license checks",
+            "reports": "Reports and uploads",
+            "docker": "Docker images and host maintenance (host)",
+        }
+        for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+            with self.subTest(group="all", color=color, no_color=no_color):
+                result = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
+
+                self.assertEqual(result.returncode, 0, result.stdout)
+                for group, title in headings.items():
+                    heading = f"{title} [GROUP={group}]"
+                    if color == "always" and not no_color:
+                        heading = f"\033[34m{heading}\033[0m"
+                    self.assertIn(f"\n  {heading}\n    ", result.stdout)
+                if no_color or color == "never":
+                    self.assertNotIn("\033", result.stdout)
+
+        for group, title in headings.items():
+            for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+                with self.subTest(group=group, color=color, no_color=no_color):
+                    result = self.make(
+                        "help", f"GROUP={group}", COLOR=color, NO_COLOR=no_color, merged_output=True,
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    heading = f"{title} [GROUP={group}]"
+                    if color == "always" and not no_color:
+                        heading = f"\033[34m{heading}\033[0m"
+                    self.assertIn(f"\n  {heading}\n    ", result.stdout)
+                    self.assertNotIn("\n  Destructive commands", result.stdout)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+                    if no_color or color == "never":
+                        self.assertNotIn("\033", result.stdout)
 
     def test_full_help_groups_destructive_commands_and_preserves_host_context(self):
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
@@ -710,7 +754,7 @@ exit 0
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("  Configuration and information\n", result.stdout)
+        self.assertNotIn("  Configuration and information [GROUP=information]\n", result.stdout)
         self.assertIn("  Destructive commands\n", result.stdout)
 
     def test_help_uses_registration_order_within_risk_levels(self):

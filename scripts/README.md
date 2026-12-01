@@ -693,10 +693,11 @@ read from Makefile descriptions and shared target metadata, not a separate
 help-only inventory. Help respects `COLOR` and `NO_COLOR` and remains usable
 without Docker. Use `GROUP` to show only one purpose; omitted or `GROUP=all`
 shows the full inventory. Unknown groups fail with the supported choices instead
-of an empty successful listing. Filtering changes only help output, not command
-routing. The heading and introductory lines use the standard two-space Make
-output indentation, with target entries indented four spaces beneath their
-group.
+of an empty successful listing. Each group heading shows its filter name; the
+full help's destructive section combines multiple groups. Filtering changes only
+help output, not command routing. The heading and introductory lines use the
+standard two-space Make output indentation, with target entries indented four
+spaces beneath their group.
 
 From the repository root on the Docker host (no running services required):
 
@@ -706,9 +707,9 @@ bash scripts/make/make.sh help GROUP=quality
 bash scripts/make/make.sh help GROUP=docker COLOR=never
 ```
 
-Available groups, in display order, are `information`, `tests`, `quality`,
-`checks`, `reports`, `setup`, `lifecycle`, and `docker`. Direct script callers
-can use `bash scripts/make/make-help.sh quality` from the same working directory.
+Available groups, in display order, are `lifecycle`, `setup`, `information`,
+`tests`, `quality`, `checks`, `reports`, and `docker`. Direct script callers can
+use `bash scripts/make/make-help.sh quality` from the same working directory.
 
 Information commands retain their native stdout content: configuration JSON,
 statistics tables, license counts, application/version information, and

@@ -158,6 +158,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         }
 
         group = groups[$3]
+        group_names[group] = $3
         if (selected == "--targets") {
             marker = $4 == "" ? "" : "[" $4 "] "
             host_marker = $6 == "host" ? "[HOST] " : ""
@@ -217,7 +218,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                     printf "\n"
                 }
                 first = 0
-                printf "  %s%s%s\n", blue, titles[group], reset
+                printf "  %s%s [GROUP=%s]%s\n", blue, titles[group], group_names[group], reset
                 for (risk = 0; risk <= (selected == "all" ? 1 : 2); risk++) {
                     for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
                         if ((group, risk, entry_index) in entry_names) {

@@ -104,9 +104,10 @@ Inspect the implementation and its actual callers:
    including raw recursive recipes. Help accepts `GROUP` filters without Docker
    and preserves the full inventory and risk ordering. Full help moves destructive
    commands to a final section; filtered help retains them in their original group.
-   Both help views and completion mark host-only entries from registration metadata.
-   Within a group and risk level, help follows target registration order; completion
-   entries remain alphabetical.
+   Group headings show their `GROUP` filter; the combined destructive section has
+   no separate filter. Both help views and completion mark host-only entries from
+   registration metadata. Within a group and risk level, help follows target
+   registration order; completion entries remain alphabetical.
 
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,
