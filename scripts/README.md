@@ -696,10 +696,11 @@ of an empty successful listing. Each group heading shows its filter name.
 Destructive commands remain in their groups in both full and filtered help.
 Filtering changes only help output, not command routing. The heading and
 introductory lines use the standard two-space Make output indentation, with
-target entries indented four spaces beneath their group. Descriptions align within
-each displayed section and wrap at 100 columns when possible, with continuations
-aligned to the description; long unbreakable words or target names may exceed
-that width. Shell completion entries stay unwrapped.
+target entries indented four spaces beneath their group. Each section sizes its
+target column independently. Descriptions align within each displayed section
+and wrap at 100 columns when possible, with continuations aligned to the
+description; long unbreakable words or target names may exceed that width. Shell
+completion entries stay unwrapped.
 
 Set `HELP_COMPACT=1` for the two-line layout and 80-column description wrapping;
 long unbreakable words or target names may exceed that width. The default is

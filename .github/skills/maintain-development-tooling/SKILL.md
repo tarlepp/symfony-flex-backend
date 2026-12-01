@@ -106,13 +106,13 @@ Inspect the implementation and its actual callers:
    keep destructive commands in their groups after routine and overwrite commands.
    Group headings show their `GROUP` filter. Both help views and completion mark
    host-only entries from registration metadata. Within a group and risk level,
-   help follows target registration order. Help descriptions align within each
-   displayed section and wrap at 100 columns where possible, with continuations
-   aligned to their descriptions; long words or target names can exceed that
-   width. Completion entries stay unwrapped and alphabetical. `HELP_COMPACT=1`
-   puts each target and its markers above a description wrapped at 80 columns
-   where possible; long words or names can exceed that width. It does not change
-   completion.
+   help follows target registration order. Each section sizes its target column
+   independently. Help descriptions align within each displayed section and wrap
+   at 100 columns where possible, with continuations aligned to their
+   descriptions; long words or target names can exceed that width. Completion
+   entries stay unwrapped and alphabetical. `HELP_COMPACT=1` puts each target and
+   its markers above a description wrapped at 80 columns where possible; long
+   words or names can exceed that width. It does not change completion.
 
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,
