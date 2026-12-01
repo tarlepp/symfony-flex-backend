@@ -188,6 +188,10 @@ class CheckOutcomesTest(unittest.TestCase):
                 root / "scripts/make/targets/information.mk",
             )
             shutil.copyfile(
+                ROOT / "scripts/make/targets/quality.mk",
+                root / "scripts/make/targets/quality.mk",
+            )
+            shutil.copyfile(
                 ROOT / "scripts/make/targets/tests.mk",
                 root / "scripts/make/targets/tests.mk",
             )

@@ -1080,6 +1080,10 @@ class CommandOutputTest(unittest.TestCase):
                 scripts / "make/targets/information.mk",
             )
             shutil.copyfile(
+                ROOT / "scripts/make/targets/quality.mk",
+                scripts / "make/targets/quality.mk",
+            )
+            shutil.copyfile(
                 ROOT / "scripts/make/targets/tests.mk",
                 scripts / "make/targets/tests.mk",
             )
@@ -1138,6 +1142,10 @@ class CommandOutputTest(unittest.TestCase):
             shutil.copyfile(
                 ROOT / "scripts/make/targets/information.mk",
                 scripts / "make/targets/information.mk",
+            )
+            shutil.copyfile(
+                ROOT / "scripts/make/targets/quality.mk",
+                scripts / "make/targets/quality.mk",
             )
             shutil.copyfile(
                 ROOT / "scripts/make/targets/tests.mk",
