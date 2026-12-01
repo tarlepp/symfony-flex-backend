@@ -31,7 +31,7 @@ update-tools: ## Update Composer tool dependencies
 	$(call MUTATION_WARNING,Updating dependency versions and lockfiles in tool groups)
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all update --no-progress --optimize-autoloader $(ANSI_FLAG)
 
-configure-ci: ## Configure the application and JWT keys for CI only
+configure-ci: ## Configure application and JWT keys (GitHub Actions only)
 	@test "$$GITHUB_ACTIONS" = true || { bash scripts/output/command-output.sh --status FAIL "configure-ci is restricted to GitHub Actions."; exit 1; }
 	$(call MUTATION_WARNING,Overwriting .env and .env.test from CI templates and replacing configured JWT keys)
 
@@ -56,7 +56,7 @@ generate-ssl-cert: ## Generate self-signed SSL certificates in the PHP container
 	$(call MUTATION_WARNING,Replacing local CA and TLS keys and certificates in docker/nginx/ssl; OpenSSL may prompt for input)
 	@cd docker/nginx/ssl && ./create-keys.sh
 
-local-configuration: ## Create local configuration files
+local-configuration: ## Overwrite .env.local and secrets/application.local.json from templates
 	$(call MUTATION_WARNING,Overwriting .env.local and secrets/application.local.json with template configuration)
 	@cp /app/.env /app/.env.local
 	@cp /app/secrets/application.json /app/secrets/application.local.json

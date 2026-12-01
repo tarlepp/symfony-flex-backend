@@ -512,7 +512,8 @@ composer-require-checker    # Check declared Composer dependencies against code
 composer-unused             # Find unused Composer packages
 composer-validate           # Validate composer.json
 configuration               # Display the current application configuration
-configure-ci                # Configure environment files and JWT keys (CI only)
+configure-ci                # [OVERWRITE] Configure application and JWT keys
+                            # (GitHub Actions only)
 daemon                      # Start application in development mode in
                             # background
 daemon-build                # Build containers and start application in
@@ -561,7 +562,8 @@ lint-markdown               # Lint Markdown files
 lint-python                 # Lint Python files with Ruff
 lint-workflows              # Validate GitHub workflows, shell, and action metadata
 lint-yaml                   # Lint config YAML files
-local-configuration         # Create local configuration files
+local-configuration         # [OVERWRITE] Overwrite .env.local and
+                            # secrets/application.local.json from templates
 logs                        # Follow PHP, nginx and MariaDB container logs
 phpcs                       # Check PHP coding standards with PHP CodeSniffer
 phpinsights                 # Analyze PHP code quality with PHP Insights
