@@ -685,8 +685,8 @@ key/certificate generation, and failure handling. They do not update your
 dependencies or replace your keys. Cleanup checks delete only temporary fixture
 directories, not repository dependencies.
 
-`make help` groups the documented target inventory by purpose, with host-only
-Docker groups identified explicitly. `[DESTRUCTIVE]` marks resource deletion or
+`make help` groups the documented target inventory by purpose; `[HOST]` marks
+individual host-only commands. `[DESTRUCTIVE]` marks resource deletion or
 shutdown (including cache cleanup); `[OVERWRITE]` marks configuration, key,
 source-fixing, report-copying, and image-tag replacement commands. The list is
 read from Makefile descriptions and shared target metadata, not a separate
