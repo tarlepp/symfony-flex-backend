@@ -44,9 +44,10 @@ After `make daemon`, use this host command to follow the logs:
 make logs
 ```
 
-Run project commands inside the PHP development container, or use Make targets
-from the host to forward them automatically. Docker lifecycle and
-image-management commands run on the host.
+Run non-`[HOST]` Make targets directly inside the PHP development container, or
+invoke them from the Docker host to forward them to that container. Targets
+marked `[HOST]`, including Docker lifecycle and image-management commands, must
+run on the host. Both contexts use the repository root.
 
 List commands grouped by purpose from the repository root on the Docker host:
 
