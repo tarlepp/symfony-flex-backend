@@ -716,8 +716,8 @@ exit 0
     def test_help_uses_registration_order_within_risk_levels(self):
         for group, expected in (
             ("tests", (
-                "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
-                "test-command-output", "test-docker-images", "test-make-routing",
+                "infection", "test-command-output", "test-docker-images", "test-make-routing",
+                "run-tests", "run-tests-php", "run-tests-phpdbg",
             )),
             ("docker", (
                 "docker-builder-platforms", "docker-image-check-updates",
@@ -843,6 +843,35 @@ exit 0
             "(live pins: docker-image-verify-pins)\n",
             completion.stdout,
         )
+
+    def test_test_and_report_risk_markers_in_help_and_completion(self):
+        test_targets = ("run-tests", "run-tests-php", "run-tests-phpdbg")
+        report_targets = ("phploc", "phpmetrics")
+        for group, names, risk in (
+            ("tests", test_targets, "DESTRUCTIVE"),
+            ("reports", report_targets, "OVERWRITE"),
+        ):
+            for arguments in ((), (f"GROUP={group}",)):
+                with self.subTest(group=group, arguments=arguments):
+                    result = self.make("help", *arguments)
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    for name in names:
+                        self.assertRegex(result.stdout, rf"(?m)^    {name} +\[{risk}\] ")
+                    if group == "tests":
+                        section = result.stdout.split("  Destructive commands\n", 1)[1] if not arguments else result.stdout
+                        for name in names:
+                            self.assertRegex(section, rf"(?m)^    {name} +\[DESTRUCTIVE\] .*clear build/logs and test cache$")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name in test_targets:
+            self.assertRegex(completion.stdout, rf"(?m)^{name}\t\[DESTRUCTIVE\] .*clear build/logs and test cache$")
+        for name in report_targets:
+            self.assertRegex(completion.stdout, rf"(?m)^{name}\t\[OVERWRITE\] ")
 
     def test_pre_pr_help_identifies_host_only_commands(self):
         for arguments, color, no_color in (

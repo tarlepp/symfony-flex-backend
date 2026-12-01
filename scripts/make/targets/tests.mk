@@ -1,8 +1,8 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Application tests and tooling regressions
-$(call REGISTER_TARGET,run-tests,tests,wrapped)
-$(call REGISTER_TARGET,run-tests-php,tests,wrapped,,Run PHPUnit tests)
-$(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped)
+$(call REGISTER_TARGET,run-tests,tests,wrapped,DESTRUCTIVE)
+$(call REGISTER_TARGET,run-tests-php,tests,wrapped,DESTRUCTIVE,Run PHPUnit tests)
+$(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
@@ -10,14 +10,14 @@ $(call REGISTER_TARGET,test-make-routing,tests,direct)
 else
 # Application tests and tooling regressions
 
-run-tests: ## Run PHPUnit tests with phpdbg if available
+run-tests: ## Run PHPUnit tests with phpdbg if available; clear build/logs and test cache
 ifndef PHPDBG
 	@${MAKE} run-tests-php
 else
 	@${MAKE} run-tests-phpdbg
 endif
 
-run-tests-php: ## Run PHPUnit tests with PHP
+run-tests-php: ## Run PHPUnit tests with PHP; clear build/logs and test cache
 	@php ./vendor/bin/phpunit --version
 
 	@rm -rf build/logs
@@ -30,7 +30,7 @@ run-tests-php: ## Run PHPUnit tests with PHP
 
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
-run-tests-phpdbg: ## Run PHPUnit tests with phpdbg
+run-tests-phpdbg: ## Run PHPUnit tests with phpdbg; clear build/logs and test cache
 	@php ./vendor/bin/phpunit --version
 
 	@rm -rf build/logs
