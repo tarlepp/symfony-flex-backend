@@ -172,6 +172,18 @@ esac
 
     def run_script(self, **overrides):
         """Return the process result and tool calls for this run, keeping the cache."""
+        real_gate_suite = overrides.pop("REAL_GATE_SUITE", "") == "1"
+        preserve_gate_suite = overrides.pop("PRESERVE_GATE_SUITE", "") == "1"
+        gate_suite = self.root / "scripts/ci/tests/ci-gates-test.py"
+
+        # Avoid rerunning the expensive nested suite unless its integration is under test.
+        if not real_gate_suite and not preserve_gate_suite:
+            gate_suite.write_text(
+                "import unittest\n"
+                "class Example(unittest.TestCase):\n"
+                "    def test_gate_fixture(self): pass\n",
+            )
+
         (self.root / "calls").unlink(missing_ok=True)
         environment = dict(
             os.environ, PATH=f"{self.root / 'bin'}:{os.environ['PATH']}",
@@ -190,7 +202,7 @@ esac
         return result, calls.read_text() if calls.exists() else ""
 
     def test_named_stages_keep_warnings_and_native_audit_summary(self):
-        result, calls = self.run_script()
+        result, calls = self.run_script(REAL_GATE_SUITE="1")
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -313,7 +325,7 @@ esac
             "print('fixture gate diagnostic', file=sys.stderr)\n"
             "sys.exit(7)\n",
         )
-        result, calls = self.run_script()
+        result, calls = self.run_script(PRESERVE_GATE_SUITE="1")
 
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn("[RUN] CI gate regressions (offline)\n", result.stderr)
@@ -385,7 +397,7 @@ esac
                     self.assertNotIn("[OK] Prepare and verify actionlint", result.stderr)
 
     def test_ci_entrypoint_shell_findings_block_validation(self):
-        for script in (
+        scripts = (
             "scripts/checks/download-workflow-validator.sh",
             "scripts/checks/check-action-updates.sh",
             "scripts/ci/ci-docker-hub-auth.sh",
@@ -406,19 +418,30 @@ esac
             "docker-entrypoint.sh",
             "docker/bash/make.sh",
             "scripts/make/tests/new-test.sh",
-        ):
-            with self.subTest(script=script):
-                path = self.root / script
+        )
 
-                path.parent.mkdir(parents=True, exist_ok=True)
-                if not path.exists():
-                    path.write_text("#!/usr/bin/env bash\nexit 0\n")
-                result, _ = self.run_script(FAIL_SHELLCHECK_SCRIPT=script)
+        for script in scripts:
+            path = self.root / script
+            path.parent.mkdir(parents=True, exist_ok=True)
 
-                self.assertEqual(result.returncode, 7, result.stderr)
-                self.assertIn(f"fixture shell finding: {script}", result.stderr)
-                self.assertIn("[FAIL] Repository shell scripts (ShellCheck)", result.stderr)
-                self.assertNotIn("[RUN] Composer cache mount regressions", result.stderr)
+            if not path.exists():
+                path.write_text("#!/usr/bin/env bash\nexit 0\n")
+
+        result, calls = self.run_script(FAIL_SHELLCHECK_SCRIPT=scripts[0])
+
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn(f"fixture shell finding: {scripts[0]}", result.stderr)
+        self.assertIn("[FAIL] Repository shell scripts (ShellCheck)", result.stderr)
+        self.assertNotIn("[RUN] Composer cache mount regressions", result.stderr)
+
+        shellcheck_calls = [
+            shlex.split(line) for line in calls.splitlines()
+            if "shellcheck -- " in line
+        ]
+        self.assertTrue(shellcheck_calls, calls)
+        shellcheck_call = shellcheck_calls[-1]
+        checked_scripts = shellcheck_call[shellcheck_call.index("--") + 1:]
+        self.assertTrue(set(scripts).issubset(checked_scripts))
 
     def test_shell_discovery_handles_tracked_new_deleted_and_ignored_files(self):
         tracked = self.root / "tracked.sh"
@@ -635,7 +658,7 @@ esac
 
     def test_invalid_composite_metadata_blocks_shell_validation(self):
         (self.root / ".github/actions/example/action.yml").write_text("runs: [")
-        result, _ = self.run_script()
+        result, _ = self.run_script(REAL_GATE_SUITE="1")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("[FAIL] CI gate regressions (offline)", result.stderr)
