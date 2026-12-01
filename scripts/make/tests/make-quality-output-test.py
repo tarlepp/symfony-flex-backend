@@ -63,6 +63,19 @@ READABLE_LABELS = {
 }
 
 
+def make_source_text():
+    """Read the root Makefile and included recipe fragments in parse order."""
+    makefile = ROOT / "Makefile"
+    fragments = re.findall(
+        r"^include (scripts/make/targets/\S+)$",
+        makefile.read_text(),
+        re.M,
+    )
+    sources = [makefile, *(ROOT / fragment for fragment in fragments)]
+
+    return "\n".join(source.read_text() for source in sources)
+
+
 class QualityOutputTest(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="make-quality-")
@@ -82,6 +95,10 @@ class QualityOutputTest(unittest.TestCase):
         nvm_directory.mkdir(parents=True)
         (nvm_directory / "nvm.sh").write_text(":")
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
+        shutil.copyfile(
+            ROOT / "scripts/make/targets/setup.mk",
+            self.root / "scripts/make/targets/setup.mk",
+        )
         shutil.copyfile(
             ROOT / "scripts/make/targets/lifecycle.mk",
             self.root / "scripts/make/targets/lifecycle.mk",
@@ -525,7 +542,7 @@ done
         self.assertNotIn("--createstub", calls)
 
     def test_application_recipes_do_not_own_container_forwarding(self):
-        makefile = (ROOT / "Makefile").read_text()
+        makefile = make_source_text()
 
         self.assertNotIn("docker compose exec php make", makefile)
         self.assertNotIn("$(WARNING_DOCKER)", makefile)

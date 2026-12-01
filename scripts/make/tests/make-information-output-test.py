@@ -68,7 +68,7 @@ class InformationOutputTest(unittest.TestCase):
             "output/command-output.sh", "output/command-progress.py",
             "output/native-output.sh", "output/native-output.py",
             "output/report-output.sh", "make/make.sh", "make/make-help.sh",
-            "make/targets/lifecycle.mk", "make/targets/docker.mk",
+            "make/targets/setup.mk", "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "reports/prepare-sonar-reports.sh", "reports/project-stats.sh",
             "reports/project-stats.py", "reports/tool-versions.sh",
             "docker/docker-images.sh", "ci/ci-detect-changes.sh",
