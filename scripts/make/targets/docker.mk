@@ -93,28 +93,28 @@ else
 	@bash scripts/output/command-output.sh --progress "Update Dockerfile image pins" ./scripts/docker/docker-images.sh update-pins
 endif
 
-docker-kill-containers: ## Kill all running docker containers
+docker-kill-containers: ## Kill running Docker containers across the host, including other projects
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/docker/docker-maintenance.sh kill
 endif
 
-docker-prune: ## Kill all running containers and prune all docker stuff
+docker-prune: ## Kill running containers across the host and prune unused Docker resources, including eligible volumes (data loss)
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	@bash scripts/docker/docker-maintenance.sh prune
 endif
 
-docker-remove-containers: ## Remove all docker containers
+docker-remove-containers: ## Remove Docker containers across the host, including other projects
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/docker/docker-maintenance.sh containers
 endif
 
-docker-remove-images: ## Remove all docker images
+docker-remove-images: ## Remove Docker images across the host, including other projects
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else

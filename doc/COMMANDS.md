@@ -519,11 +519,15 @@ docker-image-verify-pins    # Verify external FROM and COPY image pins are
                             # multi-platform and match their tags
 docker-image-update-pins    # OVERWRITE: apply same-major minor/patch updates
                             # and refresh existing Dockerfile digest pins
-docker-kill-containers      # Kill all running docker containers
-docker-prune                # Kill all running containers and prune all docker
-                            # stuff
-docker-remove-containers    # Remove all docker containers
-docker-remove-images        # Remove all docker images
+docker-kill-containers      # Kill running Docker containers across the host,
+                            # including other projects
+docker-prune                # Kill running containers across the host and prune
+                            # unused Docker resources, including eligible volumes
+                            # (data loss)
+docker-remove-containers    # Remove Docker containers across the host,
+                            # including other projects
+docker-remove-images        # Remove Docker images across the host,
+                            # including other projects
 docker-setup-qemu           # Install QEMU emulators for cross-platform
                             # builds (asks PLATFORMS)
 ecs-fix                     # Fix PHP coding style with ECS
