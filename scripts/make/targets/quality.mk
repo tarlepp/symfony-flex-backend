@@ -5,22 +5,22 @@ $(call REGISTER_TARGET,check-skills,quality,direct)
 $(call REGISTER_TARGET,composer-require-checker,quality,wrapped)
 $(call REGISTER_TARGET,composer-unused,quality,wrapped)
 $(call REGISTER_TARGET,composer-validate,quality,wrapped,,Validate composer.json)
-$(call REGISTER_TARGET,ecs,quality,wrapped,,Check PHP coding style)
 $(call REGISTER_TARGET,lint-configuration,quality,wrapped)
 $(call REGISTER_TARGET,lint-markdown,quality,wrapped,,Markdown documentation)
 $(call REGISTER_TARGET,lint-python,quality,wrapped,,Lint Python files)
+$(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
 $(call REGISTER_TARGET,lint-workflows,quality,direct)
 $(call REGISTER_TARGET,lint-yaml,quality,wrapped,,Lint Symfony YAML)
+$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
 $(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files parallel)
+$(call REGISTER_TARGET,ecs,quality,wrapped,,Check PHP coding style)
 $(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)
 $(call REGISTER_TARGET,phpinsights,quality,wrapped,,Analyze PHP code quality)
-$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
 $(call REGISTER_TARGET,phpstan,quality,wrapped,,Analyze PHP with PHPStan)
 $(call REGISTER_TARGET,phpstan-github,quality,wrapped)
 $(call REGISTER_TARGET,psalm,quality,wrapped,,Analyze PHP with Psalm)
 $(call REGISTER_TARGET,psalm-github,quality,wrapped)
 $(call REGISTER_TARGET,psalm-shepherd,quality,wrapped)
-$(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
 $(call REGISTER_TARGET,composer-normalize,quality,wrapped,OVERWRITE)
 $(call REGISTER_TARGET,ecs-fix,quality,wrapped,OVERWRITE)
 else
@@ -44,11 +44,6 @@ composer-unused: ## Find unused Composer packages
 
 composer-validate: ## Validate composer.json
 	@composer validate --no-check-version $(ANSI_FLAG)
-
-ecs: ## Check PHP coding style with ECS
-	@php ./vendor/bin/ecs --version
-
-	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) --clear-cache src tests
 
 lint-configuration: ## Validate the configured application JSON
 	@if php -r 'exit(json_decode(file_get_contents($$argv[1])) ? 0 : 1);' \
@@ -82,6 +77,10 @@ lint-python: ## Lint Python files with Ruff
 	@bash scripts/output/command-output.sh "Python correctness checks" \
 		python3 scripts/output/native-output.py --indent ruff check .
 
+typecheck-python: ## Check Python types with Pyright
+	@bash scripts/output/command-output.sh "Python type analysis" \
+		bash -c '. "$$HOME/.nvm/nvm.sh" && python3 scripts/output/native-output.py --indent pyright'
+
 lint-workflows: ## Validate GitHub workflows, embedded shell, and local action metadata
 	@bash scripts/output/command-output.sh "GitHub workflows and local action metadata" \
 		$(INDENT_OUTPUT) bash scripts/checks/lint-workflows.sh
@@ -89,8 +88,16 @@ lint-workflows: ## Validate GitHub workflows, embedded shell, and local action m
 lint-yaml: ## Lint config YAML files
 	@@bin/console lint:yaml config --parse-tags $(ANSI_FLAG)
 
+phplint: ## Lint PHP files with PHPLint
+	@XDEBUG_MODE=off php ./vendor/bin/phplint lint --no-cache $(ANSI_FLAG)
+
 php-parallel-lint: ## Lint PHP files with `php-parallel-lint`
 	@./vendor/bin/parallel-lint --exclude .git --exclude app --exclude tools --exclude var --exclude vendor $(COLORS_FLAG) --show-deprecated --blame .
+
+ecs: ## Check PHP coding style with ECS
+	@php ./vendor/bin/ecs --version
+
+	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) --clear-cache src tests
 
 phpcs: ## Check PHP coding standards with PHP CodeSniffer
 	@php ./vendor/bin/phpcs --version
@@ -99,9 +106,6 @@ phpcs: ## Check PHP coding standards with PHP CodeSniffer
 
 phpinsights: ## Analyze PHP code quality with PHP Insights
 	@php -d error_reporting=0 ./vendor/bin/phpinsights analyse $(ANSI_FLAG) --no-interaction --min-quality=95 --min-complexity=85 --min-architecture=100 --min-style=100
-
-phplint: ## Lint PHP files with PHPLint
-	@XDEBUG_MODE=off php ./vendor/bin/phplint lint --no-cache $(ANSI_FLAG)
 
 phpstan: ## Analyze PHP code with PHPStan
 	@@bin/console cache:clear $(ANSI_FLAG)
@@ -150,10 +154,6 @@ psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd
 	@php ./vendor/bin/psalm --no-cache --shepherd --show-info=true --report=./build/psalm.json $(PSALM_COLOR_FLAG)
 
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
-
-typecheck-python: ## Check Python types with Pyright
-	@bash scripts/output/command-output.sh "Python type analysis" \
-		bash -c '. "$$HOME/.nvm/nvm.sh" && python3 scripts/output/native-output.py --indent pyright'
 
 composer-normalize: ## Normalize composer.json
 	$(call MUTATION_WARNING,Rewriting composer.json into normalized formatting)

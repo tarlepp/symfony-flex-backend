@@ -763,6 +763,13 @@ exit 0
                 "infection", "test-command-output", "test-docker-images", "test-make-routing",
                 "run-tests", "run-tests-php", "run-tests-phpdbg",
             )),
+            ("quality", (
+                "check-requirements", "check-skills", "composer-require-checker", "composer-unused",
+                "composer-validate", "lint-configuration", "lint-markdown", "lint-python",
+                "typecheck-python", "lint-workflows", "lint-yaml", "phplint", "php-parallel-lint",
+                "ecs", "phpcs", "phpinsights", "phpstan", "phpstan-github", "psalm",
+                "psalm-github", "psalm-shepherd", "composer-normalize", "ecs-fix",
+            )),
             ("docker", (
                 "docker-builder-platforms", "docker-image-check-updates",
                 "docker-image-digest", "docker-image-verify-pins", "docker-setup-qemu",
@@ -780,6 +787,13 @@ exit 0
                     re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M),
                     list(expected),
                 )
+                if group == "quality":
+                    full = self.make("help")
+
+                    self.assertEqual(full.returncode, 0, full.stderr)
+                    section = full.stdout.split("Linting and static analysis [GROUP=quality]\n", 1)[1]
+                    section = section.split("\n  Dependency, security and license checks", 1)[0]
+                    self.assertEqual(re.findall(r"^    ([a-zA-Z0-9-]+) +", section, re.M), list(expected))
 
         makefile = self.root / "scripts/make/targets/quality.mk"
         original = makefile.read_text()
@@ -792,7 +806,7 @@ exit 0
 
         result = self.make("help", "GROUP=quality")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertLess(result.stdout.index("    phplint "), result.stdout.index("    phpcs "))
+        self.assertLess(result.stdout.index("    phpcs "), result.stdout.index("    phplint "))
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
