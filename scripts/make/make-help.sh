@@ -55,13 +55,20 @@ if [ "$group" != --targets ]; then
     printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
+    if [ "$group" = all ]; then
+        printf '  Routine commands precede overwrite commands; destructive commands appear last.\n'
+        printf '  %s[HOST]%s marks host-only commands in the destructive section.\n' \
+            "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    else
+        printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
+    fi
     printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
         "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
 fi
 
 # REGISTER_TARGET fields are name, group, execution, risk and label. Help uses
-# name, group, risk and registration order, then joins the recipe descriptions.
+# name, group, execution, risk and registration order, then joins the recipe
+# descriptions.
 awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     /^\$\(call REGISTER_TARGET,/ {
         record = $0
@@ -76,6 +83,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         }
 
         groups[name] = fields[2]
+        executions[name] = fields[3]
         risks[name] = fields[4]
         registration_order[name] = ++registrations
     }
@@ -107,13 +115,22 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         }
 
         for (name in descriptions) {
-            print name "\t" descriptions[name] "\t" groups[name] "\t" risks[name] "\t" registration_order[name]
+            print name "\t" descriptions[name] "\t" groups[name] "\t" risks[name] "\t" registration_order[name] "\t" executions[name]
         }
     }
 ' "${makefiles[@]}" | LC_ALL=C sort -t $'\t' -k1,1 | awk -F '\t' \
     -v blue="$OUTPUT_BLUE" -v green="$OUTPUT_GREEN" \
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
     -v indent='  ' -v selected="$group" '
+    function print_entry(group, risk, entry_index, host_marker) {
+        host_marker = selected == "all" && risk == 2 &&
+            entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
+        printf "    %s%-*s%s %s%s%s%s%s\n",
+            green, max_name_width, entry_names[group, risk, entry_index],
+            reset, entry_marker_colors[group, risk, entry_index],
+            entry_markers[group, risk, entry_index], reset, host_marker,
+            entry_descriptions[group, risk, entry_index]
+    }
     BEGIN {
         # Group IDs index titles and entries; order maps display positions to IDs.
         groups["lifecycle"] = 1
@@ -135,7 +152,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         order[8] = 2
     }
     {
-        # Input columns: target, description, group, risk, registration order.
+        # Input columns: target, description, group, risk, registration order, execution.
         if (!($3 in groups) || ($4 != "" && $4 != "DESTRUCTIVE" && $4 != "OVERWRITE")) {
             print indent red "[FAIL]" reset " Invalid help metadata: " $1 > "/dev/stderr"
             invalid = 1
@@ -161,13 +178,18 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         entry_markers[group, risk, entry_index] = marker
         entry_marker_colors[group, risk, entry_index] = marker_color
         entry_descriptions[group, risk, entry_index] = $2
+        entry_executions[group, risk, entry_index] = $6
         if (length($1) > max_name_width) {
             max_name_width = length($1)
         }
         if (entry_index > max_entry_index) {
             max_entry_index = entry_index
         }
-        populated[group] = 1
+        if (selected == "all" && risk == 2) {
+            destructive_populated = 1
+        } else {
+            populated[group] = 1
+        }
     }
     END {
         if (invalid) {
@@ -197,18 +219,29 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                 }
                 first = 0
                 printf "  %s%s%s\n", blue, titles[group], reset
-                for (risk = 0; risk <= 2; risk++) {
+                for (risk = 0; risk <= (selected == "all" ? 1 : 2); risk++) {
                     for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
                         if ((group, risk, entry_index) in entry_names) {
-                            printf "    %s%-*s%s %s%s%s%s\n",
-                                green, max_name_width, entry_names[group, risk, entry_index],
-                                reset, entry_marker_colors[group, risk, entry_index],
-                                entry_markers[group, risk, entry_index],
-                                reset, entry_descriptions[group, risk, entry_index]
+                            print_entry(group, risk, entry_index)
                         }
                     }
                 }
 
+            }
+        }
+        if (destructive_populated) {
+            if (!first) {
+                printf "\n"
+            }
+            first = 0
+            printf "  %sDestructive commands%s\n", red, reset
+            for (i = 1; i <= 8; i++) {
+                group = order[i]
+                for (entry_index = 1; entry_index <= max_entry_index; entry_index++) {
+                    if ((group, 2, entry_index) in entry_names) {
+                        print_entry(group, 2, entry_index)
+                    }
+                }
             }
         }
         if (!first && ENVIRON["OUTPUT_COMPACT_TOP_LEVEL"] != "1") {
