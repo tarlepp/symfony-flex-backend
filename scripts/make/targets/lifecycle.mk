@@ -37,7 +37,7 @@ else
 	$(call COMPOSE_RUN,Build and start the CI PHP service,$(COMPOSE_CI) up $(if $(filter true,$(CI_PREBUILT)),--no-build --pull never,--build) --detach --no-deps php,CI PHP service started; application initialization and readiness were not verified)
 endif
 
-daemon: ## Start application in development mode in background
+daemon: ## Start development in background; may install dependencies, replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -47,7 +47,7 @@ else
 	$(call COMPOSE_RUN,Start development services in background,docker compose up --detach,Development containers started; readiness was not verified)
 endif
 
-daemon-build: ## Build containers and start application in development mode in background
+daemon-build: ## Build and start development in background; may install dependencies, replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -57,7 +57,7 @@ else
 	$(call COMPOSE_RUN,Build and start development services in background,docker compose up --build --detach,Development containers built and started; readiness was not verified)
 endif
 
-daemon-prod: ## Build and start application in local production mode in background
+daemon-prod: ## Build and start local production in background; may replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -85,7 +85,7 @@ else
 	$(call STREAM_COMMAND,Following PHP nginx and MariaDB logs; Ctrl-C stops following,env HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) docker compose logs --follow php nginx mariadb)
 endif
 
-start: ## Start application in development mode + watch output
+start: ## Start and attach to development; may install dependencies, replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -95,7 +95,7 @@ else
 	$(call COMPOSE_RUN,Start and attach to development services,docker compose up,Development foreground session ended; readiness was not verified,PROGRESS=never)
 endif
 
-start-build: ## Build containers and start application in development mode + watch output
+start-build: ## Build, start and attach to development; may install dependencies, replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -105,7 +105,7 @@ else
 	$(call COMPOSE_RUN,Build and attach to development services,docker compose up --build,Development build and foreground session ended; readiness was not verified,PROGRESS=never)
 endif
 
-start-prod: ## Build and start application in local production mode + watch output
+start-prod: ## Build, start and attach to local production; may replace JWT keys and run migrations
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else

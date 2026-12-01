@@ -386,7 +386,10 @@ Lifecycle commands report completion only after Compose succeeds. Development
 application is ready. `daemon-prod` waits for Compose running/health checks but
 does not verify HTTP. Foreground `start*` completion means the attached session
 ended; interruption is reported as cancellation. Startup warnings describe
-entrypoint dependency installation, key generation, and migrations.
+entrypoint dependency installation, key replacement, and migrations. Development
+startup may install dependencies, replace JWT keys, and run migrations; local
+production startup may replace JWT keys and run migrations. The CI startup
+override bypasses application initialization.
 
 Shells and streaming logs remain attached directly, with a `[RUN]` message and
 no premature or final success banner. The shared command helper's
@@ -514,11 +517,12 @@ composer-validate           # Validate composer.json
 configuration               # Display the current application configuration
 configure-ci                # [OVERWRITE] Configure application and JWT keys
                             # (GitHub Actions only)
-daemon                      # Start application in development mode in
-                            # background
-daemon-build                # Build containers and start application in
-                            # development mode in background
-daemon-prod                 # Build and start local production in background
+daemon                      # Start development in background; may install
+                            # dependencies, replace JWT keys and run migrations
+daemon-build                # Build and start development in background; may
+                            # install dependencies, replace JWT keys and run migrations
+daemon-prod                 # Build and start local production in background;
+                            # may replace JWT keys and run migrations
 docker-build-multi-platform # Build and push multi-platform image (asks
                             # PLATFORMS, DOCKERFILE, TARGET, TAG, BUILDER)
 docker-build-platform       # Build image for single platform (asks
@@ -594,11 +598,12 @@ run-tests-php               # [DESTRUCTIVE] Run PHPUnit tests with PHP;
                             # clear build/logs and test cache
 run-tests                   # [DESTRUCTIVE] Run PHPUnit tests with phpdbg if
                             # available; clear build/logs and test cache
-start                       # Start application in development mode + watch
-                            # output
-start-build                 # Build containers and start application in
-                            # development mode + watch output
-start-prod                  # Build and start local production + watch output
+start                       # Start and attach to development; may install
+                            # dependencies, replace JWT keys and run migrations
+start-build                 # Build, start and attach to development; may install
+                            # dependencies, replace JWT keys and run migrations
+start-prod                  # Build, start and attach to local production;
+                            # may replace JWT keys and run migrations
 stop                        # Stop and remove application containers and
                             # networks; retain named volumes
 test-make-routing           # Test local and CI Make command forwarding
