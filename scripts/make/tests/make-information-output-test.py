@@ -291,10 +291,42 @@ exit 0
         self.assertRegex(result.stdout, r"generate-jwt-keys +\[OVERWRITE\]")
         self.assertNotIn("\033", result.stdout)
 
+        help_lines = {
+            match.group(1): line
+            for line in result.stdout.splitlines()
+            if (match := re.match(r"^    ([a-zA-Z0-9-]+) +(.*)$", line))
+        }
+        marker_positions = {
+            help_lines[name].index("[OVERWRITE]")
+            for name in (
+                "docker-build-platform",
+                "docker-build-pre-pr-development",
+                "docker-build-pre-pr-production",
+                "docker-image-update-pins",
+            )
+        }
+        self.assertEqual(len(marker_positions), 1)
+
         result = self.make("help", COLOR="always")
 
         self.assertIn("\033[34m", result.stdout)
-        self.assertIn("\033[33m[DESTRUCTIVE]", result.stdout)
+        self.assertIn("  \033[34mRun from the repository root.\033[0m", result.stdout)
+        self.assertIn("  \033[34mFilter:\033[0m", result.stdout)
+        self.assertIn("  \033[34mGroups:\033[0m", result.stdout)
+        self.assertIn(
+            "  \033[31m[DESTRUCTIVE]\033[0m deletes/stops resources; "
+            "\033[33m[OVERWRITE]\033[0m replaces files or tags.",
+            result.stdout,
+        )
+        destructive_entry = next(
+            line for line in result.stdout.splitlines() if "docker-prune" in line
+        )
+        overwrite_entry = next(
+            line for line in result.stdout.splitlines() if "generate-jwt-keys" in line
+        )
+        self.assertIn("\033[31m[DESTRUCTIVE]", destructive_entry)
+        self.assertNotIn("\033[33m[DESTRUCTIVE]", destructive_entry)
+        self.assertIn("\033[33m[OVERWRITE]", overwrite_entry)
 
         result = self.make("help", COLOR="always", NO_COLOR="1")
 
