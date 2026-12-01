@@ -1006,7 +1006,7 @@ exit 0
     def test_phpmetrics_help_discloses_missing_junit_fallback(self):
         description = (
             "[OVERWRITE] Generate a PhpMetrics HTML report; "
-            "run tests if build/logs/junit.xml is missing"
+            "if build/logs/junit.xml is missing, run tests that clear build/logs and test cache"
         )
         for arguments in ((), ("GROUP=reports",)):
             with self.subTest(arguments=arguments):

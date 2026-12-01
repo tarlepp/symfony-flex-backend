@@ -555,7 +555,8 @@ phpinsights                 # Analyze PHP code quality with PHP Insights
 phplint                     # Lint PHP files with PHPLint
 phploc                      # [OVERWRITE] Generate a PHPLOC JSON report
 phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report;
-                            # run tests if build/logs/junit.xml is missing
+                            # if build/logs/junit.xml is missing, run tests
+                            # that clear build/logs and test cache
 php-parallel-lint           # Lint PHP files with `php-parallel-lint`
 phpstan-github              # Analyze PHP with PHPStan using GitHub output
 phpstan                     # Analyze PHP code with PHPStan
