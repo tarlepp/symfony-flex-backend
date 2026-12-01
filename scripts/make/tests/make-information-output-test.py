@@ -43,7 +43,7 @@ def help_entries(output):
         match = re.match(r"^    ([a-zA-Z0-9-]+) +(.*)$", line)
         if match:
             name = match.group(1)
-            entries[name] = match.group(2)
+            entries[name] = re.sub(r"(\[(?:DESTRUCTIVE|OVERWRITE|HOST)\]) +", r"\1 ", match.group(2))
         elif name and re.match(r"^ {5,}\S", line):
             entries[name] += " " + line.strip()
         else:
@@ -624,7 +624,8 @@ exit 0
             capture_output=True, text=True, check=True,
         )
         expected = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
-        for group in ("all", "docker", "reports"):
+        for group in ("all", "lifecycle", "setup", "information", "tests",
+                      "quality", "checks", "reports", "docker"):
             for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
                 with self.subTest(group=group, color=color, no_color=no_color):
                     result = self.make(
@@ -637,6 +638,25 @@ exit 0
                     self.assertTrue(entries)
                     for name, description in entries.items():
                         self.assertEqual(description, expected[name], name)
+                    positions = set()
+                    description_column = None
+                    for line in plain.splitlines():
+                        if re.match(r"^  \S", line):
+                            if positions:
+                                self.assertEqual(len(positions), 1, (group, positions))
+                            positions = set()
+                            description_column = None
+                        match = re.match(
+                            r"^    ([a-zA-Z0-9-]+) +(?:(?:\[(?:DESTRUCTIVE|OVERWRITE|HOST)\]) +)*(\S.*)$",
+                            line,
+                        )
+                        if match:
+                            description_column = match.start(2)
+                            positions.add(description_column)
+                        elif description_column is not None and re.match(r"^ {5,}\S", line):
+                            self.assertEqual(len(line) - len(line.lstrip()), description_column, line)
+                    if positions:
+                        self.assertEqual(len(positions), 1, (group, positions))
                     if group == "all":
                         self.assertEqual(entries, expected)
                         self.assertIn(
