@@ -703,6 +703,22 @@ wrap at 100 columns when possible, with continuations aligned to the description
 long unbreakable words or target names may exceed that width. Shell completion
 entries stay unwrapped.
 
+Set `HELP_COMPACT=1` for the two-line layout and 80-column description wrapping;
+long unbreakable words or target names may exceed that width. The default is
+`HELP_COMPACT=0`. From the repository root on the Docker host or in the PHP
+development container:
+
+```bash
+make help HELP_COMPACT=1
+make help GROUP=quality HELP_COMPACT=1
+```
+
+The direct equivalent from either environment is:
+
+```bash
+HELP_COMPACT=1 bash scripts/make/make-help.sh quality
+```
+
 From the repository root on the Docker host (no running services required):
 
 ```bash

@@ -110,7 +110,9 @@ Inspect the implementation and its actual callers:
    registration order. Help descriptions align within each displayed section and
    wrap at 100 columns where possible, with continuations aligned to their
    descriptions; long words or target names can exceed that width. Completion
-   entries stay unwrapped and alphabetical.
+   entries stay unwrapped and alphabetical. `HELP_COMPACT=1` puts each target
+   and its markers above a description wrapped at 80 columns where possible;
+   long words or names can exceed that width. It does not change completion.
 
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,

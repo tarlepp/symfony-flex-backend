@@ -7,8 +7,10 @@
 #   From the repository root on the Docker host or in the PHP container:
 #     make help
 #     make help GROUP=checks
+#     make help HELP_COMPACT=1
 #   Direct invocation from the repository root:
 #     bash scripts/make/make-help.sh checks
+#     HELP_COMPACT=1 bash scripts/make/make-help.sh checks
 #     bash scripts/make/make-help.sh --targets
 #   The --targets mode emits tab-separated completion entries.
 #
@@ -29,8 +31,14 @@ set -euo pipefail
 source "$(dirname "$0")/../output/command-output.sh"
 
 group=${1:-all}
+compact=${HELP_COMPACT:-0}
 if [ "$#" -gt 0 ]; then
     shift
+fi
+
+if [ "$group" != --targets ] && [[ ! "$compact" =~ ^[01]$ ]]; then
+    OUTPUT_STATUS_INDENT='  ' output_status FAIL 'HELP_COMPACT must be 0 or 1'
+    exit 64
 fi
 
 if [[ ! "$group" =~ ^(all|information|tests|quality|checks|reports|setup|lifecycle|docker|--targets)$ ]]; then
@@ -55,16 +63,27 @@ if [ "$group" != --targets ]; then
     printf '  On the Docker host, non-[HOST] commands are forwarded to the PHP container.\n'
     printf '  Inside the PHP container, non-[HOST] commands run directly.\n'
     printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
-        "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    printf '  %sLayout:%s make help HELP_COMPACT=1 (80-column descriptions)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    if [ "$compact" = 1 ]; then
+        printf '  %sGroups:%s lifecycle, setup, information, tests, quality,\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
+        printf '          checks, reports, docker\n'
+    else
+        printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
+            "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    fi
     if [ "$group" = all ]; then
         printf '  Routine commands precede overwrite commands; destructive commands appear last.\n'
     else
         printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
     fi
     printf '  %s[HOST]%s marks commands that must run on the Docker host.\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
-        "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
+    if [ "$compact" = 1 ]; then
+        printf '  %s[DESTRUCTIVE]%s deletes/stops resources;\n' "$OUTPUT_RED" "$OUTPUT_RESET"
+        printf '  %s[OVERWRITE]%s replaces files or tags.\n\n' "$OUTPUT_YELLOW" "$OUTPUT_RESET"
+    else
+        printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
+            "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
+    fi
 fi
 
 # REGISTER_TARGET fields are name, group, execution, risk and label. Help uses
@@ -122,21 +141,33 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
 ' "${makefiles[@]}" | LC_ALL=C sort -t $'\t' -k1,1 | awk -F '\t' \
     -v blue="$OUTPUT_BLUE" -v green="$OUTPUT_GREEN" \
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
-    -v indent='  ' -v selected="$group" '
+    -v indent='  ' -v selected="$group" -v compact="$compact" '
     function print_entry(group, risk, entry_index, section, host_marker, host_text, column, padding, width, words, count, line, i) {
         host_text = entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
         host_marker = host_text == "" ? "" : blue "[HOST]" reset " "
         section = selected == "all" && risk == 2 ? 0 : group
-        column = 5 + max_name_width + section_marker_width[section]
+        column = compact == 1 ? 6 : 5 + max_name_width + section_marker_width[section]
         padding = section_marker_width[section] - length(entry_markers[group, risk, entry_index]) - length(host_text)
-        width = 100 - column
+        width = (compact == 1 ? 80 : 100) - column
         count = split(entry_descriptions[group, risk, entry_index], words, / +/)
         line = ""
-        printf "    %s%-*s%s %s%s%s%s",
-            green, max_name_width, entry_names[group, risk, entry_index],
-            reset, entry_marker_colors[group, risk, entry_index],
-            entry_markers[group, risk, entry_index], reset, host_marker
-        printf "%*s", padding, ""
+        if (compact == 1) {
+            printf "    %s%s%s", green, entry_names[group, risk, entry_index], reset
+            if (entry_markers[group, risk, entry_index] != "") {
+                printf " %s[%s]%s", entry_marker_colors[group, risk, entry_index],
+                    risk == 2 ? "DESTRUCTIVE" : "OVERWRITE", reset
+            }
+            if (host_text != "") {
+                printf " %s[HOST]%s", blue, reset
+            }
+            printf "\n%*s", column, ""
+        } else {
+            printf "    %s%-*s%s %s%s%s%s",
+                green, max_name_width, entry_names[group, risk, entry_index],
+                reset, entry_marker_colors[group, risk, entry_index],
+                entry_markers[group, risk, entry_index], reset, host_marker
+            printf "%*s", padding, ""
+        }
         for (i = 1; i <= count; i++) {
             if (line != "" && length(line) + 1 + length(words[i]) > width) {
                 printf "%s\n%*s", line, column, ""
