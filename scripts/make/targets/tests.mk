@@ -1,3 +1,13 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Application tests and tooling regressions
+$(call REGISTER_TARGET,infection,tests,wrapped)
+$(call REGISTER_TARGET,run-tests,tests,wrapped)
+$(call REGISTER_TARGET,run-tests-php,tests,wrapped,,Run PHPUnit tests)
+$(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped)
+$(call REGISTER_TARGET,test-command-output,tests,direct)
+$(call REGISTER_TARGET,test-docker-images,tests,direct)
+$(call REGISTER_TARGET,test-make-routing,tests,direct)
+else
 # Application tests and tooling regressions
 
 infection: ## Runs Infection to codebase
@@ -41,3 +51,4 @@ test-make-routing: ## Test host and CI container command routing
 	@bash scripts/output/command-output.sh "Make container routing (offline mocked tests)" \
 		$(INDENT_OUTPUT) \
 		env -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE bash scripts/make/tests/make-container-test.sh
+endif

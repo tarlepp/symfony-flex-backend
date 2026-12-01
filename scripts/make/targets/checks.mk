@@ -1,3 +1,14 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Dependency, security and license checks
+$(call REGISTER_TARGET,check-action-updates,checks,direct)
+$(call REGISTER_TARGET,check-dependencies-latest,checks,direct)
+$(call REGISTER_TARGET,check-dependencies-minor,checks,direct)
+$(call REGISTER_TARGET,check-dependencies-patch,checks,direct)
+$(call REGISTER_TARGET,check-licenses,checks,wrapped,,Read dependency license summary)
+$(call REGISTER_TARGET,check-security,checks,direct)
+$(call REGISTER_TARGET,pre-pr-checks,checks,host,OVERWRITE,Run CI-selected local PR checks)
+$(call REGISTER_TARGET,pre-pr-checks-all,checks,host,OVERWRITE,Run all local PR checks)
+else
 # Dependency, security and license checks
 
 check-action-updates: ## Check pinned GitHub Actions and available updates
@@ -42,3 +53,4 @@ else
 	+@bash scripts/make/pre-pr-checks.sh --all
 endif
 pre-pr-checks pre-pr-checks-all: export XDEBUG_MODE := coverage
+endif

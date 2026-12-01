@@ -73,10 +73,12 @@ checks.
 
 [Make comparison]: TESTING.md#comparing-make-commands
 
-The Makefile target registry and included recipe fragments use the same order as
-help: group, then routine/overwrite/destructive risk, then alphabetical target
-name. Group comments mark both sections; keep registrations and recipes aligned
-when adding commands.
+Target metadata and recipes are grouped in the matching files under
+`scripts/make/targets/`, following help order: group, then
+routine/overwrite/destructive risk, then alphabetical target name. Before
+dispatch, the Makefile reads each fragment to register targets; after routing,
+it reads them again to define recipes. Keep both sections aligned when adding
+commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:
@@ -255,11 +257,11 @@ PhpMetrics output is summarized when its test job runs. PR runs also summarize
 changes by area from the merge base to the PR head.
 
 Target groups, risk markers, execution routing, and wrapped labels share the
-Makefile's `REGISTER_TARGET` metadata. Recipe descriptions remain beside their
-commands; help no longer guesses categories or risk from target names.
-Registered commands are always `.PHONY`: a file named `help`, `ecs`, or another
-command cannot suppress its execution. Report generators remain commands even
-when their output files already exist.
+`REGISTER_TARGET` metadata in the matching target fragment. Recipe descriptions
+remain beside their commands; help no longer guesses categories or risk from
+target names. Registered commands are always `.PHONY`: a file named `help`,
+`ecs`, or another command cannot suppress its execution. Report generators
+remain commands even when their output files already exist.
 
 Verify command output contracts from the repository root on the Docker host with
 development services already running:

@@ -36,14 +36,38 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def make_source_text():
-    """Expand included target fragments where Make parses them."""
+    """Expand target registrations and recipes at their Make parse locations."""
     makefile = ROOT / "Makefile"
+    source = makefile.read_text()
+    fragment_match = re.search(
+        r"^TARGET_MAKEFILES := \\\n(.*?)^TARGET_REGISTRY_ONLY :=",
+        source,
+        flags=re.M | re.S,
+    )
+    assert fragment_match is not None
+    fragments = re.findall(r"scripts/make/targets/\S+", fragment_match.group(1))
+    include = "include $(TARGET_MAKEFILES)"
+    first_include = source.index(include)
+    second_include = source.index(include, first_include + len(include))
+    registrations = []
+    recipes = []
 
-    return re.sub(
-        r"^include (scripts/make/targets/\S+)$",
-        lambda match: (ROOT / match.group(1)).read_text().rstrip("\n"),
-        makefile.read_text(),
-        flags=re.M,
+    for fragment in fragments:
+        content = (ROOT / fragment).read_text().rstrip("\n")
+        _, _, content = content.partition("\n")
+        registration, separator, recipe = content.partition("\nelse\n")
+        assert separator
+        recipe, separator, _ = recipe.rpartition("\nendif")
+        assert separator
+        registrations.append(registration)
+        recipes.append(recipe)
+
+    return (
+        source[:first_include]
+        + "\n".join(registrations)
+        + source[first_include + len(include):second_include]
+        + "\n".join(recipes)
+        + source[second_include + len(include):]
     )
 
 
@@ -419,12 +443,12 @@ exit 0
                     self.assertNotRegex(result.stderr, r"make(?:\[[0-9]+\])?: \*\*\*")
 
     def test_metadata_drives_help_routing_and_completion_labels(self):
-        makefile = self.root / "Makefile"
-        original = makefile.read_text()
+        quality_makefile = self.root / "scripts/make/targets/quality.mk"
+        quality_original = quality_makefile.read_text()
         registration = (
             "$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)"
         )
-        makefile.write_text(original.replace(
+        quality_makefile.write_text(quality_original.replace(
             registration,
             "$(call REGISTER_TARGET,phpcs,reports,wrapped,OVERWRITE)",
         ))
@@ -433,25 +457,33 @@ exit 0
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(result.stdout.split("Reports and uploads\n", 1)[1],
                          r"phpcs +\[OVERWRITE\]")
+        information_makefile = self.root / "scripts/make/targets/information.mk"
+        information_original = information_makefile.read_text()
         registration = "$(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)"
 
-        makefile.write_text(original.replace(registration,
-                                            "$(call REGISTER_TARGET,configuration,information,wrapped,,Custom label)"))
+        information_makefile.write_text(information_original.replace(
+            registration,
+            "$(call REGISTER_TARGET,configuration,information,wrapped,,Custom label)",
+        ))
         result = self.make("configuration")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("[RUN] Custom label", result.stderr)
         self.assertIn("[OK] Custom label", result.stderr)
         self.assertNotIn("Read application configuration", result.stderr)
-        makefile.write_text(original.replace(registration,
-                                            "$(call REGISTER_TARGET,configuration,information,direct)"))
+        information_makefile.write_text(information_original.replace(
+            registration,
+            "$(call REGISTER_TARGET,configuration,information,direct)",
+        ))
         result = self.make("configuration")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("[RUN]", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
-        makefile.write_text(original.replace(registration,
-                                            "$(call REGISTER_TARGET,configuration,information,host)"))
+        information_makefile.write_text(information_original.replace(
+            registration,
+            "$(call REGISTER_TARGET,configuration,information,host)",
+        ))
         result = self.make("configuration", "INSIDE_DOCKER_CONTAINER=0")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -549,7 +581,7 @@ exit 0
         self.assertEqual(self.calls.read_text(), "")
 
     def test_incomplete_or_invalid_metadata_fails_explicitly(self):
-        makefile = self.root / "Makefile"
+        makefile = self.root / "scripts/make/targets/quality.mk"
         original = makefile.read_text()
         registration = (
             "$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)"

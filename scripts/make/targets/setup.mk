@@ -1,3 +1,18 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Setup, dependencies and application maintenance
+$(call REGISTER_TARGET,install,setup,wrapped,,Install application dependencies)
+$(call REGISTER_TARGET,install-tools,setup,wrapped,,Install tool dependencies)
+$(call REGISTER_TARGET,update,setup,wrapped,,Update application dependencies)
+$(call REGISTER_TARGET,update-tools,setup,wrapped,,Update tool dependencies)
+$(call REGISTER_TARGET,configure-ci,setup,wrapped,OVERWRITE,Configure CI environment and JWT keys)
+$(call REGISTER_TARGET,generate-jwt-keys,setup,wrapped,OVERWRITE,Generate JWT key pair)
+$(call REGISTER_TARGET,generate-ssl-cert,setup,wrapped,OVERWRITE,Generate local TLS certificates)
+$(call REGISTER_TARGET,local-configuration,setup,wrapped,OVERWRITE,Create local configuration)
+$(call REGISTER_TARGET,cache-clear,setup,wrapped,DESTRUCTIVE,Clear application cache)
+$(call REGISTER_TARGET,cache-warmup,setup,wrapped,DESTRUCTIVE,Rebuild application cache)
+$(call REGISTER_TARGET,clear,setup,wrapped,DESTRUCTIVE,Remove application and tool dependencies)
+$(call REGISTER_TARGET,clear-tools,setup,wrapped,DESTRUCTIVE,Remove tool dependencies)
+else
 # Setup, dependencies and application maintenance
 
 install: ## Install project Composer dependencies
@@ -68,3 +83,4 @@ clear-tools: ## Clears all tools dependencies
 	$(call MUTATION_WARNING,Deleting vendor directories under tools; tool dependencies must be reinstalled)
 	@find tools -type d -name vendor -prune -exec rm -rf -- {} +
 	@bash scripts/output/command-output.sh --status INFO "Restart development containers after reinstalling dependencies"
+endif

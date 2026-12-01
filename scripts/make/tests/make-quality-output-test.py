@@ -64,14 +64,38 @@ READABLE_LABELS = {
 
 
 def make_source_text():
-    """Expand included target fragments where Make parses them."""
+    """Expand target registrations and recipes at their Make parse locations."""
     makefile = ROOT / "Makefile"
+    source = makefile.read_text()
+    fragment_match = re.search(
+        r"^TARGET_MAKEFILES := \\\n(.*?)^TARGET_REGISTRY_ONLY :=",
+        source,
+        flags=re.M | re.S,
+    )
+    assert fragment_match is not None
+    fragments = re.findall(r"scripts/make/targets/\S+", fragment_match.group(1))
+    include = "include $(TARGET_MAKEFILES)"
+    first_include = source.index(include)
+    second_include = source.index(include, first_include + len(include))
+    registrations = []
+    recipes = []
 
-    return re.sub(
-        r"^include (scripts/make/targets/\S+)$",
-        lambda match: (ROOT / match.group(1)).read_text().rstrip("\n"),
-        makefile.read_text(),
-        flags=re.M,
+    for fragment in fragments:
+        content = (ROOT / fragment).read_text().rstrip("\n")
+        _, _, content = content.partition("\n")
+        registration, separator, recipe = content.partition("\nelse\n")
+        assert separator
+        recipe, separator, _ = recipe.rpartition("\nendif")
+        assert separator
+        registrations.append(registration)
+        recipes.append(recipe)
+
+    return (
+        source[:first_include]
+        + "\n".join(registrations)
+        + source[first_include + len(include):second_include]
+        + "\n".join(recipes)
+        + source[second_include + len(include):]
     )
 
 
@@ -519,7 +543,7 @@ done
         self.assertNotIn("[OK]", result.stderr)
 
     def test_registered_commands_ignore_same_named_files_in_raw_recipe_dry_runs(self):
-        targets = re.findall(r"^\$\(call REGISTER_TARGET,([^,]+),", (ROOT / "Makefile").read_text(), re.M)
+        targets = re.findall(r"^\$\(call REGISTER_TARGET,([^,]+),", make_source_text(), re.M)
 
         for target in targets:
             (self.root / target).touch()

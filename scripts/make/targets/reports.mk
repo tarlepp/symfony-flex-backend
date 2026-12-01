@@ -1,3 +1,10 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Reports and uploads
+$(call REGISTER_TARGET,phploc,reports,wrapped,,Generate PHPLOC report)
+$(call REGISTER_TARGET,phpmetrics,reports,wrapped,,Generate PhpMetrics report)
+$(call REGISTER_TARGET,report-coveralls,reports,wrapped,,Submit coverage to Coveralls)
+$(call REGISTER_TARGET,prepare-sonar-reports,reports,wrapped,OVERWRITE,Prepare local Sonar reports; no upload is performed)
+else
 # Reports and uploads
 
 phploc: ## Runs `phploc` and create json output
@@ -38,3 +45,4 @@ report-coveralls: ## Upload coverage to Coveralls
 
 prepare-sonar-reports: ## Copy test reports with relative paths for the host-side Sonar action
 	@bash scripts/reports/prepare-sonar-reports.sh
+endif
