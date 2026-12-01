@@ -24,7 +24,7 @@ else
 	$(call STREAM_COMMAND,Opening Bash in the PHP container,env HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) $(COMPOSE_EXEC) exec php bash --rcfile /app/scripts/make/bashrc.sh -i)
 endif
 
-ci-start: ## Build and start the Compose PHP development service for CI (host only)
+ci-start: ## Build and start the Compose PHP development service for CI
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -115,7 +115,7 @@ else
 	$(call COMPOSE_RUN,Build and attach to local production services,$(COMPOSE_PROD) up --build,Local production foreground session ended,PROGRESS=never)
 endif
 
-ci-stop: ## Stop CI containers (host only)
+ci-stop: ## Stop CI containers
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else

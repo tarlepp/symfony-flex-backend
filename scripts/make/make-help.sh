@@ -57,11 +57,10 @@ if [ "$group" != --targets ]; then
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
     if [ "$group" = all ]; then
         printf '  Routine commands precede overwrite commands; destructive commands appear last.\n'
-        printf '  %s[HOST]%s marks host-only commands in the destructive section.\n' \
-            "$OUTPUT_BLUE" "$OUTPUT_RESET"
     else
         printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
     fi
+    printf '  %s[HOST]%s marks host-only commands.\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
         "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
 fi
@@ -123,8 +122,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
     -v indent='  ' -v selected="$group" '
     function print_entry(group, risk, entry_index, host_marker) {
-        host_marker = selected == "all" && risk == 2 &&
-            entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
+        host_marker = entry_executions[group, risk, entry_index] == "host" ? blue "[HOST]" reset " " : ""
         printf "    %s%-*s%s %s%s%s%s%s\n",
             green, max_name_width, entry_names[group, risk, entry_index],
             reset, entry_marker_colors[group, risk, entry_index],
@@ -162,7 +160,8 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         group = groups[$3]
         if (selected == "--targets") {
             marker = $4 == "" ? "" : "[" $4 "] "
-            records = records $1 "\t" marker $2 "\n"
+            host_marker = $6 == "host" ? "[HOST] " : ""
+            records = records $1 "\t" marker host_marker $2 "\n"
             next
         }
 

@@ -103,9 +103,11 @@ Inspect the implementation and its actual callers:
    help rules. `COMMAND_TARGETS` keeps commands `.PHONY` despite same-named files,
    including raw recursive recipes. Help accepts `GROUP` filters without Docker
    and preserves the full inventory and risk ordering. Full help moves destructive
-   commands to a final section and marks host-only entries; filtered help retains
-   them in their original group. Within a group and risk level, help follows target
-   registration order; completion entries remain alphabetical.
+   commands to a final section; filtered help retains them in their original group.
+   Both help views and completion mark host-only entries from registration metadata.
+   Within a group and risk level, help follows target registration order; completion
+   entries remain alphabetical.
+
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,
    while stopped containers remain eligible for logs. Preserve mixed goals,
