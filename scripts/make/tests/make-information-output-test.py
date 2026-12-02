@@ -40,7 +40,7 @@ def make_source_text():
     makefile = ROOT / "Makefile"
     source = makefile.read_text()
     fragment_match = re.search(
-        r"^TARGET_MAKEFILES := \\\n(.*?)^TARGET_REGISTRY_ONLY :=",
+        r"^TARGET_MAKEFILES := \\\n(.*?)^TARGET_FRAGMENT_PHASE :=",
         source,
         flags=re.M | re.S,
     )

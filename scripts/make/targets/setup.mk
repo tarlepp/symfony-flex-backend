@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Setup, dependencies and application maintenance
 $(call REGISTER_TARGET,install,setup,wrapped,,Install application dependencies)
 $(call REGISTER_TARGET,install-tools,setup,wrapped,,Install tool dependencies)

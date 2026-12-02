@@ -93,7 +93,7 @@ endef
 $(call REGISTER_TARGET,help,hidden,host)
 $(call REGISTER_TARGET,info,hidden,host)
 
-# Target fragments are registered before dispatch and define recipes after routing.
+# Each fragment registers metadata before dispatch and defines recipes afterward.
 TARGET_MAKEFILES := \
 	scripts/make/targets/information.mk \
 	scripts/make/targets/tests.mk \
@@ -103,7 +103,8 @@ TARGET_MAKEFILES := \
 	scripts/make/targets/setup.mk \
 	scripts/make/targets/lifecycle.mk \
 	scripts/make/targets/docker.mk
-TARGET_REGISTRY_ONLY := 1
+
+TARGET_FRAGMENT_PHASE := registry
 include $(TARGET_MAKEFILES)
 
 ci-detect-changes: export BASE_SHA ?= HEAD^
@@ -219,7 +220,7 @@ info:
 export DEPENDENCY_OPTIONS ?=
 
 # Recipes stay out of host forwarding and wrapped-output dispatch.
-TARGET_REGISTRY_ONLY := 0
+TARGET_FRAGMENT_PHASE := recipes
 include $(TARGET_MAKEFILES)
 endif # Wrapped-goal dispatch
 endif # Local execution path

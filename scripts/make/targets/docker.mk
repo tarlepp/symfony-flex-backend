@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Docker images and host maintenance (host)
 $(call REGISTER_TARGET,docker-builder-platforms,docker,host)
 $(call REGISTER_TARGET,docker-image-check-updates,docker,host)

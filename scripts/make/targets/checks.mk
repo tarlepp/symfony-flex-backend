@@ -1,4 +1,4 @@
-ifeq ($(TARGET_REGISTRY_ONLY),1)
+ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Dependency, security and license checks
 $(call REGISTER_TARGET,check-action-updates,checks,direct)
 $(call REGISTER_TARGET,check-dependencies-latest,checks,direct)
