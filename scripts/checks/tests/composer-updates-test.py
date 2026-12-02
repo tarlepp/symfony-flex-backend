@@ -141,6 +141,9 @@ else:
         body = (self.reports / "pr.md").read_text()
 
         self.assertIn("1.2.3 -> 1.4.0", body)
+        self.assertIn("2 changed package entries across 2 Composer projects", body)
+        self.assertIn("<summary>Application: 1 changed (1 direct, 0 transitive)</summary>", body)
+        self.assertIn("<summary>Tools: tools/analyzer: 1 changed (1 direct, 0 transitive)</summary>", body)
         self.assertIn("await normal PR CI", body)
         self.assertIn("passed inside the development", body)
 
@@ -157,6 +160,34 @@ else:
         manifest = json.loads((self.root / "composer.json").read_text())
         self.assertEqual(manifest["require"]["php"], "^8.5.13")
         self.assertEqual(manifest["require"]["ext-json"], "*")
+
+    def test_report_distinguishes_direct_transitive_added_removed_and_metadata_changes(self):
+        for project, changes in (
+            (".", [
+                {"name": "vendor/direct", "before": "1.0.0", "after": "1.1.0", "direct": True},
+                {"name": "vendor/metadata", "before": "dev-latest", "after": "dev-latest", "direct": False},
+                {"name": "vendor/new", "before": None, "after": "2.0.0", "direct": False},
+                {"name": "vendor/old", "before": "1.0.0", "after": None, "direct": False},
+            ]),
+            ("tools/analyzer", []),
+        ):
+            identifier = hashlib.sha256(project.encode()).hexdigest()
+            (self.reports / f"changes-{identifier}.json").write_text(json.dumps(changes))
+
+        result = self.run_helper("report")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = (self.reports / "pr.md").read_text()
+        self.assertIn("4 changed package entries across 1 Composer project", body)
+        self.assertIn("1 direct, 3 transitive", body)
+        self.assertIn("`vendor/direct`: 1.0.0 -> 1.1.0", body)
+        self.assertIn("`vendor/metadata`: dev-latest (lock metadata or reference changed)", body)
+        self.assertIn("`vendor/new`: added 2.0.0", body)
+        self.assertIn("`vendor/old`: removed 1.0.0", body)
+        self.assertNotIn("Tools: tools/analyzer", body)
+        self.assertNotIn("includes lock metadata changes", body)
+
+        (self.reports / f"changes-{hashlib.sha256(b'tools/analyzer').hexdigest()}.json").unlink()
+        self.assertNotEqual(self.run_helper("report").returncode, 0)
 
     def test_existing_range_constraints_and_dev_sections_are_preserved(self):
         self.project(".", "require-dev", "^1.2")
@@ -367,6 +398,13 @@ else:
         self.assertEqual(job["permissions"], {"contents": "read", "issues": "write"})
         steps = job["steps"]
         names = [item["name"] for item in steps]
+        checkout = next(item for item in steps if item["name"] == "Check out the selected branch")
+        self.assertEqual(checkout["with"]["ref"], "${{ github.ref_name }}")
+        self.assertFalse(checkout["with"]["persist-credentials"])
+        check = next(item for item in steps if item["name"] == "Verify the selected commit")
+        self.assertEqual(check["env"]["SOURCE_SHA"], "${{ github.sha }}")
+        self.assertEqual(check["run"], "bash scripts/ci/package-maintenance.sh composer check-source")
+        self.assertLess(names.index("Verify the selected commit"), names.index("Select Composer PR authentication"))
         discovery = next(item["run"] for item in steps if item["name"] == "Discover updates through existing Make checks")
         self.assertEqual(discovery, "bash scripts/ci/package-maintenance.sh composer discover")
         self.assertLess(names.index("Commit tool updates separately"),
@@ -387,6 +425,31 @@ else:
             for job in workflow["jobs"].values():
                 for item in job["steps"]:
                     self.assertNotIn("\n", item.get("run", ""), item["name"])
+
+    def test_branch_checkout_preserves_tool_commit_and_rejects_moved_source(self):
+        def git(*args):
+            return subprocess.run(
+                ["git", *args], cwd=self.root, env=self.env, text=True,
+                capture_output=True, check=True, timeout=10,
+            ).stdout.strip()
+
+        git("init", "-b", "master")
+        git("config", "user.name", "Fixture")
+        git("config", "user.email", "fixture@example.com")
+        git("add", "composer.json", "composer.lock", "tools/analyzer/composer.json", "tools/analyzer/composer.lock")
+        git("commit", "-m", "base")
+        source = git("rev-parse", "HEAD")
+        git("update-ref", "refs/remotes/origin/master", source)
+
+        self.assertEqual(self.run_phase("composer", "check-source", SOURCE_SHA=source).returncode, 0)
+        self.assertNotEqual(self.run_phase("composer", "check-source", SOURCE_SHA="moved").returncode, 0)
+        self.assertEqual(self.run_phase("cve", "check-source", SOURCE_SHA=source).returncode, 2)
+        (self.root / "tools/analyzer/composer.lock").write_text('{"packages": []}')
+        result = self.run_phase("composer", "commit-tools")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(git("symbolic-ref", "--short", "HEAD"), "master")
+        self.assertEqual(git("rev-list", "--count", "origin/master..HEAD"), "1")
+        self.assertEqual(git("diff", "--name-only", "origin/master", "HEAD"), "tools/analyzer/composer.lock")
 
     def run_phase(self, mode, phase, **environment):
         return subprocess.run(

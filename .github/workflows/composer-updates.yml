@@ -26,11 +26,16 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Check out the selected commit
+      - name: Check out the selected branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.ref_name }}
           persist-credentials: false
+
+      - name: Verify the selected commit
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash scripts/ci/package-maintenance.sh composer check-source
 
       - name: Select Composer PR authentication
         id: authentication

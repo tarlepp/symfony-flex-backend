@@ -915,17 +915,22 @@ recipe/configuration changes. Each project must pass Composer validation and a
 locked security audit.
 
 Tool changes are committed separately before application updates; unchanged tools
-produce no empty commit. Final application tests, static analysis and image scans
-run in normal PR CI. Preparation does not prove that the updated application works.
+produce no empty commit. The branch checkout is checked against the triggering
+commit before discovery, so the PR action can retain the tool commit without
+silently updating from a newer base. Final application tests, static analysis and
+image scans run in normal PR CI. Preparation does not prove that the updated
+application works.
 
 The workflow requires the same App or PAT settings described above for image
 maintenance; the App token requests Contents and Pull requests write, not
 Workflows. Missing PR credentials fail before bootstrap. The workflow token has
 separate Issues write permission for tracking only, never for PR creation. The
 PR branch is stable per base branch, so reruns refresh one open update PR. Its
-template-based body reports actual changes and pending CI. Only application/tool
-Composer manifests and lockfiles are included, never documentation or recipes.
-No package names or versions are hard-coded into the updater or this policy.
+template-based body groups package changes by application or tool project,
+distinguishes direct and transitive dependencies, and notes metadata-only changes
+and pending CI. Only application/tool Composer manifests and lockfiles are
+included, never documentation or recipes. No package names or versions are
+hard-coded into the updater or this policy.
 
 One consolidated, marker-identified **Track Composer major upgrades** issue is
 maintained per base branch. It lists stable major candidates across application

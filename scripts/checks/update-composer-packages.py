@@ -226,38 +226,81 @@ def update(project):
         if current and not previous and version(current["version"]) is None:
             raise ValueError(f"New unstable dependency requires manual review: {project}: {name}")
 
-        changes.append(f"* `{project}`: `{name}` "
-                       f"{previous['version'] if previous else '(new)'} -> "
-                       f"{current['version'] if current else '(removed)'} (includes lock metadata changes).")
+        changes.append({
+            "name": name,
+            "before": previous["version"] if previous else None,
+            "after": current["version"] if current else None,
+            "direct": name in direct,
+        })
 
     composer(project, "validate", "--no-check-publish", "--no-check-version")
     composer(project, "audit", "--locked", "--abandoned=ignore")
     (REPORTS / f"changes-{identifier}.json").write_text(json.dumps(changes))
-    print("\n".join(changes) if changes else f"No package updates: {project}")
+    if changes:
+        print("\n".join(f"{project}: {describe_change(change)}" for change in changes))
+    else:
+        print(f"No package updates: {project}")
+
+
+def describe_change(change):
+    before, after = change["before"], change["after"]
+
+    if before is None:
+        description = f"added {after}"
+    elif after is None:
+        description = f"removed {before}"
+    elif before == after:
+        description = f"{before} (lock metadata or reference changed)"
+    else:
+        description = f"{before} -> {after}"
+
+    return f"* `{change['name']}`: {description}"
 
 
 def report():
-    changes = []
+    sections = []
+    total = 0
 
     for project in projects():
         identifier = hashlib.sha256(str(project).encode()).hexdigest()
-        changes.extend(load(REPORTS / f"changes-{identifier}.json"))
+        changes = load(REPORTS / f"changes-{identifier}.json")
+
+        if not changes:
+            continue
+
+        total += len(changes)
+        direct = [change for change in changes if change["direct"]]
+        transitive = [change for change in changes if not change["direct"]]
+        label = "Application" if str(project) == "." else f"Tools: {project}"
+        section = [f"<details>\n<summary>{label}: {len(changes)} changed "
+                   f"({len(direct)} direct, {len(transitive)} transitive)</summary>\n"]
+
+        for heading, items in (("Direct dependencies", direct), ("Transitive dependencies", transitive)):
+            if items:
+                section.extend([f"**{heading}**\n", *map(describe_change, items), ""])
+
+        section.append("</details>")
+        sections.append("\n".join(section))
 
     run = os.environ["UPDATE_RUN_URL"]
+    details = "\n\n".join(sections) if sections else "No package updates."
+    project_label = "project" if len(sections) == 1 else "projects"
     template = Path(".github/pull_request_template.md").read_text()
     body = template.replace("* Describe the change", "* Update compatible Composer minor/patch releases.")
     body = body.replace("* Explain why it is needed", "* Keep application and tooling dependencies current.\n\n"
-                        + "\n".join(changes) + f"\n\nDiscovery and validation: {run}")
+                        + f"{total} changed package entries across {len(sections)} Composer {project_label}. "
+                        + "Expand a project to review its direct and transitive changes.\n\n"
+                        + details + f"\n\nDiscovery and validation: {run}")
     body = body.replace("## Validation", """## Validation
 
 Each Composer project: `composer validate --no-check-publish --no-check-version`
 and `composer audit --locked --abandoned=ignore` passed inside the development
-container, with plugins/scripts disabled. Tool updates were committed separately
+container, with plugins/scripts disabled. Any tool updates were committed separately
 before application updates. Major upgrades were excluded; see the tracking issue.
 Application tests, static analysis and image scans await normal PR CI.
 """, 1)
     (REPORTS / "pr.md").write_text(body)
-    (REPORTS / "changes.md").write_text("\n".join(changes) if changes else "No package updates.")
+    (REPORTS / "changes.md").write_text(details)
 
 
 def main():

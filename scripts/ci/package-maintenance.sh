@@ -9,15 +9,16 @@
 #
 # Details:
 #   Phases: tools, commit-tools, application, prepare, verify, overview.
-#   Composer also supports install, discover and plan. Container commands use
-#   the existing CI PHP service; bootstrap/cleanup remain workflow steps.
+#   Composer also supports check-source, install, discover and plan. Container
+#   commands use the existing CI PHP service; bootstrap/cleanup remain workflow steps.
 #   Discovery writes ignored build/composer-updates/{latest,minor,patch}.json
 #   through the existing Make targets. No application hooks or plugins are run.
 #
 # Environment:
-#   verify reads SOURCE_SHA/BASE_BRANCH and writes the Composer branch output to
-#   GITHUB_OUTPUT. prepare forwards report URLs from the workflow environment;
-#   overview reads workflow outcomes/URLs and writes GITHUB_STEP_SUMMARY.
+#   check-source verifies SOURCE_SHA; verify reads SOURCE_SHA/BASE_BRANCH and
+#   writes the Composer branch output to GITHUB_OUTPUT. prepare forwards report
+#   URLs from the workflow environment; overview reads workflow outcomes/URLs and
+#   writes GITHUB_STEP_SUMMARY.
 #
 # Effects:
 #   Update phases modify package files. commit-tools commits on the ephemeral
@@ -55,6 +56,17 @@ else
 fi
 
 case "$phase" in
+    check-source)
+        if [[ "$mode" != composer ]]; then
+            echo '::error::Only Composer maintenance checks the selected checkout.' >&2
+            exit 2
+        fi
+
+        if [[ "$(git rev-parse HEAD)" != "$SOURCE_SHA" ]]; then
+            echo '::error::The selected branch moved before checkout. Run maintenance again.' >&2
+            exit 1
+        fi
+        ;;
     install)
         if [[ "$mode" != composer ]]; then
             echo '::error::Only Composer maintenance installs the dependency checker.' >&2
