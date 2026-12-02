@@ -50,14 +50,29 @@ endif
 export COLOR ?= auto
 export NO_COLOR
 shell_quote = '$(subst ','"'"',$(1))'
-native_color = $(shell COLOR=$(call shell_quote,$(COLOR)) NO_COLOR=$(call shell_quote,$(NO_COLOR)) MAKE_TERMOUT=$(call shell_quote,$(MAKE_TERMOUT)) TERM=$(call shell_quote,$(TERM)) bash -c 'if [ -z "$$NO_COLOR" ] && { [ "$$COLOR" = always ] || { [ "$$COLOR" = auto ] && [ -n "$$MAKE_TERMOUT" ] && [ "$$TERM" != dumb ]; }; }; then printf always; else printf never; fi')
+
+native_color = $(shell \
+	COLOR=$(call shell_quote,$(COLOR)) \
+	NO_COLOR=$(call shell_quote,$(NO_COLOR)) \
+	MAKE_TERMOUT=$(call shell_quote,$(MAKE_TERMOUT)) \
+	TERM=$(call shell_quote,$(TERM)) \
+	bash -c '\
+		if [ -n "$$NO_COLOR" ]; then \
+			printf never; \
+		elif [ "$$COLOR" = always ]; then \
+			printf always; \
+		elif [ "$$COLOR" = auto ] && \
+			[ -n "$$MAKE_TERMOUT" ] && [ "$$TERM" != dumb ]; then \
+			printf always; \
+		else \
+			printf never; \
+		fi')
+
 ifeq ($(origin NATIVE_COLOR),undefined)
 NATIVE_COLOR := $(native_color)
 endif
-ifeq ($(origin COLOR),command line)
-NATIVE_COLOR := $(native_color)
-endif
-ifeq ($(origin NO_COLOR),command line)
+# Command-line color controls must override an inherited NATIVE_COLOR value.
+ifneq ($(findstring command line,$(origin COLOR) $(origin NO_COLOR)),)
 NATIVE_COLOR := $(native_color)
 endif
 export NATIVE_COLOR
