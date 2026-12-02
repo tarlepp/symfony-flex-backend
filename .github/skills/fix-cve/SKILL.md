@@ -93,6 +93,16 @@ explicit user authorization when performed by an assistant.
    widening constraints, changing supported runtime/distribution, or adopting an
    exception. If no compatible fix exists, return the blocker and options; do
    not turn an unfixed or disputed finding into success.
+
+   A scanner's fixed-version recommendation is not proof that the owning tool
+   supports that dependency version. Inspect upstream constraints and APIs,
+   especially for bundled dependencies, and exercise the owning tool's real
+   operations in a disposable candidate artifact. A clean scan with broken
+   tooling is not a compatible fix. Distinguish partial backports from complete
+   remediation by rescanning all original findings with equivalent coverage.
+   When supported upgrades cannot satisfy both compatibility and the gate,
+   propose a maintained toolchain replacement with its caller and behavior
+   impact; obtain an explicit scope decision before implementing it.
 4. Follow the owning update skill. Composer tool-first ordering applies only to
    affected tool dependencies; do not perform unrelated tool upgrades for an OS
    CVE. Review scripts and bin-plugin forwarding before scoped Composer

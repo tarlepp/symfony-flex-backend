@@ -108,6 +108,19 @@ Inspect every affected variant, including effective override behavior:
    containers as well as configured browser overrides. Do not install into
    system Python or add a separate documentation image when the shared
    development image owns the capability.
+
+   For an approved toolchain replacement, inspect bundled dependency trees,
+   global executables, caches, and bootstrap dependencies. Remove the obsolete
+   tool and its unused dependency tree from the final image, not merely scanner
+   metadata; preserve shared dependencies needed by remaining tools. Exercise
+   package installation and archive packing where supported, global binary
+   resolution, and actual repository callers as the intended user in the fresh
+   image. Use disposable fixtures for commands that modify manifests or create
+   Git commits or tags, never the real checkout. Check persistent PATH and
+   login-shell initialization separately from interactive Bash/Fish and
+   noninteractive execution; a version command or successful build alone does
+   not prove compatibility. Use [fix-cve](../fix-cve/SKILL.md) for equivalent final-image
+   scanner coverage when the replacement remediates a CVE.
 7. Treat entrypoints as mutating operations. The development entrypoint installs
    dependencies, generates JWT keys, creates the database, and runs migrations
    before `exec`. Production initialization runs when the command is `php-fpm`,
