@@ -89,6 +89,7 @@ cleanup() {
         "$WORK/scripts/output/native-output.py" "$WORK/scripts/output/command-progress.py" \
         "$WORK/stdout" "$WORK/stderr" \
         "$WORK/scripts/docker/docker-images-real.sh" "$WORK/scripts/make/pre-pr-checks.sh" \
+        "$WORK/scripts/make/targets/information.mk" \
         "$WORK/scripts/make/targets/tests.mk" \
         "$WORK/scripts/make/targets/reports.mk" \
         "$WORK/scripts/make/targets/setup.mk" \
@@ -222,6 +223,7 @@ cp "$(dirname "$SCRIPT")/../output/command-output.sh" \
     "$(dirname "$SCRIPT")/../output/command-progress.py" \
     "$(dirname "$SCRIPT")/../output/native-output.py" "$WORK/scripts/output/"
 cp "$(dirname "$SCRIPT")/../../Makefile" "$WORK/Makefile"
+cp "$(dirname "$SCRIPT")/../make/targets/information.mk" "$WORK/scripts/make/targets/information.mk"
 cp "$(dirname "$SCRIPT")/../make/targets/tests.mk" "$WORK/scripts/make/targets/tests.mk"
 cp "$(dirname "$SCRIPT")/../make/targets/reports.mk" "$WORK/scripts/make/targets/reports.mk"
 cp "$(dirname "$SCRIPT")/../make/targets/setup.mk" "$WORK/scripts/make/targets/setup.mk"
