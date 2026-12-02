@@ -137,7 +137,12 @@ ci-detect-changes: export HEAD_SHA ?= HEAD
 ci-detect-changes: export EVENT_NAME ?= pull_request
 ci-detect-changes: export OUTPUT_RUN_GROUPED := 1
 
-# Completion overrides preserve the distinction between analysis and upload success.
+# Target-specific completion behavior.
+ifeq ($(strip $(CONSOLE)),)
+cache-warmup: export OUTPUT_SUCCESS_STATUS := SKIP
+endif
+
+# Preserve the distinction between analysis completion and upload success.
 psalm-shepherd psalm-github: export OUTPUT_SUCCESS_MESSAGE := Psalm analysis completed; local report: build/psalm.json; Shepherd upload success is not verified
 report-coveralls: export OUTPUT_SUCCESS_MESSAGE := Coveralls client completed; consult native HTTP status for upload confirmation
 
@@ -187,9 +192,6 @@ WRAPPED_GOALS :=
 endif
 
 ifneq ($(strip $(WRAPPED_GOALS)),)
-ifeq ($(strip $(CONSOLE)),)
-cache-warmup: export OUTPUT_SUCCESS_STATUS := SKIP
-endif
 $(WRAPPED_GOALS):
 ifneq ($(findstring n,$(filter-out --%,$(firstword $(MAKEFLAGS)))),)
 	@$(MAKE) COMMAND_OUTPUT_RUN=1 $@
