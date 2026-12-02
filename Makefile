@@ -311,49 +311,7 @@ project-stats: ## Create simple project stats
 tool-versions: ## Display PHP development-container runtimes, dependencies, and tools
 	@ANSI_FLAG=$(ANSI_FLAG) bash scripts/reports/tool-versions.sh
 
-# Application tests and tooling regressions
-
-infection: ## Runs Infection to codebase
-	@mkdir -p build/infection
-	@bin/console cache:clear --env=test $(ANSI_FLAG)
-	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
-	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
-
-run-tests: ## Runs all tests via phpunit (Uses phpdbg if that is installed)
-ifndef PHPDBG
-	@${MAKE} run-tests-php
-else
-	@${MAKE} run-tests-phpdbg
-endif
-
-run-tests-php: ## Runs all tests via phpunit (pure PHP)
-	@php ./vendor/bin/phpunit --version
-	@rm -rf build/logs
-	@mkdir -p build/logs
-	@rm -rf ./var/cache/test*
-	@bin/console cache:warmup --env=test $(ANSI_FLAG)
-	@./vendor/bin/phpunit --coverage-clover build/logs/clover.xml --log-junit build/logs/junit.xml --colors=$(NATIVE_COLOR)
-	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
-
-run-tests-phpdbg: ## Runs all tests via phpunit (phpdbg)
-	@php ./vendor/bin/phpunit --version
-	@rm -rf build/logs
-	@mkdir -p build/logs
-	@rm -rf ./var/cache/test*
-	@bin/console cache:warmup --env=test $(ANSI_FLAG)
-	@phpdbg -qrr ./vendor/bin/phpunit --coverage-clover build/logs/clover.xml --log-junit build/logs/junit.xml --colors=$(NATIVE_COLOR)
-	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
-
-test-command-output: ## Run offline command-output contract regression suites
-	@env -u NATIVE_COLOR bash scripts/tests/command-output-contract-test.sh
-
-test-docker-images: ## Run offline mocked helper tests; use docker-image-verify-pins to check actual Dockerfile pins
-	@bash scripts/docker/tests/docker-images-test.sh
-
-test-make-routing: ## Test host and CI container command routing
-	@bash scripts/output/command-output.sh "Make container routing (offline mocked tests)" \
-		$(INDENT_OUTPUT) \
-		env -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE bash scripts/make/tests/make-container-test.sh
+include scripts/make/targets/tests.mk
 
 # Linting and static analysis
 

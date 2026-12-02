@@ -64,16 +64,15 @@ READABLE_LABELS = {
 
 
 def make_source_text():
-    """Read the root Makefile and included recipe fragments in parse order."""
+    """Expand included target fragments where Make parses them."""
     makefile = ROOT / "Makefile"
-    fragments = re.findall(
-        r"^include (scripts/make/targets/\S+)$",
-        makefile.read_text(),
-        re.M,
-    )
-    sources = [makefile, *(ROOT / fragment for fragment in fragments)]
 
-    return "\n".join(source.read_text() for source in sources)
+    return re.sub(
+        r"^include (scripts/make/targets/\S+)$",
+        lambda match: (ROOT / match.group(1)).read_text().rstrip("\n"),
+        makefile.read_text(),
+        flags=re.M,
+    )
 
 
 class QualityOutputTest(unittest.TestCase):
@@ -95,6 +94,10 @@ class QualityOutputTest(unittest.TestCase):
         nvm_directory.mkdir(parents=True)
         (nvm_directory / "nvm.sh").write_text(":")
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
+        shutil.copyfile(
+            ROOT / "scripts/make/targets/tests.mk",
+            self.root / "scripts/make/targets/tests.mk",
+        )
         shutil.copyfile(
             ROOT / "scripts/make/targets/reports.mk",
             self.root / "scripts/make/targets/reports.mk",
