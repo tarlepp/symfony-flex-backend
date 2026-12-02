@@ -2,6 +2,7 @@
 ARG NVM_VERSION=v0.40.8
 ARG NVM_INSTALLER_SHA256=48a0eee9a60e07422dce0eb5774754c83889570ca1ee2566c516acbe8af03a9e
 ARG NODE_VERSION=26.12.1
+ARG PNPM_VERSION=12.25.1
 
 FROM php:8.5.13-fpm-trixie@sha256:d553ecd923f2c205b416b0823015d9dc1553ac6f45cc9eda534eccb5fa7fd1d9 AS php-upstream
 FROM mlocati/php-extension-installer:2.13.4@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de AS extension-installer-upstream
@@ -74,10 +75,13 @@ ARG HOST_GID=1000
 ARG NVM_VERSION
 ARG NVM_INSTALLER_SHA256
 ARG NODE_VERSION
+ARG PNPM_VERSION
 
 ENV PATH="$PATH:/home/dev/.composer/vendor/bin:/app/vendor/bin"
 ENV NVM_VERSION=${NVM_VERSION}
 ENV NODE_VERSION=${NODE_VERSION}
+ENV PNPM_HOME=/home/dev/.local/share/pnpm
+ENV PATH="$PNPM_HOME/bin:$PATH"
 
 # Debian slim otherwise excludes fzf integration and Fish's HTML help.
 RUN printf '%s\n' \
@@ -223,7 +227,8 @@ RUN /home/dev/.venv/bin/thefuck --alias bash > /dev/null \
 ENV VIRTUAL_ENV=/home/dev/.venv
 ENV PATH="$VIRTUAL_ENV/bin:$PATH:/home/dev/.local/bin"
 
-RUN echo 'eval "$(thefuck --alias)"' >> /home/dev/.bashrc \
+RUN echo 'export PATH="/home/dev/.venv/bin:$PNPM_HOME/bin:$PATH"' >> /home/dev/.bashrc \
+    && echo 'eval "$(thefuck --alias)"' >> /home/dev/.bashrc \
     && echo 'export PATH="/home/dev/.venv/bin:$PATH"' >> /home/dev/.profile
 
 RUN curl --fail --silent --show-error --location \
@@ -241,13 +246,16 @@ USER dev
 
 RUN source ~/.nvm/nvm.sh \
     && nvm install "$NODE_VERSION" \
-    && npm install -g composer-version \
-    && npm install --prefix /tmp/npm-fixes --no-save --no-package-lock --ignore-scripts --no-audit --no-fund \
-        brace-expansion@5.0.11 \
-        undici@6.29.1 \
-    && cp -a /tmp/npm-fixes/node_modules/brace-expansion/. "$(npm root -g)/npm/node_modules/brace-expansion/" \
-    && cp -a /tmp/npm-fixes/node_modules/undici/. "$(npm root -g)/npm/node_modules/undici/" \
-    && rm -rf /tmp/npm-fixes
+    && export PATH="$PNPM_HOME/bin:$PATH" \
+    && npm install --global --no-audit --no-fund "pnpm@$PNPM_VERSION" \
+    && pnpm add --global composer-version \
+    && npm_dir="$(npm root -g)/npm" \
+    && rm -rf "$npm_dir" /home/dev/.npm \
+    && rm "$NVM_BIN/npm" "$NVM_BIN/npx" \
+    && pnpm --version \
+    && printf '%s\n' 'export PATH="$PNPM_HOME/bin:$PATH"' >> /home/dev/.profile
+
+ENV PATH="/home/dev/.nvm/versions/node/v${NODE_VERSION}/bin:$PATH"
 
 USER root
 

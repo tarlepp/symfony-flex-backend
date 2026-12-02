@@ -1273,6 +1273,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("jq make python3", maintenance)
         self.assertNotIn("install-php-extensions", maintenance)
         self.assertNotIn("nvm", maintenance)
+        development = dockerfile.split(" AS development\n", 1)[1].split("\nFROM ", 1)[0]
+        self.assertIn('npm install --global --no-audit --no-fund "pnpm@$PNPM_VERSION"', development)
+        self.assertIn("pnpm add --global composer-version", development)
+        self.assertIn('rm -rf "$npm_dir" /home/dev/.npm', development)
+        self.assertIn('rm "$NVM_BIN/npm" "$NVM_BIN/npx"', development)
+        self.assertNotIn("/tmp/npm-fixes", development)
         self.assertTrue(dockerfile.rsplit("\nFROM ", 1)[1].startswith("base AS production"))
 
     def test_bootstrap_boolean_defaults_and_bindings_are_validated_first(self):
@@ -1665,7 +1671,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         mock_git.write_text('#!/bin/bash\n[[ "$*" == "show HEAD:docker/mariadb/Dockerfile" ]] || exit 64\ncat old-pin\n')
         mock_git.chmod(0o755)
-        original = (ROOT / "config/packages/doctrine.yaml").read_text()
+        original = re.sub(
+            r"(server_version:\s*)'mariadb-[^']+'",
+            r"\1'mariadb-13.0.2'",
+            (ROOT / "config/packages/doctrine.yaml").read_text(),
+        )
 
         def pin(version, digest="a"):
             return f"FROM mariadb:{version}@sha256:{digest * 64}\n"
