@@ -115,16 +115,22 @@ ci-detect-changes: export OUTPUT_RUN_GROUPED := 1
 psalm-shepherd psalm-github: export OUTPUT_SUCCESS_MESSAGE := Psalm analysis completed; local report: build/psalm.json; Shepherd upload success is not verified
 report-coveralls: export OUTPUT_SUCCESS_MESSAGE := Coveralls client completed; consult native HTTP status for upload confirmation
 
-.PHONY: $(COMMAND_TARGETS)
-
-# Dispatch: forward application goals from the host before decorating recipes.
+# Classify goals before selecting the host-forwarding or local execution path.
+HOST_APPLICATION_GOALS :=
+HOST_TARGET_GOALS :=
 ifeq ($(INSIDE_DOCKER_CONTAINER),0)
-FORWARD_TARGETS := $(filter-out $(HOST_TARGETS),$(MAKECMDGOALS))
+HOST_APPLICATION_GOALS := $(filter-out $(HOST_TARGETS),$(MAKECMDGOALS))
+endif
+ifneq ($(strip $(HOST_APPLICATION_GOALS)),)
+HOST_TARGET_GOALS := $(filter $(HOST_TARGETS),$(MAKECMDGOALS))
 endif
 
-ifneq ($(strip $(FORWARD_TARGETS)),)
+.PHONY: $(COMMAND_TARGETS)
+
+# Forward application goals from the host; keep host-only goals local in mixed calls.
+ifneq ($(strip $(HOST_APPLICATION_GOALS)),)
 .PHONY: $(MAKECMDGOALS)
-$(FORWARD_TARGETS):
+$(HOST_APPLICATION_GOALS):
 	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/make/compose-context.sh php $(COMPOSE_EXEC)
 	@if [ "$$COLOR" = auto ]; then \
 		if [ -t 2 ] && [ "$${TERM:-}" != dumb ]; then COLOR=always; else COLOR=never; fi; \
@@ -140,13 +146,15 @@ $(FORWARD_TARGETS):
 	fi; \
 	$(if $(filter tool-versions,$@),bash scripts/output/command-output.sh --run "Read Docker and stack service versions" bash scripts/reports/tool-versions.sh --stack $(COMPOSE_EXEC) || exit $$?;,) \
 	HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) $(COMPOSE_EXEC) exec -T $(CONTAINER_ENV) php bash scripts/make/make.sh $@
-ifneq ($(filter $(HOST_TARGETS),$(MAKECMDGOALS)),)
-$(filter $(HOST_TARGETS),$(MAKECMDGOALS)):
+endif # Host-forwarded goals
+
+ifneq ($(strip $(HOST_TARGET_GOALS)),)
+$(HOST_TARGET_GOALS):
 	@$(MAKE) $@
 endif
-else
 
-# Dispatch: wrap each complete recipe once, preserving dry runs and failures.
+# Locally executed goals either receive a wrapper or use their native recipe.
+ifeq ($(strip $(HOST_APPLICATION_GOALS)),)
 WRAPPED_GOALS := $(filter $(WRAPPED_TARGETS),$(MAKECMDGOALS))
 ifeq ($(COMMAND_OUTPUT_RUN),1)
 WRAPPED_GOALS :=
@@ -213,5 +221,5 @@ export DEPENDENCY_OPTIONS ?=
 # Recipes stay out of host forwarding and wrapped-output dispatch.
 TARGET_REGISTRY_ONLY := 0
 include $(TARGET_MAKEFILES)
-endif # Wrapped recipe dispatch
-endif # Host forwarding dispatch
+endif # Wrapped-goal dispatch
+endif # Local execution path
