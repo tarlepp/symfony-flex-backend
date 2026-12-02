@@ -1,3 +1,20 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Docker images and host maintenance (host)
+$(call REGISTER_TARGET,docker-builder-platforms,docker,host)
+$(call REGISTER_TARGET,docker-image-check-updates,docker,host)
+$(call REGISTER_TARGET,docker-image-digest,docker,host)
+$(call REGISTER_TARGET,docker-image-verify-pins,docker,host)
+$(call REGISTER_TARGET,docker-setup-qemu,docker,host)
+$(call REGISTER_TARGET,docker-build-multi-platform,docker,host,OVERWRITE)
+$(call REGISTER_TARGET,docker-build-platform,docker,host,OVERWRITE)
+$(call REGISTER_TARGET,docker-build-pre-pr-development,docker,host,OVERWRITE,Build development Docker image)
+$(call REGISTER_TARGET,docker-build-pre-pr-production,docker,host,OVERWRITE,Build production Docker image)
+$(call REGISTER_TARGET,docker-image-update-pins,docker,host,OVERWRITE)
+$(call REGISTER_TARGET,docker-kill-containers,docker,host,DESTRUCTIVE)
+$(call REGISTER_TARGET,docker-prune,docker,host,DESTRUCTIVE)
+$(call REGISTER_TARGET,docker-remove-containers,docker,host,DESTRUCTIVE)
+$(call REGISTER_TARGET,docker-remove-images,docker,host,DESTRUCTIVE)
+else
 # Docker images and host maintenance (host)
 # Multi-platform image inputs can be passed as Make variables or prompted interactively.
 # See doc/DOCKER_MULTI_PLATFORM.md; Docker commands run on the host, including CI.
@@ -102,4 +119,5 @@ ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/docker/docker-maintenance.sh images
+endif
 endif

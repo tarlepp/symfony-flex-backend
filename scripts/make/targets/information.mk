@@ -1,3 +1,11 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Configuration and information
+$(call REGISTER_TARGET,application-info,information,wrapped,,Read application information)
+$(call REGISTER_TARGET,ci-detect-changes,information,wrapped,,Preview CI validation selection)
+$(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)
+$(call REGISTER_TARGET,project-stats,information,wrapped,,Read project statistics)
+$(call REGISTER_TARGET,tool-versions,information,wrapped,,Read development environment tool versions)
+else
 # Configuration and information
 
 application-info: ## Display Symfony application information
@@ -14,3 +22,4 @@ project-stats: ## Create simple project stats
 
 tool-versions: ## Display PHP development-container runtimes, dependencies, and tools
 	@ANSI_FLAG=$(ANSI_FLAG) bash scripts/reports/tool-versions.sh
+endif

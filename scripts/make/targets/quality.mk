@@ -1,3 +1,29 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Linting and static analysis
+$(call REGISTER_TARGET,check-requirements,quality,direct)
+$(call REGISTER_TARGET,check-skills,quality,direct)
+$(call REGISTER_TARGET,composer-require-checker,quality,wrapped)
+$(call REGISTER_TARGET,composer-unused,quality,wrapped)
+$(call REGISTER_TARGET,composer-validate,quality,wrapped,,Validate composer.json)
+$(call REGISTER_TARGET,ecs,quality,wrapped,,Check PHP coding style)
+$(call REGISTER_TARGET,lint-configuration,quality,wrapped)
+$(call REGISTER_TARGET,lint-markdown,quality,wrapped,,Markdown documentation)
+$(call REGISTER_TARGET,lint-python,quality,wrapped,,Lint Python files)
+$(call REGISTER_TARGET,lint-workflows,quality,direct)
+$(call REGISTER_TARGET,lint-yaml,quality,wrapped,,Lint Symfony YAML)
+$(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files parallel)
+$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)
+$(call REGISTER_TARGET,phpinsights,quality,wrapped,,Analyze PHP code quality)
+$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
+$(call REGISTER_TARGET,phpstan,quality,wrapped,,Analyze PHP with PHPStan)
+$(call REGISTER_TARGET,phpstan-github,quality,wrapped)
+$(call REGISTER_TARGET,psalm,quality,wrapped,,Analyze PHP with Psalm)
+$(call REGISTER_TARGET,psalm-github,quality,wrapped)
+$(call REGISTER_TARGET,psalm-shepherd,quality,wrapped)
+$(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
+$(call REGISTER_TARGET,composer-normalize,quality,wrapped,OVERWRITE)
+$(call REGISTER_TARGET,ecs-fix,quality,wrapped,OVERWRITE)
+else
 # Linting and static analysis
 
 check-requirements: ## Check application runtime requirements
@@ -104,3 +130,4 @@ ecs-fix: ## Runs The Easiest Way to Use Any Coding Standard to fix issues
 	$(call MUTATION_WARNING,Applying coding-standard fixes to files under src and tests)
 	@php ./vendor/bin/ecs --version
 	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) src tests --clear-cache --fix
+endif

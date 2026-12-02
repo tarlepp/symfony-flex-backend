@@ -93,21 +93,20 @@ Inspect the implementation and its actual callers:
    through `COMPOSE_EXEC` with `exec -T` to `php bash scripts/make/make.sh`,
    filtering container-side Make recipe errors. Application recipes must not add
    a second host-forwarding path; keep native commands in the recipe and routing
-   in the central dispatch. Add target metadata through `REGISTER_TARGET` (name,
-   group, execution, risk, label) in the Makefile and keep its `##` description
-   beside the recipe in the Makefile or an included target fragment. The
-   registry derives `HOST_TARGETS`, `WRAPPED_TARGETS`, and labels; help uses the
-   same groups and markers. Do not maintain parallel target lists or name-based
-   help rules. Registered commands are declared `.PHONY` through
-   `COMMAND_TARGETS`; preserve execution despite same-named files, including raw
-   recursive recipes. Help accepts `GROUP` filtering without Docker access;
-   preserve the full default inventory and routine/overwrite/destructive
-   ordering within groups. `scripts/make/compose-context.sh` performs on-demand
-   project/service checks: running PHP is required for forwarding/shells;
-   unhealthy PHP warns but remains accessible, and stopped containers remain
-   eligible for logs. Preserve mixed goals, default/help behavior, recursive
-   Make, and dry runs without creating routing loops or running a host tool
-   inside the container.
+   in the central dispatch. Keep each target's `REGISTER_TARGET` metadata (name,
+   group, execution, risk, label) and `##` description in its target fragment.
+   The Makefile reads fragments before dispatch to register targets, then after
+   routing to define recipes without overriding wrapped-target dispatch; the
+   registry derives host forwarding/wrapping lists and command labels; help uses
+   the same groups and risk markers. Avoid parallel registries or name-based
+   help rules. `COMMAND_TARGETS` keeps commands `.PHONY` despite same-named files,
+   including raw recursive recipes. Help accepts `GROUP` filters without Docker
+   and preserves the full inventory and risk ordering.
+   `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
+   and shells require running PHP; unhealthy PHP warns but remains accessible,
+   while stopped containers remain eligible for logs. Preserve mixed goals,
+   defaults, recursive Make, and dry runs without routing loops or running host
+   tools inside the container.
 4. Preserve container detection and CI selection as separate concerns.
    `/.dockerenv` determines the current container context; `GITHUB_WORKFLOW`
    selects the CI Compose override, not proof of running inside a container.

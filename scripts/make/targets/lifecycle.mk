@@ -1,3 +1,18 @@
+ifeq ($(TARGET_REGISTRY_ONLY),1)
+# Docker lifecycle and interactive sessions (host)
+$(call REGISTER_TARGET,bash,lifecycle,host)
+$(call REGISTER_TARGET,ci-start,lifecycle,host)
+$(call REGISTER_TARGET,daemon,lifecycle,host)
+$(call REGISTER_TARGET,daemon-build,lifecycle,host)
+$(call REGISTER_TARGET,daemon-prod,lifecycle,host)
+$(call REGISTER_TARGET,fish,lifecycle,host)
+$(call REGISTER_TARGET,logs,lifecycle,host)
+$(call REGISTER_TARGET,start,lifecycle,host)
+$(call REGISTER_TARGET,start-build,lifecycle,host)
+$(call REGISTER_TARGET,start-prod,lifecycle,host)
+$(call REGISTER_TARGET,ci-stop,lifecycle,host,DESTRUCTIVE)
+$(call REGISTER_TARGET,stop,lifecycle,host,DESTRUCTIVE)
+else
 # Docker lifecycle and interactive sessions (host)
 
 bash: ## Get bash inside PHP container
@@ -104,4 +119,5 @@ ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 else
 	$(call MUTATION_WARNING,Stopping and removing application containers and networks; named volumes are retained)
 	$(call COMPOSE_RUN,Stop application containers,docker compose down,Application containers stopped and removed; named volumes retained)
+endif
 endif

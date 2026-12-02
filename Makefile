@@ -17,27 +17,26 @@ JWT_PUBLIC_KEY=$$(echo | jq -r .JWT_PUBLIC_KEY ${APPLICATION_CONFIG})
 JWT_SECRET_KEY=$$(echo | jq -r .JWT_SECRET_KEY ${APPLICATION_CONFIG})
 JWT_PASSPHRASE=$$(echo | jq -r .JWT_PASSPHRASE ${APPLICATION_CONFIG})
 
+# Detect the current runtime once; callers can still override either flag.
 ifneq ("$(wildcard /.dockerenv)", "")
 	INSIDE_DOCKER_CONTAINER = 1
-else
-	INSIDE_DOCKER_CONTAINER = 0
-endif
-
-ifneq ("$(wildcard /.dockerenv)", "")
 	INSIDE_CONTAINER_RUNTIME = 1
 else
+	INSIDE_DOCKER_CONTAINER = 0
 	INSIDE_CONTAINER_RUNTIME = 0
 endif
 
 # Host identity and container tooling
 HOST_UID := $(shell id -u)
 HOST_GID := $(shell id -g)
+
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 CONSOLE := $(shell command -v bin/console)
 OPENSSL_BIN := $(shell command -v openssl)
 PHPDBG := $(shell command -v phpdbg)
 COMPOSER_BIN := $(shell command -v composer)
 endif
+
 # Compose commands and forwarded environment (names only, never embedded values)
 COMPOSE_PROD := docker compose -f compose.yaml -f compose.prod.yaml
 COMPOSE_CI := docker compose -f compose.yaml -f docker/ci-compose.yaml
@@ -46,6 +45,7 @@ COMPOSE_EXEC := $(COMPOSE_CI)
 else
 COMPOSE_EXEC := docker compose
 endif
+
 # Shared color policy for statuses and native tools
 export COLOR ?= auto
 export NO_COLOR
@@ -64,8 +64,11 @@ export NATIVE_COLOR
 export COMPOSE_ANSI := $(NATIVE_COLOR)
 export OUTPUT_COMPACT_TOP_LEVEL := 1
 INDENT_OUTPUT := python3 scripts/output/native-output.py --indent --compact-status-spacing
+
 # Progress indicator policy: auto (interactive terminal outside CI), always or never
 export PROGRESS ?= auto
+
+# Pass only environment variable names into the container.
 CONTAINER_ENV = --env COLOR --env NO_COLOR --env NATIVE_COLOR --env PROGRESS --env OUTPUT_PROGRESS_SHARED $(foreach name,\
 	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
@@ -77,7 +80,6 @@ CONTAINER_ENV = --env COLOR --env NO_COLOR --env NATIVE_COLOR --env PROGRESS --e
 .DEFAULT_GOAL := help
 
 # Target metadata: name, help group, execution (host/wrapped/direct), risk, label.
-# Registrations and recipes follow help order: group, risk, then target name.
 define REGISTER_TARGET
 $(if $(filter $(1),$(COMMAND_TARGETS)),$(error Duplicate target metadata: $(1)))
 $(if $(filter host wrapped direct,$(3)),,$(error Invalid execution metadata: $(1)))
@@ -91,112 +93,23 @@ endef
 $(call REGISTER_TARGET,help,hidden,host)
 $(call REGISTER_TARGET,info,hidden,host)
 
-# Configuration and information
-$(call REGISTER_TARGET,application-info,information,wrapped,,Read application information)
-$(call REGISTER_TARGET,ci-detect-changes,information,wrapped,,Preview CI validation selection)
-$(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)
-$(call REGISTER_TARGET,project-stats,information,wrapped,,Read project statistics)
-$(call REGISTER_TARGET,tool-versions,information,wrapped,,Read development environment tool versions)
+# Target fragments are registered before dispatch and define recipes after routing.
+TARGET_MAKEFILES := \
+	scripts/make/targets/information.mk \
+	scripts/make/targets/tests.mk \
+	scripts/make/targets/quality.mk \
+	scripts/make/targets/checks.mk \
+	scripts/make/targets/reports.mk \
+	scripts/make/targets/setup.mk \
+	scripts/make/targets/lifecycle.mk \
+	scripts/make/targets/docker.mk
+TARGET_REGISTRY_ONLY := 1
+include $(TARGET_MAKEFILES)
 
 ci-detect-changes: export BASE_SHA ?= HEAD^
 ci-detect-changes: export HEAD_SHA ?= HEAD
 ci-detect-changes: export EVENT_NAME ?= pull_request
 ci-detect-changes: export OUTPUT_RUN_GROUPED := 1
-
-# Application tests and tooling regressions
-$(call REGISTER_TARGET,infection,tests,wrapped)
-$(call REGISTER_TARGET,run-tests,tests,wrapped)
-$(call REGISTER_TARGET,run-tests-php,tests,wrapped,,Run PHPUnit tests)
-$(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped)
-$(call REGISTER_TARGET,test-command-output,tests,direct)
-$(call REGISTER_TARGET,test-docker-images,tests,direct)
-$(call REGISTER_TARGET,test-make-routing,tests,direct)
-
-# Linting and static analysis
-$(call REGISTER_TARGET,check-requirements,quality,direct)
-$(call REGISTER_TARGET,check-skills,quality,direct)
-$(call REGISTER_TARGET,composer-require-checker,quality,wrapped)
-$(call REGISTER_TARGET,composer-unused,quality,wrapped)
-$(call REGISTER_TARGET,composer-validate,quality,wrapped,,Validate composer.json)
-$(call REGISTER_TARGET,ecs,quality,wrapped,,Check PHP coding style)
-$(call REGISTER_TARGET,lint-configuration,quality,wrapped)
-$(call REGISTER_TARGET,lint-markdown,quality,wrapped,,Markdown documentation)
-$(call REGISTER_TARGET,lint-python,quality,wrapped,,Lint Python files)
-$(call REGISTER_TARGET,lint-workflows,quality,direct)
-$(call REGISTER_TARGET,lint-yaml,quality,wrapped,,Lint Symfony YAML)
-$(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files parallel)
-$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)
-$(call REGISTER_TARGET,phpinsights,quality,wrapped,,Analyze PHP code quality)
-$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
-$(call REGISTER_TARGET,phpstan,quality,wrapped,,Analyze PHP with PHPStan)
-$(call REGISTER_TARGET,phpstan-github,quality,wrapped)
-$(call REGISTER_TARGET,psalm,quality,wrapped,,Analyze PHP with Psalm)
-$(call REGISTER_TARGET,psalm-github,quality,wrapped)
-$(call REGISTER_TARGET,psalm-shepherd,quality,wrapped)
-$(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
-$(call REGISTER_TARGET,composer-normalize,quality,wrapped,OVERWRITE)
-$(call REGISTER_TARGET,ecs-fix,quality,wrapped,OVERWRITE)
-
-# Dependency, security and license checks
-$(call REGISTER_TARGET,check-action-updates,checks,direct)
-$(call REGISTER_TARGET,check-dependencies-latest,checks,direct)
-$(call REGISTER_TARGET,check-dependencies-minor,checks,direct)
-$(call REGISTER_TARGET,check-dependencies-patch,checks,direct)
-$(call REGISTER_TARGET,check-licenses,checks,wrapped,,Read dependency license summary)
-$(call REGISTER_TARGET,check-security,checks,direct)
-$(call REGISTER_TARGET,pre-pr-checks,checks,host,OVERWRITE,Run CI-selected local PR checks)
-$(call REGISTER_TARGET,pre-pr-checks-all,checks,host,OVERWRITE,Run all local PR checks)
-
-# Reports and uploads
-$(call REGISTER_TARGET,phploc,reports,wrapped,,Generate PHPLOC report)
-$(call REGISTER_TARGET,phpmetrics,reports,wrapped,,Generate PhpMetrics report)
-$(call REGISTER_TARGET,report-coveralls,reports,wrapped,,Submit coverage to Coveralls)
-$(call REGISTER_TARGET,prepare-sonar-reports,reports,wrapped,OVERWRITE,Prepare local Sonar reports; no upload is performed)
-
-# Setup, dependencies and application maintenance
-$(call REGISTER_TARGET,install,setup,wrapped,,Install application dependencies)
-$(call REGISTER_TARGET,install-tools,setup,wrapped,,Install tool dependencies)
-$(call REGISTER_TARGET,update,setup,wrapped,,Update application dependencies)
-$(call REGISTER_TARGET,update-tools,setup,wrapped,,Update tool dependencies)
-$(call REGISTER_TARGET,configure-ci,setup,wrapped,OVERWRITE,Configure CI environment and JWT keys)
-$(call REGISTER_TARGET,generate-jwt-keys,setup,wrapped,OVERWRITE,Generate JWT key pair)
-$(call REGISTER_TARGET,generate-ssl-cert,setup,wrapped,OVERWRITE,Generate local TLS certificates)
-$(call REGISTER_TARGET,local-configuration,setup,wrapped,OVERWRITE,Create local configuration)
-$(call REGISTER_TARGET,cache-clear,setup,wrapped,DESTRUCTIVE,Clear application cache)
-$(call REGISTER_TARGET,cache-warmup,setup,wrapped,DESTRUCTIVE,Rebuild application cache)
-$(call REGISTER_TARGET,clear,setup,wrapped,DESTRUCTIVE,Remove application and tool dependencies)
-$(call REGISTER_TARGET,clear-tools,setup,wrapped,DESTRUCTIVE,Remove tool dependencies)
-
-# Docker lifecycle and interactive sessions (host)
-$(call REGISTER_TARGET,bash,lifecycle,host)
-$(call REGISTER_TARGET,ci-start,lifecycle,host)
-$(call REGISTER_TARGET,daemon,lifecycle,host)
-$(call REGISTER_TARGET,daemon-build,lifecycle,host)
-$(call REGISTER_TARGET,daemon-prod,lifecycle,host)
-$(call REGISTER_TARGET,fish,lifecycle,host)
-$(call REGISTER_TARGET,logs,lifecycle,host)
-$(call REGISTER_TARGET,start,lifecycle,host)
-$(call REGISTER_TARGET,start-build,lifecycle,host)
-$(call REGISTER_TARGET,start-prod,lifecycle,host)
-$(call REGISTER_TARGET,ci-stop,lifecycle,host,DESTRUCTIVE)
-$(call REGISTER_TARGET,stop,lifecycle,host,DESTRUCTIVE)
-
-# Docker images and host maintenance (host)
-$(call REGISTER_TARGET,docker-builder-platforms,docker,host)
-$(call REGISTER_TARGET,docker-image-check-updates,docker,host)
-$(call REGISTER_TARGET,docker-image-digest,docker,host)
-$(call REGISTER_TARGET,docker-image-verify-pins,docker,host)
-$(call REGISTER_TARGET,docker-setup-qemu,docker,host)
-$(call REGISTER_TARGET,docker-build-multi-platform,docker,host,OVERWRITE)
-$(call REGISTER_TARGET,docker-build-platform,docker,host,OVERWRITE)
-$(call REGISTER_TARGET,docker-build-pre-pr-development,docker,host,OVERWRITE,Build development Docker image)
-$(call REGISTER_TARGET,docker-build-pre-pr-production,docker,host,OVERWRITE,Build production Docker image)
-$(call REGISTER_TARGET,docker-image-update-pins,docker,host,OVERWRITE)
-$(call REGISTER_TARGET,docker-kill-containers,docker,host,DESTRUCTIVE)
-$(call REGISTER_TARGET,docker-prune,docker,host,DESTRUCTIVE)
-$(call REGISTER_TARGET,docker-remove-containers,docker,host,DESTRUCTIVE)
-$(call REGISTER_TARGET,docker-remove-images,docker,host,DESTRUCTIVE)
-
 
 # Completion overrides preserve the distinction between analysis and upload success.
 psalm-shepherd psalm-github: export OUTPUT_SUCCESS_MESSAGE := Psalm analysis completed; local report: build/psalm.json; Shepherd upload success is not verified
@@ -289,25 +202,16 @@ info_msg := Message
 
 help:
 	@PROGRESS=never bash scripts/output/command-output.sh --run "Command help" \
-		env OUTPUT_COMPACT_TOP_LEVEL=1 bash scripts/make/make-help.sh "$(GROUP)" $(MAKEFILE_LIST)
+		env OUTPUT_COMPACT_TOP_LEVEL=1 bash scripts/make/make-help.sh "$(GROUP)" $(TARGET_MAKEFILES)
 
 info:
 	@PROGRESS=never bash scripts/output/command-output.sh --run "Command information" bash scripts/output/command-output.sh --status INFO '$(subst ','"'"',$(info_msg))'
 
-include scripts/make/targets/information.mk
-
-include scripts/make/targets/tests.mk
-
-include scripts/make/targets/quality.mk
-
 # Optional Symfony command options, for example --format=json --locked.
 export DEPENDENCY_OPTIONS ?=
 
-include scripts/make/targets/checks.mk
-
-include scripts/make/targets/reports.mk
-include scripts/make/targets/setup.mk
-include scripts/make/targets/lifecycle.mk
-include scripts/make/targets/docker.mk
+# Recipes stay out of host forwarding and wrapped-output dispatch.
+TARGET_REGISTRY_ONLY := 0
+include $(TARGET_MAKEFILES)
 endif # Wrapped recipe dispatch
 endif # Host forwarding dispatch
