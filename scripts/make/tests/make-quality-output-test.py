@@ -186,7 +186,7 @@ done
 """
 
         for name in (
-            "bin/php", "bin/phpdbg", "bin/python3", "bin/composer", "bin/npx", "bin/ruff", "bin/sleep", "bin/console",
+            "bin/php", "bin/phpdbg", "bin/python3", "bin/composer", "bin/pnpm", "bin/ruff", "bin/sleep", "bin/console",
             "bin/pyright",
             "vendor/bin/phpunit", "vendor/bin/infection", "vendor/bin/parallel-lint",
             "vendor/bin/phpstan", "tools/02_phpstan/vendor/phpstan/phpstan/phpstan",
@@ -300,7 +300,7 @@ done
             ("infection", "console"), ("phpcs", "php"), ("ecs", "php"),
             ("php-parallel-lint", "parallel-lint"), ("psalm-github", "console"),
             ("phpstan-github", "phpstan"), ("lint-yaml", "console"),
-            ("lint-markdown", "npx"), ("lint-python", "ruff"),
+            ("lint-markdown", "pnpm"), ("lint-python", "ruff"),
             ("typecheck-python", "pyright"),
             ("composer-validate", "composer"),
         ):

@@ -196,6 +196,14 @@ image declarations:
 * `NVM_VERSION` selects the nvm release.
 * `NVM_INSTALLER_SHA256` pins the downloaded nvm installer script.
 * `NODE_VERSION` selects the Node.js release installed through nvm.
+* `PNPM_VERSION` selects the development package manager.
+
+The development image uses pnpm instead of npm/npx. npm bootstraps pnpm during
+the build and is then removed, including its vulnerable bundled tar dependency.
+Use `pnpm add`, `pnpm add --global`, and `pnpm dlx` for package installation and
+one-off tools. `make lint-markdown` uses pnpm dlx; Node remains available in Bash,
+Fish, and noninteractive container commands. Rebuild the development image to
+apply this change; existing running containers retain their previous tooling.
 
 These are build arguments, not image references. Only `development` imports
 them; `maintenance` and `production` do not install nvm or Node. Override them

@@ -80,9 +80,9 @@ environments.
 
 <a id="node-toolchain-build-arguments"></a>
 
-The root `Dockerfile` declares `NVM_VERSION`, `NVM_INSTALLER_SHA256`, and
-`NODE_VERSION` together at the top. Their pinned defaults can be overridden with
-build arguments. Only the development stage imports them; maintenance and
+The root `Dockerfile` declares `NVM_VERSION`, `NVM_INSTALLER_SHA256`,
+`NODE_VERSION`, and `PNPM_VERSION` at the top. Their defaults can be overridden
+with build arguments. Only the development stage imports them; maintenance and
 production do not install this toolchain. See [toolchain versions and checksums](../doc/DOCKER_MULTI_PLATFORM.md#development-toolchain-versions-and-checksums)
 for how these settings differ from Docker image pins and the scope of the image
 update commands.
@@ -103,13 +103,14 @@ docker build --target development \
   --build-arg NVM_VERSION=v0.40.8 \
   --build-arg NVM_INSTALLER_SHA256=48a0eee9a60e07422dce0eb5774754c83889570ca1ee2566c516acbe8af03a9e \
   --build-arg NODE_VERSION=26.12.1 \
+  --build-arg PNPM_VERSION=12.25.1 \
   --tag symfony-flex-backend:custom-node-toolchain .
 ```
 
-Omit the three toolchain arguments to use the Dockerfile defaults. Versions are
+Omit the four toolchain arguments to use the Dockerfile defaults. Versions are
 selected at build time; changing runtime environment variables does not
-reinstall nvm or Node. This command builds an image without recreating services
-or running application entrypoints.
+reinstall nvm, Node, or pnpm. This command builds an image without recreating
+services or running application entrypoints.
 
 ---
 

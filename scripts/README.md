@@ -243,7 +243,7 @@ Information and reporting targets also use the same wrapper: `configuration`,
 `phploc`, `report-coveralls`, and `prepare-sonar-reports`. `tool-versions`
 delegates its read-only development-container inventory to `tool-versions.sh`.
 The development report includes installed runtimes, Composer tool packages,
-Python packages, global npm packages, supporting utilities, and optional
+Python packages, global pnpm packages, supporting utilities, and optional
 validators on `PATH`. Host Make forwarding first adds Docker client/Engine,
 Compose, nginx, and MariaDB versions from the selected host/services; stopped
 services are noted without starting them. Direct container execution reports

@@ -148,7 +148,7 @@ fi
 """
 
         for name in ("bin/php", "bin/php-fpm", "bin/console", "bin/composer", "bin/jq",
-                     "bin/python3", "bin/node", "bin/npm"):
+                     "bin/python3", "bin/node", "bin/pnpm"):
             file = self.root / name
 
             file.write_text(fixture)
@@ -1025,11 +1025,11 @@ exit 0
             "php --version", "php-fpm --version",
             "composer --version --no-ansi", "python3 --version", "python3 -m pip --version",
             "python3 -m pip list --disable-pip-version-check --format=columns",
-            "node --version", "npm --version", "npm list --global --depth=0 --offline",
+            "node --version", "pnpm --version", "pnpm list --global --depth=0",
         ):
             self.assertIn(arguments, calls)
 
-        self.assertNotRegex(calls, r"\b(install|update|npx)\b")
+        self.assertNotRegex(calls, r"\b(install|update|npx|dlx|add)\b")
 
     def test_stack_inventory_queries_running_services_and_preserves_failures(self):
         docker = self.root / "bin/docker"
@@ -1092,7 +1092,7 @@ esac
                 self.assertFalse(self.calls.exists())
 
     def test_production_inventory_uses_only_runtime_tools(self):
-        for name in ("node", "npm", "python3", "composer"):
+        for name in ("node", "pnpm", "python3", "composer"):
             (self.root / "bin" / name).write_text("#!/bin/sh\nexit 99\n")
 
         result = subprocess.run(
@@ -1177,7 +1177,7 @@ esac
         self.assertIn("\033[32mnative information\033[0m", colored.stdout)
         self.assertIn("  \033[32mnative information\033[0m", colored.stdout)
 
-        for label in ("Node.js", "npm"):
+        for label in ("Node.js", "pnpm"):
             self.assertIn(f"  \033[32m{label}: native information\033[0m",
                           colored.stdout)
 
@@ -1201,7 +1201,7 @@ esac
         tool.mkdir(parents=True)
         (tool / "composer.json").write_text("{}")
 
-        for name in ("node", "npm"):
+        for name in ("node", "pnpm"):
             (self.root / "bin" / name).unlink()
 
         for name in ("bash", "basename", "dirname", "sed", "awk", "uname"):
@@ -1221,11 +1221,11 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tools/missing: dependencies not installed", result.stdout)
 
-        for label in ("phpdbg", "Node.js", "npm", "thefuck", "ShellCheck"):
+        for label in ("phpdbg", "Node.js", "pnpm", "thefuck", "ShellCheck"):
             self.assertIn(f"{label}: not installed or not on PATH", result.stdout)
 
     def test_tool_versions_propagates_runtime_and_metadata_failures(self):
-        for command in ("python3", "node", "npm"):
+        for command in ("python3", "node", "pnpm"):
             with self.subTest(command=command):
                 result = self.make("tool-versions", FAIL_COMMAND=command)
 
@@ -1251,7 +1251,7 @@ esac
 
         runtime.mkdir()
 
-        for name in ("node", "npm"):
+        for name in ("node", "pnpm"):
             (self.root / "bin" / name).rename(runtime / name)
 
         for name in ("bash", "basename", "dirname", "sed", "awk", "uname"):
@@ -1280,9 +1280,9 @@ esac
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Node.js: native information", result.stdout)
-        self.assertIn("npm: native information", result.stdout)
+        self.assertIn("pnpm: native information", result.stdout)
         self.assertIn("nvm: fixture-nvm-version", result.stdout)
-        self.assertIn("npm list --global --depth=0 --offline", self.calls.read_text())
+        self.assertIn("pnpm list --global --depth=0", self.calls.read_text())
 
     def test_image_digest_and_platform_stdout_excludes_status_banners(self):
         jq = self.root / "bin/jq"

@@ -1273,6 +1273,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("jq make python3", maintenance)
         self.assertNotIn("install-php-extensions", maintenance)
         self.assertNotIn("nvm", maintenance)
+        development = dockerfile.split(" AS development\n", 1)[1].split("\nFROM ", 1)[0]
+        self.assertIn('npm install --global --no-audit --no-fund "pnpm@$PNPM_VERSION"', development)
+        self.assertIn("pnpm add --global composer-version", development)
+        self.assertIn('rm -rf "$npm_dir" /home/dev/.npm', development)
+        self.assertIn('rm "$NVM_BIN/npm" "$NVM_BIN/npx"', development)
+        self.assertNotIn("/tmp/npm-fixes", development)
         self.assertTrue(dockerfile.rsplit("\nFROM ", 1)[1].startswith("base AS production"))
 
     def test_bootstrap_boolean_defaults_and_bindings_are_validated_first(self):

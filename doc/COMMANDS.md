@@ -169,8 +169,8 @@ For the purpose and basic usage of Fish, fzf, thefuck, and other bundled
 utilities, see [bundled development tools](DEVELOPMENT.md#bundled-development-tools).
 
 The inventory includes PHP, Symfony, PHPUnit, Composer, PHP development tools
-and analyzer plugins, Python/pip and installed Python packages, Node.js/npm/nvm
-and global npm packages, shell utilities, and optional security/workflow tools
+and analyzer plugins, Python/pip and installed Python packages, Node.js/pnpm/nvm
+and global pnpm packages, shell utilities, and optional security/workflow tools
 on the container's `PATH`. PHP tool versions come from installed Composer
 metadata, not dependency constraints or lock files. Missing optional tools and
 uninstalled tool directories are identified explicitly; failed version commands
@@ -191,7 +191,7 @@ headings are indented two spaces, entries four spaces, and nested package
 inventories six spaces. Isolated PHP tool purpose headings and packages use six
 and eight spaces respectively. All section and subgroup headings use blue.
 Installed entries use green for the entire row, including runtime details and
-Python/npm package inventories; missing entries use yellow. Shared
+Python/pnpm package inventories; missing entries use yellow. Shared
 `COLOR=always`, `COLOR=never`, and `NO_COLOR=1` controls apply; `NO_COLOR` takes
 precedence. Version queries disable Xdebug modes only within this command to
 avoid debugger connection messages. The installed Xdebug version remains listed.
@@ -202,7 +202,7 @@ warnings, errors, and failing exit statuses remain visible.
 The command loads an existing nvm installation when noninteractive execution
 cannot find Node.js. It does not install or download tools, invoke analyzers, or
 upload reports. Docker/Compose host versions, temporary workflow-validator
-downloads, and npx caches are outside this container inventory.
+downloads, and pnpm dlx caches are outside this container inventory.
 
 Help reports a separated final outcome on stderr. Shared `[RUN]` and `[INFO]`
 labels are blue, `[OK]` is green, `[WARN]`/`[SKIP]` are yellow, and `[FAIL]` is

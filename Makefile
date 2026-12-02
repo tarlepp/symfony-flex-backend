@@ -388,7 +388,7 @@ lint-configuration: ## Lint current defined `application.json` that it contains 
 	fi
 
 lint-markdown: ## Lint Markdown files
-	@bash scripts/output/markdown-output.sh bash -lc 'if command -v npx >/dev/null 2>&1; then npx --yes markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; elif [ -f "$${HOME}/.nvm/nvm.sh" ]; then . "$${HOME}/.nvm/nvm.sh" && nvm use --silent default >/dev/null && npx --yes markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; else echo "npx is not available. Install Node.js/npm (or nvm with a default Node version)."; exit 127; fi'
+	@bash scripts/output/markdown-output.sh bash -lc 'if command -v pnpm >/dev/null 2>&1; then pnpm dlx markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; elif [ -f "$${HOME}/.nvm/nvm.sh" ]; then . "$${HOME}/.nvm/nvm.sh" && nvm use --silent default >/dev/null && pnpm dlx markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; else echo "pnpm is not available. Rebuild the PHP development image."; exit 127; fi'
 
 lint-python: ## Lint Python files with Ruff
 	@bash scripts/output/command-output.sh "Python correctness checks" \

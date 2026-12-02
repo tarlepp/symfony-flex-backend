@@ -84,8 +84,8 @@ and log interfaces.
 * **OpenSSL**: inspect cryptographic tooling with `openssl version`; use
   repository commands for JWT key generation.
 * **GNU Make**: run registered project commands; start with `make help`.
-* **Node.js/npm/nvm**: run JavaScript-based tooling; inspect versions with
-  `node --version`, `npm --version`, and, in Bash, `nvm --version`.
+* **Node.js/pnpm/nvm**: run JavaScript-based tooling; inspect versions with
+  `node --version`, `pnpm --version`, and, in Bash, `nvm --version`.
 * **Python/pip**: use Python for offline script fixtures; inspect installed
   packages with `python3 -m pip list`. Run Ruff with `make lint-python` and
   Pyright with `make typecheck-python`.
@@ -113,7 +113,7 @@ function, not a standalone executable; the version inventory loads its existing
 initialization when needed.
 
 Optional security and workflow validator versions are queried only when
-available on `PATH`; a temporary validator download or npx cache is not a
+available on `PATH`; a temporary validator download or pnpm dlx cache is not a
 permanent tool installation. Missing tools are reported explicitly by
 `make tool-versions`. If bundled tools are missing from an older image, follow
 the [Docker development-image rebuild instructions](../docker/README.md) rather

@@ -232,7 +232,7 @@ fi
 section 'Development environment tool inventory (current container)'
 
 # Noninteractive Compose exec does not load the shell's nvm initialization.
-if ! command -v node >/dev/null 2>&1 && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+if ! command -v nvm >/dev/null 2>&1 && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
     # shellcheck source=/dev/null
     source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
 fi
@@ -274,12 +274,12 @@ section 'Tooling'
     optional_version thefuck thefuck --version
 
     section 'Node.js tooling'
-    optional_version npm npm --version
+    optional_version pnpm pnpm --version
     optional_version nvm nvm --version
 
-    if command -v npm >/dev/null 2>&1; then
+    if command -v pnpm >/dev/null 2>&1; then
         subsection 'Global packages'
-        npm list --global --depth=0 --offline | installed_entries '    '
+        pnpm list --global --depth=0 | installed_entries '    '
     fi
 
     section 'Shell and supporting tools'
