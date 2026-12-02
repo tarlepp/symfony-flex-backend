@@ -1,4 +1,4 @@
-FROM mariadb:13.0.2@sha256:54f493ea0d60b621a5bff84e5b20100f8b86b6efa6b79158e04756c5194a5e4d
+FROM mariadb:13.1.2@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c
 
 ADD mysql_custom.cnf /etc/mysql/conf.d/mysql_custom.cnf
 
