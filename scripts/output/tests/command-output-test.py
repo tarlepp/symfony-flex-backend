@@ -1076,6 +1076,10 @@ class CommandOutputTest(unittest.TestCase):
             shutil.copyfile(ROOT / "scripts/output/native-output.py", scripts / "output/native-output.py")
             shutil.copyfile(ROOT / "Makefile", Path(directory) / "Makefile")
             shutil.copyfile(
+                ROOT / "scripts/make/targets/reports.mk",
+                scripts / "make/targets/reports.mk",
+            )
+            shutil.copyfile(
                 ROOT / "scripts/make/targets/setup.mk",
                 scripts / "make/targets/setup.mk",
             )
@@ -1123,6 +1127,10 @@ class CommandOutputTest(unittest.TestCase):
             shutil.copyfile(ROOT / "scripts/output/command-progress.py", scripts / "output/command-progress.py")
             shutil.copyfile(ROOT / "scripts/output/native-output.py", scripts / "output/native-output.py")
             shutil.copyfile(ROOT / "Makefile", Path(directory) / "Makefile")
+            shutil.copyfile(
+                ROOT / "scripts/make/targets/reports.mk",
+                scripts / "make/targets/reports.mk",
+            )
             shutil.copyfile(
                 ROOT / "scripts/make/targets/setup.mk",
                 scripts / "make/targets/setup.mk",

@@ -216,7 +216,8 @@ class LifecycleOutputTest(unittest.TestCase):
 
         for path in (
             "output/command-output.sh", "make/make.sh", "docker/docker-maintenance.sh",
-            "docker/docker-images.sh", "make/compose-context.sh", "make/targets/setup.mk",
+            "docker/docker-images.sh", "make/compose-context.sh", "make/targets/reports.mk",
+            "make/targets/setup.mk",
             "make/targets/lifecycle.mk",
             "make/targets/docker.mk",
             "output/native-output.py",
