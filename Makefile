@@ -164,15 +164,27 @@ ifneq ($(strip $(HOST_APPLICATION_GOALS)),)
 $(HOST_APPLICATION_GOALS):
 	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/make/compose-context.sh php $(COMPOSE_EXEC)
 	@if [ "$$COLOR" = auto ]; then \
-		if [ -t 2 ] && [ "$${TERM:-}" != dumb ]; then COLOR=always; else COLOR=never; fi; \
+		if [ -t 2 ] && [ "$${TERM:-}" != dumb ]; then \
+			COLOR=always; \
+		else \
+			COLOR=never; \
+		fi; \
 		export COLOR; \
 	fi; \
 	if [ "$$PROGRESS" = auto ]; then \
-		if [ -t 2 ] && [ "$${TERM:-}" != dumb ] && [ -z "$${CI:-}" ] && [ -z "$${NO_COLOR:-}" ]; then PROGRESS=always; else PROGRESS=never; fi; \
+		if [ -t 2 ] && [ "$${TERM:-}" != dumb ] && [ -z "$${CI:-}" ] && [ -z "$${NO_COLOR:-}" ]; then \
+			PROGRESS=always; \
+		else \
+			PROGRESS=never; \
+		fi; \
 		export PROGRESS; \
 	fi; \
 	if [ -z "$${OUTPUT_PROGRESS_SHARED:-}" ]; then \
-		if [ -t 1 ] && [ -t 2 ]; then OUTPUT_PROGRESS_SHARED=1; else OUTPUT_PROGRESS_SHARED=0; fi; \
+		if [ -t 1 ] && [ -t 2 ]; then \
+			OUTPUT_PROGRESS_SHARED=1; \
+		else \
+			OUTPUT_PROGRESS_SHARED=0; \
+		fi; \
 		export OUTPUT_PROGRESS_SHARED; \
 	fi; \
 	$(if $(filter tool-versions,$@),bash scripts/output/command-output.sh --run "Read Docker and stack service versions" bash scripts/reports/tool-versions.sh --stack $(COMPOSE_EXEC) || exit $$?;,) \

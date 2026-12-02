@@ -9,6 +9,7 @@ else
 
 phploc: ## Runs `phploc` and create json output
 	@mkdir -p build
+
 	@if [ "$(NATIVE_COLOR)" = always ] && [ -z "$$NO_COLOR" ]; then \
 		bash -o pipefail -c 'XDEBUG_MODE=off php ./vendor/bin/phploc --log-json=./build/phploc.json ./src | \
 			awk '"'"'/^(Size|Cyclomatic Complexity|Dependencies|Structure)$$/ { \
@@ -21,23 +22,28 @@ phploc: ## Runs `phploc` and create json output
 	else \
 		XDEBUG_MODE=off php ./vendor/bin/phploc --log-json=./build/phploc.json ./src; \
 	fi
+
 	$(call REPORT_PATHS,JSON report: build/phploc.json,build/phploc.json)
 
 phpmetrics: ## Generates PhpMetrics static analysis
 	@mkdir -p build/phpmetrics
+
 	$(call MUTATION_WARNING,Writing the HTML report to build/phpmetrics; existing report files may be replaced)
 	@if [ ! -f build/logs/junit.xml ] ; then \
 		bash scripts/output/command-output.sh --status WARN "build/logs/junit.xml not found; running application tests to generate it" ; \
 		$(MAKE) -s run-tests XDEBUG_MODE=coverage || exit $$?; \
 	fi;
+
 	@test -f build/logs/junit.xml || { bash scripts/output/command-output.sh --status FAIL "Required report build/logs/junit.xml was not generated"; exit 1; }
 	@XDEBUG_MODE=off php ./vendor/bin/phpmetrics --version
+
 	@if [ "$(NATIVE_COLOR)" = always ] && [ -z "$$NO_COLOR" ]; then \
 		bash -o pipefail -c 'XDEBUG_MODE=off bash scripts/output/native-output.sh ./vendor/bin/phpmetrics --junit=build/logs/junit.xml --report-html=build/phpmetrics . | \
 			python3 scripts/output/phpmetrics-output.py'; \
 	else \
 		XDEBUG_MODE=off bash scripts/output/native-output.sh ./vendor/bin/phpmetrics --junit=build/logs/junit.xml --report-html=build/phpmetrics .; \
 	fi
+
 	$(call REPORT_PATHS,HTML report: build/phpmetrics,build/phpmetrics/index.html)
 
 report-coveralls: ## Upload coverage to Coveralls

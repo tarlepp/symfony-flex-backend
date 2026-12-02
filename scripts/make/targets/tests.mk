@@ -13,7 +13,9 @@ else
 infection: ## Runs Infection to codebase
 	@mkdir -p build/infection
 	@bin/console cache:clear --env=test $(ANSI_FLAG)
+
 	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
+
 	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
 
 run-tests: ## Runs all tests via phpunit (Uses phpdbg if that is installed)
@@ -25,20 +27,28 @@ endif
 
 run-tests-php: ## Runs all tests via phpunit (pure PHP)
 	@php ./vendor/bin/phpunit --version
+
 	@rm -rf build/logs
 	@mkdir -p build/logs
 	@rm -rf ./var/cache/test*
+
 	@bin/console cache:warmup --env=test $(ANSI_FLAG)
+
 	@./vendor/bin/phpunit --coverage-clover build/logs/clover.xml --log-junit build/logs/junit.xml --colors=$(NATIVE_COLOR)
+
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
 run-tests-phpdbg: ## Runs all tests via phpunit (phpdbg)
 	@php ./vendor/bin/phpunit --version
+
 	@rm -rf build/logs
 	@mkdir -p build/logs
 	@rm -rf ./var/cache/test*
+
 	@bin/console cache:warmup --env=test $(ANSI_FLAG)
+
 	@phpdbg -qrr ./vendor/bin/phpunit --coverage-clover build/logs/clover.xml --log-junit build/logs/junit.xml --colors=$(NATIVE_COLOR)
+
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
 test-command-output: ## Run offline command-output contract regression suites

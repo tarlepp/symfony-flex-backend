@@ -47,17 +47,36 @@ composer-validate: ## Validate `composer.json` file content
 
 ecs: ## Runs The Easiest Way to Use Any Coding Standard
 	@php ./vendor/bin/ecs --version
+
 	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) --clear-cache src tests
 
 lint-configuration: ## Lint current defined `application.json` that it contains valid JSON
-	@if php -r 'exit(json_decode(file_get_contents($$argv[1])) ? 0 : 1);' "$(APPLICATION_CONFIG)"; then \
+	@if php -r 'exit(json_decode(file_get_contents($$argv[1])) ? 0 : 1);' \
+		"$(APPLICATION_CONFIG)"; then \
 		bash scripts/output/command-output.sh --status INFO "No errors in configuration file '$(APPLICATION_CONFIG)'"; \
 	else \
-		status=$$?; bash scripts/output/command-output.sh --status FAIL "Could not validate JSON in configuration file '$(APPLICATION_CONFIG)'"; exit $$status; \
+		status=$$?; \
+		bash scripts/output/command-output.sh --status FAIL \
+			"Could not validate JSON in configuration file '$(APPLICATION_CONFIG)'"; \
+		exit $$status; \
 	fi
 
 lint-markdown: ## Lint Markdown files
-	@bash scripts/output/markdown-output.sh bash -lc 'if command -v pnpm >/dev/null 2>&1; then pnpm dlx markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; elif [ -f "$${HOME}/.nvm/nvm.sh" ]; then . "$${HOME}/.nvm/nvm.sh" && nvm use --silent default >/dev/null && pnpm dlx markdownlint-cli2 "**/*.md" "!vendor/**" "!var/**" "!node_modules/**" "!tools/**/vendor/**" "!.git/**"; else echo "pnpm is not available. Rebuild the PHP development image."; exit 127; fi'
+	@bash scripts/output/markdown-output.sh bash -lc '\
+		if command -v pnpm >/dev/null 2>&1; then \
+			pnpm dlx markdownlint-cli2 \
+				"**/*.md" "!vendor/**" "!var/**" "!node_modules/**" \
+				"!tools/**/vendor/**" "!.git/**"; \
+		elif [ -f "$${HOME}/.nvm/nvm.sh" ]; then \
+			. "$${HOME}/.nvm/nvm.sh" && \
+				nvm use --silent default >/dev/null && \
+				pnpm dlx markdownlint-cli2 \
+					"**/*.md" "!vendor/**" "!var/**" "!node_modules/**" \
+					"!tools/**/vendor/**" "!.git/**"; \
+		else \
+			echo "pnpm is not available. Rebuild the PHP development image."; \
+			exit 127; \
+		fi'
 
 lint-python: ## Lint Python files with Ruff
 	@bash scripts/output/command-output.sh "Python correctness checks" \
@@ -75,6 +94,7 @@ php-parallel-lint: ## Lint PHP files with `php-parallel-lint`
 
 phpcs: ## Runs PHP CodeSniffer
 	@php ./vendor/bin/phpcs --version
+
 	@php ./vendor/bin/phpcs --standard=PSR2 $(COLORS_FLAG) -p src tests
 
 phpinsights: ## Runs PHP Insights
@@ -87,35 +107,48 @@ phpstan: ## Runs PHPStan static analysis tool
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
+
 	@./tools/02_phpstan/vendor/phpstan/phpstan/phpstan --version
+
 	@./tools/02_phpstan/vendor/phpstan/phpstan/phpstan -v $(ANSI_FLAG)
 
 phpstan-github: ## Runs PHPStan static analysis tool (GitHub)
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
+
 	@./vendor/bin/phpstan --version
+
 	@./vendor/bin/phpstan -v --error-format=github --no-ansi
 
 psalm: ## Runs Psalm static analysis tool
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
+
 	@php ./vendor/bin/psalm --version
+
 	@php ./vendor/bin/psalm --no-cache --show-info=true --report=./build/psalm.json $(PSALM_COLOR_FLAG)
+
 	$(call REPORT_PATHS,JSON report: build/psalm.json,build/psalm.json)
 
 psalm-github: ## Runs Psalm static analysis tool (GitHub)
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
+
 	@php ./vendor/bin/psalm --version
+
 	@php ./vendor/bin/psalm --no-cache --shepherd --show-info=true --report=./build/psalm.json --output-format=github --monochrome
+
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
 
 psalm-shepherd: ## Runs Psalm static analysis tool + report results to shepherd
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
+
 	@php ./vendor/bin/psalm --version
+
 	@php ./vendor/bin/psalm --no-cache --shepherd --show-info=true --report=./build/psalm.json $(PSALM_COLOR_FLAG)
+
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
 
 typecheck-python: ## Check Python types with Pyright
