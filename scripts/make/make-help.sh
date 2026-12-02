@@ -50,11 +50,14 @@ fi
 
 if [ "$group" != --targets ]; then
     printf '  %sAvailable commands%s\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  Run from the repository root. Application tooling forwards to the PHP container.\n'
-    printf '  Filter: make help GROUP=<group> (default: all)\n'
-    printf '  Groups: information, tests, quality, checks, reports, setup, lifecycle, docker\n'
+    printf '  %sRun from the repository root.%s Application tooling forwards to the PHP container.\n' \
+        "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    printf '  %sGroups:%s information, tests, quality, checks, reports, setup, lifecycle, docker\n' \
+        "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
-    printf '  [DESTRUCTIVE] deletes/stops resources; [OVERWRITE] replaces files or tags.\n\n'
+    printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
+        "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
 fi
 
 # REGISTER_TARGET fields are name, group, execution, risk and label. Help uses
@@ -151,8 +154,15 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
 
         risk = $4 == "DESTRUCTIVE" ? 2 : ($4 == "OVERWRITE" ? 1 : 0)
         marker = $4 == "" ? "" : "[" $4 "] "
-        entries[group, risk] = entries[group, risk] sprintf("    %s%-29s%s %s%s%s%s\n",
-            green, $1, reset, yellow, marker, reset, $2)
+        marker_color = risk == 2 ? red : yellow
+        entry_index = ++entry_counts[group, risk]
+        entry_names[group, risk, entry_index] = $1
+        entry_markers[group, risk, entry_index] = marker
+        entry_marker_colors[group, risk, entry_index] = marker_color
+        entry_descriptions[group, risk, entry_index] = $2
+        if (length($1) > max_name_width) {
+            max_name_width = length($1)
+        }
         populated[group] = 1
     }
     END {
@@ -184,7 +194,15 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
                 first = 0
                 printf "  %s%s%s\n", blue, titles[group], reset
                 for (risk = 0; risk <= 2; risk++) {
-                    printf "%s", entries[group, risk]
+                    for (entry_index = 1;
+                        entry_index <= entry_counts[group, risk];
+                        entry_index++) {
+                        printf "    %s%-*s%s %s%s%s%s\n",
+                            green, max_name_width, entry_names[group, risk, entry_index],
+                            reset, entry_marker_colors[group, risk, entry_index],
+                            entry_markers[group, risk, entry_index],
+                            reset, entry_descriptions[group, risk, entry_index]
+                    }
                 }
 
             }
