@@ -68,6 +68,7 @@ class InformationOutputTest(unittest.TestCase):
             "output/native-output.sh", "output/native-output.py",
             "output/report-output.sh", "make/make.sh", "make/make-help.sh",
             "make/targets/information.mk", "make/targets/tests.mk", "make/targets/quality.mk",
+            "make/targets/checks.mk",
             "make/targets/reports.mk", "make/targets/setup.mk",
             "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "reports/prepare-sonar-reports.sh", "reports/project-stats.sh",

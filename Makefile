@@ -300,53 +300,10 @@ include scripts/make/targets/tests.mk
 
 include scripts/make/targets/quality.mk
 
-# Dependency, security and license checks
-
 # Optional Symfony command options, for example --format=json --locked.
 export DEPENDENCY_OPTIONS ?=
 
-check-action-updates: ## Check pinned GitHub Actions and available updates
-	@bash scripts/output/command-output.sh --progress "GitHub Action pins and available updates" bash scripts/output/action-update-output.sh ./scripts/checks/check-action-updates.sh
-
-check-dependencies-latest: ## Checks if any vendor dependency can be updated (latest versions)
-	@bash scripts/output/command-output.sh "Vendor dependency update check (latest)" \
-		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
-
-check-dependencies-minor: ## Checks if any vendor dependency can be updated (only minor versions)
-	@bash scripts/output/command-output.sh "Vendor dependency update check (minor)" \
-		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=minor $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
-
-check-dependencies-patch: ## Checks if any vendor dependency can be updated (only patch versions)
-	@bash scripts/output/command-output.sh "Vendor dependency update check (patch)" \
-		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=patch $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
-
-check-licenses: ## Check vendor licenses
-	@bash -o pipefail -c 'XDEBUG_MODE=off composer license --format=json | \
-		jq -r '"'"'.dependencies[] | .license | join(" OR ") | if length == 0 then "UNSPECIFIED" else . end'"'"' | \
-		sort | uniq -c | sort -rn | \
-		awk '"'"'{ \
-			if (ENVIRON["NATIVE_COLOR"] == "always" && ENVIRON["NO_COLOR"] == "" && match($$0, /[0-9]+/)) \
-				printf "%s\033[34m%s\033[0m%s\n", substr($$0, 1, RSTART-1), substr($$0, RSTART, RLENGTH), substr($$0, RSTART+RLENGTH); \
-			else print \
-		}'"'"''
-
-check-security: ## Checks that application doesn't have installed dependencies with known security vulnerabilities
-	@bash scripts/checks/check-security.sh
-
-pre-pr-checks: ## Run locally reproducible checks selected for the PR commit range
-ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
-	$(HOST_CONTEXT_FAILURE)
-else
-	+@bash scripts/make/pre-pr-checks.sh
-endif
-
-pre-pr-checks-all: ## Run every locally reproducible core PR check
-ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
-	$(HOST_CONTEXT_FAILURE)
-else
-	+@bash scripts/make/pre-pr-checks.sh --all
-endif
-pre-pr-checks pre-pr-checks-all: export XDEBUG_MODE := coverage
+include scripts/make/targets/checks.mk
 
 include scripts/make/targets/reports.mk
 include scripts/make/targets/setup.mk
