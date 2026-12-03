@@ -1,31 +1,23 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Application tests and tooling regressions
-$(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,run-tests,tests,wrapped)
 $(call REGISTER_TARGET,run-tests-php,tests,wrapped,,Run PHPUnit tests)
 $(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped)
+$(call REGISTER_TARGET,infection,tests,wrapped)
 $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
 $(call REGISTER_TARGET,test-make-routing,tests,direct)
 else
 # Application tests and tooling regressions
 
-infection: ## Runs Infection to codebase
-	@mkdir -p build/infection
-	@bin/console cache:clear --env=test $(ANSI_FLAG)
-
-	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
-
-	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
-
-run-tests: ## Runs all tests via phpunit (Uses phpdbg if that is installed)
+run-tests: ## Run PHPUnit tests with phpdbg if available
 ifndef PHPDBG
 	@${MAKE} run-tests-php
 else
 	@${MAKE} run-tests-phpdbg
 endif
 
-run-tests-php: ## Runs all tests via phpunit (pure PHP)
+run-tests-php: ## Run PHPUnit tests with PHP
 	@php ./vendor/bin/phpunit --version
 
 	@rm -rf build/logs
@@ -38,7 +30,7 @@ run-tests-php: ## Runs all tests via phpunit (pure PHP)
 
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
-run-tests-phpdbg: ## Runs all tests via phpunit (phpdbg)
+run-tests-phpdbg: ## Run PHPUnit tests with phpdbg
 	@php ./vendor/bin/phpunit --version
 
 	@rm -rf build/logs
@@ -51,10 +43,18 @@ run-tests-phpdbg: ## Runs all tests via phpunit (phpdbg)
 
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
+infection: ## Run Infection mutation tests
+	@mkdir -p build/infection
+	@bin/console cache:clear --env=test $(ANSI_FLAG)
+
+	@./vendor/bin/infection $(ANSI_FLAG) --threads=8 --only-covered --show-mutations --test-framework-options="--testsuite=Functional,Integration,Unit --colors=$(NATIVE_COLOR)"
+
+	@bash scripts/output/command-output.sh --status INFO "Mutation report directory: build/infection; see native output for generated files"
+
 test-command-output: ## Run offline command-output contract regression suites
 	@env -u NATIVE_COLOR bash scripts/tests/command-output-contract-test.sh
 
-test-docker-images: ## Run offline mocked helper tests; use docker-image-verify-pins to check actual Dockerfile pins
+test-docker-images: ## Test Docker helpers offline with mocks (live pins: docker-image-verify-pins)
 	@bash scripts/docker/tests/docker-images-test.sh
 
 test-make-routing: ## Test host and CI container command routing

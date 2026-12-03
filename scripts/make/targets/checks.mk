@@ -14,15 +14,15 @@ else
 check-action-updates: ## Check pinned GitHub Actions and available updates
 	@bash scripts/output/command-output.sh --progress "GitHub Action pins and available updates" bash scripts/output/action-update-output.sh ./scripts/checks/check-action-updates.sh
 
-check-dependencies-latest: ## Checks if any vendor dependency can be updated (latest versions)
+check-dependencies-latest: ## Check vendor dependencies for latest updates
 	@bash scripts/output/command-output.sh "Vendor dependency update check (latest)" \
 		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
-check-dependencies-minor: ## Checks if any vendor dependency can be updated (only minor versions)
+check-dependencies-minor: ## Check vendor dependencies for minor updates
 	@bash scripts/output/command-output.sh "Vendor dependency update check (minor)" \
 		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=minor $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
-check-dependencies-patch: ## Checks if any vendor dependency can be updated (only patch versions)
+check-dependencies-patch: ## Check vendor dependencies for patch updates
 	@bash scripts/output/command-output.sh "Vendor dependency update check (patch)" \
 		$(INDENT_OUTPUT) php scripts/checks/check-dependencies.php --level=patch $(DEPENDENCY_OPTIONS) $(ANSI_FLAG)
 
@@ -39,7 +39,7 @@ check-licenses: ## Check vendor licenses
 				else print \
 			}'"'"''
 
-check-security: ## Checks that application doesn't have installed dependencies with known security vulnerabilities
+check-security: ## Check installed dependencies for known vulnerabilities
 	@bash scripts/checks/check-security.sh
 
 pre-pr-checks: ## Run locally reproducible checks selected for the PR commit range (host only)

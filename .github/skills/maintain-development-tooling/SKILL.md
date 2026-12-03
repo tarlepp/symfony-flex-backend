@@ -102,7 +102,9 @@ Inspect the implementation and its actual callers:
    the same groups and risk markers. Avoid parallel registries or name-based
    help rules. `COMMAND_TARGETS` keeps commands `.PHONY` despite same-named files,
    including raw recursive recipes. Help accepts `GROUP` filters without Docker
-   and preserves the full inventory and risk ordering.
+   and preserves the full inventory and risk ordering. Within a group and risk
+   level, help follows target registration order so related commands can be
+   grouped; completion entries remain alphabetical.
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,
    while stopped containers remain eligible for logs. Preserve mixed goals,

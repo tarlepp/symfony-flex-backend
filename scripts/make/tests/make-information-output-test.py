@@ -544,9 +544,9 @@ exit 0
             if index + 1 < len(titles):
                 section = section.split(titles[index + 1] + "\n", 1)[0]
             entries = re.findall(r"^    ([a-zA-Z0-9-]+) +(.*)$", section, re.M)
-            keys = [(2 if description.startswith("[DESTRUCTIVE]") else
-                     1 if description.startswith("[OVERWRITE]") else 0, name)
-                    for name, description in entries]
+            keys = [2 if description.startswith("[DESTRUCTIVE]") else
+                    1 if description.startswith("[OVERWRITE]") else 0
+                    for _, description in entries]
 
             self.assertEqual(keys, sorted(keys), title)
 
@@ -555,6 +555,51 @@ exit 0
             result.stdout,
         )
         self.assertIn("make help GROUP=<group>", result.stdout)
+
+    def test_help_uses_registration_order_within_risk_levels(self):
+        for group, expected in (
+            ("tests", (
+                "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
+                "test-command-output", "test-docker-images", "test-make-routing",
+            )),
+            ("docker", (
+                "docker-builder-platforms", "docker-image-check-updates",
+                "docker-image-digest", "docker-image-verify-pins", "docker-setup-qemu",
+                "docker-build-multi-platform", "docker-build-platform",
+                "docker-build-pre-pr-development", "docker-build-pre-pr-production",
+                "docker-image-update-pins", "docker-kill-containers", "docker-prune",
+                "docker-remove-containers", "docker-remove-images",
+            )),
+        ):
+            with self.subTest(group=group):
+                result = self.make("help", f"GROUP={group}")
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M),
+                    list(expected),
+                )
+
+        makefile = self.root / "scripts/make/targets/quality.mk"
+        original = makefile.read_text()
+        phpcs = "$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)"
+        phplint = "$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)"
+        makefile.write_text(
+            original.replace(phpcs, "TEMP_REGISTRATION").replace(phplint, phpcs)
+            .replace("TEMP_REGISTRATION", phplint)
+        )
+
+        result = self.make("help", "GROUP=quality")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(result.stdout.index("    phplint "), result.stdout.index("    phpcs "))
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        targets = [line.split("\t", 1)[0] for line in completion.stdout.splitlines()]
+        self.assertEqual(targets, sorted(targets))
 
     def test_help_inventory_matches_makefile_registrations_and_recipes(self):
         result = self.make("help")
@@ -617,6 +662,30 @@ exit 0
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Available commands", result.stdout)
         self.assertEqual(self.calls.read_text(), "")
+
+    def test_help_and_completion_describe_test_variants(self):
+        result = self.make("help", "GROUP=tests")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for description in (
+            "Run Infection mutation tests",
+            "Run PHPUnit tests with phpdbg if available",
+            "Run PHPUnit tests with PHP",
+            "Run PHPUnit tests with phpdbg",
+            "Test Docker helpers offline with mocks (live pins: docker-image-verify-pins)",
+        ):
+            self.assertIn(description, result.stdout)
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn(
+            "test-docker-images\tTest Docker helpers offline with mocks "
+            "(live pins: docker-image-verify-pins)\n",
+            completion.stdout,
+        )
 
     def test_pre_pr_help_identifies_host_only_commands(self):
         for arguments, color, no_color in (

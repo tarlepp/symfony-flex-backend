@@ -32,25 +32,25 @@ check-requirements: ## Check application runtime requirements
 		$(INDENT_OUTPUT) \
 		bash scripts/output/native-output.sh env TERM_PROGRAM=$(if $(filter always,$(NATIVE_COLOR)),Hyper,) XDEBUG_MODE=off php ./vendor/bin/requirements-checker
 
-check-skills: ## Validate skill metadata, index coverage, and repository Markdown links inside Docker
+check-skills: ## Validate skill metadata and repository Markdown links
 	@bash scripts/output/command-output.sh "Skill metadata and documentation links" \
 		$(INDENT_OUTPUT) python3 scripts/checks/check-skills.py
 
-composer-require-checker: ## Check the defined dependencies against your code
+composer-require-checker: ## Check declared Composer dependencies against code
 	@XDEBUG_MODE=off php /app/vendor/bin/composer-require-checker $(ANSI_FLAG)
 
-composer-unused: ## Show unused packages by scanning and comparing package namespaces against your source
+composer-unused: ## Find unused Composer packages
 	@XDEBUG_MODE=off php /app/vendor/bin/composer-unused $(ANSI_FLAG)
 
-composer-validate: ## Validate `composer.json` file content
+composer-validate: ## Validate composer.json
 	@composer validate --no-check-version $(ANSI_FLAG)
 
-ecs: ## Runs The Easiest Way to Use Any Coding Standard
+ecs: ## Check PHP coding style with ECS
 	@php ./vendor/bin/ecs --version
 
 	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) --clear-cache src tests
 
-lint-configuration: ## Lint current defined `application.json` that it contains valid JSON
+lint-configuration: ## Validate the configured application JSON
 	@if php -r 'exit(json_decode(file_get_contents($$argv[1])) ? 0 : 1);' \
 		"$(APPLICATION_CONFIG)"; then \
 		bash scripts/output/command-output.sh --status INFO "No errors in configuration file '$(APPLICATION_CONFIG)'"; \
@@ -92,18 +92,18 @@ lint-yaml: ## Lint config YAML files
 php-parallel-lint: ## Lint PHP files with `php-parallel-lint`
 	@./vendor/bin/parallel-lint --exclude .git --exclude app --exclude tools --exclude var --exclude vendor $(COLORS_FLAG) --show-deprecated --blame .
 
-phpcs: ## Runs PHP CodeSniffer
+phpcs: ## Check PHP coding standards with PHP CodeSniffer
 	@php ./vendor/bin/phpcs --version
 
 	@php ./vendor/bin/phpcs --standard=PSR2 $(COLORS_FLAG) -p src tests
 
-phpinsights: ## Runs PHP Insights
+phpinsights: ## Analyze PHP code quality with PHP Insights
 	@php -d error_reporting=0 ./vendor/bin/phpinsights analyse $(ANSI_FLAG) --no-interaction --min-quality=95 --min-complexity=85 --min-architecture=100 --min-style=100
 
-phplint: ## Runs PHPLint
+phplint: ## Lint PHP files with PHPLint
 	@XDEBUG_MODE=off php ./vendor/bin/phplint lint --no-cache $(ANSI_FLAG)
 
-phpstan: ## Runs PHPStan static analysis tool
+phpstan: ## Analyze PHP code with PHPStan
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
@@ -112,7 +112,7 @@ phpstan: ## Runs PHPStan static analysis tool
 
 	@./tools/02_phpstan/vendor/phpstan/phpstan/phpstan -v $(ANSI_FLAG)
 
-phpstan-github: ## Runs PHPStan static analysis tool (GitHub)
+phpstan-github: ## Analyze PHP with PHPStan using GitHub output
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
 	@sleep 3
@@ -121,7 +121,7 @@ phpstan-github: ## Runs PHPStan static analysis tool (GitHub)
 
 	@./vendor/bin/phpstan -v --error-format=github --no-ansi
 
-psalm: ## Runs Psalm static analysis tool
+psalm: ## Analyze PHP code with Psalm
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
@@ -131,7 +131,7 @@ psalm: ## Runs Psalm static analysis tool
 
 	$(call REPORT_PATHS,JSON report: build/psalm.json,build/psalm.json)
 
-psalm-github: ## Runs Psalm static analysis tool (GitHub)
+psalm-github: ## Analyze PHP with Psalm using GitHub output and Shepherd
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
@@ -141,7 +141,7 @@ psalm-github: ## Runs Psalm static analysis tool (GitHub)
 
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
 
-psalm-shepherd: ## Runs Psalm static analysis tool + report results to shepherd
+psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd
 	@mkdir -p build
 	@@bin/console cache:clear $(ANSI_FLAG)
 
@@ -155,11 +155,11 @@ typecheck-python: ## Check Python types with Pyright
 	@bash scripts/output/command-output.sh "Python type analysis" \
 		bash -c '. "$$HOME/.nvm/nvm.sh" && python3 scripts/output/native-output.py --indent pyright'
 
-composer-normalize: ## Normalizes `composer.json` file content
+composer-normalize: ## Normalize composer.json
 	$(call MUTATION_WARNING,Rewriting composer.json into normalized formatting)
 	@composer normalize $(ANSI_FLAG)
 
-ecs-fix: ## Runs The Easiest Way to Use Any Coding Standard to fix issues
+ecs-fix: ## Fix PHP coding style with ECS
 	$(call MUTATION_WARNING,Applying coding-standard fixes to files under src and tests)
 	@php ./vendor/bin/ecs --version
 	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) src tests --clear-cache --fix

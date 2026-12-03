@@ -19,15 +19,15 @@ install: ## Install project Composer dependencies
 	$(call MUTATION_WARNING,Installing application dependencies and rebuilding autoloaders; Composer hooks may modify cache)
 	@composer install --no-progress --optimize-autoloader $(ANSI_FLAG)
 
-install-tools: ## Install composer tools dependencies
+install-tools: ## Install Composer tool dependencies
 	$(call MUTATION_WARNING,Installing tool dependencies and rebuilding their autoloaders)
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all install --no-progress --optimize-autoloader $(ANSI_FLAG)
 
-update: ## Update composer dependencies
+update: ## Update Composer dependencies
 	$(call MUTATION_WARNING,Updating application dependencies and lockfiles; Composer hooks may update tools and application cache)
 	@php -d memory_limit=-1 /usr/bin/composer update --with-all-dependencies --optimize-autoloader $(ANSI_FLAG)
 
-update-tools: ## Update composer tools dependencies
+update-tools: ## Update Composer tool dependencies
 	$(call MUTATION_WARNING,Updating dependency versions and lockfiles in tool groups)
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all update --no-progress --optimize-autoloader $(ANSI_FLAG)
 
@@ -40,7 +40,7 @@ configure-ci: ## Configure the application and JWT keys for CI only
 
 	@$(MAKE) generate-jwt-keys
 
-generate-jwt-keys: ## Generates JWT auth keys
+generate-jwt-keys: ## Generate JWT authentication keys
 	$(call MUTATION_WARNING,Replacing configured JWT keys; existing tokens may become invalid)
 	@mkdir -p config/jwt
 	@rm -f ${JWT_SECRET_KEY}
@@ -52,7 +52,7 @@ generate-jwt-keys: ## Generates JWT auth keys
 	@chmod 644 ${JWT_SECRET_KEY}
 	@chmod 644 ${JWT_PUBLIC_KEY}
 
-generate-ssl-cert: ## Generate self signed SSL certificates inside the PHP container
+generate-ssl-cert: ## Generate self-signed SSL certificates in the PHP container
 	$(call MUTATION_WARNING,Replacing local CA and TLS keys and certificates in docker/nginx/ssl; OpenSSL may prompt for input)
 	@cd docker/nginx/ssl && ./create-keys.sh
 
@@ -63,7 +63,7 @@ local-configuration: ## Create local configuration files
 	@sed -i "s/application\.json/application\.local\.json/g" .env.local
 	@bash scripts/output/command-output.sh --status INFO "Edit secrets/application.local.json for your local requirements"
 
-cache-clear: ## Clears the cache
+cache-clear: ## Clear the application cache
 	$(call MUTATION_WARNING,Removing application cache; it will be regenerated as needed)
 ifdef CONSOLE
 	@bin/console cache:clear --no-warmup $(ANSI_FLAG)
@@ -71,19 +71,19 @@ else
 	@rm -rf var/cache/*
 endif
 
-cache-warmup: cache-clear ## Warms up an empty cache
+cache-warmup: cache-clear ## Clear and warm up the application cache
 ifdef CONSOLE
 	@bin/console cache:warmup $(ANSI_FLAG)
 else
 	@bash scripts/output/command-output.sh --status SKIP "Cache warmup skipped: bin/console is unavailable; cache cleanup completed"
 endif
 
-clear: ## Clean vendor and tool dependencies
+clear: ## Remove application and tool dependencies
 	$(call MUTATION_WARNING,Deleting vendor and tool vendor directories; dependencies must be reinstalled)
 	@rm -rf vendor
 	@${MAKE} clear-tools
 
-clear-tools: ## Clears all tools dependencies
+clear-tools: ## Remove tool dependencies
 	$(call MUTATION_WARNING,Deleting vendor directories under tools; tool dependencies must be reinstalled)
 	@find tools -type d -name vendor -prune -exec rm -rf -- {} +
 	@bash scripts/output/command-output.sh --status INFO "Restart development containers after reinstalling dependencies"

@@ -7,7 +7,7 @@ $(call REGISTER_TARGET,prepare-sonar-reports,reports,wrapped,OVERWRITE,Prepare l
 else
 # Reports and uploads
 
-phploc: ## Runs `phploc` and create json output
+phploc: ## Generate a PHPLOC JSON report
 	@mkdir -p build
 
 	@if [ "$(NATIVE_COLOR)" = always ] && [ -z "$$NO_COLOR" ]; then \
@@ -25,7 +25,7 @@ phploc: ## Runs `phploc` and create json output
 
 	$(call REPORT_PATHS,JSON report: build/phploc.json,build/phploc.json)
 
-phpmetrics: ## Generates PhpMetrics static analysis
+phpmetrics: ## Generate a PhpMetrics HTML report
 	@mkdir -p build/phpmetrics
 
 	$(call MUTATION_WARNING,Writing the HTML report to build/phpmetrics; existing report files may be replaced)

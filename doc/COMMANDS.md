@@ -54,10 +54,11 @@ List commands grouped by purpose from the repository root on the Docker host:
 make help
 ```
 
-Everyday application groups appear before setup and Docker maintenance. Within
-each group, routine commands precede overwrite and destructive commands, with
-alphabetical target names at each risk level. Filter from the same host working
-directory without requiring running containers:
+Help follows the development workflow, from Docker lifecycle and setup through
+tests, checks, reports, and Docker image maintenance. Within each group, routine
+commands precede overwrite and destructive commands; registration order groups
+related commands at each risk level. Filter from the same host working directory
+without requiring running containers:
 
 ```bash
 bash scripts/make/make.sh help GROUP=quality
@@ -74,11 +75,10 @@ checks.
 [Make comparison]: TESTING.md#comparing-make-commands
 
 Target metadata and recipes are grouped in the matching files under
-`scripts/make/targets/`, following help order: group, then
-routine/overwrite/destructive risk, then alphabetical target name. Before
-dispatch, the Makefile reads each fragment to register targets; after routing,
-it reads them again to define recipes. Keep both sections aligned when adding
-commands.
+`scripts/make/targets/`. Help groups by purpose and risk, then follows
+registration order within each risk level. Before dispatch, the Makefile reads
+each fragment to register targets; after routing, it reads them again to define
+recipes. Keep both sections aligned when adding commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:
@@ -471,17 +471,13 @@ either directly or through automatic host forwarding:
 ```text
 bash                        # Get bash inside PHP container
 application-info            # Display Symfony application information
-cache-clear                 # Clears the cache
-cache-warmup                # Warms up an empty cache
-check-dependencies-latest   # Checks if any vendor dependency can be updated
-                            # (latest versions)
-check-dependencies-minor    # Checks if any vendor dependency can be updated
-                            # (only minor versions)
-check-dependencies-patch    # Checks if any vendor dependency can be updated
-                            # (only patch versions)
+cache-clear                 # Clear the application cache
+cache-warmup                # Clear and warm up the application cache
+check-dependencies-latest   # Check vendor dependencies for latest updates
+check-dependencies-minor    # Check vendor dependencies for minor updates
+check-dependencies-patch    # Check vendor dependencies for patch updates
 check-licenses              # Check vendor licenses
-check-security              # Checks that application doesn't have installed
-                            # dependencies with known security vulnerabilities
+check-security              # Check installed dependencies for known vulnerabilities
 pre-pr-checks               # [OVERWRITE] Run CI-selected local PR checks (host only)
 pre-pr-checks-all           # [OVERWRITE] Run all locally reproducible PR checks (host only)
 check-action-updates        # Check pinned GitHub Actions and available updates
@@ -489,14 +485,13 @@ check-skills                # Validate skills and Markdown links inside Docker
 check-requirements          # Check application runtime requirements
 ci-start                    # Start development command container (CI host)
 ci-stop                     # Stop CI containers (CI host)
-clear                       # Clear _all_ vendor and tool dependencies
-clear-tools                 # Clears all tools dependencies
-composer-normalize          # Normalizes `composer.json` file content
-composer-require-checker    # Check the defined dependencies against your code
-composer-unused             # Show unused packages by scanning and comparing
-                            # package namespaces against your source
-composer-validate           # Validate `composer.json` file content
-configuration               # Prints out application current configuration
+clear                       # Remove application and tool dependencies
+clear-tools                 # Remove tool dependencies
+composer-normalize          # Normalize composer.json
+composer-require-checker    # Check declared Composer dependencies against code
+composer-unused             # Find unused Composer packages
+composer-validate           # Validate composer.json
+configuration               # Display the current application configuration
 configure-ci                # Configure environment files and JWT keys (CI only)
 daemon                      # Start application in development mode in
                             # background
@@ -528,42 +523,38 @@ docker-remove-containers    # Remove all docker containers
 docker-remove-images        # Remove all docker images
 docker-setup-qemu           # Install QEMU emulators for cross-platform
                             # builds (asks PLATFORMS)
-ecs-fix                     # Runs The Easiest Way to Use Any Coding Standard
-                            # to fix issues
-ecs                         # Runs The Easiest Way to Use Any Coding Standard
+ecs-fix                     # Fix PHP coding style with ECS
+ecs                         # Check PHP coding style with ECS
 fish                        # Get fish inside PHP container
-generate-jwt-keys           # Generates JWT auth keys
-generate-ssl-cert           # Generate self signed SSL certificates
-infection                   # Runs Infection to codebase
-install-tools               # Install composer tools dependencies
+generate-jwt-keys           # Generate JWT authentication keys
+generate-ssl-cert           # Generate self-signed SSL certificates in the PHP container
+infection                   # Run Infection mutation tests
+install-tools               # Install Composer tool dependencies
 install                     # Install project Composer dependencies
-lint-configuration          # Lint current defined `application.json` that it
-                            # contains valid JSON
+lint-configuration          # Validate the configured application JSON
 lint-markdown               # Lint Markdown files
 lint-python                 # Lint Python files with Ruff
 lint-workflows              # Validate GitHub workflows, shell, and action metadata
 lint-yaml                   # Lint config YAML files
 local-configuration         # Create local configuration files
 logs                        # Show logs from all containers
-phpcs                       # Runs PHP CodeSniffer
-phpinsights                 # Runs PHP Insights
-phplint                     # Runs PHPLint
-phploc                      # Runs `phploc` and create json output
-phpmetrics                  # Generates PhpMetrics static analysis
+phpcs                       # Check PHP coding standards with PHP CodeSniffer
+phpinsights                 # Analyze PHP code quality with PHP Insights
+phplint                     # Lint PHP files with PHPLint
+phploc                      # Generate a PHPLOC JSON report
+phpmetrics                  # Generate a PhpMetrics HTML report
 php-parallel-lint           # Lint PHP files with `php-parallel-lint`
-phpstan-github              # Runs PHPStan static analysis tool (GitHub)
-phpstan                     # Runs PHPStan static analysis tool
+phpstan-github              # Analyze PHP with PHPStan using GitHub output
+phpstan                     # Analyze PHP code with PHPStan
 prepare-sonar-reports       # Prepare relative report paths for host-side Sonar
-project-stats               # Create simple project stats
-psalm                       # Runs Psalm static analysis tool
-psalm-github                # Runs Psalm static analysis tool (GitHub)
-psalm-shepherd              # Runs Psalm static analysis tool + report results
-                            # to shepherd
+project-stats               # Display project statistics
+psalm                       # Analyze PHP code with Psalm
+psalm-github                # Analyze PHP with Psalm using GitHub output and Shepherd
+psalm-shepherd              # Analyze PHP with Psalm and submit to Shepherd
 report-coveralls            # Upload coverage to Coveralls
-run-tests-phpdbg            # Runs all tests via phpunit (phpdbg)
-run-tests-php               # Runs all tests via phpunit (pure PHP)
-run-tests                   # Runs all tests via phpunit (Uses phpdbg if that
-                            # is installed)
+run-tests-phpdbg            # Run PHPUnit tests with phpdbg
+run-tests-php               # Run PHPUnit tests with PHP
+run-tests                   # Run PHPUnit tests with phpdbg if available
 start                       # Start application in development mode + watch
                             # output
 start-build                 # Build containers and start application in
@@ -571,11 +562,12 @@ start-build                 # Build containers and start application in
 start-prod                  # Build and start local production + watch output
 stop                        # Stop application containers
 test-make-routing           # Test local and CI Make command forwarding
-test-docker-images          # Test Docker helpers inside the development container
+test-docker-images          # Test Docker helpers offline with mocks (live pins:
+                            # docker-image-verify-pins)
 tool-versions               # Display installed runtimes and development tool versions
 typecheck-python            # Check Python types with Pyright
-update                      # Update composer dependencies
-update-tools                # Update composer tools dependencies
+update                      # Update Composer dependencies
+update-tools                # Update Composer tool dependencies
 ```
 
 `check-skills`, `lint-workflows`, `check-requirements`, `test-make-routing`, and
