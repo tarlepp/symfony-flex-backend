@@ -482,8 +482,8 @@ check-dependencies-patch    # Checks if any vendor dependency can be updated
 check-licenses              # Check vendor licenses
 check-security              # Checks that application doesn't have installed
                             # dependencies with known security vulnerabilities
-pre-pr-checks               # [OVERWRITE] Run CI-selected local PR checks
-pre-pr-checks-all           # [OVERWRITE] Run all locally reproducible PR checks
+pre-pr-checks               # [OVERWRITE] Run CI-selected local PR checks (host only)
+pre-pr-checks-all           # [OVERWRITE] Run all locally reproducible PR checks (host only)
 check-action-updates        # Check pinned GitHub Actions and available updates
 check-skills                # Validate skills and Markdown links inside Docker
 check-requirements          # Check application runtime requirements

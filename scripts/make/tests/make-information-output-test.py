@@ -618,6 +618,43 @@ exit 0
         self.assertNotIn("Available commands", result.stdout)
         self.assertEqual(self.calls.read_text(), "")
 
+    def test_pre_pr_help_identifies_host_only_commands(self):
+        for arguments, color, no_color in (
+            ((), "never", ""),
+            (("GROUP=checks",), "always", ""),
+            (("GROUP=checks",), "always", "1"),
+        ):
+            with self.subTest(arguments=arguments, color=color, no_color=no_color):
+                result = self.make("help", *arguments, COLOR=color, NO_COLOR=no_color)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                self.assertRegex(
+                    plain,
+                    r"(?m)^    pre-pr-checks +\[OVERWRITE\] "
+                    r"Run locally reproducible checks selected for the PR commit range \(host only\)$",
+                )
+                self.assertRegex(
+                    plain,
+                    r"(?m)^    pre-pr-checks-all +\[OVERWRITE\] "
+                    r"Run every locally reproducible core PR check \(host only\)$",
+                )
+
+        result = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn(
+            "pre-pr-checks\t[OVERWRITE] Run locally reproducible checks selected "
+            "for the PR commit range (host only)\n",
+            result.stdout,
+        )
+        self.assertIn(
+            "pre-pr-checks-all\t[OVERWRITE] Run every locally reproducible core PR check (host only)\n",
+            result.stdout,
+        )
+
     def test_incomplete_or_invalid_metadata_fails_explicitly(self):
         makefile = self.root / "scripts/make/targets/quality.mk"
         original = makefile.read_text()
