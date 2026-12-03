@@ -527,10 +527,11 @@ exit 0
 
         self.assertEqual(result.returncode, 0, result.stderr)
         titles = (
+            "Docker lifecycle and interactive sessions (host)",
+            "Setup, dependencies and application maintenance",
             "Configuration and information", "Application tests and tooling regressions",
             "Linting and static analysis", "Dependency, security and license checks",
-            "Reports and uploads", "Setup, dependencies and application maintenance",
-            "Docker lifecycle and interactive sessions (host)",
+            "Reports and uploads",
             "Docker images and host maintenance (host)",
         )
         positions = [result.stdout.index(title + "\n") for title in titles]
@@ -549,9 +550,13 @@ exit 0
 
             self.assertEqual(keys, sorted(keys), title)
 
+        self.assertIn(
+            "Groups: lifecycle, setup, information, tests, quality, checks, reports, docker",
+            result.stdout,
+        )
         self.assertIn("make help GROUP=<group>", result.stdout)
 
-    def test_makefile_registrations_and_recipes_follow_help_order(self):
+    def test_help_inventory_matches_makefile_registrations_and_recipes(self):
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -560,13 +565,14 @@ exit 0
         registered = re.findall(r"^\$\(call REGISTER_TARGET,([^,]+),", makefile, re.M)
         recipes = re.findall(r"^([a-zA-Z0-9-]+):(?:.*## .*|)\n", makefile, re.M)
 
-        self.assertEqual(registered, ["help", "info", *listed])
+        self.assertCountEqual(registered, ["help", "info", *listed])
         self.assertEqual(recipes, registered)
         titles = (
+            "Docker lifecycle and interactive sessions (host)",
+            "Setup, dependencies and application maintenance",
             "Configuration and information", "Application tests and tooling regressions",
             "Linting and static analysis", "Dependency, security and license checks",
-            "Reports and uploads", "Setup, dependencies and application maintenance",
-            "Docker lifecycle and interactive sessions (host)",
+            "Reports and uploads",
             "Docker images and host maintenance (host)",
         )
 

@@ -53,7 +53,7 @@ if [ "$group" != --targets ]; then
     printf '  %sRun from the repository root.%s Application tooling forwards to the PHP container.\n' \
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  %sGroups:%s information, tests, quality, checks, reports, setup, lifecycle, docker\n' \
+    printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
     printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
@@ -124,13 +124,13 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         groups["information"] = 7
         groups["reports"] = 8
 
-        order[1] = 7
-        order[2] = 4
-        order[3] = 6
-        order[4] = 5
-        order[5] = 8
-        order[6] = 3
-        order[7] = 1
+        order[1] = 1
+        order[2] = 3
+        order[3] = 7
+        order[4] = 4
+        order[5] = 6
+        order[6] = 5
+        order[7] = 8
         order[8] = 2
     }
     {
