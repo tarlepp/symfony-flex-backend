@@ -580,6 +580,12 @@ exit 0
                 self.assertNotIn("\n\n[OK] Command help\n", section)
                 if color == "always" and not no_color:
                     self.assertIn("\033[31mDestructive commands\033[0m", result.stdout)
+                    self.assertIn("\033[34m[HOST]\033[0m marks host-only", result.stdout)
+                    colored_section = result.stdout.split("\033[31mDestructive commands\033[0m\n", 1)[1]
+                    host_lines = [line for line in colored_section.splitlines() if "[HOST]" in line]
+                    self.assertEqual(len(host_lines), sum(execution == "host" for _, _, execution in registrations))
+                    for line in host_lines:
+                        self.assertIn("\033[31m[DESTRUCTIVE] \033[0m\033[34m[HOST]\033[0m ", line)
                 elif no_color or color == "never":
                     self.assertNotIn("\033", result.stdout)
 
@@ -590,7 +596,54 @@ exit 0
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("  Destructive commands\n", result.stdout)
                 self.assertRegex(result.stdout, rf"(?m)^    {target} +\[DESTRUCTIVE\] ")
-                self.assertNotIn("[HOST]", result.stdout)
+
+    def test_help_and_completion_mark_every_host_target(self):
+        registrations = re.findall(
+            r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,)]+)",
+            make_source_text(), re.M,
+        )
+        visible = {name: (group, execution) for name, group, execution in registrations if group != "hidden"}
+
+        for group in ("all", "lifecycle", "setup", "information", "tests",
+                      "quality", "checks", "reports", "docker"):
+            for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+                with self.subTest(group=group, color=color, no_color=no_color):
+                    result = self.make("help", f"GROUP={group}", COLOR=color, NO_COLOR=no_color)
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stderr.count("[RUN]"), 1)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    self.assertIn("  [HOST] marks host-only commands.\n", plain)
+                    entries = {
+                        match.group(1): match.group(2)
+                        for line in plain.splitlines()
+                        if (match := re.match(r"^    ([a-zA-Z0-9-]+) +(.*)$", line))
+                    }
+                    expected = {name for name, (category, _) in visible.items()
+                                if group == "all" or category == group}
+                    self.assertEqual(set(entries), expected)
+                    for name, description in entries.items():
+                        self.assertEqual("[HOST] " in description, visible[name][1] == "host", name)
+                    if color == "always" and not no_color:
+                        colored_entries = [line for line in result.stdout.splitlines()
+                                           if "[HOST]" in line and line.startswith("    ")]
+                        self.assertEqual(len(colored_entries), sum(
+                            visible[name][1] == "host" for name in entries
+                        ))
+                        for line in colored_entries:
+                            self.assertIn("\033[34m[HOST]\033[0m ", line)
+                    else:
+                        self.assertNotIn("\033", result.stdout)
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        entries = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+        self.assertEqual(set(entries), set(visible))
+        for name, description in entries.items():
+            self.assertEqual("[HOST] " in description, visible[name][1] == "host", name)
 
     def test_full_help_omits_empty_sections(self):
         for target in (self.root / "scripts/make/targets").glob("*.mk"):
@@ -752,13 +805,13 @@ exit 0
                 plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
                 self.assertRegex(
                     plain,
-                    r"(?m)^    pre-pr-checks +\[OVERWRITE\] "
-                    r"Run locally reproducible checks selected for the PR commit range \(host only\)$",
+                    r"(?m)^    pre-pr-checks +\[OVERWRITE\] \[HOST\] "
+                    r"Run locally reproducible checks selected for the PR commit range$",
                 )
                 self.assertRegex(
                     plain,
-                    r"(?m)^    pre-pr-checks-all +\[OVERWRITE\] "
-                    r"Run every locally reproducible core PR check \(host only\)$",
+                    r"(?m)^    pre-pr-checks-all +\[OVERWRITE\] \[HOST\] "
+                    r"Run every locally reproducible core PR check$",
                 )
 
         result = subprocess.run(
@@ -767,12 +820,12 @@ exit 0
             capture_output=True, text=True, check=True,
         )
         self.assertIn(
-            "pre-pr-checks\t[OVERWRITE] Run locally reproducible checks selected "
-            "for the PR commit range (host only)\n",
+            "pre-pr-checks\t[OVERWRITE] [HOST] Run locally reproducible checks selected "
+            "for the PR commit range\n",
             result.stdout,
         )
         self.assertIn(
-            "pre-pr-checks-all\t[OVERWRITE] Run every locally reproducible core PR check (host only)\n",
+            "pre-pr-checks-all\t[OVERWRITE] [HOST] Run every locally reproducible core PR check\n",
             result.stdout,
         )
 

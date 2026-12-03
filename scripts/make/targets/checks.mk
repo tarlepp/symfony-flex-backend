@@ -42,14 +42,14 @@ check-licenses: ## Check vendor licenses
 check-security: ## Check installed dependencies for known vulnerabilities
 	@bash scripts/checks/check-security.sh
 
-pre-pr-checks: ## Run locally reproducible checks selected for the PR commit range (host only)
+pre-pr-checks: ## Run locally reproducible checks selected for the PR commit range
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	+@bash scripts/make/pre-pr-checks.sh
 endif
 
-pre-pr-checks-all: ## Run every locally reproducible core PR check (host only)
+pre-pr-checks-all: ## Run every locally reproducible core PR check
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
