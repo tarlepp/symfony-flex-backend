@@ -55,10 +55,12 @@ make help
 ```
 
 Help follows the development workflow, from Docker lifecycle and setup through
-tests, checks, reports, and Docker image maintenance. Within each group, routine
-commands precede overwrite and destructive commands; registration order groups
-related commands at each risk level. Filter from the same host working directory
-without requiring running containers:
+tests, checks, reports, and Docker image maintenance. Routine commands precede
+overwrite commands in each group. Full help puts destructive commands in a final
+section, marking host-only entries with `[HOST]`; filtered help keeps destructive
+commands last in their original group. Registration order groups related commands
+at each risk level. Filter from the same host working directory without requiring
+running containers:
 
 ```bash
 bash scripts/make/make.sh help GROUP=quality
@@ -76,9 +78,10 @@ checks.
 
 Target metadata and recipes are grouped in the matching files under
 `scripts/make/targets/`. Help groups by purpose and risk, then follows
-registration order within each risk level. Before dispatch, the Makefile reads
-each fragment to register targets; after routing, it reads them again to define
-recipes. Keep both sections aligned when adding commands.
+registration order within each risk level, except that full help moves destructive
+commands to its final section. Before dispatch, the Makefile reads each fragment
+to register targets; after routing, it reads them again to define recipes. Keep
+both sections aligned when adding commands.
 
 Preview CI change selection from the repository root on the Docker host with the
 PHP development service running:

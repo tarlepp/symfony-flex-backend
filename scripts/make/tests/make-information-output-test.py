@@ -533,6 +533,7 @@ exit 0
             "Linting and static analysis", "Dependency, security and license checks",
             "Reports and uploads",
             "Docker images and host maintenance (host)",
+            "Destructive commands",
         )
         positions = [result.stdout.index(title + "\n") for title in titles]
 
@@ -555,6 +556,57 @@ exit 0
             result.stdout,
         )
         self.assertIn("make help GROUP=<group>", result.stdout)
+
+    def test_full_help_groups_destructive_commands_and_preserves_host_context(self):
+        for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+            with self.subTest(color=color, no_color=no_color):
+                result = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
+
+                self.assertEqual(result.returncode, 0, result.stdout)
+                plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                before, section = plain.split("  Destructive commands\n", 1)
+                self.assertNotRegex(before, r"(?m)^    [a-zA-Z0-9-]+ +\[DESTRUCTIVE\]")
+                entries = re.findall(r"^    ([a-zA-Z0-9-]+) +\[DESTRUCTIVE\] (.*)$", section, re.M)
+                registrations = re.findall(
+                    r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,]+),DESTRUCTIVE(?:,|\))",
+                    make_source_text(), re.M,
+                )
+                self.assertCountEqual([name for name, _ in entries], [name for name, _, _ in registrations])
+                self.assertEqual(len(entries), len({name for name, _ in entries}))
+                descriptions = dict(entries)
+                for name, _, execution in registrations:
+                    self.assertEqual(descriptions[name].startswith("[HOST] "), execution == "host", name)
+                self.assertTrue(section.endswith("\n[OK] Command help\n"))
+                self.assertNotIn("\n\n[OK] Command help\n", section)
+                if color == "always" and not no_color:
+                    self.assertIn("\033[31mDestructive commands\033[0m", result.stdout)
+                elif no_color or color == "never":
+                    self.assertNotIn("\033", result.stdout)
+
+        for group, target in (("lifecycle", "stop"), ("setup", "cache-clear"), ("docker", "docker-prune")):
+            with self.subTest(group=group):
+                result = self.make("help", f"GROUP={group}")
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("  Destructive commands\n", result.stdout)
+                self.assertRegex(result.stdout, rf"(?m)^    {target} +\[DESTRUCTIVE\] ")
+                self.assertNotIn("[HOST]", result.stdout)
+
+    def test_full_help_omits_empty_sections(self):
+        for target in (self.root / "scripts/make/targets").glob("*.mk"):
+            target.write_text(target.read_text().replace(",DESTRUCTIVE", ","))
+        result = self.make("help")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("  Destructive commands\n", result.stdout)
+
+        target = self.root / "scripts/make/targets/information.mk"
+        target.write_text(target.read_text().replace(",information,wrapped", ",information,wrapped,DESTRUCTIVE"))
+        result = self.make("help")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("  Configuration and information\n", result.stdout)
+        self.assertIn("  Destructive commands\n", result.stdout)
 
     def test_help_uses_registration_order_within_risk_levels(self):
         for group, expected in (
