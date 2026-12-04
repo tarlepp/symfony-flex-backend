@@ -385,10 +385,11 @@ Use the same readability goals as script reviews, adapted to Make semantics:
   continuations. Preserve tabbed recipe starts, continuations, dollar escaping,
   quoting, argument boundaries, and the intended single-shell scope. Do not insert
   blank lines inside continued commands without checking Make/shell semantics.
-* Keep each `REGISTER_TARGET` declaration and its `##` help description beside
-  its recipe in the owning fragment. Preserve two-pass fragment loading,
-  registration and help order, `.PHONY` behavior, host/wrapped/direct routing,
-  mixed goals, dry runs, environment forwarding, and output contracts.
+* Keep each `REGISTER_TARGET` declaration in the registry phase and its recipe
+  with `##` help description in the recipes phase of the same fragment. Preserve
+  two-pass fragment loading, registration and help order, `.PHONY` behavior,
+  host/wrapped/direct routing, mixed goals, dry runs, environment forwarding,
+  and output contracts.
 * Avoid mechanical line wrapping, cosmetic churn, or splitting simple commands.
   Leave already readable targets and fragments unchanged. Record reviewed files
   with no justified action rather than manufacturing edits.
