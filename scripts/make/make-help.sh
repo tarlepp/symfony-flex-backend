@@ -123,10 +123,12 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     -v blue="$OUTPUT_BLUE" -v green="$OUTPUT_GREEN" \
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
     -v indent='  ' -v selected="$group" '
-    function print_entry(group, risk, entry_index, host_marker, host_text, column, width, words, count, line, i) {
+    function print_entry(group, risk, entry_index, section, host_marker, host_text, column, padding, width, words, count, line, i) {
         host_text = entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
         host_marker = host_text == "" ? "" : blue "[HOST]" reset " "
-        column = 5 + max_name_width + length(entry_markers[group, risk, entry_index]) + length(host_text)
+        section = selected == "all" && risk == 2 ? 0 : group
+        column = 5 + max_name_width + section_marker_width[section]
+        padding = section_marker_width[section] - length(entry_markers[group, risk, entry_index]) - length(host_text)
         width = 100 - column
         count = split(entry_descriptions[group, risk, entry_index], words, / +/)
         line = ""
@@ -134,6 +136,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
             green, max_name_width, entry_names[group, risk, entry_index],
             reset, entry_marker_colors[group, risk, entry_index],
             entry_markers[group, risk, entry_index], reset, host_marker
+        printf "%*s", padding, ""
         for (i = 1; i <= count; i++) {
             if (line != "" && length(line) + 1 + length(words[i]) > width) {
                 printf "%s\n%*s", line, column, ""
@@ -193,6 +196,11 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         entry_marker_colors[group, risk, entry_index] = marker_color
         entry_descriptions[group, risk, entry_index] = $2
         entry_executions[group, risk, entry_index] = $6
+        section = selected == "all" && risk == 2 ? 0 : group
+        marker_width = length(marker) + ($6 == "host" ? length("[HOST] ") : 0)
+        if (marker_width > section_marker_width[section]) {
+            section_marker_width[section] = marker_width
+        }
         if (length($1) > max_name_width) {
             max_name_width = length($1)
         }
