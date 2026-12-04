@@ -10,6 +10,7 @@ namespace App\Tests\Integration\Form\Type\Console;
 use App\DTO\ApiKey\ApiKey as ApiKeyDto;
 use App\Entity\Role;
 use App\Entity\UserGroup;
+use App\Enum\Role as RoleEnum;
 use App\Form\DataTransformer\UserGroupTransformer;
 use App\Form\Type\Console\ApiKeyType;
 use App\Resource\UserGroupResource;
@@ -38,7 +39,7 @@ final class ApiKeyTypeTest extends TypeTestCase
         $resourceMock = $this->getUserGroupResourceMock();
 
         // Create new role entity for testing
-        $roleEntity = new Role('ROLE_ADMIN');
+        $roleEntity = new Role(RoleEnum::ADMIN->value);
 
         // Create new apiKey group entity
         $userGroupEntity = new UserGroup()

@@ -10,6 +10,7 @@ namespace App\Tests\Unit\Security;
 use App\Entity\ApiKey;
 use App\Entity\Role;
 use App\Entity\UserGroup;
+use App\Enum\Role as RoleEnum;
 use App\Resource\UserGroupResource;
 use App\Security\ApiKeyUser;
 use App\Security\RolesService;
@@ -54,7 +55,7 @@ final class ApiKeyUserTest extends KernelTestCase
 
         yield [
             new ApiKey()
-                ->addUserGroup(new UserGroup()->setRole(new Role('ROLE_LOGGED'))),
+                ->addUserGroup(new UserGroup()->setRole(new Role(RoleEnum::LOGGED->value))),
             new StringableArrayObject(['ROLE_LOGGED', 'ROLE_API']),
         ];
 
@@ -62,7 +63,7 @@ final class ApiKeyUserTest extends KernelTestCase
 
         yield [
             new ApiKey()
-                ->addUserGroup(new UserGroup()->setRole(new Role('ROLE_LOGGED')))
+                ->addUserGroup(new UserGroup()->setRole(new Role(RoleEnum::LOGGED->value)))
                 ->addUserGroup($userGroupResource->findOneBy([
                     'name' => 'Normal users',
                 ]) ?? throw $exception),
@@ -71,7 +72,7 @@ final class ApiKeyUserTest extends KernelTestCase
 
         yield [
             new ApiKey()
-                ->addUserGroup(new UserGroup()->setRole(new Role('ROLE_LOGGED')))
+                ->addUserGroup(new UserGroup()->setRole(new Role(RoleEnum::LOGGED->value)))
                 ->addUserGroup($userGroupResource->findOneBy([
                     'name' => 'Admin users',
                 ]) ?? throw $exception),
@@ -80,7 +81,7 @@ final class ApiKeyUserTest extends KernelTestCase
 
         yield [
             new ApiKey()
-                ->addUserGroup(new UserGroup()->setRole(new Role('ROLE_LOGGED')))
+                ->addUserGroup(new UserGroup()->setRole(new Role(RoleEnum::LOGGED->value)))
                 ->addUserGroup($userGroupResource->findOneBy([
                     'name' => 'Root users',
                 ]) ?? throw $exception),
