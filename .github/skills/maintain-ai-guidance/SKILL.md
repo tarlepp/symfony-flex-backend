@@ -34,7 +34,9 @@ also changes. For executable checker or Make changes, also use
 
 <a id="guidance-map"></a>
 
-Inspect the affected source and its consumers, not just the requested file:
+Use the [documentation ownership map](../../../doc/AI_RULES.md#documentation-ownership)
+to choose the primary owner for each topic. Inspect the affected source and its
+consumers, not just the requested file:
 
 * [README AI inventory](../../../README.md#ai-assisted-development): canonical navigation
   and reading order.

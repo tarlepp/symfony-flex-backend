@@ -14,6 +14,7 @@ does not restate day-to-day coding instructions.
   * [Table of Contents](#table-of-contents)
     * [Purpose and scope](#purpose-and-scope)
     * [Guidance roles and precedence](#guidance-roles-and-precedence)
+    * [Documentation ownership](#documentation-ownership)
     * [Maintaining task-specific skills](#maintaining-task-specific-skills)
     * [Enforcement model](#enforcement-model)
     * [Current CI alignment](#current-ci-alignment)
@@ -69,6 +70,32 @@ preserves original scanner evidence and cumulative repair limits.
 When documentation conflicts with actual behavior, resolve the drift by updating
 the inaccurate guidance or the implementation as appropriate; do not preserve a
 rule that the project no longer follows.
+
+## Documentation ownership [ᐞ](#table-of-contents)
+
+<a id="documentation-ownership"></a>
+
+Use the owner for the topic being changed; other pages can summarize and link to
+it for their audience. Ownership is not a new precedence rule or permission to
+change an agent contract. Source code, configuration, tests, and CI remain the
+evidence for current behavior; resolve any drift instead of assuming a document
+describes the implementation accurately.
+
+| Topic | Primary owner | Supporting references |
+| --- | --- | --- |
+| AI documentation inventory and reading order | [README](../README.md#ai-assisted-development) | [Documentation index](README.md) |
+| Repository-wide agent requirements | [AGENTS.md](../AGENTS.md) | [Copilot entry point](../.github/copilot-instructions.md), [CLAUDE.md](../CLAUDE.md) for context |
+| Common skill preparation, validation, and handoff | [Shared guidance](../.github/skills/shared-guidance.md) | `AGENTS.md` for repository-wide requirements |
+| Skill selection, inventory, and format | [Skills index](../.github/skills/README.md) | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for common starting points |
+| Task-specific workflows and safeguards | The relevant skill in the [skills index](../.github/skills/README.md) | Implementation, callers, tests, and configuration |
+| Feature-agent roles, routing, and handoffs | [Feature-agent reference and linked profiles](FEATURE_AGENTS.md#agents-and-routing) together | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for an overview; actual client capabilities must be verified |
+| AI guidance maintenance and enforcement decisions | This document | [maintain-ai-guidance skill](../.github/skills/maintain-ai-guidance/SKILL.md) for the workflow |
+| CI execution and merge policy | Workflow files, including [core CI](../.github/workflows/main.yml), for execution; [required checks](REQUIRED_CHECKS.md) for merge policy | [CI guide](GITHUB_WORKFLOWS.md) for explanation and troubleshooting |
+
+When a change crosses topics, update each affected owner and check its
+summaries, links, and consumers. Keep approval gates, role permissions, and
+other established contracts consistent; clarifying ownership alone does not
+authorize changing them.
 
 ## Maintaining task-specific skills [ᐞ](#table-of-contents)
 

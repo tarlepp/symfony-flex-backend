@@ -326,7 +326,8 @@ reading order for its guidance:
 
 This is a reading order, not a precedence rule: platform instructions apply
 first, and the implementation, tests, configuration, and CI remain the source of
-truth for current behavior.
+truth for current behavior. See the [documentation ownership map](doc/AI_RULES.md#documentation-ownership)
+for where each kind of guidance is maintained.
 
 As a simple rule of thumb, update the AI guidance when the same review comment,
 architectural correction, or project convention appears repeatedly and should
