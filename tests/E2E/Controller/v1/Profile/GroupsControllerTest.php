@@ -17,6 +17,7 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function array_map;
@@ -35,7 +36,7 @@ final class GroupsControllerTest extends WebTestCase
     public function testThatGroupsActionReturns401WithoutToken(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -65,7 +66,7 @@ final class GroupsControllerTest extends WebTestCase
     public function testThatGroupsActionReturns401WithInvalidApiKey(): void
     {
         $client = $this->getApiKeyClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -99,7 +100,7 @@ final class GroupsControllerTest extends WebTestCase
         StringableArrayObject $e,
     ): void {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -139,7 +140,7 @@ final class GroupsControllerTest extends WebTestCase
     public function testThatGroupsActionReturnExpectedWithValidApiKey(string $token): void
     {
         $client = $this->getApiKeyClient($token);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

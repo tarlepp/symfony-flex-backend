@@ -10,6 +10,7 @@ namespace App\Tests\E2E\Controller;
 use App\Resource\LogRequestResource;
 use App\Tests\E2E\TestCase\WebTestCase;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -22,7 +23,7 @@ final class HealthzControllerTest extends WebTestCase
     public function testThatHealthzRouteReturns200(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/healthz');
+        $client->request(Request::METHOD_GET, '/healthz');
 
         $response = $client->getResponse();
 
@@ -39,7 +40,7 @@ final class HealthzControllerTest extends WebTestCase
         $expectedLogCount = $resource->count();
 
         $client = $this->getTestClient();
-        $client->request('GET', '/healthz');
+        $client->request(Request::METHOD_GET, '/healthz');
 
         self::assertSame($expectedLogCount, $resource->count());
     }

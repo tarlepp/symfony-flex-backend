@@ -44,7 +44,7 @@ final class LanguageControllerTest extends WebTestCase
     public function testThatLanguageRouteReturns200(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -60,7 +60,7 @@ final class LanguageControllerTest extends WebTestCase
     public function testThatLanguageRouteReturnsExpectedNumberOfLanguages(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

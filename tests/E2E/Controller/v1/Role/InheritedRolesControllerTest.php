@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function array_search;
@@ -30,7 +31,7 @@ final class InheritedRolesControllerTest extends WebTestCase
     {
         $client = $this->getTestClient();
 
-        $client->request('GET', $this->baseUrl . '/ROLE_ADMIN/inherited');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_ADMIN/inherited');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -49,7 +50,7 @@ final class InheritedRolesControllerTest extends WebTestCase
     public function testThatGetInheritedRoles403(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/ROLE_ADMIN/inherited');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_ADMIN/inherited');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -66,7 +67,7 @@ final class InheritedRolesControllerTest extends WebTestCase
     public function testThatGetInheritedRoles200(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/ROLE_ADMIN/inherited');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_ADMIN/inherited');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -93,7 +94,7 @@ final class InheritedRolesControllerTest extends WebTestCase
 
             $expectedRoles = array_slice($roles, $offset);
 
-            $client->request('GET', $this->baseUrl . '/' . $role . '/inherited');
+            $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $role . '/inherited');
 
             $response = $client->getResponse();
             $content = $response->getContent();
