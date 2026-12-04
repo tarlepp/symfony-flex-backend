@@ -1239,6 +1239,31 @@ validator and update checker; missing fields, duplicate keys and malformed
 values fail explicitly before downloads or partial tool inventory. Data is never
 sourced or evaluated as shell code.
 
+Offline metadata-only upgrade scenarios in
+`scripts/checks/tests/lint-workflows-output-test.py` generate two synthetic
+releases per validator for AMD64 and ARM64. They exercise the real inventory,
+update checker, manifest reader, downloader, tar extraction and SHA-256 checks
+while replacing upstream Git lookups, curl transfers and validator executables.
+The scenarios check release-specific execution, cold/warm caches, stale
+checksums, corrupt cache entries, tag/commit mismatches and malformed metadata.
+They also verify that the release transition changes only the JSON manifest, not
+executable scripts. These fixtures do not validate real upstream releases or
+execute native ARM64 binaries.
+
+From the repository root on the Docker host or in the PHP development container,
+run the aggregate offline checks:
+
+```bash
+make test-command-output
+```
+
+To run only this suite from the repository root inside the PHP development
+container:
+
+```bash
+python3 scripts/checks/tests/lint-workflows-output-test.py
+```
+
 Binary SHA-256 checksums remain the execution integrity pins; a source commit
 SHA is not a binary checksum. The existing update checker inventories the
 manifest and checks for newer stable tags, verifying current tag/commit parity
