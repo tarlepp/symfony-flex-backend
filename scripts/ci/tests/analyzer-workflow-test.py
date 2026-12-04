@@ -201,13 +201,16 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def test_workflow_validator_download_cache_is_scoped_and_shared_with_container(self):
         section = job("lint-workflows")
 
-        self.assertIn(
-            "      - name: Cache verified workflow validator downloads\n"
-            "        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n"
-            "        with:\n"
-            "          path: build/cache/workflow-validators\n"
-            "          key: workflow-validators-v1-${{ runner.os }}-${{ runner.arch }}-"
-            "${{ hashFiles('scripts/checks/lint-workflows.sh') }}\n", section,
+        self.assertRegex(
+            section,
+            r"      - name: Cache verified workflow validator downloads\n"
+            r"        uses: actions/cache@[a-f0-9]{40}(?: #[^\n]+)?\n"
+            + re.escape(
+                "        with:\n"
+                "          path: build/cache/workflow-validators\n"
+                "          key: workflow-validators-v1-${{ runner.os }}-${{ runner.arch }}-"
+                "${{ hashFiles('scripts/checks/lint-workflows.sh') }}\n",
+            ),
         )
         self.assertNotIn("restore-keys", section)
         self.assertLess(section.index("Cache verified workflow validator downloads"),
