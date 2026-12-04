@@ -24,6 +24,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\NullLogger;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -149,7 +150,7 @@ final class StopwatchDecoratorTest extends KernelTestCase
         $response = $controller($user);
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
 
         /** @var array<string, mixed> $profile */

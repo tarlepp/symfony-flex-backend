@@ -19,6 +19,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Serializer\SerializerInterface;
 use Throwable;
@@ -49,7 +50,7 @@ final class ResponseHandlerTest extends KernelTestCase
         $resourceServiceStub = self::createStub(RestResourceInterface::class);
 
         $httpResponse = new ResponseHandler($serializer)
-            ->createResponse($request, $data, $resourceServiceStub, 200);
+            ->createResponse($request, $data, $resourceServiceStub, Response::HTTP_OK);
 
         self::assertSame($expectedContent, $httpResponse->getContent());
     }
@@ -85,7 +86,7 @@ final class ResponseHandlerTest extends KernelTestCase
     public function testThatNonSupportedSerializerFormatThrowsHttpException(string $format): void
     {
         $this->expectException(HttpException::class);
-        $this->expectExceptionCode(400);
+        $this->expectExceptionCode(Response::HTTP_BAD_REQUEST);
         $this->expectExceptionMessageMatches('/Serialization for the format .* is not supported/');
 
         $request = Request::create(
@@ -110,7 +111,7 @@ final class ResponseHandlerTest extends KernelTestCase
                     'foo' => 'bar',
                 ],
                 $resourceServiceStub,
-                200,
+                Response::HTTP_OK,
                 $format,
             );
     }

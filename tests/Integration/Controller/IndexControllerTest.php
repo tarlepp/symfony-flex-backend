@@ -10,6 +10,7 @@ namespace App\Tests\Integration\Controller;
 use App\Controller\IndexController;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class IndexControllerTest extends KernelTestCase
 {
@@ -19,7 +20,7 @@ final class IndexControllerTest extends KernelTestCase
         $response = new IndexController()();
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
         self::assertJson($content);
         self::assertJsonStringEqualsJsonString('{}', $content);
