@@ -137,14 +137,33 @@ Read warnings and individual lookup results, not only the exit code:
 * Search all in-scope references for stale pins/comments and inspect the diff
   for unintended workflow or permission changes. Confirm each new action path
   exists at the pinned commit.
-* `make lint-yaml` covers `config/`, not workflow or action YAML. Use an
-  existing workflow validator if available and applicable; do not claim that
-  Symfony YAML lint validates GitHub Actions semantics. Do not install a new
-  validator merely for a pin-only change.
+* `make lint-yaml` covers `config/`, not workflow or action YAML. Run the existing
+  `make lint-workflows` for Action pin or validator metadata changes. It verifies
+  cached/downloaded assets before executing the validators for the current
+  platform. Verify the other platform's release assets separately; neither
+  source tag/commit checks nor a single-platform run verifies both binaries.
 * When an authorized PR or push triggers CI, inspect relevant job results and
   logs. A scheduled-only, protected-branch, or otherwise skipped workflow is not
   validated by an unrelated green job. State which workflows were not exercised;
   local inventory and pin verification do not prove CI runtime compatibility.
+
+For validator metadata or checker changes, run from the repository root on the
+Docker host with the PHP development service running:
+
+```bash
+make lint-workflows
+make test-command-output
+docker compose exec -T php python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+```
+
+The output-contract suite includes offline metadata-only upgrade scenarios using
+synthetic releases, real archives and SHA-256 checks. The standalone discovery
+suite is not included in that aggregate. These fixtures verify input, cache and
+failure behavior, not real upstream release provenance or native ARM64 execution.
+Changed executable Python additionally requires `make lint-python` and
+`make typecheck-python`; changed guidance requires `make lint-markdown` and
+`make check-skills`. Run these Make targets from the same host directory and
+container setup, following the [tooling validation guidance](../maintain-development-tooling/SKILL.md#validation).
 
 ---
 
