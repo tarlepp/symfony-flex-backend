@@ -184,6 +184,38 @@ final class LogRequestTest extends EntityTestCase
         self::assertSame($expected->getArrayCopy(), $logRequest->getParameters());
     }
 
+    public function testThatSensitiveDataIsCleanedFromParametersWithIntegerKeys(): void
+    {
+        $request = Request::create('', 'POST');
+        $parameters = [
+            'password' => 'synthetic-secret',
+            'items' => [
+                'preserved',
+                [
+                    'PASSWORD' => 'nested-synthetic-secret',
+                    'label' => 'preserved',
+                ],
+            ],
+        ];
+        $request->request->set('0', $parameters);
+
+        $logRequest = new LogRequest(['password'], $request, new Response());
+
+        self::assertSame([
+            [
+                'password' => '*** REPLACED ***',
+                'items' => [
+                    'preserved',
+                    [
+                        'PASSWORD' => '*** REPLACED ***',
+                        'label' => 'preserved',
+                    ],
+                ],
+            ],
+        ], $logRequest->getParameters());
+        self::assertSame([$parameters], $request->request->all());
+    }
+
     /**
      * @phpstan-param StringableArrayObject<array<string, string>> $expected
      * @psalm-param StringableArrayObject $expected

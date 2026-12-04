@@ -308,9 +308,7 @@ trait LogRequestProcessRequestTrait
         // Clean possible sensitive data from parameters
         array_walk(
             $rawHeaders,
-            function (mixed &$value, string|int $key): void {
-                $this->cleanParameters($value, (string)$key);
-            },
+            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
         );
 
         /** @var array<string, array<int, string|null>>|array<int, string|null> $rawHeaders */
@@ -321,7 +319,7 @@ trait LogRequestProcessRequestTrait
         // Clean possible sensitive data from parameters
         array_walk(
             $rawParameters,
-            fn (mixed &$value, string $key) => $this->cleanParameters($value, $key),
+            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
         );
 
         /** @var array<string, string> $rawParameters */
@@ -400,7 +398,7 @@ trait LogRequestProcessRequestTrait
         if (is_array($value)) {
             array_walk(
                 $value,
-                fn (mixed &$value, string $key) => $this->cleanParameters($value, $key),
+                fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
             );
         }
     }
