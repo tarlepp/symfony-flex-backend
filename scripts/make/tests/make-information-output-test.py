@@ -865,6 +865,45 @@ exit 0
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
+    def test_startup_help_describes_initialization_effects(self):
+        descriptions = {
+            "daemon": "Start development in background; may install dependencies, replace JWT keys and run migrations",
+            "daemon-build": "Build and start development in background; may install dependencies, "
+                            "replace JWT keys and run migrations",
+            "daemon-prod": "Build and start local production in background; may replace JWT keys and run migrations",
+            "start": "Start and attach to development; may install dependencies, replace JWT keys and run migrations",
+            "start-build": "Build, start and attach to development; may install dependencies, "
+                           "replace JWT keys and run migrations",
+            "start-prod": "Build, start and attach to local production; may replace JWT keys and run migrations",
+            "ci-start": "Build and start the Compose PHP development service for CI",
+        }
+
+        for arguments in ((), ("GROUP=lifecycle",)):
+            for compact in ("0", "1"):
+                with self.subTest(arguments=arguments, compact=compact):
+                    result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    for name, description in descriptions.items():
+                        if compact == "1":
+                            match = re.search(
+                                rf"(?m)^    {name} \[HOST\]\n((?:      .+\n)+)",
+                                result.stdout,
+                            )
+                            self.assertIsNotNone(match)
+                            assert match is not None
+                            self.assertEqual(" ".join(line.strip() for line in match.group(1).splitlines()), description)
+                        else:
+                            self.assertEqual(help_entries(result.stdout)[name], f"[HOST] {description}")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t[HOST] {description}\n", completion.stdout)
+
     def test_setup_help_describes_restrictions_and_overwrites(self):
         descriptions = {
             "configure-ci": "Configure application and JWT keys (GitHub Actions only)",
