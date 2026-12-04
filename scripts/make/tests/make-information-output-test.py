@@ -700,7 +700,7 @@ exit 0
                 self.assertNotIn("\n\n[OK] Command help\n", section)
                 if color == "always" and not no_color:
                     self.assertIn("\033[31mDestructive commands\033[0m", result.stdout)
-                    self.assertIn("\033[34m[HOST]\033[0m marks host-only", result.stdout)
+                    self.assertIn("\033[34m[HOST]\033[0m marks commands that must run on the Docker host.", result.stdout)
                     colored_section = result.stdout.split("\033[31mDestructive commands\033[0m\n", 1)[1]
                     host_lines = [line for line in colored_section.splitlines() if "[HOST]" in line]
                     self.assertEqual(len(host_lines), sum(execution == "host" for _, _, execution in registrations))
@@ -781,7 +781,13 @@ exit 0
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stderr.count("[RUN]"), 1)
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
-                    self.assertIn("  [HOST] marks host-only commands.\n", plain)
+                    self.assertIn(
+                        "  Run from the repository root.\n"
+                        "  On the Docker host, non-[HOST] commands are forwarded to the PHP container.\n"
+                        "  Inside the PHP container, non-[HOST] commands run directly.\n",
+                        plain,
+                    )
+                    self.assertIn("  [HOST] marks commands that must run on the Docker host.\n", plain)
                     entries = {
                         match.group(1): match.group(2)
                         for line in plain.splitlines()

@@ -50,8 +50,10 @@ fi
 
 if [ "$group" != --targets ]; then
     printf '  %sAvailable commands%s\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
-    printf '  %sRun from the repository root.%s Application tooling forwards to the PHP container.\n' \
+    printf '  %sRun from the repository root.%s\n' \
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    printf '  On the Docker host, non-[HOST] commands are forwarded to the PHP container.\n'
+    printf '  Inside the PHP container, non-[HOST] commands run directly.\n'
     printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %sGroups:%s lifecycle, setup, information, tests, quality, checks, reports, docker\n' \
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
@@ -60,7 +62,7 @@ if [ "$group" != --targets ]; then
     else
         printf '  Routine commands first; overwrite and destructive commands last in each group.\n'
     fi
-    printf '  %s[HOST]%s marks host-only commands.\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
+    printf '  %s[HOST]%s marks commands that must run on the Docker host.\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %s[DESTRUCTIVE]%s deletes/stops resources; %s[OVERWRITE]%s replaces files or tags.\n\n' \
         "$OUTPUT_RED" "$OUTPUT_RESET" "$OUTPUT_YELLOW" "$OUTPUT_RESET"
 fi
