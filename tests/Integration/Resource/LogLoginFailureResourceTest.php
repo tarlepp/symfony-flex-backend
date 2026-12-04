@@ -15,6 +15,7 @@ use App\Repository\LogLoginFailureRepository;
 use App\Resource\LogLoginFailureResource;
 use App\Rest\RestResource;
 use App\Tests\Integration\TestCase\ResourceTestCase;
+use Override;
 use PHPUnit\Framework\MockObject\MockObject;
 use Throwable;
 
@@ -23,16 +24,19 @@ final class LogLoginFailureResourceTest extends ResourceTestCase
     /**
      * @var class-string<EntityInterface>
      */
+    #[Override]
     protected string $entityClass = LogLoginFailure::class;
 
     /**
      * @var class-string<BaseRepository>
      */
+    #[Override]
     protected string $repositoryClass = LogLoginFailureRepository::class;
 
     /**
      * @var class-string<RestResource>
      */
+    #[Override]
     protected string $resourceClass = LogLoginFailureResource::class;
 
     /**

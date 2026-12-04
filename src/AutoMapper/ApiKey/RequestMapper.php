@@ -10,6 +10,7 @@ namespace App\AutoMapper\ApiKey;
 use App\AutoMapper\RestRequestMapper;
 use App\Entity\UserGroup;
 use App\Resource\UserGroupResource;
+use Override;
 use Throwable;
 use function array_map;
 
@@ -20,6 +21,7 @@ class RequestMapper extends RestRequestMapper
      *
      * @var array<int, non-empty-string>
      */
+    #[Override]
     protected static array $properties = [
         'description',
         'userGroups',

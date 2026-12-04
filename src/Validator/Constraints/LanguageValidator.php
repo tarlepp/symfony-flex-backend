@@ -29,7 +29,9 @@ class LanguageValidator extends ConstraintValidator
         if (in_array($value, $this->localization->getLanguages(), true) !== true) {
             $this->context
                 ->buildViolation(Language::MESSAGE)
-                ->setParameter('{{ language }}', (string)$value)
+                ->setParameters([
+                    '{{ language }}' => (string)$value,
+                ])
                 ->setCode(Language::INVALID_LANGUAGE)
                 ->addViolation();
         }

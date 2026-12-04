@@ -11,6 +11,7 @@ use App\Entity\LogLoginFailure as Entity;
 use App\Entity\User;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
+use Override;
 use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
 
 /**
@@ -31,9 +32,11 @@ class LogLoginFailureRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

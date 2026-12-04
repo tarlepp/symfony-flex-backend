@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Tests\Integration\TestCase\EntityTestCase;
 use Generator;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use function serialize;
@@ -25,6 +26,7 @@ final class UserTest extends EntityTestCase
     /**
      * @var class-string<\App\Entity\Interfaces\EntityInterface>
      */
+    #[Override]
     protected static string $entityName = User::class;
 
     #[DataProvider('dataProviderTestThatPasswordHashingIsWorkingAsExpected')]

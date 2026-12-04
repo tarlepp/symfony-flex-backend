@@ -89,7 +89,7 @@ lint-yaml: ## Lint config YAML files
 	@@bin/console lint:yaml config --parse-tags $(ANSI_FLAG)
 
 phplint: ## Lint PHP files with PHPLint
-	@XDEBUG_MODE=off php ./vendor/bin/phplint lint --no-cache $(ANSI_FLAG)
+	@XDEBUG_MODE=off php ./vendor/bin/phplint lint $(ANSI_FLAG)
 
 php-parallel-lint: ## Lint PHP files with `php-parallel-lint`
 	@./vendor/bin/parallel-lint --exclude .git --exclude app --exclude tools --exclude var --exclude vendor $(COLORS_FLAG) --show-deprecated --blame .

@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Tests\Integration\AutoMapper\src;
 
 use App\AutoMapper\RestRequestMapper;
+use Override;
 use function str_rot13;
 
 final class TestRestRequestMapper extends RestRequestMapper
@@ -15,6 +16,7 @@ final class TestRestRequestMapper extends RestRequestMapper
     /**
      * @var array<int, non-empty-string>
      */
+    #[Override]
     protected static array $properties = [
         'someProperty',
         'someTransformProperty',

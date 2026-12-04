@@ -14,6 +14,7 @@ use App\Resource\ApiKeyResource;
 use App\Rest\Controller;
 use App\Rest\Traits\Actions;
 use OpenApi\Attributes as OA;
+use Override;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -42,6 +43,7 @@ class ApiKeyController extends Controller
     /**
      * @var array<string, string>
      */
+    #[Override]
     protected static array $dtoClasses = [
         Controller::METHOD_CREATE => ApiKeyCreate::class,
         Controller::METHOD_UPDATE => ApiKeyUpdate::class,

@@ -29,7 +29,9 @@ class LocaleValidator extends ConstraintValidator
         if (in_array($value, $this->localization->getLocales(), true) !== true) {
             $this->context
                 ->buildViolation(Locale::MESSAGE)
-                ->setParameter('{{ locale }}', (string)$value)
+                ->setParameters([
+                    '{{ locale }}' => (string)$value,
+                ])
                 ->setCode(Locale::INVALID_LOCALE)
                 ->addViolation();
         }

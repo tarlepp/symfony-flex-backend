@@ -16,6 +16,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
+use Override;
 use SortDirection;
 use Throwable;
 
@@ -37,9 +38,11 @@ class HealthzRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

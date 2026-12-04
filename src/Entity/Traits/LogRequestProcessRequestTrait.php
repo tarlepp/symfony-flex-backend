@@ -199,7 +199,7 @@ trait LogRequestProcessRequestTrait
     private string $content = '';
 
     /**
-     * @var array<string, string>
+     * @var array<array-key, mixed>
      */
     #[ORM\Column(
         name: 'parameters',
@@ -245,7 +245,7 @@ trait LogRequestProcessRequestTrait
     }
 
     /**
-     * @return array<string, string>
+     * @return array<array-key, mixed>
      */
     public function getParameters(): array
     {
@@ -308,9 +308,7 @@ trait LogRequestProcessRequestTrait
         // Clean possible sensitive data from parameters
         array_walk(
             $rawHeaders,
-            function (mixed &$value, string|int $key): void {
-                $this->cleanParameters($value, (string)$key);
-            },
+            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
         );
 
         /** @var array<string, array<int, string|null>>|array<int, string|null> $rawHeaders */
@@ -321,10 +319,9 @@ trait LogRequestProcessRequestTrait
         // Clean possible sensitive data from parameters
         array_walk(
             $rawParameters,
-            fn (mixed &$value, string $key) => $this->cleanParameters($value, $key),
+            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
         );
 
-        /** @var array<string, string> $rawParameters */
         $this->parameters = $rawParameters;
     }
 
@@ -400,7 +397,7 @@ trait LogRequestProcessRequestTrait
         if (is_array($value)) {
             array_walk(
                 $value,
-                fn (mixed &$value, string $key) => $this->cleanParameters($value, $key),
+                fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
             );
         }
     }

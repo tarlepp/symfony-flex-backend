@@ -14,22 +14,26 @@ use App\DTO\UserGroup\UserGroupCreate;
 use App\DTO\UserGroup\UserGroupPatch;
 use App\DTO\UserGroup\UserGroupUpdate;
 use App\Tests\Integration\TestCase\RestRequestMapperConfigurationTestCase;
+use Override;
 
 final class AutoMapperConfigurationTest extends RestRequestMapperConfigurationTestCase
 {
     /**
      * @var class-string<RestAutoMapperConfiguration>
      */
+    #[Override]
     protected string $autoMapperConfiguration = AutoMapperConfiguration::class;
 
     /**
      * @var class-string
      */
+    #[Override]
     protected string $requestMapper = RequestMapper::class;
 
     /**
      * @var array<int, class-string>
      */
+    #[Override]
     protected static array $requestMapperClasses = [
         UserGroupCreate::class,
         UserGroupUpdate::class,

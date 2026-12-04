@@ -14,6 +14,7 @@ use function getenv;
 
 final class UserActionsTest extends RestTraitTestCase
 {
+    #[Override]
     protected static string $route = '/test_user_actions';
 
     #[Override]

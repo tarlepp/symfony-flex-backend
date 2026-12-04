@@ -1,5 +1,7 @@
 path: ./
 jobs: 8
+cache-adapter:
+    - never
 extensions:
     - php
 exclude:

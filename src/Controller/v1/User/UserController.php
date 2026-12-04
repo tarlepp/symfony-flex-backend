@@ -14,6 +14,7 @@ use App\Resource\UserResource;
 use App\Rest\Controller;
 use App\Rest\Traits\Actions;
 use OpenApi\Attributes as OA;
+use Override;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -41,6 +42,7 @@ class UserController extends Controller
     /**
      * @var array<string, string>
      */
+    #[Override]
     protected static array $dtoClasses = [
         Controller::METHOD_CREATE => UserCreate::class,
         Controller::METHOD_UPDATE => UserUpdate::class,

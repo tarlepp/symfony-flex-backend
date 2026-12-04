@@ -27,6 +27,7 @@ final class RequestMapperTest extends RestRequestMapperTestCase
     /**
      * @var array<int, class-string>
      */
+    #[Override]
     protected static array $restDtoClasses = [
         DTO\ApiKey::class,
         DTO\ApiKeyCreate::class,

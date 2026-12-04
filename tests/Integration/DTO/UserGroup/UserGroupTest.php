@@ -11,6 +11,7 @@ use App\DTO\UserGroup\UserGroup;
 use App\Entity\Role as RoleEntity;
 use App\Entity\UserGroup as UserGroupEntity;
 use App\Tests\Integration\TestCase\DtoTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 
 final class UserGroupTest extends DtoTestCase
@@ -19,6 +20,7 @@ final class UserGroupTest extends DtoTestCase
      * @psalm-var class-string<\App\DTO\RestDtoInterface>
      * @phpstan-var class-string<UserGroup>
      */
+    #[Override]
     protected static string $dtoClass = UserGroup::class;
 
     #[TestDox('Test that `load` method actually loads entity data correctly')]

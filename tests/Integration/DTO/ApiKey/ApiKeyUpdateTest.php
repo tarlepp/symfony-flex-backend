@@ -12,6 +12,7 @@ use App\Entity\ApiKey;
 use App\Entity\Role;
 use App\Entity\UserGroup;
 use App\Tests\Integration\TestCase\DtoTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 
 final class ApiKeyUpdateTest extends DtoTestCase
@@ -20,6 +21,7 @@ final class ApiKeyUpdateTest extends DtoTestCase
      * @psalm-var class-string<\App\DTO\RestDtoInterface>
      * @phpstan-var class-string<ApiKeyUpdate>
      */
+    #[Override]
     protected static string $dtoClass = ApiKeyUpdate::class;
 
     #[TestDox('Test that `setUserGroups` method updates entity correctly')]

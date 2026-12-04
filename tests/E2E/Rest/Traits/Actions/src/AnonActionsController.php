@@ -13,6 +13,7 @@ use App\DTO\User\UserUpdate;
 use App\Resource\UserResource;
 use App\Rest\Controller;
 use App\Rest\Traits\Actions\Anon as Actions;
+use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -36,6 +37,7 @@ final class AnonActionsController extends Controller
     /**
      * @var array<string, string>
      */
+    #[Override]
     protected static array $dtoClasses = [
         Controller::METHOD_CREATE => UserCreate::class,
         Controller::METHOD_UPDATE => UserUpdate::class,

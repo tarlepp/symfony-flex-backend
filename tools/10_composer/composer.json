@@ -6,9 +6,9 @@
 		"php": "^8.5.13"
 	},
 	"require-dev": {
-		"ergebnis/composer-normalize": "2.58.0",
-		"icanhazstring/composer-unused": "0.9.8",
-		"maglnet/composer-require-checker": "4.24.0",
+		"ergebnis/composer-normalize": "2.59.0",
+		"icanhazstring/composer-unused": "0.9.9",
+		"maglnet/composer-require-checker": "4.25.0",
 		"roave/security-advisories": "dev-latest"
 	},
 	"config": {

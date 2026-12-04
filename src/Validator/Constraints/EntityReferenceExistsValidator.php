@@ -85,8 +85,10 @@ class EntityReferenceExistsValidator extends ConstraintValidator
 
             $this->context
                 ->buildViolation($message)
-                ->setParameter('{{ entity }}', $parameterEntity)
-                ->setParameter('{{ id }}', $parameterId)
+                ->setParameters([
+                    '{{ entity }}' => $parameterEntity,
+                    '{{ id }}' => $parameterId,
+                ])
                 ->setCode(Constraint::ENTITY_REFERENCE_EXISTS_ERROR)
                 ->addViolation();
         }

@@ -11,6 +11,7 @@ use App\AutoMapper\RestAutoMapperConfiguration;
 use App\DTO\ApiKey\ApiKeyCreate;
 use App\DTO\ApiKey\ApiKeyPatch;
 use App\DTO\ApiKey\ApiKeyUpdate;
+use Override;
 
 class AutoMapperConfiguration extends RestAutoMapperConfiguration
 {
@@ -19,6 +20,7 @@ class AutoMapperConfiguration extends RestAutoMapperConfiguration
      *
      * @var array<int, class-string>
      */
+    #[Override]
     protected static array $requestMapperClasses = [
         ApiKeyCreate::class,
         ApiKeyUpdate::class,

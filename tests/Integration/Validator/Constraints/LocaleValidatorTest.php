@@ -22,7 +22,7 @@ final class LocaleValidatorTest extends KernelTestCase
     {
         $localizationMock = $this->getMockBuilder(Localization::class)->disableOriginalConstructor()->getMock();
         $contextMock = $this->getMockBuilder(ExecutionContextInterface::class)->getMock();
-        $builderMock = $this->getMockBuilder(ConstraintViolationBuilderInterface::class)->getMock();
+        $builderMock = $this->createMock(ConstraintViolationBuilderInterface::class);
 
         $localizationMock
             ->expects($this->once())
@@ -37,7 +37,10 @@ final class LocaleValidatorTest extends KernelTestCase
 
         $builderMock
             ->expects($this->once())
-            ->method('setParameter')
+            ->method('setParameters')
+            ->with([
+                '{{ locale }}' => 'foo',
+            ])
             ->willReturn($builderMock);
 
         $builderMock

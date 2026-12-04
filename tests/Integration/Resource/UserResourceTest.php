@@ -17,6 +17,7 @@ use App\Resource\UserResource;
 use App\Rest\RestResource;
 use App\Security\RolesService;
 use App\Tests\Integration\TestCase\ResourceTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Throwable;
 
@@ -25,16 +26,19 @@ final class UserResourceTest extends ResourceTestCase
     /**
      * @var class-string<EntityInterface>
      */
+    #[Override]
     protected string $entityClass = User::class;
 
     /**
      * @var class-string<BaseRepository>
      */
+    #[Override]
     protected string $repositoryClass = UserRepository::class;
 
     /**
      * @var class-string<RestResource>
      */
+    #[Override]
     protected string $resourceClass = UserResource::class;
 
     /**

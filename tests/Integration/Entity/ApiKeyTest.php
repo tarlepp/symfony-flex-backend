@@ -14,6 +14,7 @@ use App\Security\RolesService;
 use App\Tests\Integration\TestCase\EntityTestCase;
 use App\Tests\Utils\StringableArrayObject;
 use Generator;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Throwable;
@@ -27,6 +28,7 @@ final class ApiKeyTest extends EntityTestCase
     /**
      * @var class-string<\App\Entity\Interfaces\EntityInterface>
      */
+    #[Override]
     protected static string $entityName = ApiKey::class;
 
     /**

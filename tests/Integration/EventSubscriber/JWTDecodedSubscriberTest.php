@@ -8,7 +8,9 @@ declare(strict_types = 1);
 namespace App\Tests\Integration\EventSubscriber;
 
 use App\EventSubscriber\JWTDecodedSubscriber;
+use Generator;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTDecodedEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,18 +21,17 @@ use function implode;
 
 final class JWTDecodedSubscriberTest extends KernelTestCase
 {
-    public function testThatJwtIsMarkedInvalidIfChecksumDiffers(): void
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('dataProviderInvalidChecksumPayloads')]
+    public function testThatJwtIsMarkedInvalidIfChecksumDiffers(array $payload): void
     {
         $loggerStub = self::createStub(LoggerInterface::class);
 
         // Create RequestStack and push pure Request to it
         $requestStack = new RequestStack();
         $requestStack->push(new Request());
-
-        // Create custom payload for JWTDecodedEvent
-        $payload = [
-            'checksum' => 'foobar',
-        ];
 
         // Create event for subscriber
         $event = new JWTDecodedEvent($payload);
@@ -118,5 +119,41 @@ final class JWTDecodedSubscriberTest extends KernelTestCase
             ->onJWTDecoded($event);
 
         self::assertFalse($event->isValid());
+    }
+
+    /**
+     * @return Generator<string, array{array<string, mixed>}>
+     */
+    public static function dataProviderInvalidChecksumPayloads(): Generator
+    {
+        yield 'missing' => [[]];
+
+        yield 'null' => [[
+            'checksum' => null,
+        ]];
+
+        yield 'integer' => [[
+            'checksum' => 0,
+        ]];
+
+        yield 'boolean' => [[
+            'checksum' => true,
+        ]];
+
+        yield 'array' => [[
+            'checksum' => [],
+        ]];
+
+        yield 'empty string' => [[
+            'checksum' => '',
+        ]];
+
+        yield 'different length' => [[
+            'checksum' => 'foobar',
+        ]];
+
+        yield 'same length' => [[
+            'checksum' => hash('sha512', 'different request'),
+        ]];
     }
 }

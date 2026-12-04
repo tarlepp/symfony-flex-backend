@@ -39,9 +39,6 @@ trait RepositoryWrappersTrait
             ->getAssociationMappings();
     }
 
-    /**
-     * @psalm-suppress ArgumentTypeCoercion
-     */
     public function getClassMetaData(): ClassMetadata
     {
         return $this->getEntityManager()

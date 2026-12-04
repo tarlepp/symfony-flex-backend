@@ -14,6 +14,7 @@ use App\Repository\LogLoginFailureRepository;
 use App\Resource\LogLoginFailureResource;
 use App\Rest\Interfaces\RestResourceInterface;
 use App\Tests\Integration\TestCase\RepositoryTestCase;
+use Override;
 
 /**
  * @method LogLoginFailureResource getResource()
@@ -24,21 +25,25 @@ final class LogLoginFailureRepositoryTest extends RepositoryTestCase
     /**
      * @var class-string<EntityInterface>
      */
+    #[Override]
     protected string $entityName = LogLoginFailure::class;
 
     /**
      * @var class-string<BaseRepositoryInterface>
      */
+    #[Override]
     protected string $repositoryName = LogLoginFailureRepository::class;
 
     /**
      * @var class-string<RestResourceInterface>
      */
+    #[Override]
     protected string $resourceName = LogLoginFailureResource::class;
 
     /**
      * @var array<int, string>
      */
+    #[Override]
     protected array $associations = [
         'user',
     ];

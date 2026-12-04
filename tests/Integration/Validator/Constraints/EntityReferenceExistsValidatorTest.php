@@ -118,11 +118,15 @@ final class EntityReferenceExistsValidatorTest extends KernelTestCase
     {
         $loggerMock = $this->getMockBuilder(LoggerInterface::class)->getMock();
         $contextMock = $this->getMockBuilder(ExecutionContextInterface::class)->getMock();
-        $violationMock = $this->getMockBuilder(ConstraintViolationBuilderInterface::class)->getMock();
+        $violationMock = $this->createMock(ConstraintViolationBuilderInterface::class);
 
         $violationMock
-            ->expects($this->exactly(2))
-            ->method('setParameter')
+            ->expects($this->once())
+            ->method('setParameters')
+            ->with([
+                '{{ entity }}' => TestEntityReference::class,
+                '{{ id }}' => 'xxx',
+            ])
             ->willReturn($violationMock);
 
         $violationMock

@@ -14,6 +14,7 @@ use App\Repository\UserRepository;
 use App\Resource\UserResource;
 use App\Rest\Interfaces\RestResourceInterface;
 use App\Tests\Integration\TestCase\RepositoryTestCase;
+use Override;
 
 /**
  * @method UserResource getResource()
@@ -24,21 +25,25 @@ final class UserRepositoryTest extends RepositoryTestCase
     /**
      * @var class-string<EntityInterface>
      */
+    #[Override]
     protected string $entityName = User::class;
 
     /**
      * @var class-string<BaseRepositoryInterface>
      */
+    #[Override]
     protected string $repositoryName = UserRepository::class;
 
     /**
      * @var class-string<RestResourceInterface>
      */
+    #[Override]
     protected string $resourceName = UserResource::class;
 
     /**
      * @var array<int, string>
      */
+    #[Override]
     protected array $associations = [
         'createdBy',
         'updatedBy',
@@ -51,6 +56,7 @@ final class UserRepositoryTest extends RepositoryTestCase
     /**
      * @var array<int, string>
      */
+    #[Override]
     protected array $searchColumns = [
         'username',
         'firstName',

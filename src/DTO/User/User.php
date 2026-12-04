@@ -32,6 +32,7 @@ class User extends RestDto
     /**
      * @var array<string, string>
      */
+    #[Override]
     protected static array $mappings = [
         'password' => 'updatePassword',
         'userGroups' => 'updateUserGroups',
