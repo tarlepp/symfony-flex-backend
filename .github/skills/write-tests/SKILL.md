@@ -25,6 +25,7 @@ Follow the [shared skill guidance](../shared-guidance.md), including
   * [Table of Contents](#table-of-contents)
     * [Test categories](#test-categories)
     * [Using stubs and mocks](#using-stubs-and-mocks)
+    * [Data providers](#data-providers)
     * [Workflow](#workflow)
     * [Validation](#validation)
 
@@ -74,6 +75,15 @@ fewest test doubles needed. For behavior that depends on the real database or
 full request flow, follow the test-category guidance instead of replacing those
 dependencies with doubles.
 
+## Data providers [ᐞ](#table-of-contents)
+
+<a id="data-providers"></a>
+
+Name every data provider method with the `dataProvider` prefix, such as
+`dataProviderValidUsers`. Group all data provider methods at the end of the test
+class, after test methods, lifecycle methods, and other helpers. Ensure each
+`#[DataProvider(...)]` reference matches the provider method name.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>
@@ -86,10 +96,10 @@ dependencies with doubles.
    validation, authentication, and authorization as relevant.
 3. For writes, assert the resulting state or response, not only that the
    operation did not throw. Keep data isolated and follow established fixture
-   and data-provider patterns. When persistence is the contract, verify the
-   stored result rather than only the mutated in-memory entity. Reload or
-   refresh through the existing test setup when needed to detect missing
-   flushes, mapping problems, or relationship ownership mistakes.
+   patterns and the data-provider conventions above. When persistence is the
+   contract, verify the stored result rather than only the mutated in-memory
+   entity. Reload or refresh through the existing test setup when needed to
+   detect missing flushes, mapping problems, or relationship ownership mistakes.
 4. Avoid asserting incidental implementation details. When behavior changes,
    update assertions for the old contract without weakening unrelated security
    or regression coverage.
