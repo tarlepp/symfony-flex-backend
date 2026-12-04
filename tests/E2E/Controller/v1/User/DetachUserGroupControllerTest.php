@@ -64,7 +64,7 @@ final class DetachUserGroupControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatAttachUserGroupReturns403')]
+    #[DataProvider('dataProviderTestThatDetachUserGroupReturns403')]
     #[TestDox('Test that `DELETE /v1/user/{id}/group/{id}` request returns `403` when using user `$u` + `$p`')]
     public function testThatDetachUserGroupReturns403(string $u, string $p): void
     {
@@ -103,7 +103,7 @@ final class DetachUserGroupControllerTest extends WebTestCase
     /**
      * @return Generator<int, array{0: string, 1: string}>
      */
-    public static function dataProviderTestThatAttachUserGroupReturns403(): Generator
+    public static function dataProviderTestThatDetachUserGroupReturns403(): Generator
     {
         if (getenv('USE_ALL_USER_COMBINATIONS') === 'yes') {
             yield ['john', 'password'];

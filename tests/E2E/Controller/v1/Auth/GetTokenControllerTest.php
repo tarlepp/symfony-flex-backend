@@ -26,7 +26,7 @@ final class GetTokenControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetTokenRouteDoesNotAllowOtherThanPost')]
+    #[DataProvider('dataProviderTestThatGetTokenActionDoesNotAllowOtherThanPost')]
     #[TestDox('Test that `$method /v1/auth/get_token` request returns `405`')]
     public function testThatGetTokenActionDoesNotAllowOtherThanPost(string $method): void
     {
@@ -43,7 +43,7 @@ final class GetTokenControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetTokenReturnsJwtWithValidCredentials')]
+    #[DataProvider('dataProviderTestThatGetTokenActionReturnsJwtWithValidCredentials')]
     #[TestDox('Test that `POST /v1/auth/get_token` request returns `200` with proper JWT with `$u` + `$p` credentials')]
     public function testThatGetTokenActionReturnsJwtWithValidCredentials(string $u, string $p): void
     {
@@ -142,7 +142,7 @@ final class GetTokenControllerTest extends WebTestCase
     /**
      * @return Generator<array-key, array{0: string}>
      */
-    public static function dataProviderTestThatGetTokenRouteDoesNotAllowOtherThanPost(): Generator
+    public static function dataProviderTestThatGetTokenActionDoesNotAllowOtherThanPost(): Generator
     {
         yield ['HEAD'];
         yield ['PUT'];
@@ -156,7 +156,7 @@ final class GetTokenControllerTest extends WebTestCase
     /**
      * @return Generator<array-key, array{0: string, 1: string}>
      */
-    public static function dataProviderTestThatGetTokenReturnsJwtWithValidCredentials(): Generator
+    public static function dataProviderTestThatGetTokenActionReturnsJwtWithValidCredentials(): Generator
     {
         yield ['john', 'password'];
 
