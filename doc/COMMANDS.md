@@ -61,9 +61,10 @@ list routine commands first, followed by overwrite and destructive commands in
 each group. Each group heading shows its `GROUP` filter. In both views and shell
 completion, `[HOST]` marks host-only entries. Registration order groups related
 commands at each risk level, including Python checks and PHP linting and
-analysis. Descriptions align within each displayed section and wrap at 100 columns
-when possible; a single long word or target name can exceed that width. Shell
-completion descriptions remain unwrapped.
+analysis. Each section sizes its target column independently. Descriptions align
+within each displayed section and wrap at 100 columns when possible; a single
+long word or target name can exceed that width. Shell completion descriptions
+remain unwrapped.
 
 For an 80-column layout, show each target and its markers above its description.
 Run from the repository root on the Docker host or in the PHP development

@@ -696,6 +696,33 @@ exit 0
         self.assertEqual(help_entries(result.stdout)["phploc"], f"[OVERWRITE] Report {long_word} finished")
         self.assertIn(long_word, result.stdout)
 
+    def test_full_help_uses_each_groups_name_width(self):
+        for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+            with self.subTest(color=color, no_color=no_color):
+                full = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
+                self.assertEqual(full.returncode, 0, full.stdout)
+                full_plain = re.sub(r"\x1b\[[0-9;]*m", "", full.stdout)
+                sections = re.split(r"(?m)^  .* \[GROUP=([a-z]+)\]\n", full_plain)
+                by_group = dict(zip(sections[1::2], sections[2::2], strict=True))
+
+                self.assertIn(
+                    "    bash         [HOST]               Get bash inside PHP container\n",
+                    by_group["lifecycle"],
+                )
+                self.assertIn(
+                    "    docker-prune                    [DESTRUCTIVE] [HOST] Kill running containers across the host and\n",
+                    by_group["docker"],
+                )
+                for group, section in by_group.items():
+                    filtered = self.make(
+                        "help", f"GROUP={group}", COLOR=color, NO_COLOR=no_color, merged_output=True,
+                    )
+                    self.assertEqual(filtered.returncode, 0, filtered.stdout)
+                    filtered_plain = re.sub(r"\x1b\[[0-9;]*m", "", filtered.stdout)
+                    filtered_section = re.split(r"(?m)^  .* \[GROUP=[a-z]+\]\n", filtered_plain)[1]
+                    self.assertEqual(section.rstrip().removesuffix("[OK] Command help").rstrip(),
+                                     filtered_section.rstrip().removesuffix("[OK] Command help").rstrip())
+
     def test_compact_help_preserves_inventory_and_wraps_at_80_columns(self):
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],

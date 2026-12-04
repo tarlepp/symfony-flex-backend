@@ -142,7 +142,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         host_text = entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
         host_marker = host_text == "" ? "" : blue "[HOST]" reset " "
         section = group
-        column = compact == 1 ? 6 : 5 + max_name_width + section_marker_width[section]
+        column = compact == 1 ? 6 : 5 + section_name_width[section] + section_marker_width[section]
         padding = section_marker_width[section] - length(entry_markers[group, risk, entry_index]) - length(host_text)
         width = (compact == 1 ? 80 : 100) - column
         count = split(entry_descriptions[group, risk, entry_index], words, / +/)
@@ -159,7 +159,7 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
             printf "\n%*s", column, ""
         } else {
             printf "    %s%-*s%s %s%s%s%s",
-                green, max_name_width, entry_names[group, risk, entry_index],
+                green, section_name_width[section], entry_names[group, risk, entry_index],
                 reset, entry_marker_colors[group, risk, entry_index],
                 entry_markers[group, risk, entry_index], reset, host_marker
             printf "%*s", padding, ""
@@ -228,8 +228,8 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
         if (marker_width > section_marker_width[section]) {
             section_marker_width[section] = marker_width
         }
-        if (length($1) > max_name_width) {
-            max_name_width = length($1)
+        if (length($1) > section_name_width[section]) {
+            section_name_width[section] = length($1)
         }
         if (entry_index > max_entry_index) {
             max_entry_index = entry_index
