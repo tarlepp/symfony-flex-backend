@@ -10,6 +10,7 @@ namespace App\Repository;
 use App\Entity\Role as Entity;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
+use Override;
 
 /**
  * @extends BaseRepository<Entity>
@@ -29,9 +30,11 @@ class RoleRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

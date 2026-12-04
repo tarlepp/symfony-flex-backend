@@ -25,6 +25,7 @@ class ApiKey extends RestDto
     /**
      * @var array<string, string>
      */
+    #[Override]
     protected static array $mappings = [
         'userGroups' => 'updateUserGroups',
     ];

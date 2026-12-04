@@ -26,6 +26,7 @@ final class DateDimensionTest extends EntityTestCase
     /**
      * @var class-string<\App\Entity\Interfaces\EntityInterface>
      */
+    #[Override]
     protected static string $entityName = DateDimension::class;
 
     /**

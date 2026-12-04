@@ -14,6 +14,7 @@ use DateTimeZone;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Exception;
+use Override;
 
 /**
  * @extends BaseRepository<Entity>
@@ -33,9 +34,11 @@ class LogRequestRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

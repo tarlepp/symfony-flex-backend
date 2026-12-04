@@ -13,6 +13,7 @@ use App\Enum\Language;
 use App\Enum\Locale;
 use App\Resource\UserGroupResource;
 use InvalidArgumentException;
+use Override;
 use Throwable;
 use function array_map;
 
@@ -21,6 +22,7 @@ class RequestMapper extends RestRequestMapper
     /**
      * @var array<int, non-empty-string>
      */
+    #[Override]
     protected static array $properties = [
         'username',
         'firstName',

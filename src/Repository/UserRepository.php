@@ -12,6 +12,7 @@ use App\Rest\UuidHelper;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use Override;
 use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use function array_key_exists;
@@ -34,14 +35,17 @@ class UserRepository extends BaseRepository
     /**
      * @var array<int, string>
      */
+    #[Override]
     protected static array $searchColumns = ['username', 'firstName', 'lastName', 'email'];
 
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,

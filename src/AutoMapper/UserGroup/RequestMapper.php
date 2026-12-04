@@ -10,6 +10,7 @@ namespace App\AutoMapper\UserGroup;
 use App\AutoMapper\RestRequestMapper;
 use App\Entity\Role;
 use App\Resource\RoleResource;
+use Override;
 use Throwable;
 
 class RequestMapper extends RestRequestMapper
@@ -17,6 +18,7 @@ class RequestMapper extends RestRequestMapper
     /**
      * @var array<int, non-empty-string>
      */
+    #[Override]
     protected static array $properties = [
         'name',
         'role',

@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Resource\UserResource;
 use App\Rest\ResponseHandler;
 use App\Tests\Integration\TestCase\RestIntegrationControllerTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -25,11 +26,13 @@ final class DeleteUserControllerTest extends RestIntegrationControllerTestCase
     /**
      * @var class-string
      */
+    #[Override]
     protected string $controllerClass = DeleteUserController::class;
 
     /**
      * @var class-string
      */
+    #[Override]
     protected string $resourceClass = UserResource::class;
 
     /**

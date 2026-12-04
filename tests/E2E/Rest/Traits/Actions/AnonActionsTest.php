@@ -16,6 +16,7 @@ final class AnonActionsTest extends RestTraitTestCase
 {
     private const string SKIPPED_INVALID_USER_TEST_MESSAGE = 'There are no invalid users, so this cannot be tested.';
 
+    #[Override]
     protected static string $route = '/test_anon_actions';
 
     /**

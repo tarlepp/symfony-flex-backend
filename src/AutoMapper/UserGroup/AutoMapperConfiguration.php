@@ -11,6 +11,7 @@ use App\AutoMapper\RestAutoMapperConfiguration;
 use App\DTO\UserGroup\UserGroupCreate;
 use App\DTO\UserGroup\UserGroupPatch;
 use App\DTO\UserGroup\UserGroupUpdate;
+use Override;
 
 class AutoMapperConfiguration extends RestAutoMapperConfiguration
 {
@@ -19,6 +20,7 @@ class AutoMapperConfiguration extends RestAutoMapperConfiguration
      *
      * @var array<int, class-string>
      */
+    #[Override]
     protected static array $requestMapperClasses = [
         UserGroupCreate::class,
         UserGroupUpdate::class,

@@ -14,21 +14,25 @@ use App\Repository\HealthzRepository;
 use App\Resource\HealthzResource;
 use App\Rest\RestResource;
 use App\Tests\Integration\TestCase\ResourceTestCase;
+use Override;
 
 final class HealthzResourceTest extends ResourceTestCase
 {
     /**
      * @var class-string<EntityInterface>
      */
+    #[Override]
     protected string $entityClass = Healthz::class;
 
     /**
      * @var class-string<BaseRepository>
      */
+    #[Override]
     protected string $repositoryClass = HealthzRepository::class;
 
     /**
      * @var class-string<RestResource>
      */
+    #[Override]
     protected string $resourceClass = HealthzResource::class;
 }

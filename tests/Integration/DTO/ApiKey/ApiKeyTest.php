@@ -12,6 +12,7 @@ use App\Entity\ApiKey as ApiKeyEntity;
 use App\Entity\Role as RoleEntity;
 use App\Entity\UserGroup as UserGroupEntity;
 use App\Tests\Integration\TestCase\DtoTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Throwable;
 use function count;
@@ -22,6 +23,7 @@ final class ApiKeyTest extends DtoTestCase
      * @psalm-var class-string<\App\DTO\RestDtoInterface>
      * @phpstan-var class-string<ApiKeyDto>
      */
+    #[Override]
     protected static string $dtoClass = ApiKeyDto::class;
 
     #[TestDox('Test that `load` method actually loads entity data correctly')]

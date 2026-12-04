@@ -11,6 +11,7 @@ use App\AutoMapper\RestAutoMapperConfiguration;
 use App\DTO\User\UserCreate;
 use App\DTO\User\UserPatch;
 use App\DTO\User\UserUpdate;
+use Override;
 
 class AutoMapperConfiguration extends RestAutoMapperConfiguration
 {
@@ -19,6 +20,7 @@ class AutoMapperConfiguration extends RestAutoMapperConfiguration
      *
      * @var array<int, class-string>
      */
+    #[Override]
     protected static array $requestMapperClasses = [
         UserCreate::class,
         UserUpdate::class,

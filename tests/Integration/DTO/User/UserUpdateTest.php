@@ -12,6 +12,7 @@ use App\Entity\Role;
 use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Tests\Integration\TestCase\DtoTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 
 final class UserUpdateTest extends DtoTestCase
@@ -20,6 +21,7 @@ final class UserUpdateTest extends DtoTestCase
      * @psalm-var class-string<\App\DTO\RestDtoInterface>
      * @phpstan-var class-string<UserUpdate>
      */
+    #[Override]
     protected static string $dtoClass = UserUpdate::class;
 
     #[TestDox('Test that `setUserGroups` method updates entity correctly')]

@@ -26,6 +26,7 @@ final class LogLoginFailureTest extends EntityTestCase
     /**
      * @var class-string<\App\Entity\Interfaces\EntityInterface>
      */
+    #[Override]
     protected static string $entityName = LogLoginFailure::class;
 
     /**

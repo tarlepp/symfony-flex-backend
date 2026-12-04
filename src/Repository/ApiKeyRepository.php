@@ -10,6 +10,7 @@ namespace App\Repository;
 use App\Entity\ApiKey as Entity;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
+use Override;
 
 /**
  * @extends BaseRepository<Entity>
@@ -29,9 +30,11 @@ class ApiKeyRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

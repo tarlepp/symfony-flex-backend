@@ -10,6 +10,7 @@ namespace App\Repository;
 use App\Entity\UserGroup as Entity;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
+use Override;
 
 /**
  * @extends BaseRepository<Entity>
@@ -29,14 +30,17 @@ class UserGroupRepository extends BaseRepository
     /**
      * @psalm-var class-string
      */
+    #[Override]
     protected static string $entityName = Entity::class;
 
     /**
      * @var array<int, string>
      */
+    #[Override]
     protected static array $searchColumns = ['role', 'name'];
 
     public function __construct(
+        #[Override]
         protected ManagerRegistry $managerRegistry,
     ) {
     }

@@ -37,6 +37,7 @@ final class LogRequestTest extends EntityTestCase
     /**
      * @var class-string<\App\Entity\Interfaces\EntityInterface>
      */
+    #[Override]
     protected static string $entityName = LogRequest::class;
 
     /**
