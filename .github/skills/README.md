@@ -169,7 +169,9 @@ references only for layers the task actually changes:
   [shared guidance](shared-guidance.md). Keep concrete inspection targets, domain
   decisions, safety checks, and verification details in each skill.
 * Preserve task-specific safety checks and behavior when harmonizing format.
-  Update this index whenever skills are added, removed, or renamed.
+  Update this index whenever skills are added, removed, renamed, or have their
+  triggers changed. Compare the [visual guide's starting points](../../doc/AI_AGENTS_AND_SKILLS.md#choose-a-starting-skill)
+  with the index and update affected examples; it need not list every skill.
 * Before adding a skill or shared policy, follow the recurrence and non-overlap
   criteria in [AI rules](../../doc/AI_RULES.md#maintaining-task-specific-skills);
   prefer extending an existing skill or shared guidance.

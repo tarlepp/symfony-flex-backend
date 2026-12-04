@@ -269,7 +269,8 @@ its precise trigger.
 | Change authentication or permissions | [implement-api-authentication](../.github/skills/implement-api-authentication/SKILL.md) | [add-security-voter](../.github/skills/add-security-voter/SKILL.md) for subject-based decisions. |
 | Change developer scripts or Make targets | [maintain-development-tooling](../.github/skills/maintain-development-tooling/SKILL.md) | Container boundaries and script regressions. |
 | Change containers or CI behavior | [update-docker-environment](../.github/skills/update-docker-environment/SKILL.md) or [update-github-workflows](../.github/skills/update-github-workflows/SKILL.md) | Image-pin and Action-pin skills only when those inputs change. |
-| Update dependencies | [update-dependencies](../.github/skills/update-dependencies/SKILL.md) | Runtime baseline or Symfony recipes when affected. |
+| Update Composer packages | [update-dependencies](../.github/skills/update-dependencies/SKILL.md) | Runtime baseline or Symfony recipes when affected. |
+| Update image or Action pins | [update-docker-images](../.github/skills/update-docker-images/SKILL.md) or [update-github-actions](../.github/skills/update-github-actions/SKILL.md) | Use both when the approved scope includes both kinds of pin. |
 | Fix a reported CVE | [fix-cve](../.github/skills/fix-cve/SKILL.md) | Owning dependency/image/workflow skills and CI-backed scanner evidence. |
 | Maintain agents or skills | [maintain-ai-guidance](../.github/skills/maintain-ai-guidance/SKILL.md) | Contract/routing review and documentation checks. |
 | Resolve a rebase conflict | [resolve-git-conflicts](../.github/skills/resolve-git-conflicts/SKILL.md) | Explicit Git authorization and affected behavior checks. |
