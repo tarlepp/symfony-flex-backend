@@ -20,7 +20,7 @@ final class ComparisonTest extends TestCase
     /**
      * @phpstan-param Value $value Valid operand whose value and keys must be preserved.
      */
-    #[DataProvider('dataProviderValidOperands')]
+    #[DataProvider('dataProviderTestThatOperandsArePreserved')]
     public function testThatOperandsArePreserved(
         string $operator,
         string|int|float|bool|Stringable|array|null $value,
@@ -63,7 +63,7 @@ final class ComparisonTest extends TestCase
     /**
      * @param array<array-key, mixed> $input Invalid raw tuple to validate.
      */
-    #[DataProvider('dataProviderInvalidComparisons')]
+    #[DataProvider('dataProviderTestThatMalformedComparisonsAreRejected')]
     public function testThatMalformedComparisonsAreRejected(array $input, string $message): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -75,7 +75,7 @@ final class ComparisonTest extends TestCase
     /**
      * @return Generator<string, array{string, Value}>
      */
-    public static function dataProviderValidOperands(): Generator
+    public static function dataProviderTestThatOperandsArePreserved(): Generator
     {
         yield 'string' => ['eq', 'text'];
 
@@ -110,7 +110,7 @@ final class ComparisonTest extends TestCase
     /**
      * @return Generator<string, array{array<array-key, mixed>, string}>
      */
-    public static function dataProviderInvalidComparisons(): Generator
+    public static function dataProviderTestThatMalformedComparisonsAreRejected(): Generator
     {
         $tupleMessage = 'A criteria comparison must contain exactly a field, operator, and value.';
         $identifierMessage = 'Criteria fields and operators must be strings.';
