@@ -361,6 +361,105 @@ FORMAT;
     }
 
     /**
+     * @template T of array<array-key, mixed>
+     *
+     * @param (Closure(ReflectionClass<object>): bool)|null $filter
+     * @param (Closure(ReflectionClass<object>): T)|null $formatter
+     * @return array<int, ($formatter is null ? array{0: string, 1: string} : T)>
+     */
+    private static function getTestCases(
+        string $folder,
+        string $namespace,
+        string $namespaceTest,
+        ?Closure $filter = null,
+        ?Closure $formatter = null,
+    ): array {
+        $pattern = '/^.+\.php$/i';
+
+        $filter ??= static fn (ReflectionClass $r): bool => !$r->isInterface() && !$r->isAbstract() && !$r->isTrait();
+        $formatter ??= self::getFormatterClosure($folder, $namespace, $namespaceTest);
+        $iterator = self::getReflectionClass($folder, $namespace);
+
+        $result = array_map(
+            $formatter,
+            array_filter(
+                array_map(
+                    $iterator,
+                    PhpUnitUtil::recursiveFileSearch($folder, $pattern),
+                ),
+                $filter,
+            ),
+        );
+
+        return $result;
+    }
+
+    private static function getReflectionClass(string $folder, string $namespace): Closure
+    {
+        return static function (string $file) use ($folder, $namespace): ReflectionClass {
+            /** @psalm-var class-string $class */
+            $class = $namespace . str_replace([$folder, '.php', DIRECTORY_SEPARATOR], ['', '', '\\'], $file);
+
+            return new ReflectionClass($class);
+        };
+    }
+
+    /**
+     * Formatter closure to return an array which contains names of expected test class and actual class.
+     *
+     * @return Closure(ReflectionClass<object>): array{0: string, 1: string}
+     */
+    private static function getFormatterClosure(string $folder, string $namespace, string $namespaceTest): Closure
+    {
+        return static function (ReflectionClass $reflectionClass) use ($folder, $namespace, $namespaceTest): array {
+            $file = (string)$reflectionClass->getFileName();
+            $base = str_replace([$folder, DIRECTORY_SEPARATOR], ['', '\\'], $file);
+            $class = $namespace . str_replace('.php', '', $base);
+            $classTest = $namespaceTest . str_replace('.php', 'Test', $base);
+
+            return [
+                $classTest,
+                $class,
+            ];
+        };
+    }
+
+    /**
+     * Method to boot kernel as a cached one, no need to actually boot kernel each time within this test class.
+     */
+    private static function bootKernelCached(): void
+    {
+        static $cache = null;
+
+        if ($cache === null) {
+            self::bootKernel();
+
+            $cache = true;
+        }
+    }
+
+    /**
+     * @param class-string $interface
+     * @return Closure(ReflectionClass<object>):bool
+     */
+    private static function getInterfaceFilter(string $interface): Closure
+    {
+        return static fn (ReflectionClass $reflectionClass): bool => !$reflectionClass->isInterface()
+            && !$reflectionClass->isAbstract()
+            && $reflectionClass->implementsInterface($interface);
+    }
+
+    /**
+     * @param class-string $class
+     * @return Closure(ReflectionClass<object>):bool
+     */
+    private static function getSubclassOfFilter(string $class): Closure
+    {
+        return static fn (ReflectionClass $reflectionClass): bool => !$reflectionClass->isInterface()
+            && $reflectionClass->isSubclassOf($class);
+    }
+
+    /**
      * @return array<int, array{0: string, 1: string}>
      */
     public static function dataProviderTestThatControllerHasE2ETests(): array
@@ -685,104 +784,5 @@ FORMAT;
         $filter = self::getInterfaceFilter(ValueResolverInterface::class);
 
         return self::getTestCases($folder, $namespace, $namespaceTest, $filter);
-    }
-
-    /**
-     * @template T of array<array-key, mixed>
-     *
-     * @param (Closure(ReflectionClass<object>): bool)|null $filter
-     * @param (Closure(ReflectionClass<object>): T)|null $formatter
-     * @return array<int, ($formatter is null ? array{0: string, 1: string} : T)>
-     */
-    private static function getTestCases(
-        string $folder,
-        string $namespace,
-        string $namespaceTest,
-        ?Closure $filter = null,
-        ?Closure $formatter = null,
-    ): array {
-        $pattern = '/^.+\.php$/i';
-
-        $filter ??= static fn (ReflectionClass $r): bool => !$r->isInterface() && !$r->isAbstract() && !$r->isTrait();
-        $formatter ??= self::getFormatterClosure($folder, $namespace, $namespaceTest);
-        $iterator = self::getReflectionClass($folder, $namespace);
-
-        $result = array_map(
-            $formatter,
-            array_filter(
-                array_map(
-                    $iterator,
-                    PhpUnitUtil::recursiveFileSearch($folder, $pattern),
-                ),
-                $filter,
-            ),
-        );
-
-        return $result;
-    }
-
-    private static function getReflectionClass(string $folder, string $namespace): Closure
-    {
-        return static function (string $file) use ($folder, $namespace): ReflectionClass {
-            /** @psalm-var class-string $class */
-            $class = $namespace . str_replace([$folder, '.php', DIRECTORY_SEPARATOR], ['', '', '\\'], $file);
-
-            return new ReflectionClass($class);
-        };
-    }
-
-    /**
-     * Formatter closure to return an array which contains names of expected test class and actual class.
-     *
-     * @return Closure(ReflectionClass<object>): array{0: string, 1: string}
-     */
-    private static function getFormatterClosure(string $folder, string $namespace, string $namespaceTest): Closure
-    {
-        return static function (ReflectionClass $reflectionClass) use ($folder, $namespace, $namespaceTest): array {
-            $file = (string)$reflectionClass->getFileName();
-            $base = str_replace([$folder, DIRECTORY_SEPARATOR], ['', '\\'], $file);
-            $class = $namespace . str_replace('.php', '', $base);
-            $classTest = $namespaceTest . str_replace('.php', 'Test', $base);
-
-            return [
-                $classTest,
-                $class,
-            ];
-        };
-    }
-
-    /**
-     * Method to boot kernel as a cached one, no need to actually boot kernel each time within this test class.
-     */
-    private static function bootKernelCached(): void
-    {
-        static $cache = null;
-
-        if ($cache === null) {
-            self::bootKernel();
-
-            $cache = true;
-        }
-    }
-
-    /**
-     * @param class-string $interface
-     * @return Closure(ReflectionClass<object>):bool
-     */
-    private static function getInterfaceFilter(string $interface): Closure
-    {
-        return static fn (ReflectionClass $reflectionClass): bool => !$reflectionClass->isInterface()
-            && !$reflectionClass->isAbstract()
-            && $reflectionClass->implementsInterface($interface);
-    }
-
-    /**
-     * @param class-string $class
-     * @return Closure(ReflectionClass<object>):bool
-     */
-    private static function getSubclassOfFilter(string $class): Closure
-    {
-        return static fn (ReflectionClass $reflectionClass): bool => !$reflectionClass->isInterface()
-            && $reflectionClass->isSubclassOf($class);
     }
 }

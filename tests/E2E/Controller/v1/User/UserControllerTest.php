@@ -144,7 +144,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('malformedCriteriaRequests')]
+    #[DataProvider('dataProviderMalformedCriteriaRequests')]
     public function testThatMalformedCriteriaReturns400(string $path, string $where, string $message): void
     {
         $client = $this->getTestClient('john-admin', 'password-admin');
@@ -267,7 +267,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @return Generator<string, array{string, string, string}>
      */
-    public static function malformedCriteriaRequests(): Generator
+    public static function dataProviderMalformedCriteriaRequests(): Generator
     {
         yield 'find scalar group' => ['', '{"and":"invalid"}', 'Criteria AND/OR groups must be arrays.'];
 

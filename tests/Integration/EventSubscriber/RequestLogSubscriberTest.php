@@ -297,20 +297,6 @@ final class RequestLogSubscriberTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<int, array{0: string, 1: string}>
-     */
-    public static function dataProviderTestThatLoggerServiceIsNotCalledWhenUsingWhitelistedWildcard(): Generator
-    {
-        yield ['/', '/'];
-        yield ['/healthz', '/healthz'];
-        yield ['/version', '/version'];
-        yield ['/profiler', '/profiler'];
-        yield ['/secret', '/secret/*'];
-        yield ['/secret/foo', '/secret/*'];
-        yield ['/secret/foo/bar', '/secret/*'];
-    }
-
-    /**
      * @psalm-return MockObject&RequestLogger
      */
     private function getRequestLoggerMock(): MockObject
@@ -328,5 +314,19 @@ final class RequestLogSubscriberTest extends KernelTestCase
         return $this->getMockBuilder(UserTypeIdentification::class)
             ->disableOriginalConstructor()
             ->getMock();
+    }
+
+    /**
+     * @return Generator<int, array{0: string, 1: string}>
+     */
+    public static function dataProviderTestThatLoggerServiceIsNotCalledWhenUsingWhitelistedWildcard(): Generator
+    {
+        yield ['/', '/'];
+        yield ['/healthz', '/healthz'];
+        yield ['/version', '/version'];
+        yield ['/profiler', '/profiler'];
+        yield ['/secret', '/secret/*'];
+        yield ['/secret/foo', '/secret/*'];
+        yield ['/secret/foo/bar', '/secret/*'];
     }
 }

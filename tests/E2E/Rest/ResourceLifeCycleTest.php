@@ -42,6 +42,14 @@ final class ResourceLifeCycleTest extends WebTestCase
     }
 
     /**
+     * @throws Throwable
+     */
+    private function getRepository(): RoleRepository
+    {
+        return self::getContainer()->get(ResourceForLifeCycleTests::class)->getRepository();
+    }
+
+    /**
      * @return Generator<int, array<int, string>>
      */
     public static function dataProviderTestThatModifiedEntityIsNotFlushedIfLifeCycleMethodThrowsAnException(): Generator
@@ -49,13 +57,5 @@ final class ResourceLifeCycleTest extends WebTestCase
         foreach (Role::cases() as $role) {
             yield [$role->value];
         }
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getRepository(): RoleRepository
-    {
-        return self::getContainer()->get(ResourceForLifeCycleTests::class)->getRepository();
     }
 }

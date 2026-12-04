@@ -78,6 +78,26 @@ final class EnumLocaleTypeTest extends KernelTestCase
         self::assertSame($expected->value, $type->convertToDatabaseValue($input, $platform));
     }
 
+    private function getPlatform(): AbstractPlatform
+    {
+        return new MySQLPlatform();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getType(): EnumLocaleType
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLocale');
+
+        self::assertInstanceOf(EnumLocaleType::class, $type);
+
+        return $type;
+    }
+
     /**
      * @return Generator<int, array{0: 'en'|'fi', 1: Locale}>
      */
@@ -109,25 +129,5 @@ final class EnumLocaleTypeTest extends KernelTestCase
     {
         yield [Locale::EN, 'en'];
         yield [Locale::FI, 'fi'];
-    }
-
-    private function getPlatform(): AbstractPlatform
-    {
-        return new MySQLPlatform();
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getType(): EnumLocaleType
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLocale');
-
-        self::assertInstanceOf(EnumLocaleType::class, $type);
-
-        return $type;
     }
 }

@@ -162,6 +162,69 @@ final class ResourceCollectionTest extends KernelTestCase
     }
 
     /**
+     * @throws Throwable
+     */
+    private function getCollection(): ResourceCollection
+    {
+        return self::getContainer()->get(ResourceCollection::class);
+    }
+
+    /**
+     * @psalm-return IteratorAggregate<int, mixed>
+     * @return IteratorAggregate<mixed>
+     *
+     * @psalm-suppress MixedReturnTypeCoercion
+     */
+    private function getEmptyIteratorAggregate(): IteratorAggregate
+    {
+        /** @psalm-suppress MissingTemplateParam */
+        return new class([]) implements IteratorAggregate {
+            /**
+             * @phpstan-var ArrayObject<int, mixed>
+             */
+            private readonly ArrayObject $iterator;
+
+            /**
+             * @param array<int, mixed> $input
+             */
+            public function __construct(array $input)
+            {
+                $this->iterator = new ArrayObject($input);
+            }
+
+            /**
+             * @phpstan-return ArrayObject<int, mixed>
+             */
+            #[Override]
+            public function getIterator(): ArrayObject
+            {
+                return $this->iterator;
+            }
+        };
+    }
+
+    /**
+     * @psalm-return IteratorAggregate<int, mixed>
+     * @return IteratorAggregate<mixed>
+     *
+     * @psalm-suppress MixedReturnTypeCoercion
+     */
+    private function getIteratorAggregateThatThrowsAnException(): IteratorAggregate
+    {
+        /** @psalm-suppress MissingTemplateParam */
+        return new class() implements IteratorAggregate {
+            /**
+             * @phpstan-return ArrayObject<int, mixed>
+             */
+            #[Override]
+            public function getIterator(): ArrayObject
+            {
+                throw new LogicException('Exception with getIterator');
+            }
+        };
+    }
+
+    /**
      * @return Generator<int, array{0: class-string<RestResource>}>
      */
     public static function dataProviderTestThatGetReturnsExpectedResource(): Generator
@@ -232,68 +295,5 @@ final class ResourceCollectionTest extends KernelTestCase
         yield [false, null];
         yield [false, 'ResourceThatDoesNotExists'];
         yield [false, stdClass::class];
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getCollection(): ResourceCollection
-    {
-        return self::getContainer()->get(ResourceCollection::class);
-    }
-
-    /**
-     * @psalm-return IteratorAggregate<int, mixed>
-     * @return IteratorAggregate<mixed>
-     *
-     * @psalm-suppress MixedReturnTypeCoercion
-     */
-    private function getEmptyIteratorAggregate(): IteratorAggregate
-    {
-        /** @psalm-suppress MissingTemplateParam */
-        return new class([]) implements IteratorAggregate {
-            /**
-             * @phpstan-var ArrayObject<int, mixed>
-             */
-            private readonly ArrayObject $iterator;
-
-            /**
-             * @param array<int, mixed> $input
-             */
-            public function __construct(array $input)
-            {
-                $this->iterator = new ArrayObject($input);
-            }
-
-            /**
-             * @phpstan-return ArrayObject<int, mixed>
-             */
-            #[Override]
-            public function getIterator(): ArrayObject
-            {
-                return $this->iterator;
-            }
-        };
-    }
-
-    /**
-     * @psalm-return IteratorAggregate<int, mixed>
-     * @return IteratorAggregate<mixed>
-     *
-     * @psalm-suppress MixedReturnTypeCoercion
-     */
-    private function getIteratorAggregateThatThrowsAnException(): IteratorAggregate
-    {
-        /** @psalm-suppress MissingTemplateParam */
-        return new class() implements IteratorAggregate {
-            /**
-             * @phpstan-return ArrayObject<int, mixed>
-             */
-            #[Override]
-            public function getIterator(): ArrayObject
-            {
-                throw new LogicException('Exception with getIterator');
-            }
-        };
     }
 }

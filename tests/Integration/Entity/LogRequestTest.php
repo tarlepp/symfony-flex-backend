@@ -237,6 +237,17 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
+     * @noinspection PhpMissingParentCallCommonInspection
+     *
+     * @throws Throwable
+     */
+    #[Override]
+    protected function createEntity(): LogRequest
+    {
+        return new LogRequest([]);
+    }
+
+    /**
      * @psalm-return Generator<int, array{
      *      0: StringableArrayObject,
      *      1: StringableArrayObject,
@@ -331,16 +342,5 @@ final class LogRequestTest extends EntityTestCase
                 'foo' => 'bar',
             ]),
         ];
-    }
-
-    /**
-     * @noinspection PhpMissingParentCallCommonInspection
-     *
-     * @throws Throwable
-     */
-    #[Override]
-    protected function createEntity(): LogRequest
-    {
-        return new LogRequest([]);
     }
 }

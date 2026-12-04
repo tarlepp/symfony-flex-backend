@@ -108,6 +108,26 @@ final class EnumLanguageTypeTest extends KernelTestCase
         $type->convertToPHPValue($value, $platform);
     }
 
+    private function getPlatform(): AbstractPlatform
+    {
+        return new MySQLPlatform();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getType(): EnumLanguageType
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLanguage');
+
+        self::assertInstanceOf(EnumLanguageType::class, $type);
+
+        return $type;
+    }
+
     /**
      * @return Generator<int, array{0: 'en'|'fi', 1: Language}>
      */
@@ -162,25 +182,5 @@ final class EnumLanguageTypeTest extends KernelTestCase
         yield [' '];
         yield [1];
         yield ['foobar'];
-    }
-
-    private function getPlatform(): AbstractPlatform
-    {
-        return new MySQLPlatform();
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getType(): EnumLanguageType
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLanguage');
-
-        self::assertInstanceOf(EnumLanguageType::class, $type);
-
-        return $type;
     }
 }

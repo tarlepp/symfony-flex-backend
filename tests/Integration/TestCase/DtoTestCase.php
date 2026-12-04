@@ -170,21 +170,6 @@ abstract class DtoTestCase extends KernelTestCase
         self::fail($message);
     }
 
-    /**
-     * @return array<int, array{0: string, 1: string}>
-     *
-     * @throws Throwable
-     */
-    public static function dataProviderTestThatSetterOnlyAcceptSpecifiedType(): array
-    {
-        $iterator = static fn (ReflectionProperty $reflectionProperty): array => [
-            $reflectionProperty->getName(),
-            self::getType(static::$dtoClass, $reflectionProperty->getName()),
-        ];
-
-        return array_map($iterator, self::getDtoProperties());
-    }
-
     private static function initializePropertyExtractor(): PropertyInfoExtractor
     {
         /** @var PropertyInfoExtractor|null */
@@ -274,5 +259,20 @@ abstract class DtoTestCase extends KernelTestCase
         }
 
         return $type;
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string}>
+     *
+     * @throws Throwable
+     */
+    public static function dataProviderTestThatSetterOnlyAcceptSpecifiedType(): array
+    {
+        $iterator = static fn (ReflectionProperty $reflectionProperty): array => [
+            $reflectionProperty->getName(),
+            self::getType(static::$dtoClass, $reflectionProperty->getName()),
+        ];
+
+        return array_map($iterator, self::getDtoProperties());
     }
 }

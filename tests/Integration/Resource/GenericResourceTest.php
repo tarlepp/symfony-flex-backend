@@ -583,6 +583,39 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
+     * @throws Throwable
+     *
+     * @phpstan-return array{0: UserResource, 1: MockObject&UserRepository}
+     */
+    private function getResourceAndRepositoryMock(): array
+    {
+        /** @var Registry $doctrine */
+        $doctrine = self::getContainer()->get('doctrine');
+
+        $repositoryMock = $this
+            ->getMockBuilder(UserRepository::class)
+            ->setConstructorArgs([$doctrine->getManager(), new ClassMetadata(UserEntity::class)])
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        return [
+            $this->getResource($repositoryMock),
+            $repositoryMock,
+        ];
+    }
+
+    private function getResource(UserRepository $repositoryMock): UserResource
+    {
+        $roleHierarchyStub = self::createStub(RoleHierarchyInterface::class);
+        $validator = self::getContainer()->get(ValidatorInterface::class);
+
+        $resource = new UserResource($repositoryMock, new RolesService($roleHierarchyStub));
+        $resource->setValidator($validator);
+
+        return $resource;
+    }
+
+    /**
      * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
      * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
      */
@@ -683,38 +716,5 @@ final class GenericResourceTest extends KernelTestCase
             new StringableArrayObject([['foo'], ['bar']]),
             new StringableArrayObject([['foo'], ['bar']]),
         ];
-    }
-
-    /**
-     * @throws Throwable
-     *
-     * @phpstan-return array{0: UserResource, 1: MockObject&UserRepository}
-     */
-    private function getResourceAndRepositoryMock(): array
-    {
-        /** @var Registry $doctrine */
-        $doctrine = self::getContainer()->get('doctrine');
-
-        $repositoryMock = $this
-            ->getMockBuilder(UserRepository::class)
-            ->setConstructorArgs([$doctrine->getManager(), new ClassMetadata(UserEntity::class)])
-            ->disableOriginalConstructor()
-            ->getMock();
-
-        return [
-            $this->getResource($repositoryMock),
-            $repositoryMock,
-        ];
-    }
-
-    private function getResource(UserRepository $repositoryMock): UserResource
-    {
-        $roleHierarchyStub = self::createStub(RoleHierarchyInterface::class);
-        $validator = self::getContainer()->get(ValidatorInterface::class);
-
-        $resource = new UserResource($repositoryMock, new RolesService($roleHierarchyStub));
-        $resource->setValidator($validator);
-
-        return $resource;
     }
 }

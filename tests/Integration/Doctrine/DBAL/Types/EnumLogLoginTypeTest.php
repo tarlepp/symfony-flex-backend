@@ -62,6 +62,26 @@ final class EnumLogLoginTypeTest extends KernelTestCase
         $type->convertToDatabaseValue($value, $platform);
     }
 
+    private function getPlatform(): AbstractPlatform
+    {
+        return new MySQLPlatform();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getType(): EnumLogLoginType
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLogLogin');
+
+        self::assertInstanceOf(EnumLogLoginType::class, $type);
+
+        return $type;
+    }
+
     /**
      * @return Generator<int, array{0: 'failure'|'success'}>
      */
@@ -84,25 +104,5 @@ final class EnumLogLoginTypeTest extends KernelTestCase
         yield ['foobar'];
         yield [[]];
         yield [new stdClass()];
-    }
-
-    private function getPlatform(): AbstractPlatform
-    {
-        return new MySQLPlatform();
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getType(): EnumLogLoginType
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        $type = $connection->getConfiguration()->getTypeProvider()->get('EnumLogLogin');
-
-        self::assertInstanceOf(EnumLogLoginType::class, $type);
-
-        return $type;
     }
 }

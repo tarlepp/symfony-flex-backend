@@ -86,6 +86,11 @@ final class RolesServiceTest extends KernelTestCase
         );
     }
 
+    private function getService(): RolesService
+    {
+        return self::getContainer()->get(RolesService::class);
+    }
+
     /**
      * @return Generator<int, array{0: string, 1: string}>
      */
@@ -151,10 +156,5 @@ final class RolesServiceTest extends KernelTestCase
             ]),
             new StringableArrayObject([Role::ROOT->value]),
         ];
-    }
-
-    private function getService(): RolesService
-    {
-        return self::getContainer()->get(RolesService::class);
     }
 }

@@ -64,6 +64,13 @@ abstract class RestRequestMapperTestCase extends KernelTestCase
         );
     }
 
+    abstract protected function getRequestMapper(): RestRequestMapper;
+
+    /**
+     * @phpstan-return  MockObject&RestResourceInterface
+     */
+    abstract protected function getResourceMock(): MockObject;
+
     /**
      * @return Generator<int, array{0: class-string}>
      */
@@ -81,11 +88,4 @@ abstract class RestRequestMapperTestCase extends KernelTestCase
     {
         return self::dataProviderTestThatMapMethodWorksAsExpected();
     }
-
-    abstract protected function getRequestMapper(): RestRequestMapper;
-
-    /**
-     * @phpstan-return  MockObject&RestResourceInterface
-     */
-    abstract protected function getResourceMock(): MockObject;
 }

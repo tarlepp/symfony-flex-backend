@@ -322,6 +322,31 @@ final class UserTypeIdentificationTest extends KernelTestCase
     /**
      * @return Generator<int, array{0: AbstractToken|null}>
      */
+    private static function getInvalidTokens(): Generator
+    {
+        yield [null];
+
+        yield [new UsernamePasswordToken(
+            new InMemoryUser('username', 'password'),
+            'firewallName',
+            ['role'],
+        )];
+
+        yield [new PreAuthenticatedToken(
+            new InMemoryUser('username', 'password'),
+            'firewallName',
+            ['role'],
+        )];
+
+        yield [new RememberMeToken(
+            new InMemoryUser('username', 'password'),
+            'firewallName',
+        )];
+    }
+
+    /**
+     * @return Generator<int, array{0: AbstractToken|null}>
+     */
     public static function dataProviderTestThatGetUserReturnsNullWhenTokenIsNotValid(): Generator
     {
         return self::getInvalidTokens();
@@ -357,30 +382,5 @@ final class UserTypeIdentificationTest extends KernelTestCase
     public static function dataProviderTestThatGetIdentityReturnsNullWhenTokenIsNotValid(): Generator
     {
         return self::getInvalidTokens();
-    }
-
-    /**
-     * @return Generator<int, array{0: AbstractToken|null}>
-     */
-    private static function getInvalidTokens(): Generator
-    {
-        yield [null];
-
-        yield [new UsernamePasswordToken(
-            new InMemoryUser('username', 'password'),
-            'firewallName',
-            ['role'],
-        )];
-
-        yield [new PreAuthenticatedToken(
-            new InMemoryUser('username', 'password'),
-            'firewallName',
-            ['role'],
-        )];
-
-        yield [new RememberMeToken(
-            new InMemoryUser('username', 'password'),
-            'firewallName',
-        )];
     }
 }

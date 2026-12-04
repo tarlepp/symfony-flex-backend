@@ -92,6 +92,23 @@ final class RequestMapperTest extends RestRequestMapperTestCase
     }
 
     /**
+     * @phpstan-return MockObject&UserGroupResource
+     */
+    #[Override]
+    protected function getResourceMock(): MockObject
+    {
+        return $this->getMockBuilder(UserGroupResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+    }
+
+    #[Override]
+    protected function getRequestMapper(): RestRequestMapper
+    {
+        return new RequestMapper(self::createStub(UserGroupResource::class));
+    }
+
+    /**
      * @return Generator<int, array{0: class-string}>
      */
     public static function dataProviderTestThatTransformUserGroupsCallsExpectedResourceMethod(): Generator
@@ -110,22 +127,5 @@ final class RequestMapperTest extends RestRequestMapperTestCase
             yield [Language::EN, $dtoClass, 'en'];
             yield [Language::FI, $dtoClass, 'fi'];
         }
-    }
-
-    /**
-     * @phpstan-return MockObject&UserGroupResource
-     */
-    #[Override]
-    protected function getResourceMock(): MockObject
-    {
-        return $this->getMockBuilder(UserGroupResource::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-    }
-
-    #[Override]
-    protected function getRequestMapper(): RestRequestMapper
-    {
-        return new RequestMapper(self::createStub(UserGroupResource::class));
     }
 }
