@@ -73,7 +73,7 @@ final class UTCDateTimeTypeTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderInvalidDatabaseValues')]
+    #[DataProvider('dataProviderTestThatConvertToDatabaseValueRejectsInvalidTypes')]
     public function testThatConvertToDatabaseValueRejectsInvalidTypes(mixed $value): void
     {
         $this->expectException(InvalidType::class);
@@ -191,7 +191,7 @@ final class UTCDateTimeTypeTest extends KernelTestCase
     /**
      * @return Generator<int, array{0: mixed}>
      */
-    public static function dataProviderInvalidDatabaseValues(): Generator
+    public static function dataProviderTestThatConvertToDatabaseValueRejectsInvalidTypes(): Generator
     {
         yield ['1981-04-07 10:00:00'];
         yield [false];

@@ -94,7 +94,7 @@ DQL;
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatProcessSearchTermsWorksLikeExpected')]
+    #[DataProvider('dataProviderTestThatProcessSearchTermsWorksLikeExpectedWithSearchColumns')]
     #[TestDox('Test that after `processSearchTerms` method call DQL is `$expected` when using `$terms` as terms')]
     public function testThatProcessSearchTermsWorksLikeExpectedWithSearchColumns(
         string $expected,
@@ -210,7 +210,7 @@ DQL;
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderInvalidExpressionCriteria')]
+    #[DataProvider('dataProviderTestThatGetExpressionRejectsMalformedCriteria')]
     public function testThatGetExpressionRejectsMalformedCriteria(array $criteria, string $message): void
     {
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
@@ -326,9 +326,9 @@ DQL;
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetExpressionCreatesExpectedDqlAndParametersWithCriteria')]
+    #[DataProvider('dataProviderTestThatGetExpressionCreatesDqlAndParametersWithSimpleCriteria')]
     #[TestDox('Test that after `getExpression` call DQL is `$dql` and parameters are `$params` when using `$criteria`')]
-    public function testThatGetExpressionCreatesExpectedDqlAndParametersWithSimpleCriteria(
+    public function testThatGetExpressionCreatesDqlAndParametersWithSimpleCriteria(
         StringableArrayObject $criteria,
         string $dql,
         StringableArrayObject $params,
@@ -444,7 +444,7 @@ DQL;
      * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
      * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
      */
-    public static function dataProviderTestThatProcessSearchTermsWorksLikeExpected(): Generator
+    public static function dataProviderTestThatProcessSearchTermsWorksLikeExpectedWithSearchColumns(): Generator
     {
         // @codingStandardsIgnoreStart
         yield [
@@ -541,7 +541,7 @@ DQL;
     /**
      * @return Generator<string, array{array<array-key, mixed>, string}>
      */
-    public static function dataProviderInvalidExpressionCriteria(): Generator
+    public static function dataProviderTestThatGetExpressionRejectsMalformedCriteria(): Generator
     {
         $tupleMessage = 'A criteria comparison must contain exactly a field, operator, and value.';
         $listMessage = 'Criteria list and range operands must be scalars or stringable objects.';
@@ -598,7 +598,7 @@ DQL;
      * @psalm-return Generator<int, array{0: StringableArrayObject, 1: string, 2: StringableArrayObject}>
      * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: string, 2: StringableArrayObject<mixed>}>
      */
-    public static function dataProviderTestThatGetExpressionCreatesExpectedDqlAndParametersWithCriteria(): Generator
+    public static function dataProviderTestThatGetExpressionCreatesDqlAndParametersWithSimpleCriteria(): Generator
     {
         yield [
             new StringableArrayObject([
