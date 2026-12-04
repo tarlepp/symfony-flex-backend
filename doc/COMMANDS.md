@@ -58,9 +58,11 @@ Help follows the development workflow, from Docker lifecycle and setup through
 tests, checks, reports, and Docker image maintenance. Routine commands precede
 overwrite commands in each group. Full help puts destructive commands in a final
 section; filtered help keeps destructive commands last in their original group.
-In both views and shell completion, `[HOST]` marks host-only entries.
-Registration order groups related commands at each risk level. Filter from the
-same host working directory without requiring running containers:
+Each group heading shows its `GROUP` filter; the final destructive section
+combines commands from multiple groups and has no separate filter. In both views
+and shell completion, `[HOST]` marks host-only entries. Registration order groups
+related commands at each risk level. Filter from the same host working directory
+without requiring running containers:
 
 ```bash
 bash scripts/make/make.sh help GROUP=quality
