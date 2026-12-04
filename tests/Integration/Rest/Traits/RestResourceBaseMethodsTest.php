@@ -10,6 +10,7 @@ namespace App\Tests\Integration\Rest\Traits;
 use App\DTO\RestDtoInterface;
 use App\Entity\Interfaces\EntityInterface;
 use App\Repository\Interfaces\BaseRepositoryInterface;
+use App\Rest\Interfaces\SearchTermInterface;
 use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -307,7 +308,7 @@ final class RestResourceBaseMethodsTest extends TestCase
                 $limit = 1;
                 $offset = 2;
                 $search = [
-                    'or' => ['term'],
+                    SearchTermInterface::OPERAND_OR => ['term'],
                 ];
             }
 
@@ -354,7 +355,7 @@ final class RestResourceBaseMethodsTest extends TestCase
                     'status' => 'active',
                 ];
                 $search = [
-                    'or' => ['term'],
+                    SearchTermInterface::OPERAND_OR => ['term'],
                 ];
             }
 
