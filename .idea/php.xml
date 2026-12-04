@@ -198,6 +198,7 @@
       <path value="$PROJECT_DIR$/tools/11_phplint/vendor/overtrue/phplint" />
       <path value="$PROJECT_DIR$/tools/01_mago/vendor/composer" />
       <path value="$PROJECT_DIR$/vendor/symfony/polyfill-php86" />
+      <path value="$PROJECT_DIR$/vendor/sebastian/version-requirement" />
     </include_path>
   </component>
   <component name="PhpInterpreters">
