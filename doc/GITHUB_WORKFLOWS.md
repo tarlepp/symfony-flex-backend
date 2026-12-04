@@ -870,6 +870,16 @@ regardless of inherited overrides; updates disable installation, scripts and
 plugins. Unsupported fixes never fall back to rewriting executable scripts or
 validator pins; they require a separately reviewed change.
 
+Before publication, the shared guard checks committed changes from the source
+SHA, staged changes, unstaged changes and non-ignored untracked files separately.
+Renames are inspected as removal/addition pairs so neither path is hidden. Only
+root and one-level `tools/*/` Composer manifests/lockfiles are allowed; CVE
+maintenance additionally permits the Dockerfile. Removed or symlinked inputs,
+executable scripts, validator metadata and all other paths block publication.
+Ignored build reports and installed dependencies are not candidates. Git
+inventory failures and a moved base also block publication; the PR action's path
+allowlist is a second boundary, not a substitute for this check.
+
 Generated PRs contain only affected manifests, lockfiles and Dockerfile package
 updates, never documentation. They preserve the PR template and distinguish
 fresh discovery from final validation. Proposed Debian upgrades have not yet
@@ -914,6 +924,10 @@ and base-branch movement block PR publication.
 The shared phase runner also handles Composer shell phases. It runs project
 commands inside the already-started CI PHP container. Named steps, credentials,
 publication and cleanup remain in YAML.
+
+The same full-layer publication guard described above applies here, but without
+the Dockerfile allowance. Separate tool commits do not bypass it, and reverting
+a staged edit only in the working tree cannot hide a disallowed path.
 
 Resolving respects the existing Composer platform configuration and development
 container extensions; it never ignores platform requirements. Scripts and

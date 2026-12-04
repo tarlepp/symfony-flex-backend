@@ -68,7 +68,11 @@ replacement for their actual event filters and conditions:
   and CVE workflows. Keep executable shell logic here rather than in workflow
   `run` blocks. Preserve named steps, environments, conditions, permissions and
   action-based builds/publication in YAML. Exercise extracted phases through
-  their owning Composer/CVE regression suites, not real updates or commits.
+  their owning Composer/CVE regression suites, not real updates or commits. Its
+  publication guard inventories source-to-HEAD, index, working-tree and
+  non-ignored untracked paths separately, with renames disabled to check both
+  endpoints. Preserve the exact package-path allowlist, regular-file checks and
+  fail-closed Git handling; workflow `add-paths` is an additional boundary.
 * `scripts/ci/ci-workflow-steps.sh`, `ci-reporting.sh`, `ci-job-overview.sh` and
   `standalone-workflow-steps.sh`: named phases for core CI commands, reporting,
   overviews and standalone workflow/bootstrap steps. Keep executable shell logic
