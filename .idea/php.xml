@@ -199,6 +199,8 @@
       <path value="$PROJECT_DIR$/tools/01_mago/vendor/composer" />
       <path value="$PROJECT_DIR$/vendor/symfony/polyfill-php86" />
       <path value="$PROJECT_DIR$/vendor/sebastian/version-requirement" />
+      <path value="$PROJECT_DIR$/vendor/cweagans/composer-patches" />
+      <path value="$PROJECT_DIR$/vendor/cweagans/composer-configurable-plugin" />
     </include_path>
   </component>
   <component name="PhpInterpreters">
