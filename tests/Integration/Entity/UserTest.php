@@ -10,6 +10,7 @@ namespace App\Tests\Integration\Entity;
 use App\Entity\Role;
 use App\Entity\User;
 use App\Entity\UserGroup;
+use App\Enum\Role as RoleEnum;
 use App\Tests\Integration\TestCase\EntityTestCase;
 use Generator;
 use Override;
@@ -110,7 +111,7 @@ final class UserTest extends EntityTestCase
     public function testThatGetRolesReturnsExpectedRoles(): void
     {
         $group = new UserGroup()
-            ->setRole(new Role('ROLE_ROOT'));
+            ->setRole(new Role(RoleEnum::ROOT->value));
         $user = new User()
             ->addUserGroup($group);
 
