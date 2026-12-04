@@ -43,7 +43,7 @@ fi
 mode=$1
 phase=$2
 compose=(docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T)
-container=("${compose[@]}" -e COMPOSER_HOME=/tmp/composer)
+container=("${compose[@]}" -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json)
 
 if [[ "$mode" == composer ]]; then
     reports=build/composer-updates
