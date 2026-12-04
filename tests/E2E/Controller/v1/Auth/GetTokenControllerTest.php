@@ -58,7 +58,7 @@ final class GetTokenControllerTest extends WebTestCase
 
         $client = $this->getTestClient();
         $client->request(
-            'POST',
+            Request::METHOD_POST,
             $this->baseUrl,
             [],
             [],
@@ -105,7 +105,7 @@ final class GetTokenControllerTest extends WebTestCase
     {
         $client = $this->getTestClient();
         $client->request(
-            'POST',
+            Request::METHOD_POST,
             $this->baseUrl,
             [],
             [],

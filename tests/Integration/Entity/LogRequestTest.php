@@ -172,7 +172,7 @@ final class LogRequestTest extends EntityTestCase
         StringableArrayObject $parameters,
         StringableArrayObject $expected,
     ): void {
-        $request = Request::create('', 'POST');
+        $request = Request::create('', Request::METHOD_POST);
         /** @var array<string, mixed> $parametersArray */
         $parametersArray = $parameters->getArrayCopy();
         $request->request->replace($parametersArray);
@@ -186,7 +186,7 @@ final class LogRequestTest extends EntityTestCase
 
     public function testThatSensitiveDataIsCleanedFromParametersWithIntegerKeys(): void
     {
-        $request = Request::create('', 'POST');
+        $request = Request::create('', Request::METHOD_POST);
         $parameters = [
             'password' => 'synthetic-secret',
             'items' => [
@@ -228,7 +228,7 @@ final class LogRequestTest extends EntityTestCase
     {
         $logRequest = new LogRequest([], Request::create(''), new Response());
 
-        $request = Request::create('', 'GET', [], [], [], [], $content);
+        $request = Request::create('', Request::METHOD_GET, [], [], [], [], $content);
 
         self::assertSame(
             $expected->getArrayCopy(),

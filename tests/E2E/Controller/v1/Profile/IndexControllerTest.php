@@ -16,6 +16,7 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -33,7 +34,7 @@ final class IndexControllerTest extends WebTestCase
     public function testThatProfileActionReturns401WithoutToken(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -64,7 +65,7 @@ final class IndexControllerTest extends WebTestCase
     public function testThatProfileActionReturnExpectedWithValidUser(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -80,7 +81,7 @@ final class IndexControllerTest extends WebTestCase
     public function testThatProfileActionReturns401WithInvalidApiKey(): void
     {
         $client = $this->getApiKeyClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -111,7 +112,7 @@ final class IndexControllerTest extends WebTestCase
     public function testThatProfileActionReturnsExpectedWithValidApiKeyToken(string $token): void
     {
         $client = $this->getApiKeyClient($token);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

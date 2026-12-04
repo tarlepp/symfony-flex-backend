@@ -208,7 +208,7 @@ final class RequestLogSubscriberTest extends KernelTestCase
         self::assertNotNull($kernel);
 
         $request = new Request([], [], [], [], [], [
-            'REQUEST_METHOD' => 'OPTIONS',
+            'REQUEST_METHOD' => Request::METHOD_OPTIONS,
             'REQUEST_URI' => '/foobar',
         ]);
         $response = new Response();

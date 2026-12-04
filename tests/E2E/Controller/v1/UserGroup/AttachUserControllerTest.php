@@ -16,6 +16,7 @@ use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -53,7 +54,7 @@ final class AttachUserControllerTest extends WebTestCase
         $userUuid = LoadUserData::$uuids['john'];
 
         $client = $this->getTestClient();
-        $client->request('POST', $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -73,7 +74,7 @@ final class AttachUserControllerTest extends WebTestCase
         $userUuid = LoadUserData::$uuids['john'];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('POST', $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -98,7 +99,7 @@ final class AttachUserControllerTest extends WebTestCase
         $userUuid = LoadUserData::$uuids['john'];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('POST', $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $groupUuid . '/user/' . $userUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
