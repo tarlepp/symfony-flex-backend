@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -37,7 +38,7 @@ final class UserManagementFlowTest extends WebTestCase
         ];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('POST', $this->baseUrl, [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_POST, $this->baseUrl, [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -77,7 +78,7 @@ final class UserManagementFlowTest extends WebTestCase
         ];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('PUT', $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_PUT, $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -105,7 +106,7 @@ final class UserManagementFlowTest extends WebTestCase
         ];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('PUT', $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_PUT, $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -141,7 +142,7 @@ final class UserManagementFlowTest extends WebTestCase
         ];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('PATCH', $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_PATCH, $this->baseUrl . '/' . $id, [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -161,7 +162,7 @@ final class UserManagementFlowTest extends WebTestCase
     public function testThatDeleteActionWorksLikeExpected(string $id): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('DELETE', $this->baseUrl . '/' . $id);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . $id);
 
         $response = $client->getResponse();
         $content = $response->getContent();

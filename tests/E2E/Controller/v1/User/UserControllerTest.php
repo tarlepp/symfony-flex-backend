@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -27,7 +28,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturn401(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -50,7 +51,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatCountActionReturnsExpected(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/count');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/count');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -67,7 +68,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatCountActionReturnsExpectedForApiKeyUser(string $r): void
     {
         $client = $this->getApiKeyClient($r);
-        $client->request('GET', $this->baseUrl . '/count');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/count');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -85,7 +86,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatCountActionReturns403ForInvalidUser(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/count');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/count');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -104,7 +105,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatCountActionReturns403ForInvalidApiKeyUser(string $role): void
     {
         $client = $this->getApiKeyClient($role);
-        $client->request('GET', $this->baseUrl . '/count');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/count');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -126,7 +127,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatFindActionReturnsExpected(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -148,7 +149,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatMalformedCriteriaReturns400(string $path, string $where, string $message): void
     {
         $client = $this->getTestClient('john-admin', 'password-admin');
-        $client->request('GET', $this->baseUrl . $path, [
+        $client->request(Request::METHOD_GET, $this->baseUrl . $path, [
             'where' => $where,
         ]);
 
@@ -175,7 +176,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatFindActionReturns403ForInvalidUser(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -197,7 +198,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatIdsActionReturnExpected(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl . '/ids');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ids');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -220,7 +221,7 @@ final class UserControllerTest extends WebTestCase
     public function testThatIdsActionReturns403ForInvalidUser(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl . '/ids');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ids');
 
         $response = $client->getResponse();
         $content = $response->getContent();

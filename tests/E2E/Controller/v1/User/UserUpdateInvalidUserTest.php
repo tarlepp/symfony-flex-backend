@@ -13,6 +13,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -34,7 +35,14 @@ final class UserUpdateInvalidUserTest extends WebTestCase
         ];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('PUT', '/v1/user/' . LoadUserData::$uuids['john'], [], [], [], JSON::encode($data));
+        $client->request(
+            Request::METHOD_PUT,
+            '/v1/user/' . LoadUserData::$uuids['john'],
+            [],
+            [],
+            [],
+            JSON::encode($data),
+        );
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -63,7 +71,14 @@ final class UserUpdateInvalidUserTest extends WebTestCase
         ];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('PUT', '/v1/user/' . LoadUserData::$uuids['john'], [], [], [], JSON::encode($data));
+        $client->request(
+            Request::METHOD_PUT,
+            '/v1/user/' . LoadUserData::$uuids['john'],
+            [],
+            [],
+            [],
+            JSON::encode($data),
+        );
 
         $response = $client->getResponse();
         $content = $response->getContent();

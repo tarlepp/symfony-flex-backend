@@ -14,6 +14,7 @@ use App\Utils\JSON;
 use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -130,7 +131,7 @@ final class LoginFailureTest extends WebTestCase
             'password' => 'wrong-password',
         ]);
 
-        $client->request('POST', $this->baseUrl, server: $server, content: $content);
+        $client->request(Request::METHOD_POST, $this->baseUrl, server: $server, content: $content);
     }
 
     /**
@@ -148,6 +149,6 @@ final class LoginFailureTest extends WebTestCase
             'password' => 'password',
         ]);
 
-        $client->request('POST', $this->baseUrl, server: $server, content: $content);
+        $client->request(Request::METHOD_POST, $this->baseUrl, server: $server, content: $content);
     }
 }

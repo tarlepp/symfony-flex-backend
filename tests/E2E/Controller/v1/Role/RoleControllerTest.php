@@ -11,6 +11,7 @@ use App\Tests\E2E\TestCase\WebTestCase;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -26,7 +27,7 @@ final class RoleControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturn401(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -43,7 +44,7 @@ final class RoleControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturn403(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -60,7 +61,7 @@ final class RoleControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturn200(string $username, string $password): void
     {
         $client = $this->getTestClient($username, $password);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

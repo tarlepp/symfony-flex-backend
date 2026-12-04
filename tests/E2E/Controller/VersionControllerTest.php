@@ -12,6 +12,7 @@ use App\Tests\E2E\TestCase\WebTestCase;
 use App\Utils\JSON;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function file_get_contents;
@@ -25,7 +26,7 @@ final class VersionControllerTest extends WebTestCase
     public function testThatVersionRouteReturns200(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/version');
+        $client->request(Request::METHOD_GET, '/version');
 
         $response = $client->getResponse();
 
@@ -42,7 +43,7 @@ final class VersionControllerTest extends WebTestCase
         $expectedLogCount = $resource->count();
 
         $client = $this->getTestClient();
-        $client->request('GET', '/version');
+        $client->request(Request::METHOD_GET, '/version');
 
         self::assertSame($expectedLogCount, $resource->count());
     }
@@ -54,7 +55,7 @@ final class VersionControllerTest extends WebTestCase
     public function testThatApiVersionIsAddedToResponseHeaders(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/version');
+        $client->request(Request::METHOD_GET, '/version');
 
         $response = $client->getResponse();
         $version = $response->headers->get('X-API-VERSION');
