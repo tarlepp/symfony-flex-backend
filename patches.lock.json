@@ -1,0 +1,17 @@
+{
+    "_hash": "749086df58628df22e5d2d47a8cb207ab893639fea752fb339771d6d7f93b358",
+    "patches": {
+        "matthiasnoback/symfony-console-form": [
+            {
+                "package": "matthiasnoback/symfony-console-form",
+                "description": "Use the non-deprecated Symfony dependency injection extension",
+                "url": "patches/symfony-console-form-extension.patch",
+                "sha256": "838f9faa71d4e5d55d771f21c061c67d4d7e9b8d02dbd569c0a2163902df398a",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}

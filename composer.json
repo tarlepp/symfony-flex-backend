@@ -27,6 +27,7 @@
 		"ext-mbstring": "*",
 		"ext-pdo": "*",
 		"ext-random": "*",
+		"cweagans/composer-patches": "2.0.0",
 		"doctrine/dbal": "4.6.0",
 		"doctrine/doctrine-bundle": "3.4.2",
 		"doctrine/doctrine-migrations-bundle": "4.0.1",
@@ -107,6 +108,15 @@
 			"target-directory": "tools"
 		},
 		"projectTitle": "Symfony Flex Backend",
+		"patches": {
+			"matthiasnoback/symfony-console-form": [
+				{
+					"description": "Use the non-deprecated Symfony dependency injection extension",
+					"url": "patches/symfony-console-form-extension.patch",
+					"depth": 1
+				}
+			]
+		},
 		"symfony": {
 			"allow-contrib": true,
 			"require": "8.2.*"
