@@ -79,6 +79,18 @@ Inspect the implementation and its actual callers:
    public command names. For changes that may affect Make commands, list the
    affected invocations and capture their baseline before editing. Rerun them
    after the final edit and report the differences using the [Make comparison guide](../../../doc/TESTING.md#comparing-make-commands).
+
+   For an approved tool replacement, trace executable names, arguments, shell
+   initialization, and output assumptions through Make targets, direct scripts,
+   CI callers, inventory reporting, fixtures, missing-tool diagnostics, and
+   documentation. Update these consumers together while preserving failure
+   propagation and read-only inventory behavior; do not substitute an installing
+   or network-fetching command for a local inventory query. Compare actual
+   affected commands before and after the replacement in their supported
+   container environments, not just mocked tests or executable version output.
+   Document intentional differences and any required image rebuild without
+   recreating shared services. Use [update-docker-environment](../update-docker-environment/SKILL.md)
+   for final-image toolchain and shell checks.
 2. Extend the existing owning script or target rather than introducing a
    parallel checker or wrapper. Inspect the shebang and actual interpreter; Bash
    arrays and process substitution are not portable `sh`. Preserve executable
