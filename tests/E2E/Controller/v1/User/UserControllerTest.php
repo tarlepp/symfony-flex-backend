@@ -235,6 +235,11 @@ final class UserControllerTest extends WebTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatCountActionReturnsExpected
+     * - testThatFindActionReturnsExpected
+     * - testThatIdsActionReturnExpected
+     *
      * @return Generator<int, array{0: string, 1: string}>
      */
     public static function dataProviderValidUsers(): Generator
@@ -285,6 +290,11 @@ final class UserControllerTest extends WebTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatCountActionReturns403ForInvalidUser
+     * - testThatFindActionReturns403ForInvalidUser
+     * - testThatIdsActionReturns403ForInvalidUser
+     *
      * @return Generator<int, array{0: string, 1: string}>
      */
     public static function dataProviderInvalidUsers(): Generator

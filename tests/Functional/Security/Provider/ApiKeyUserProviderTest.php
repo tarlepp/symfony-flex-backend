@@ -139,6 +139,10 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatGetApiKeyReturnsExpected
+     * - testThatGetApiKeyReturnsNullForInvalidToken
+     *
      * @throws Throwable
      *
      * @return array<int, array{0: string}>

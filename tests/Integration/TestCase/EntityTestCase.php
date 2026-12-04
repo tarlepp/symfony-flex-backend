@@ -96,7 +96,7 @@ abstract class EntityTestCase extends KernelTestCase
     /**
      * @param array<array-key, mixed> $meta
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorks')]
+    #[DataProvider('dataProviderTestThatGetterAndSetterExists')]
     #[TestDox('Test that `getter` and `setter` methods exists for `$type $property` property')]
     public function testThatGetterAndSetterExists(string $property, string $type, array $meta, bool $readOnly): void
     {
@@ -136,7 +136,7 @@ abstract class EntityTestCase extends KernelTestCase
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('Test that `setter` method for `$property` property only accepts `$type` parameter')]
     public function testThatSetterOnlyAcceptSpecifiedType(
         string $property,
@@ -169,7 +169,7 @@ abstract class EntityTestCase extends KernelTestCase
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('Test that `setter` method for `$type $property` property is fluent')]
     public function testThatSetterReturnsInstanceOfEntity(
         string $property,
@@ -203,7 +203,7 @@ abstract class EntityTestCase extends KernelTestCase
      *
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('Test that `getter` method for `$property` property returns value of expected type `$type`')]
     public function testThatGetterReturnsExpectedValue(string $property, string $type, array $meta): void
     {
@@ -254,7 +254,7 @@ abstract class EntityTestCase extends KernelTestCase
     /**
      * @psalm-param class-string | null $o
      */
-    #[DataProvider('dataProviderTestThatAssociationMethodsExists')]
+    #[DataProvider('dataProviderTestThatAssociationMethodsExistsAndThoseReturnsCorrectValue')]
     #[TestDox(
         'Test that association method `$m` exists for `$p` property, and it returns `$o` when using `$i` as input',
     )]
@@ -461,14 +461,9 @@ abstract class EntityTestCase extends KernelTestCase
     }
 
     /**
-     * Generic data provider for following common entity tests:
-     *  - testThatGetterAndSetterExists
-     *  - testThatSetterReturnsInstanceOfEntity
-     *  - testThatGetterReturnsExpectedValue
-     *
      * @return array<int, array{0: string, 1: string, 2: array<array-key, mixed>, 3: bool}>
      */
-    public static function dataProviderTestThatSetterAndGettersWorks(): array
+    public static function dataProviderTestThatGetterAndSetterExists(): array
     {
         $kernel = self::getKernel();
 
@@ -525,11 +520,16 @@ abstract class EntityTestCase extends KernelTestCase
     }
 
     /**
+     * Shared by these methods and their overrides in entity tests:
+     * - testThatSetterOnlyAcceptSpecifiedType
+     * - testThatSetterReturnsInstanceOfEntity
+     * - testThatGetterReturnsExpectedValue
+     *
      * @return Generator<int, array{0: string, 1: string, 2: array<array-key, mixed>}>
      */
-    public static function dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag(): Generator
+    public static function dataProviderEntityPropertiesWithoutReadOnlyFlag(): Generator
     {
-        foreach (self::dataProviderTestThatSetterAndGettersWorks() as $data) {
+        foreach (self::dataProviderTestThatGetterAndSetterExists() as $data) {
             // Remove 'Read-only flag' from data
             unset($data[3]);
 
@@ -664,7 +664,7 @@ abstract class EntityTestCase extends KernelTestCase
     /**
      * @return array<int, array{0: string|null, 1: string|null, 2: EntityInterface|false|null, 3: class-string|null}>
      */
-    public static function dataProviderTestThatAssociationMethodsExists(): array
+    public static function dataProviderTestThatAssociationMethodsExistsAndThoseReturnsCorrectValue(): array
     {
         $kernel = self::getKernel();
 

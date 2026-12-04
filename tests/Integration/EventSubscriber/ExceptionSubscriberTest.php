@@ -228,6 +228,10 @@ final class ExceptionSubscriberTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatOnKernelExceptionMethodCallsLogger
+     * - testThatOnKernelExceptionMethodSetResponse
+     *
      * @return Generator<int, array{0: string}>
      */
     public static function dataProviderEnvironment(): Generator

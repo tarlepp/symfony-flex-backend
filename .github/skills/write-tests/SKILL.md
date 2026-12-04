@@ -83,7 +83,9 @@ Follow the [data provider naming and placement conventions](../../../doc/TESTING
 Keep a provider's name close to its test method, and place all public static
 provider methods at the end of the test class, after other methods. Update
 attributes, direct calls, and inherited consumers together when renaming a
-provider. Use a common data or behavior description when multiple tests share it.
+provider. Use a common data or behavior description when multiple tests share it,
+and list those test methods individually in its docblock, including inherited or
+overridden uses.
 
 ## Workflow [ᐞ](#table-of-contents)
 
