@@ -47,10 +47,11 @@ Name a data provider used by one test with the `dataProvider` prefix followed by
 the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`
 for `testThatDecodeWorksLikeExpected`. For a provider shared by multiple tests,
 use a name that describes their common data or behavior, such as
-`dataProviderValidUsers`. Declare providers as public static methods. Group them
-at the end of the test class, after tests, lifecycle methods, and other helpers.
-When renaming one, update its `#[DataProvider(...)]` references, direct calls,
-and inherited consumers together.
+`dataProviderValidUsers`, and document the test methods sharing it in the
+provider's docblock as a list, including inherited or overridden uses. Declare
+providers as public static methods. Group them at the end of the test class,
+after tests, lifecycle methods, and other helpers. When renaming one, update its
+`#[DataProvider(...)]` references, direct calls, and inherited consumers together.
 
 PHPUnit is configured with `failOnDeprecation="true"`. Reported deprecations,
 including those from dependencies, produce a nonzero exit code locally and fail
