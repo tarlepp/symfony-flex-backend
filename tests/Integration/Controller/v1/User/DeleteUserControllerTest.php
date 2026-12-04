@@ -67,7 +67,7 @@ final class DeleteUserControllerTest extends RestIntegrationControllerTestCase
         $resource = $this->getMockBuilder(UserResource::class)->disableOriginalConstructor()->getMock();
         $responseHandler = $this->getMockBuilder(ResponseHandler::class)->disableOriginalConstructor()->getMock();
 
-        $request = Request::create('/', 'DELETE');
+        $request = Request::create('/', Request::METHOD_DELETE);
         $requestUser = new User();
         $loggedInUser = new User();
 

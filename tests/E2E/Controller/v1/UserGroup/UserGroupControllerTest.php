@@ -11,6 +11,7 @@ use App\Tests\E2E\TestCase\WebTestCase;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -26,7 +27,7 @@ final class UserGroupControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturn401(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
 
@@ -41,7 +42,7 @@ final class UserGroupControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturns403ForInvalidUser(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -63,7 +64,7 @@ final class UserGroupControllerTest extends WebTestCase
     public function testThatGetBaseRouteReturns200ForValidUser(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
 

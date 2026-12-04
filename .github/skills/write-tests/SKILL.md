@@ -90,7 +90,8 @@ overridden uses.
 Use `Response::HTTP_*` constants for HTTP status values in setup, assertions,
 and provider data. Keep literal serialized contract expectations and non-HTTP
 exception codes independent. Use `Request::METHOD_*` constants for HTTP methods
-in provider data.
+in request setup, client calls, and provider data. Keep non-HTTP literals and
+independent serialized contract expectations unchanged.
 
 ## Workflow [ᐞ](#table-of-contents)
 
