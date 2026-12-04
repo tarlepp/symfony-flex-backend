@@ -865,6 +865,32 @@ exit 0
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
+    def test_setup_help_describes_restrictions_and_overwrites(self):
+        descriptions = {
+            "configure-ci": "Configure application and JWT keys (GitHub Actions only)",
+            "local-configuration": "Overwrite .env.local and secrets/application.local.json from templates",
+        }
+
+        for arguments in ((), ("GROUP=setup",)):
+            for compact in ("0", "1"):
+                with self.subTest(arguments=arguments, compact=compact):
+                    result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    for name, description in descriptions.items():
+                        if compact == "1":
+                            self.assertIn(f"    {name} [OVERWRITE]\n      {description}\n", result.stdout)
+                        else:
+                            self.assertEqual(help_entries(result.stdout)[name], f"[OVERWRITE] {description}")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t[OVERWRITE] {description}\n", completion.stdout)
+
     def test_phpstan_help_describes_cache_clearing(self):
         descriptions = {
             "phpstan": "Analyze PHP code with PHPStan; clear application cache",
