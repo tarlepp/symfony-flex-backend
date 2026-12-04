@@ -187,10 +187,11 @@ and the actual code, dependency manifests, and CI workflows.
 * Update relevant documentation when behavior, architecture, workflows, or
   commands change. For Markdown, follow `README.md` structure and list-format
   conventions.
-* For every response containing Markdown, present the readable, rendered version
-  first, followed by the same content in a fenced `markdown` code block for
-  copying and pasting. Use a longer outer fence when the content includes code
-  fences, and do not recursively duplicate the copyable version.
+* When the user explicitly requests Markdown content for copying, present the
+  readable, rendered content first, followed by that content in a fenced
+  `markdown` code block. Use a longer outer fence when the content includes code
+  fences, and do not recursively duplicate the copyable version. Do not duplicate
+  ordinary responses solely because they contain Markdown.
 * Provide copy-pasteable instructions in every use case: setup, implementation,
   validation, troubleshooting, CI reproduction, and handoff. Put complete
   commands in fenced code blocks, identify whether they run on the Docker host
