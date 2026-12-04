@@ -192,8 +192,9 @@ versus independent `PASS`.
 Report static checks, manual contract review, and live-client results
 separately. If a client or authorized scenario is unavailable, state which
 behavior remains unverified; passing Markdown checks is not proof of working
-agent orchestration. Adding this skill alone does not mean the workflows it
-describes were executed.
+agent orchestration. Record client, revision, scenario, and evidence details as
+described in the [compatibility evidence guide](../../../doc/FEATURE_AGENTS.md#recording-compatibility-evidence).
+Adding this skill alone does not mean the workflows it describes were executed.
 
 ---
 

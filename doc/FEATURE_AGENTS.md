@@ -29,6 +29,7 @@ workflow and client reference.
       * [Tool-access diagnostics](#tool-access-diagnostics)
       * [PhpStorm MCP tools](#phpstorm-mcp-tools)
     * [Compatibility and limitations](#compatibility-and-limitations)
+      * [Recording compatibility evidence](#recording-compatibility-evidence)
     * [Validation](#validation)
 
 ## Agents and routing [ᐞ](#table-of-contents)
@@ -605,6 +606,32 @@ path at depth five, and propagation of Git authorization and invalidated checks.
 Do not infer CLI or JetBrains nesting support from Local. For CVE routing, also
 verify caller suspension, fixer return, depth-five repairs, preserved scanner
 evidence, and the distinction between `FIXED` and `PASS`.
+
+### Recording compatibility evidence [ᐞ](#table-of-contents)
+
+<a id="recording-compatibility-evidence"></a>
+
+Keep reported client evidence scoped to the environment and scenario actually
+exercised. In the task handoff or PR, record:
+
+* The date, client and version, harness or plugin version where applicable,
+  relevant tool configuration, and the repository commit or profile revision.
+* Each exercised scenario and its observed outcome, including relevant tool
+  names, errors, and evidence references. Do not include credentials, private
+  configuration, or sensitive task data.
+* Static documentation checks and manual contract review separately from
+  live-client results. A successful smoke request proves only what it exercised.
+* Untested or blocked clients and scenarios, with the reason and any missing
+  evidence. Record partial outcomes rather than calling an entire client
+  supported after one successful path.
+
+The client descriptions above explain documented capabilities and known
+limitations; they are not a live compatibility matrix. Before reusing a result,
+compare its date, client/plugin and profile versions, configuration, and
+scenario with the current task. Changes can invalidate earlier evidence. Do not
+infer another client or deeper delegation works from a passing local check.
+Authorization and the bounded scenarios in [validation](#validation) still apply;
+this record does not authorize running the feature chain.
 
 See the upstream [Copilot profile reference][copilot-profiles], [VS Code field
 reference][vscode-fields], and [nested subagent documentation][vscode-subagents]
