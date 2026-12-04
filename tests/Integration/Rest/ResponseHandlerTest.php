@@ -274,7 +274,7 @@ final class ResponseHandlerTest extends KernelTestCase
         yield [
             Request::create(
                 '',
-                'GET',
+                Request::METHOD_GET,
                 [],
                 [],
                 [],
@@ -291,7 +291,7 @@ final class ResponseHandlerTest extends KernelTestCase
         yield [
             Request::create(
                 '',
-                'GET',
+                Request::METHOD_GET,
                 [],
                 [],
                 [],

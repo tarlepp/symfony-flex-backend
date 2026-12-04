@@ -13,6 +13,7 @@ use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -144,13 +145,13 @@ final class GetTokenControllerTest extends WebTestCase
      */
     public static function dataProviderTestThatGetTokenActionDoesNotAllowOtherThanPost(): Generator
     {
-        yield ['HEAD'];
-        yield ['PUT'];
-        yield ['DELETE'];
-        yield ['TRACE'];
-        yield ['OPTIONS'];
-        yield ['CONNECT'];
-        yield ['PATCH'];
+        yield [Request::METHOD_HEAD];
+        yield [Request::METHOD_PUT];
+        yield [Request::METHOD_DELETE];
+        yield [Request::METHOD_TRACE];
+        yield [Request::METHOD_OPTIONS];
+        yield [Request::METHOD_CONNECT];
+        yield [Request::METHOD_PATCH];
     }
 
     /**
