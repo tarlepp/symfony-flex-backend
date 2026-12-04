@@ -1261,39 +1261,43 @@ exit 0
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
     def test_pre_pr_help_identifies_host_only_commands(self):
+        descriptions = {
+            "pre-pr-checks": "Run locally reproducible checks selected for the PR commit range; "
+                             "may overwrite reports and image tags",
+            "pre-pr-checks-all": "Run every locally reproducible core PR check; "
+                                 "may overwrite reports; builds images overwriting local pre-PR tags",
+        }
+
         for arguments, color, no_color in (
             ((), "never", ""),
             (("GROUP=checks",), "always", ""),
             (("GROUP=checks",), "always", "1"),
         ):
-            with self.subTest(arguments=arguments, color=color, no_color=no_color):
-                result = self.make("help", *arguments, COLOR=color, NO_COLOR=no_color)
+            for compact in ("0", "1"):
+                with self.subTest(arguments=arguments, color=color, no_color=no_color, compact=compact):
+                    result = self.make("help", *arguments, f"HELP_COMPACT={compact}", COLOR=color, NO_COLOR=no_color)
 
-                self.assertEqual(result.returncode, 0, result.stderr)
-                entries = help_entries(result.stdout)
-                self.assertEqual(
-                    entries["pre-pr-checks"],
-                    "[OVERWRITE] [HOST] Run locally reproducible checks selected for the PR commit range",
-                )
-                self.assertEqual(
-                    entries["pre-pr-checks-all"],
-                    "[OVERWRITE] [HOST] Run every locally reproducible core PR check",
-                )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    for name, description in descriptions.items():
+                        if compact == "1":
+                            match = re.search(
+                                rf"(?m)^    {name} \[OVERWRITE\] \[HOST\]\n((?:      .+\n)+)",
+                                plain,
+                            )
+                            self.assertIsNotNone(match)
+                            assert match is not None
+                            self.assertEqual(" ".join(line.strip() for line in match.group(1).splitlines()), description)
+                        else:
+                            self.assertEqual(help_entries(plain)[name], f"[OVERWRITE] [HOST] {description}")
 
         result = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
-        self.assertIn(
-            "pre-pr-checks\t[OVERWRITE] [HOST] Run locally reproducible checks selected "
-            "for the PR commit range\n",
-            result.stdout,
-        )
-        self.assertIn(
-            "pre-pr-checks-all\t[OVERWRITE] [HOST] Run every locally reproducible core PR check\n",
-            result.stdout,
-        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t[OVERWRITE] [HOST] {description}\n", result.stdout)
 
     def test_incomplete_or_invalid_metadata_fails_explicitly(self):
         makefile = self.root / "scripts/make/targets/quality.mk"
