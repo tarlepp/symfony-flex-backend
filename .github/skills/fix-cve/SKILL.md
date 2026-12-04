@@ -46,6 +46,7 @@ Trace the package to its owning input:
 | --- | --- | --- |
 | Application Composer package | Root manifests/locks, installed metadata, `symfony.lock`, `scripts/checks/check-security.sh` | [update-dependencies](../update-dependencies/SKILL.md) |
 | Composer tool package | Affected `tools/*/composer.json` and lock, bin-plugin forwarding | [update-dependencies](../update-dependencies/SKILL.md) |
+| Standalone workflow validator | `scripts/checks/workflow-validators.json`, release commit and both platform asset checksums | [update-github-actions](../update-github-actions/SKILL.md) |
 | OS package or bundled library | Pinned upstream, Docker stages, package sources, effective image contents | [update-docker-environment](../update-docker-environment/SKILL.md), [update-docker-images](../update-docker-images/SKILL.md) |
 | Node/Python developer dependency | Docker toolchain install, `requirements.txt`, nested installed metadata | [update-docker-environment](../update-docker-environment/SKILL.md) |
 | Action or runner component | Workflow/action pin, upstream release, job logs | [update-github-actions](../update-github-actions/SKILL.md), [update-github-workflows](../update-github-workflows/SKILL.md) |
@@ -75,6 +76,15 @@ resolution and rejects symlinked package inputs, tool directories and Dockerfile
 Unsupported findings require a separately reviewed change, not automatic script
 rewrites or validator-pin changes. Keep these input boundaries when maintaining
 the helpers; do not broaden supported remediation silently.
+
+Package-only CVE work, whether automated or agent-assisted, must not modify
+executable scripts, including shell, Python and extensionless entrypoints. Use
+the owning declarative package, image or pin input for a version-only fix.
+Validator releases belong in the JSON manifest, not shell constants or test
+expectations; they remain outside the automated Composer/Debian fixer's
+allowlist. If a fix requires script logic, tests or a toolchain replacement,
+return for a separately approved implementation change rather than bundling it
+into the package-only fix.
 
 ## Workflow [ᐞ](#table-of-contents)
 
@@ -142,11 +152,11 @@ the helpers; do not broaden supported remediation silently.
 7. Inspect the generated diff for unrelated version churn, lost security checks,
    secret copies, and compatibility changes. CVE update pull requests contain
    only the affected package updates and necessary dependency, manifest,
-   lockfile, or build-input changes; do not update documentation. If application
-   code, tests, documentation, or other changes are necessary for a safe fix,
-   stop and request a separate scope decision rather than silently expanding the
-   package-only pull request. Keep publication and shared runtime actions under
-   the existing approval rules.
+   lockfile, or declarative build-input changes; do not update documentation or
+   executable scripts. If application code, tests, documentation, or script
+   changes are necessary for a safe fix, stop and request a separate scope
+   decision rather than silently expanding the package-only pull request. Keep
+   publication and shared runtime actions under the existing approval rules.
 
 ## Validation [ᐞ](#table-of-contents)
 
