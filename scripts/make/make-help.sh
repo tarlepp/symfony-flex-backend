@@ -213,8 +213,8 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
             exit
         }
 
-        titles[1] = "Docker lifecycle and interactive sessions (host)"
-        titles[2] = "Docker images and host maintenance (host)"
+        titles[1] = "Docker lifecycle and interactive sessions"
+        titles[2] = "Docker images and host maintenance"
         titles[3] = "Setup, dependencies and application maintenance"
         titles[4] = "Application tests and tooling regressions"
         titles[5] = "Dependency, security and license checks"

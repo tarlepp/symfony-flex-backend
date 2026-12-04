@@ -543,14 +543,14 @@ exit 0
 
         self.assertEqual(result.returncode, 0, result.stderr)
         titles = (
-            "Docker lifecycle and interactive sessions (host) [GROUP=lifecycle]",
+            "Docker lifecycle and interactive sessions [GROUP=lifecycle]",
             "Setup, dependencies and application maintenance [GROUP=setup]",
             "Configuration and information [GROUP=information]",
             "Application tests and tooling regressions [GROUP=tests]",
             "Linting and static analysis [GROUP=quality]",
             "Dependency, security and license checks [GROUP=checks]",
             "Reports and uploads [GROUP=reports]",
-            "Docker images and host maintenance (host) [GROUP=docker]",
+            "Docker images and host maintenance [GROUP=docker]",
             "Destructive commands",
         )
         positions = [result.stdout.index(title + "\n") for title in titles]
@@ -577,14 +577,14 @@ exit 0
 
     def test_help_group_headings_identify_filters_in_color_and_plain_output(self):
         headings = {
-            "lifecycle": "Docker lifecycle and interactive sessions (host)",
+            "lifecycle": "Docker lifecycle and interactive sessions",
             "setup": "Setup, dependencies and application maintenance",
             "information": "Configuration and information",
             "tests": "Application tests and tooling regressions",
             "quality": "Linting and static analysis",
             "checks": "Dependency, security and license checks",
             "reports": "Reports and uploads",
-            "docker": "Docker images and host maintenance (host)",
+            "docker": "Docker images and host maintenance",
         }
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
             with self.subTest(group="all", color=color, no_color=no_color):
