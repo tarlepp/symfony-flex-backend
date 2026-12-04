@@ -121,13 +121,25 @@ awk -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" -v indent='  ' '
     -v blue="$OUTPUT_BLUE" -v green="$OUTPUT_GREEN" \
     -v yellow="$OUTPUT_YELLOW" -v red="$OUTPUT_RED" -v reset="$OUTPUT_RESET" \
     -v indent='  ' -v selected="$group" '
-    function print_entry(group, risk, entry_index, host_marker) {
-        host_marker = entry_executions[group, risk, entry_index] == "host" ? blue "[HOST]" reset " " : ""
-        printf "    %s%-*s%s %s%s%s%s%s\n",
+    function print_entry(group, risk, entry_index, host_marker, host_text, column, width, words, count, line, i) {
+        host_text = entry_executions[group, risk, entry_index] == "host" ? "[HOST] " : ""
+        host_marker = host_text == "" ? "" : blue "[HOST]" reset " "
+        column = 5 + max_name_width + length(entry_markers[group, risk, entry_index]) + length(host_text)
+        width = 100 - column
+        count = split(entry_descriptions[group, risk, entry_index], words, / +/)
+        line = ""
+        printf "    %s%-*s%s %s%s%s%s",
             green, max_name_width, entry_names[group, risk, entry_index],
             reset, entry_marker_colors[group, risk, entry_index],
-            entry_markers[group, risk, entry_index], reset, host_marker,
-            entry_descriptions[group, risk, entry_index]
+            entry_markers[group, risk, entry_index], reset, host_marker
+        for (i = 1; i <= count; i++) {
+            if (line != "" && length(line) + 1 + length(words[i]) > width) {
+                printf "%s\n%*s", line, column, ""
+                line = ""
+            }
+            line = line == "" ? words[i] : line " " words[i]
+        }
+        printf "%s\n", line
     }
     BEGIN {
         # Group IDs index titles and entries; order maps display positions to IDs.
