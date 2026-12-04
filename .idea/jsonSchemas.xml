@@ -50,6 +50,22 @@
             </SchemaInfo>
           </value>
         </entry>
+        <entry key="Symfony Routing Configuration">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="Symfony Routing Configuration" />
+              <option name="relativePathToSchema" value="https://raw.githubusercontent.com/symfony/symfony/8.1/src/Symfony/Component/Routing/Loader/schema/routing.schema.json" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value="config/routes/security.yaml" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
         <entry key="dependabot-v2.json">
           <value>
             <SchemaInfo>
