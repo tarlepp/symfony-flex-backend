@@ -865,6 +865,32 @@ exit 0
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
+    def test_phpstan_help_describes_cache_clearing(self):
+        descriptions = {
+            "phpstan": "Analyze PHP code with PHPStan; clear application cache",
+            "phpstan-github": "Analyze PHP with PHPStan using GitHub output; clear application cache",
+        }
+
+        for arguments in ((), ("GROUP=quality",)):
+            for compact in ("0", "1"):
+                with self.subTest(arguments=arguments, compact=compact):
+                    result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    for name, description in descriptions.items():
+                        if compact == "1":
+                            self.assertIn(f"    {name} [DESTRUCTIVE]\n      {description}\n", result.stdout)
+                        else:
+                            self.assertEqual(help_entries(result.stdout)[name], f"[DESTRUCTIVE] {description}")
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t[DESTRUCTIVE] {description}\n", completion.stdout)
+
     def test_help_and_completion_mark_every_host_target(self):
         registrations = re.findall(
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,)]+)",
@@ -945,8 +971,8 @@ exit 0
                 "check-requirements", "check-skills", "composer-require-checker", "composer-unused",
                 "composer-validate", "lint-configuration", "lint-markdown", "lint-python",
                 "typecheck-python", "lint-workflows", "lint-yaml", "phplint", "php-parallel-lint",
-                "ecs", "phpcs", "phpinsights", "phpstan", "phpstan-github",
-                "composer-normalize", "ecs-fix", "psalm", "psalm-github", "psalm-shepherd",
+                "ecs", "phpcs", "phpinsights", "composer-normalize", "ecs-fix",
+                "phpstan", "phpstan-github", "psalm", "psalm-github", "psalm-shepherd",
             )),
             ("docker", (
                 "docker-builder-platforms", "docker-image-check-updates",

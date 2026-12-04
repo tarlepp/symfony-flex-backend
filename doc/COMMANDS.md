@@ -571,8 +571,10 @@ phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report;
                             # if build/logs/junit.xml is missing, run tests
                             # that clear build/logs and test cache
 php-parallel-lint           # Lint PHP files with `php-parallel-lint`
-phpstan-github              # Analyze PHP with PHPStan using GitHub output
-phpstan                     # Analyze PHP code with PHPStan
+phpstan-github              # [DESTRUCTIVE] Analyze PHP with PHPStan using GitHub
+                            # output; clear application cache
+phpstan                     # [DESTRUCTIVE] Analyze PHP code with PHPStan;
+                            # clear application cache
 prepare-sonar-reports       # Prepare relative report paths for host-side Sonar
 project-stats               # Display project statistics
 psalm                       # [DESTRUCTIVE] Analyze PHP code with Psalm;
