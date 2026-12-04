@@ -184,6 +184,11 @@ and the actual code, dependency manifests, and CI workflows.
   decision affects an API contract, database schema, security behavior, or
   architecture. Do not ask generic setup questions when the repository already
   establishes the relevant choices.
+* Before asking the user for a decision, give a short summary of the relevant
+  situation and any previous decisions needed for context. Explain meaningful
+  options and tradeoffs, identify a recommendation when appropriate, and state
+  important uncertainty or consequences. Keep simple confirmations concise and
+  ask one focused question at a time; a summary is not user approval.
 * Update relevant documentation when behavior, architecture, workflows, or
   commands change. For Markdown, follow `README.md` structure and list-format
   conventions.
