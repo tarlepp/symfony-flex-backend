@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -100,12 +101,12 @@ final class TimeZoneControllerTest extends WebTestCase
      */
     public static function dataProviderTestThatTimeZoneRouteDoesNotAllowOtherMethodThanGet(): Generator
     {
-        yield ['PUT'];
-        yield ['POST'];
-        yield ['DELETE'];
-        yield ['TRACE'];
-        yield ['OPTIONS'];
-        yield ['CONNECT'];
-        yield ['PATCH'];
+        yield [Request::METHOD_PUT];
+        yield [Request::METHOD_POST];
+        yield [Request::METHOD_DELETE];
+        yield [Request::METHOD_TRACE];
+        yield [Request::METHOD_OPTIONS];
+        yield [Request::METHOD_CONNECT];
+        yield [Request::METHOD_PATCH];
     }
 }

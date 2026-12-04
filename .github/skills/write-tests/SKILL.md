@@ -87,6 +87,8 @@ provider. Use a common data or behavior description when multiple tests share it
 and list those test methods individually in its docblock, including inherited or
 overridden uses.
 
+Use `Request::METHOD_*` constants for HTTP methods in provider data.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>
