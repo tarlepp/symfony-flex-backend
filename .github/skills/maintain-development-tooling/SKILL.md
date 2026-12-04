@@ -102,17 +102,17 @@ Inspect the implementation and its actual callers:
    the same groups and risk markers. Avoid parallel registries or name-based
    help rules. `COMMAND_TARGETS` keeps commands `.PHONY` despite same-named files,
    including raw recursive recipes. Help accepts `GROUP` filters without Docker
-   and preserves the full inventory and risk ordering. Full help moves destructive
-   commands to a final section; filtered help retains them in their original group.
-   Group headings show their `GROUP` filter; the combined destructive section has
-   no separate filter. Both help views and completion mark host-only entries from
-   registration metadata. Within a group and risk level, help follows target
-   registration order. Help descriptions align within each displayed section and
-   wrap at 100 columns where possible, with continuations aligned to their
-   descriptions; long words or target names can exceed that width. Completion
-   entries stay unwrapped and alphabetical. `HELP_COMPACT=1` puts each target
-   and its markers above a description wrapped at 80 columns where possible;
-   long words or names can exceed that width. It does not change completion.
+   and preserves the full inventory and risk ordering. Full and filtered help
+   keep destructive commands in their groups after routine and overwrite commands.
+   Group headings show their `GROUP` filter. Both help views and completion mark
+   host-only entries from registration metadata. Within a group and risk level,
+   help follows target registration order. Help descriptions align within each
+   displayed section and wrap at 100 columns where possible, with continuations
+   aligned to their descriptions; long words or target names can exceed that
+   width. Completion entries stay unwrapped and alphabetical. `HELP_COMPACT=1`
+   puts each target and its markers above a description wrapped at 80 columns
+   where possible; long words or names can exceed that width. It does not change
+   completion.
 
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,

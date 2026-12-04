@@ -529,14 +529,12 @@ and indent child output. Pre-PR targets use concise, human-readable labels
 before the suffix, such as `Lint PHP files parallel (make php-parallel-lint)`;
 self-reporting direct targets use descriptive top-level labels too.
 
-Help reads the same records for categories and markers. Everyday information,
-tests, quality checks, dependencies, and reports precede setup and host Docker
-groups. Each group lists routine commands first, then overwrite commands, then
-destructive commands, with target names sorted alphabetically at each risk
-level. Missing/invalid help metadata or descriptions fail explicitly; Make
-rejects duplicate registrations and invalid execution modes. Register every new
-public target and add its recipe description instead of updating parallel
-routing lists or help regular expressions.
+Help reads the same records for categories and markers. Each group lists routine
+commands first, then overwrite commands, then destructive commands, in
+registration order within each risk level. Missing/invalid help metadata or
+descriptions fail explicitly; Make rejects duplicate registrations and invalid
+execution modes. Register every new public target and add its recipe description
+instead of updating parallel routing lists or help regular expressions.
 
 Application recipes rely exclusively on that central forwarding layer rather
 than repeating host/container branches. Native commands, preparation, reports,
@@ -694,14 +692,14 @@ read from Makefile descriptions and shared target metadata, not a separate
 help-only inventory. Help respects `COLOR` and `NO_COLOR` and remains usable
 without Docker. Use `GROUP` to show only one purpose; omitted or `GROUP=all`
 shows the full inventory. Unknown groups fail with the supported choices instead
-of an empty successful listing. Each group heading shows its filter name; the
-full help's destructive section combines multiple groups. Filtering changes only
-help output, not command routing. The heading and introductory lines use the
-standard two-space Make output indentation, with target entries indented four
-spaces beneath their group. Descriptions align within each displayed section and
-wrap at 100 columns when possible, with continuations aligned to the description;
-long unbreakable words or target names may exceed that width. Shell completion
-entries stay unwrapped.
+of an empty successful listing. Each group heading shows its filter name.
+Destructive commands remain in their groups in both full and filtered help.
+Filtering changes only help output, not command routing. The heading and
+introductory lines use the standard two-space Make output indentation, with
+target entries indented four spaces beneath their group. Descriptions align within
+each displayed section and wrap at 100 columns when possible, with continuations
+aligned to the description; long unbreakable words or target names may exceed
+that width. Shell completion entries stay unwrapped.
 
 Set `HELP_COMPACT=1` for the two-line layout and 80-column description wrapping;
 long unbreakable words or target names may exceed that width. The default is

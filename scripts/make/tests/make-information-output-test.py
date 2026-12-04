@@ -551,7 +551,6 @@ exit 0
             "Dependency, security and license checks [GROUP=checks]",
             "Reports and uploads [GROUP=reports]",
             "Docker images and host maintenance [GROUP=docker]",
-            "Destructive commands",
         )
         positions = [result.stdout.index(title + "\n") for title in titles]
 
@@ -775,36 +774,40 @@ exit 0
         self.assertIn("      " + "x" * 120 + "\n", result.stdout)
 
     def test_full_help_groups_destructive_commands_and_preserves_host_context(self):
-        for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
-            with self.subTest(color=color, no_color=no_color):
-                result = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
+        registrations = re.findall(
+            r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,]+),DESTRUCTIVE(?:,|\))",
+            make_source_text(), re.M,
+        )
+        for compact in ("0", "1"):
+            for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+                with self.subTest(compact=compact, color=color, no_color=no_color):
+                    result = self.make(
+                        "help", f"HELP_COMPACT={compact}", COLOR=color, NO_COLOR=no_color, merged_output=True,
+                    )
 
-                self.assertEqual(result.returncode, 0, result.stdout)
-                plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
-                before, section = plain.split("  Destructive commands\n", 1)
-                self.assertNotRegex(before, r"(?m)^    [a-zA-Z0-9-]+ +\[DESTRUCTIVE\]")
-                entries = re.findall(r"^    ([a-zA-Z0-9-]+) +\[DESTRUCTIVE\] (.*)$", section, re.M)
-                registrations = re.findall(
-                    r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,]+),DESTRUCTIVE(?:,|\))",
-                    make_source_text(), re.M,
-                )
-                self.assertCountEqual([name for name, _ in entries], [name for name, _, _ in registrations])
-                self.assertEqual(len(entries), len({name for name, _ in entries}))
-                descriptions = dict(entries)
-                for name, _, execution in registrations:
-                    self.assertEqual(descriptions[name].startswith("[HOST] "), execution == "host", name)
-                self.assertTrue(section.endswith("\n[OK] Command help\n"))
-                self.assertNotIn("\n\n[OK] Command help\n", section)
-                if color == "always" and not no_color:
-                    self.assertIn("\033[31mDestructive commands\033[0m", result.stdout)
-                    self.assertIn("\033[34m[HOST]\033[0m marks commands that must run on the Docker host.", result.stdout)
-                    colored_section = result.stdout.split("\033[31mDestructive commands\033[0m\n", 1)[1]
-                    host_lines = [line for line in colored_section.splitlines() if "[HOST]" in line]
-                    self.assertEqual(len(host_lines), sum(execution == "host" for _, _, execution in registrations))
-                    for line in host_lines:
-                        self.assertIn("\033[31m[DESTRUCTIVE] \033[0m\033[34m[HOST]\033[0m ", line)
-                elif no_color or color == "never":
-                    self.assertNotIn("\033", result.stdout)
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    self.assertNotIn("  Destructive commands\n", plain)
+                    sections = re.split(r"(?m)^  .* \[GROUP=([a-z]+)\]\n", plain)
+                    by_group = dict(zip(sections[1::2], sections[2::2], strict=True))
+                    for name, group, execution in registrations:
+                        section = by_group[group]
+                        matches = re.findall(rf"(?m)^    {name} +\[DESTRUCTIVE\]([^\n]*)", section)
+                        self.assertEqual(len(matches), 1, name)
+                        self.assertEqual(matches[0].lstrip().startswith("[HOST]"), execution == "host", name)
+                    self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+                    self.assertNotIn("\n\n[OK] Command help\n", plain)
+                    if color == "always" and not no_color:
+                        for name, _, execution in registrations:
+                            line = next(
+                                line for line in result.stdout.splitlines()
+                                if f"\033[32m{name}" in line
+                            )
+                            self.assertIn("\033[31m[DESTRUCTIVE]", line)
+                            if execution == "host":
+                                self.assertIn("\033[34m[HOST]\033[0m", line)
+                    else:
+                        self.assertNotIn("\033", result.stdout)
 
         for group, target in (("lifecycle", "stop"), ("setup", "cache-clear"), ("docker", "docker-prune")):
             with self.subTest(group=group):
@@ -929,8 +932,8 @@ exit 0
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("  Configuration and information [GROUP=information]\n", result.stdout)
-        self.assertIn("  Destructive commands\n", result.stdout)
+        self.assertIn("  Configuration and information [GROUP=information]\n", result.stdout)
+        self.assertNotIn("  Destructive commands\n", result.stdout)
 
     def test_help_uses_registration_order_within_risk_levels(self):
         for group, expected in (
@@ -970,7 +973,7 @@ exit 0
                     section = section.split("\n  Dependency, security and license checks", 1)[0]
                     self.assertEqual(
                         re.findall(r"^    ([a-zA-Z0-9-]+) +", section, re.M),
-                        list(expected[:-3]),
+                        list(expected),
                     )
 
         makefile = self.root / "scripts/make/targets/quality.mk"
@@ -1095,9 +1098,8 @@ exit 0
                     for name in names:
                         self.assertRegex(result.stdout, rf"(?m)^    {name} +\[{risk}\] ")
                     if group == "tests":
-                        section = result.stdout.split("  Destructive commands\n", 1)[1] if not arguments else result.stdout
                         for name in names:
-                            self.assertRegex(help_entries(section)[name], r"^\[DESTRUCTIVE\] .*clear build/logs and test cache$")
+                            self.assertRegex(help_entries(result.stdout)[name], r"^\[DESTRUCTIVE\] .*clear build/logs and test cache$")
 
         completion = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
@@ -1148,9 +1150,8 @@ exit 0
                     result = self.make("help", *arguments)
 
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    section = result.stdout.split("  Destructive commands\n", 1)[1] if not arguments else result.stdout
                     for name in names:
-                        self.assertEqual(help_entries(section)[name], descriptions[name])
+                        self.assertEqual(help_entries(result.stdout)[name], descriptions[name])
 
             colored = self.make("help", f"GROUP={group}", COLOR="always")
             self.assertEqual(colored.returncode, 0, colored.stderr)
