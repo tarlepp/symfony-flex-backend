@@ -172,6 +172,11 @@ references only for layers the task actually changes:
   Update this index whenever skills are added, removed, renamed, or have their
   triggers changed. Compare the [visual guide's starting points](../../doc/AI_AGENTS_AND_SKILLS.md#choose-a-starting-skill)
   with the index and update affected examples; it need not list every skill.
+* When reviewing a skill, check that its trigger and scope, domain decisions,
+  relevant repository evidence, and behavior-specific verification are clear.
+  Keep common handoff requirements in [shared guidance](shared-guidance.md#handoff);
+  add domain-specific evidence or uncertainty only where the workflow needs it,
+  not a mandatory reporting template to every skill.
 * Before adding a skill or shared policy, follow the recurrence and non-overlap
   criteria in [AI rules](../../doc/AI_RULES.md#maintaining-task-specific-skills);
   prefer extending an existing skill or shared guidance.

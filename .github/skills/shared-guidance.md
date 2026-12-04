@@ -267,6 +267,14 @@ its result or reason it was skipped or blocked. Distinguish checks of skill
 documentation from execution of the workflow it describes; writing a recipe
 skill, for example, does not imply that recipes were updated.
 
+Summarize consequential contract decisions and the behavior boundaries actually
+verified when relevant. Distinguish observed results from assumptions and
+unverified behavior, including when a passing check covers only part of the
+requested outcome. Report remaining blockers and evidence gaps explicitly; do
+not imply that a documented procedure or a narrower check proved the complete
+runtime behavior. Use the domain skill for any additional task-specific
+evidence, without requiring a fixed handoff template for every skill.
+
 For database changes, state whether a migration was generated, reviewed, or
 applied to a non-production database.
 
