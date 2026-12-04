@@ -43,10 +43,10 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 For routine Composer dependency updates, update the tool dependencies under `tools/`
 first. Validate and commit those changes separately before updating the main
 application dependencies in the root `composer.json` and `composer.lock`. Do not
-combine tool and application dependency updates in the same commit. If commit
-authorization has not been given, ask for it and wait before committing or
-starting the main dependency update. If no tool updates are available, state
-that and proceed without an empty commit.
+combine tool and application dependency updates in the same commit. Ask for
+approval immediately before that commit and wait before committing or starting
+the main dependency update. If no tool updates are available, state that and
+proceed without an empty commit.
 
 For a bounded CVE fix, update only affected tool and application packages and
 necessary dependencies; do not upgrade unrelated tools first. If both tool and

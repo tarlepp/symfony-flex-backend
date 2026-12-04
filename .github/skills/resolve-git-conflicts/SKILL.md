@@ -49,12 +49,13 @@ and treatment of pre-existing work. For a paused rebase, also require its
 original branch and tip, target commit, current replayed commit, conflicted
 paths, completed resolutions, and any prior command outcomes.
 
-Authorization must identify whether starting or continuing the specific rebase
-is permitted. Permission to edit conflicts is not permission to continue a
-rebase. Skipping a commit, aborting, changing the target, committing outside
-rebase continuation, and publishing require separate explicit authorization. A
-generic implementation request does not authorize them. In an agent workflow,
-return missing decisions through the existing caller.
+Ask for approval immediately before each state-changing Git operation, following
+[shared guidance](../shared-guidance.md#preparing-a-change). Starting or continuing
+the specific rebase, staging resolutions, skipping a commit, aborting, changing
+the target, committing outside rebase continuation, and publishing are separate
+operations. Permission to edit conflicts is not permission to stage or continue.
+An approved rebase can automatically replay commits within that operation. In an
+agent workflow, return missing decisions through the existing caller.
 
 ## Workflow [ᐞ](#table-of-contents)
 
@@ -79,10 +80,10 @@ return missing decisions through the existing caller.
    contracts. Never blanket-select a side or delete markers without
    understanding the code. If intent or scope is ambiguous, stop and return the
    alternatives for user approval.
-5. Inspect each resolved diff before staging only its explicit paths. Resolve
-   deletions and renames deliberately. Do not use blanket staging. Before
-   authorized continuation, confirm all current unmerged entries are resolved
-   and the staged contents belong to this operation.
+5. Inspect each resolved diff and obtain separate approval before staging only
+   its explicit paths. Resolve deletions and renames deliberately. Do not use
+   blanket staging. Before authorized continuation, confirm all current unmerged
+   entries are resolved and the staged contents belong to this operation.
 6. Continue only the approved rebase, non-interactively. Re-inspect state after
    every continuation: another conflict is not success. Carry decisions and
    accumulated paths forward across replayed commits. An empty commit or

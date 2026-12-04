@@ -96,6 +96,14 @@ follow [shared guidance](../.github/skills/shared-guidance.md). When the design
 has multiple viable approaches, the lead presents concise pros and cons for each
 and clearly recommends one before asking for design approval.
 
+For every state-changing Git or GitHub operation, the lead obtains a separate
+user confirmation immediately before the action and passes it through the
+existing callers. Specialists return pending actions for approval and wait; a
+plan or earlier confirmation does not authorize subsequent operations. Follow
+the [per-action approval rules](../.github/skills/shared-guidance.md#preparing-a-change),
+including their read-only and rebase boundaries. Approval does not expand a
+specialist's role or tool permissions.
+
 Implementation and verification are sequential. The initial implementer pauses
 while the verifier works. For defects, the verifier calls an implementer in
 `repair-only` mode, waits for completion, and checks the repairs independently.

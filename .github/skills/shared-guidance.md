@@ -39,20 +39,33 @@ rules alongside the task-specific workflow in the skill.
 * Inspect staged, unstaged, and untracked changes before editing. Preserve
   unrelated work; ask if it conflicts with the task. Tool-specific clean-tree
   requirements and generated-file handling belong in the relevant skill.
-* Skills do not authorize Git commits or pushes. By default, leave completed
-  changes uncommitted and unpushed. Before creating or amending a commit, ask the
-  user for explicit approval unless they already authorized that operation for
-  the current changes. Before pushing, separately confirm authorization for the
-  intended remote and branch.
+* Before every state-changing Git or GitHub operation, ask the user to approve
+  that specific imminent operation and wait for an explicit response. This
+  includes staging or unstaging paths, creating or switching branches, fetching
+  refs, rebasing, each standalone commit or amend, and each push. It also
+  includes creating, editing, closing, merging, retargeting, or changing the
+  draft status of a PR; posting or resolving comments; and triggering or
+  rerunning workflows. Describe the action, target, affected paths or refs, and
+  material side effects before asking. Read-only Git and GitHub inspection does
+  not need this approval.
 
-  Permission to commit does not imply permission to push. An explicit user
-  request covering both operations authorizes both within its stated scope; do
-  not ask again for an already authorized operation. Approval of implementation,
-  a plan, branch creation, a PR title, or a proposed commit message alone is not
-  permission to commit or push. Do not infer publication approval from
-  validation success, a skill, an agent handoff, or earlier tasks. Existing
-  stricter role restrictions and the explicit authorization required for rebase
-  continuation still apply.
+  Ask again for each operation even if the original request, a plan, an earlier
+  approval, or a skill mentions it. A combined request does not replace separate
+  confirmations for staging, committing, and pushing. Do not combine separately
+  approvable operations in one command, such as `git pull --rebase`. A specific
+  approved rebase may automatically replay its commits; each later continuation,
+  skip, or abort requires a separate confirmation, as does staging conflict
+  resolutions. Stop on unexpected state and seek a new decision. Leave completed
+  changes uncommitted and unpushed until individually approved.
+
+  Agents that cannot ask the user directly must return the pending operation and
+  context through their caller to the user-facing lead and wait for the user's
+  response. Preserve stricter role and tool restrictions: approval does not grant
+  a specialist permission to publish or take actions outside its role. These
+  instructions guide AI behavior; they are not a technical access-control
+  boundary and cannot enforce compliance in every client. CI automatically
+  triggered by an approved operation is a side effect to disclose, not a
+  separate AI-initiated action.
 * Before making task changes, propose the pull request title and create a new
   task branch following the [repository naming conventions](../../doc/DEVELOPMENT.md#branch-names-and-pull-request-titles).
   The branch and title use the same type, scope, and change summary in their
@@ -92,8 +105,8 @@ rules alongside the task-specific workflow in the skill.
   for required checks and retargeting. When the parent is rebased or amended, rebase
   the children with `git rebase --onto <new-parent> <old-parent-tip>`.
 * Always use rebase instead of merge when updating or synchronizing task
-  branches with their base, parent, or remote branch. Use `git fetch` followed
-  by `git rebase <upstream>`, or `git pull --rebase`; never kuse `git merge` or
+  branches with their base, parent, or remote branch. Obtain separate approval
+  for fetching and rebasing before each operation; never use `git merge` or
   plain `git pull`, and do not create merge commits for branch synchronization.
   Preserve the worktree and branch-approval safeguards in this section. If a
   rebase requires rewriting published history, obtain explicit approval before
@@ -290,9 +303,9 @@ in rewritten commits are already committed. Read-only answers and in-progress
 updates do not need proposals.
 
 Use `Type(scope): short description`. These are proposals only; follow the
-[commit and push approval rules](#preparing-a-change) before taking either action.
-Never insert proposed commit messages into source or documentation files. Place
-this section after any copyable Markdown version and follow these rules:
+[per-action approval rules](#preparing-a-change) before taking either action. Never
+insert proposed commit messages into source or documentation files. Place this
+section after any copyable Markdown version and follow these rules:
 
 * Provide an individual proposal for each logical change and explicitly list the
   changed file paths it covers.

@@ -152,6 +152,8 @@ After resolution, initial mode hands off to the verifier; repair-only mode
 returns to the existing verifier, never starts a new verification chain.
 Conflict resolution does not reset or grant additional defect-repair rounds.
 
-Do not commit, push, or create a pull request unless explicitly authorized by
-the user through the lead. Never weaken security checks or discard unrelated
-changes to make validation pass.
+Before each state-changing Git or GitHub operation, return the specific pending
+action through the caller to the lead for user confirmation, following the
+[per-action approval rules](../skills/shared-guidance.md#preparing-a-change). Wait
+for that approval without bypassing role restrictions. Never weaken security
+checks or discard unrelated changes to make validation pass.
