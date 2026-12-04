@@ -92,7 +92,7 @@ final class ExceptionSubscriberTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestResponseHasExpectedStatusCode')]
+    #[DataProvider('dataProviderTestThatResponseHasExpectedStatusCode')]
     #[TestDox(
         'Test that `Response` has status code `$status` and message `$message` with environment: `$environment`',
     )]
@@ -248,7 +248,7 @@ final class ExceptionSubscriberTest extends KernelTestCase
      *
      * @throws JsonException
      */
-    public static function dataProviderTestResponseHasExpectedStatusCode(): Generator
+    public static function dataProviderTestThatResponseHasExpectedStatusCode(): Generator
     {
         yield [
             Response::HTTP_INTERNAL_SERVER_ERROR,

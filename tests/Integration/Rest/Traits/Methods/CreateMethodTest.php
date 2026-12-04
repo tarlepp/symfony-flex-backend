@@ -70,7 +70,7 @@ final class CreateMethodTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatTraitHandlesException')]
+    #[DataProvider('dataProviderTestThatHandleRestMethodExceptionIsCalled')]
     #[TestDox('Test that `createMethod` uses `$expectedCode` HTTP status code with `$exception` exception')]
     public function testThatHandleRestMethodExceptionIsCalled(Throwable $exception, int $expectedCode): void
     {
@@ -138,7 +138,7 @@ final class CreateMethodTest extends KernelTestCase
     /**
      * @return Generator<int, array{0: Throwable, 1: int}>
      */
-    public static function dataProviderTestThatTraitHandlesException(): Generator
+    public static function dataProviderTestThatHandleRestMethodExceptionIsCalled(): Generator
     {
         yield [
             new HttpException(Response::HTTP_BAD_REQUEST, code: Response::HTTP_BAD_REQUEST),
