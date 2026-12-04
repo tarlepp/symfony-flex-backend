@@ -233,7 +233,7 @@ final class RequestLogSubscriberTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatLoggerServiceIsNotCalledWhenUsingWhitelistedWildcard')]
+    #[DataProvider('dataProviderTestThatLoggerServiceIsNotCalledWhenUsingSpecifiedIgnoredRoute')]
     #[TestDox(
         'Test that `RequestLogger` service isn\'t used when making request to `$url` with `$ignored` ignored route',
     )]
@@ -319,7 +319,7 @@ final class RequestLogSubscriberTest extends KernelTestCase
     /**
      * @return Generator<int, array{0: string, 1: string}>
      */
-    public static function dataProviderTestThatLoggerServiceIsNotCalledWhenUsingWhitelistedWildcard(): Generator
+    public static function dataProviderTestThatLoggerServiceIsNotCalledWhenUsingSpecifiedIgnoredRoute(): Generator
     {
         yield ['/', '/'];
         yield ['/healthz', '/healthz'];
