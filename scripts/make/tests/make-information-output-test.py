@@ -697,6 +697,83 @@ exit 0
         self.assertEqual(help_entries(result.stdout)["phploc"], f"[OVERWRITE] Report {long_word} finished")
         self.assertIn(long_word, result.stdout)
 
+    def test_compact_help_preserves_inventory_and_wraps_at_80_columns(self):
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR="", HELP_COMPACT="1"),
+            capture_output=True, text=True, check=True,
+        )
+        expected = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+        for group in ("all", "lifecycle", "setup", "information", "tests",
+                      "quality", "checks", "reports", "docker"):
+            default = self.make("help", f"GROUP={group}", "HELP_COMPACT=0")
+            self.assertEqual(default.returncode, 0, default.stderr)
+            default_entries = help_entries(default.stdout)
+            for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
+                with self.subTest(group=group, color=color, no_color=no_color):
+                    result = self.make(
+                        "help", f"GROUP={group}", "HELP_COMPACT=1",
+                        COLOR=color, NO_COLOR=no_color, merged_output=True,
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+                    entries = {}
+                    name = None
+                    for line in plain.splitlines():
+                        match = re.fullmatch(r"    ([a-zA-Z0-9-]+)((?: \[(?:DESTRUCTIVE|OVERWRITE|HOST)\])*)", line)
+                        if match:
+                            name = match.group(1)
+                            self.assertNotIn(name, entries)
+                            entries[name] = match.group(2).strip()
+                        elif name and line.startswith("      "):
+                            entries[name] = (entries[name] + " " + line.strip()).strip()
+                        else:
+                            name = None
+                    self.assertTrue(entries)
+                    self.assertEqual(entries, default_entries)
+                    for name, description in entries.items():
+                        self.assertEqual(description, expected[name], name)
+                    if group == "all":
+                        self.assertEqual(entries, expected)
+                        self.assertIn(
+                            "    docker-prune [DESTRUCTIVE] [HOST]\n"
+                            "      Kill running containers across the host and prune unused Docker resources,\n",
+                            plain,
+                        )
+                    self.assertTrue(all(len(line) <= 80 for line in plain.splitlines()), plain)
+                    self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+                    if color == "always" and not no_color:
+                        self.assertIn("\033[31m[DESTRUCTIVE]\033[0m", result.stdout)
+                        if group == "docker":
+                            self.assertIn(
+                                "\033[31m[DESTRUCTIVE]\033[0m \033[34m[HOST]\033[0m",
+                                result.stdout,
+                            )
+                    else:
+                        self.assertNotIn("\033", result.stdout)
+
+        direct = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "docker"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR="", HELP_COMPACT="1"),
+            capture_output=True, text=True, check=True,
+        )
+        grouped = self.make("help", "GROUP=docker", "HELP_COMPACT=1", OUTPUT_RUN_GROUPED="1")
+        self.assertEqual(grouped.returncode, 0, grouped.stderr)
+        self.assertEqual(grouped.stdout, direct.stdout.rstrip("\n") + "\n")
+        self.assertEqual(direct.stderr, "")
+
+        invalid = self.make("help", "HELP_COMPACT=invalid")
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("HELP_COMPACT must be 0 or 1", invalid.stderr)
+
+        makefile = self.root / "scripts/make/targets/reports.mk"
+        original = "Generate a PHPLOC JSON report"
+        makefile.write_text(makefile.read_text().replace(original, "Report " + "x" * 120 + " finished"))
+        result = self.make("help", "GROUP=reports", "HELP_COMPACT=1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("      " + "x" * 120 + "\n", result.stdout)
+
     def test_full_help_groups_destructive_commands_and_preserves_host_context(self):
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
             with self.subTest(color=color, no_color=no_color):

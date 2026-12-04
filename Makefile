@@ -250,7 +250,8 @@ info_msg := Message
 
 help:
 	@PROGRESS=never bash scripts/output/command-output.sh --run "Command help" \
-		env OUTPUT_COMPACT_TOP_LEVEL=1 bash scripts/make/make-help.sh "$(GROUP)" $(TARGET_MAKEFILES)
+		env OUTPUT_COMPACT_TOP_LEVEL=1 HELP_COMPACT=$(call shell_quote,$(HELP_COMPACT)) \
+		bash scripts/make/make-help.sh "$(GROUP)" $(TARGET_MAKEFILES)
 
 info:
 	@PROGRESS=never bash scripts/output/command-output.sh --run "Command information" bash scripts/output/command-output.sh --status INFO '$(subst ','"'"',$(info_msg))'

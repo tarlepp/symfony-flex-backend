@@ -67,6 +67,18 @@ analysis. Descriptions align within each displayed section and wrap at 100 colum
 when possible; a single long word or target name can exceed that width. Shell
 completion descriptions remain unwrapped.
 
+For an 80-column layout, show each target and its markers above its description.
+Run from the repository root on the Docker host or in the PHP development
+container:
+
+```bash
+make help HELP_COMPACT=1
+make help GROUP=docker HELP_COMPACT=1
+```
+
+Descriptions wrap at word boundaries; exceptionally long words or target names
+can exceed 80 columns. `HELP_COMPACT=0` selects the default layout.
+
 Filter from the same host working directory without requiring running containers:
 
 ```bash
