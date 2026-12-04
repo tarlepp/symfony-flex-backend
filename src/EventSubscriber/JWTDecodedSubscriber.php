@@ -16,7 +16,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use function array_key_exists;
 use function hash;
+use function hash_equals;
 use function implode;
+use function is_string;
 
 class JWTDecodedSubscriber implements EventSubscriberInterface
 {
@@ -84,7 +86,11 @@ class JWTDecodedSubscriber implements EventSubscriberInterface
         $checksum = hash('sha512', implode('|', $bits));
 
         // Custom checks to validate user's JWT
-        if (!array_key_exists('checksum', $payload) || $payload['checksum'] !== $checksum) {
+        if (
+            !array_key_exists('checksum', $payload)
+            || !is_string($payload['checksum'])
+            || !hash_equals($checksum, $payload['checksum'])
+        ) {
             $event->markAsInvalid();
         }
     }
