@@ -21,7 +21,7 @@ use function hash;
 use function implode;
 use function in_array;
 use function serialize;
-use function spl_object_hash;
+use function spl_object_id;
 
 /**
  * @template TEntity of EntityInterface
@@ -166,7 +166,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
     public function addCallback(callable $callable, ?array $args = null): self
     {
         $args ??= [];
-        $hash = hash('sha256', serialize([spl_object_hash((object)$callable), ...$args]));
+        $hash = hash('sha256', serialize([spl_object_id((object)$callable), ...$args]));
 
         if (!in_array($hash, self::$processedCallbacks, true)) {
             self::$callbacks[] = [$callable, $args];
