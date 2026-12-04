@@ -13,10 +13,10 @@
 #
 # Details:
 #   Discovers pins in workflow YAML, local action metadata, and the workflow
-#   validator declarations in `scripts/checks/lint-workflows.sh`.
+#   validator manifest in `scripts/checks/workflow-validators.json`.
 #
 # Requirements:
-#   - git and timeout (for bounded git ls-remote lookups)
+#   - Python 3, git and timeout (for bounded git ls-remote lookups)
 #
 # Environment:
 #   - GIT_BIN
@@ -53,7 +53,7 @@ GIT_BIN="${GIT_BIN:-git}"
 TIMEOUT_BIN="${TIMEOUT_BIN:-timeout}"
 WORKFLOW_DIR="${WORKFLOW_DIR:-.github/workflows}"
 ACTIONS_DIR="${ACTIONS_DIR:-.github/actions}"
-TOOL_PINS_FILE="${TOOL_PINS_FILE:-scripts/checks/lint-workflows.sh}"
+TOOL_PINS_FILE="${TOOL_PINS_FILE:-scripts/checks/workflow-validators.json}"
 
 # Select the requested inventory or update-check mode.
 MODE="check"
@@ -222,32 +222,14 @@ print_current_pins_markdown() {
 }
 
 discover_tools() {
-    local line number=0 version repo ref key
-    local tool_pin_pattern='^[A-Z_]+_TAG=(v[0-9]+\.[0-9]+\.[0-9]+)[[:space:]]+# tool-pin: ([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)@([0-9a-f]{40})$'
+    local inventory name version repo ref key
 
-    if [ ! -f "$TOOL_PINS_FILE" ]; then
-        printf 'Tool pin file not found: %s\n' "$TOOL_PINS_FILE" >&2
+    if ! inventory=$(python3 "$(dirname "$0")/workflow-validator-pins.py" "$TOOL_PINS_FILE"); then
         DISCOVERY_WARNINGS=$((DISCOVERY_WARNINGS + 1))
         return
     fi
 
-    while IFS= read -r line; do
-        number=$((number + 1))
-
-        [[ "$line" == *"# tool-pin:"* ]] || continue
-
-        # Expected: NAME_TAG=vX.Y.Z # tool-pin: owner/repository@<40-char SHA>.
-        # Captures: version, repository, and commit SHA (in that order).
-        if [[ ! "$line" =~ $tool_pin_pattern ]]; then
-            printf 'Invalid tool pin at %s:%s\n' "$TOOL_PINS_FILE" "$number" >&2
-            DISCOVERY_WARNINGS=$((DISCOVERY_WARNINGS + 1))
-            continue
-        fi
-
-        version="${BASH_REMATCH[1]}"
-        repo="${BASH_REMATCH[2]}"
-        ref="${BASH_REMATCH[3]}"
-
+    while IFS=$'\t' read -r name version repo ref _; do
         key="$repo@$version"
 
         if [ -n "${ACTION_REFS[$key]}" ] && [ "${ACTION_REFS[$key]}" != "$ref" ]; then
@@ -258,14 +240,9 @@ discover_tools() {
 
         ACTIONS["$key"]="$version"
         ACTION_REFS["$key"]="$ref"
-        ACTION_SOURCES["$key"]="$TOOL_PINS_FILE:$number"
+        ACTION_SOURCES["$key"]="$TOOL_PINS_FILE:$name"
         TOOL_KEYS["$key"]=1
-    done < "$TOOL_PINS_FILE"
-
-    if [ "${#TOOL_KEYS[@]}" -eq 0 ]; then
-        printf 'No workflow tool pins discovered in %s\n' "$TOOL_PINS_FILE" >&2
-        DISCOVERY_WARNINGS=$((DISCOVERY_WARNINGS + 1))
-    fi
+    done <<< "$inventory"
 }
 
 lookup_action_tags() {

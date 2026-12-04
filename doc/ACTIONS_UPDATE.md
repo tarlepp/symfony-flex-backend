@@ -84,7 +84,7 @@ That gives:
 
 The current pin list is generated from top-level `.yml`/`.yaml` workflows in
 `.github/workflows/`, recursive `action.yml`/`action.yaml` metadata under
-`.github/actions/`, and the `tool-pin` declarations in `scripts/checks/lint-workflows.sh`,
+`.github/actions/`, and the tool manifest in `scripts/checks/workflow-validators.json`,
 so it does not become stale.
 
 Run this command to print current pins as markdown:
@@ -97,12 +97,14 @@ If you are on the host machine, run it in the dev container (`make bash`) or in
 your Dev Container terminal.
 
 The standalone workflow validators (actionlint, ShellCheck, action-validator and
-zizmor) are release binaries, not Actions. They are pinned with `tool-pin`
-declarations in `scripts/checks/lint-workflows.sh`, which `check-action-updates.sh`
-reads to track each tool. Their declarations pair an exact release tag with its
-verified source commit SHA; platform-specific SHA-256 checksums separately pin
-the downloaded bytes. The normal update check includes these tools. To check
-only workflow tools:
+zizmor) are release binaries, not Actions. Their release metadata lives in
+`scripts/checks/workflow-validators.json`, which `check-action-updates.sh` reads
+through the shared manifest validator to track each tool. Each entry pairs an
+exact release `tag` with its verified source `commit` and `repository`;
+`sha256.amd64` and `sha256.arm64` separately pin the downloaded bytes. Routine
+release updates change this JSON data, not executable scripts. Inventory sources
+identify the manifest path and tool key. The normal update check includes these
+tools. To check only workflow tools:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --tools-only
@@ -116,9 +118,9 @@ specific to tool pins. Action version/SHA lookup failures also return exit 2;
 same-version Action pin differences are reported as updates (exit `1`). For
 Actions pinned to major-only versions that publish no stable dotted tags, the
 checker compares major-only tags and reports moved pins without updating them
-automatically. Review compatibility and update the release tag, commit comment,
-and both platforms' binary checksums together. Do not substitute a commit SHA
-for a binary checksum or automatically install the suggested version.
+automatically. Review compatibility and update the release tag, commit, and both
+platforms' binary checksums together. Do not substitute a commit SHA for a binary
+checksum or automatically install the suggested version.
 
 ---
 

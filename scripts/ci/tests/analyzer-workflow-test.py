@@ -209,7 +209,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 "        with:\n"
                 "          path: build/cache/workflow-validators\n"
                 "          key: workflow-validators-v1-${{ runner.os }}-${{ runner.arch }}-"
-                "${{ hashFiles('scripts/checks/lint-workflows.sh') }}\n",
+                "${{ hashFiles('scripts/checks/lint-workflows.sh', "
+                "'scripts/checks/workflow-validator-pins.py', "
+                "'scripts/checks/workflow-validators.json') }}\n",
             ),
         )
         self.assertNotIn("restore-keys", section)
@@ -2555,6 +2557,8 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/docker/php-minor-readiness-report.py": {"workflows", "tooling"},
             "scripts/docker/php-minor-issues.py": {"workflows", "tooling"},
             "scripts/checks/lint-workflows.sh": {"workflows", "tooling"},
+            "scripts/checks/workflow-validator-pins.py": {"workflows", "tooling"},
+            "scripts/checks/workflow-validators.json": {"workflows", "tooling"},
             "scripts/checks/download-workflow-validator.sh": {"workflows", "tooling"},
             "scripts/tests/run-workflow-tests.py": {"workflows", "tooling"},
             "scripts/ci/ci-validate-compose.sh": {"compose", "workflows"},

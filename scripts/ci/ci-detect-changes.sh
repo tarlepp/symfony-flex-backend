@@ -190,6 +190,7 @@ classify_path() {
             enable_checks images workflows tooling
             ;;
         scripts/checks/lint-workflows.sh|scripts/tests/run-workflow-tests.py|\
+        scripts/checks/workflow-validator-pins.py|scripts/checks/workflow-validators.json|\
         scripts/checks/download-workflow-validator.sh|\
         scripts/checks/check-composite-action-shell.py|\
         scripts/ci/ci-prerequisite-gate.sh|scripts/ci/ci-result-gate.sh|\

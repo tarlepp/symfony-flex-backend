@@ -218,7 +218,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/cache/workflow-validators
-          key: workflow-validators-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/checks/lint-workflows.sh') }}
+          key: workflow-validators-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/checks/lint-workflows.sh', 'scripts/checks/workflow-validator-pins.py', 'scripts/checks/workflow-validators.json') }}
 
       - name: Bootstrap development container
         id: bootstrap

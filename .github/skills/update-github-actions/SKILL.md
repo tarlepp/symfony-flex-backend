@@ -11,7 +11,7 @@ Use this skill when reviewing or updating external GitHub Action versions and
 commit pins. It covers workflow references and dependencies inside local
 composite actions, not arbitrary CI redesign or Composer and Docker upgrades. It
 also covers release tag/commit declarations for standalone workflow tools in
-`scripts/checks/lint-workflows.sh`; preserve their separate binary checksum
+`scripts/checks/workflow-validators.json`; preserve their separate binary checksum
 pins. For job, trigger, or shared bootstrap behavior changes, use
 [update-github-workflows](../update-github-workflows/SKILL.md).
 
@@ -48,7 +48,10 @@ to GitHub through `git ls-remote` and uses `timeout`. It scans top-level
 `.yml`/`.yaml` workflows in `.github/workflows/` and recursively finds
 `action.yml`/`action.yaml` metadata under `.github/actions/`, groups action
 references by path and version comment, and reports source locations. It also
-inventories workflow-tool `tool-pin` declarations. Tool-only mode verifies exact
+inventories workflow-tool JSON records through
+`scripts/checks/workflow-validator-pins.py`. Update each record's `repository`,
+`tag`, `commit` and both `sha256` platform values together, without editing
+executable scripts for routine release updates. Tool-only mode verifies exact
 tag/commit parity, excludes prerelease tags, and fails upstream lookup errors;
 the Action-specific limitations below do not describe that stricter mode. Verify
 release-asset checksums separately for every platform.
