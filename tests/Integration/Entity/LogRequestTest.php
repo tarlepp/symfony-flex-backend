@@ -213,7 +213,7 @@ final class LogRequestTest extends EntityTestCase
                 ],
             ],
         ], $logRequest->getParameters());
-        self::assertSame([$parameters], $request->request->all());
+        self::assertSame($parameters, $request->request->all('0'));
     }
 
     /**

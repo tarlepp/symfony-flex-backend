@@ -199,7 +199,7 @@ trait LogRequestProcessRequestTrait
     private string $content = '';
 
     /**
-     * @var array<string, string>
+     * @var array<array-key, mixed>
      */
     #[ORM\Column(
         name: 'parameters',
@@ -245,7 +245,7 @@ trait LogRequestProcessRequestTrait
     }
 
     /**
-     * @return array<string, string>
+     * @return array<array-key, mixed>
      */
     public function getParameters(): array
     {
@@ -322,7 +322,6 @@ trait LogRequestProcessRequestTrait
             fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
         );
 
-        /** @var array<string, string> $rawParameters */
         $this->parameters = $rawParameters;
     }
 
