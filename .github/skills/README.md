@@ -59,12 +59,13 @@ references only for layers the task actually changes:
   remain in the dependency and image skills; a general security review is a
   separate task.
 * For the supported PHP runtime baseline, start with [update-php-runtime](update-php-runtime/SKILL.md).
-  For other package versions, use [update-dependencies](update-dependencies/SKILL.md);
+  For other Composer package versions, use [update-dependencies](update-dependencies/SKILL.md);
   for installed recipe scaffolding, use [update-symfony-recipes](update-symfony-recipes/SKILL.md);
   for settings and service wiring, use [update-application-configuration](update-application-configuration/SKILL.md).
-  Docker image-only changes use [update-docker-images](update-docker-images/SKILL.md).
-  GitHub Action pins use [update-github-actions](update-github-actions/SKILL.md).
-  CI behavior and shared jobs use [update-github-workflows](update-github-workflows/SKILL.md).
+* For image pins, use [update-docker-images](update-docker-images/SKILL.md).
+* For Action pins, use [update-github-actions](update-github-actions/SKILL.md).
+* For CI behavior and shared jobs, use [update-github-workflows](update-github-workflows/SKILL.md).
+* Use the relevant skills together for approved updates spanning multiple scopes.
 * Use [write-tests](write-tests/SKILL.md) whenever tests change. For event handlers,
   use the [event-handling guide](../../doc/EVENT_HANDLING.md) to choose the listener
   or subscriber skill.
@@ -137,10 +138,10 @@ references only for layers the task actually changes:
 | [update-api-documentation](update-api-documentation/SKILL.md) | Changing OpenAPI metadata, schemas, reusable responses, security descriptions, or documentation areas. |
 | [update-api-response-contract](update-api-response-contract/SKILL.md) | Changing shared response serialization, population groups, formats, headers, or error envelopes. |
 | [update-application-configuration](update-application-configuration/SKILL.md) | Changing JSON settings, environment overrides, or Symfony service wiring. |
-| [update-dependencies](update-dependencies/SKILL.md) | Updating Composer packages, Composer tools, or pinned GitHub Actions. |
+| [update-dependencies](update-dependencies/SKILL.md) | Updating application or tool Composer packages and lockfiles. |
 | [update-docker-environment](update-docker-environment/SKILL.md) | Changing Docker build behavior, Compose services, entrypoints, runtime configuration, or Dev Container setup. |
-| [update-docker-images](update-docker-images/SKILL.md) | Updating Docker image tags and multi-platform digest pins. |
-| [update-github-actions](update-github-actions/SKILL.md) | Updating verified action SHA pins in workflows and local composite actions. |
+| [update-docker-images](update-docker-images/SKILL.md) | Updating image tags and digest pins, including Compose and CI images. |
+| [update-github-actions](update-github-actions/SKILL.md) | Updating action SHA pins or standalone workflow tool declarations. |
 | [update-github-workflows](update-github-workflows/SKILL.md) | Changing CI triggers, jobs, prerequisite gates, matrices, or shared bootstrap behavior. |
 | [update-localization](update-localization/SKILL.md) | Changing supported languages/locales, locale selection, translations, localization preferences, or timezone behavior. |
 | [update-php-runtime](update-php-runtime/SKILL.md) | Changing the supported PHP version or coordinated PHP runtime baseline. |
