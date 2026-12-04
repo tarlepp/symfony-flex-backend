@@ -597,6 +597,35 @@ exit 0
                 self.assertNotIn("  Destructive commands\n", result.stdout)
                 self.assertRegex(result.stdout, rf"(?m)^    {target} +\[DESTRUCTIVE\] ")
 
+    def test_docker_cleanup_help_describes_host_scope_and_volume_risk(self):
+        descriptions = {
+            "docker-kill-containers": "Kill running Docker containers across the host, including other projects",
+            "docker-prune": "Kill running containers across the host and prune unused Docker resources, "
+                            "including eligible volumes (data loss)",
+            "docker-remove-containers": "Remove Docker containers across the host, including other projects",
+            "docker-remove-images": "Remove Docker images across the host, including other projects",
+        }
+
+        for arguments in ((), ("GROUP=docker",)):
+            with self.subTest(arguments=arguments):
+                result = self.make("help", *arguments)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name, description in descriptions.items():
+                    self.assertRegex(
+                        result.stdout,
+                        rf"(?m)^    {re.escape(name)} +\[DESTRUCTIVE\] \[HOST\] "
+                        rf"{re.escape(description)}$",
+                    )
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t[DESTRUCTIVE] [HOST] {description}\n", completion.stdout)
+
     def test_help_and_completion_mark_every_host_target(self):
         registrations = re.findall(
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,)]+)",
