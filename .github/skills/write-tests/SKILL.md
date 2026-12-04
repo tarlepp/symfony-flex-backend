@@ -97,6 +97,11 @@ Use `App\Enum\Role` values for known roles in test setup when their backing
 strings are not under test. Preserve literal public values and role hierarchy
 expectations when needed for independent contract checks.
 
+Use applicable domain or framework constants for test setup, such as
+`SearchTermInterface::OPERAND_OR` and `JsonEncoder::FORMAT`. Keep literal
+contract expectations and serialized inputs independent, and do not substitute
+unrelated constants with coincidentally matching values.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>
