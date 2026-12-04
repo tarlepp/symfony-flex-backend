@@ -140,7 +140,7 @@ final class CountMethodTest extends KernelTestCase
         $responseHandlerStub = self::createStub(ResponseHandlerInterface::class);
 
         $this->expectException(HttpException::class);
-        $this->expectExceptionCode(400);
+        $this->expectExceptionCode(Response::HTTP_BAD_REQUEST);
         $this->expectExceptionMessageIsOrContains('Current \'where\' parameter is not valid JSON.');
 
         new CountMethodTestClass($resourceStub, $responseHandlerStub)
