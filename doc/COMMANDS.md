@@ -549,8 +549,8 @@ logs                        # Follow PHP, nginx and MariaDB container logs
 phpcs                       # Check PHP coding standards with PHP CodeSniffer
 phpinsights                 # Analyze PHP code quality with PHP Insights
 phplint                     # Lint PHP files with PHPLint
-phploc                      # Generate a PHPLOC JSON report
-phpmetrics                  # Generate a PhpMetrics HTML report
+phploc                      # [OVERWRITE] Generate a PHPLOC JSON report
+phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report
 php-parallel-lint           # Lint PHP files with `php-parallel-lint`
 phpstan-github              # Analyze PHP with PHPStan using GitHub output
 phpstan                     # Analyze PHP code with PHPStan
@@ -560,9 +560,12 @@ psalm                       # Analyze PHP code with Psalm
 psalm-github                # Analyze PHP with Psalm using GitHub output and Shepherd
 psalm-shepherd              # Analyze PHP with Psalm and submit to Shepherd
 report-coveralls            # Upload coverage to Coveralls
-run-tests-phpdbg            # Run PHPUnit tests with phpdbg
-run-tests-php               # Run PHPUnit tests with PHP
-run-tests                   # Run PHPUnit tests with phpdbg if available
+run-tests-phpdbg            # [DESTRUCTIVE] Run PHPUnit tests with phpdbg;
+                            # clear build/logs and test cache
+run-tests-php               # [DESTRUCTIVE] Run PHPUnit tests with PHP;
+                            # clear build/logs and test cache
+run-tests                   # [DESTRUCTIVE] Run PHPUnit tests with phpdbg if
+                            # available; clear build/logs and test cache
 start                       # Start application in development mode + watch
                             # output
 start-build                 # Build containers and start application in

@@ -1,7 +1,7 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Reports and uploads
-$(call REGISTER_TARGET,phploc,reports,wrapped,,Generate PHPLOC report)
-$(call REGISTER_TARGET,phpmetrics,reports,wrapped,,Generate PhpMetrics report)
+$(call REGISTER_TARGET,phploc,reports,wrapped,OVERWRITE,Generate PHPLOC report)
+$(call REGISTER_TARGET,phpmetrics,reports,wrapped,OVERWRITE,Generate PhpMetrics report)
 $(call REGISTER_TARGET,report-coveralls,reports,wrapped,,Submit coverage to Coveralls)
 $(call REGISTER_TARGET,prepare-sonar-reports,reports,wrapped,OVERWRITE,Prepare local Sonar reports; no upload is performed)
 else
