@@ -76,7 +76,7 @@ else
 	$(call STREAM_COMMAND,Opening Fish in the PHP container,env HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) $(COMPOSE_EXEC) exec php fish --init-command 'source /app/scripts/make/make-shell.fish')
 endif
 
-logs: ## Show logs from all containers
+logs: ## Follow PHP, nginx and MariaDB container logs
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -115,7 +115,7 @@ else
 	$(call COMPOSE_RUN,Build and attach to local production services,$(COMPOSE_PROD) up --build,Local production foreground session ended,PROGRESS=never)
 endif
 
-ci-stop: ## Stop CI containers
+ci-stop: ## Stop and remove CI containers and networks; retain named volumes
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
@@ -123,7 +123,7 @@ else
 	$(call COMPOSE_RUN,Stop CI containers,$(COMPOSE_CI) down,CI containers stopped and removed; named volumes retained)
 endif
 
-stop: ## Stop application containers (development or local production)
+stop: ## Stop and remove application containers and networks; retain named volumes
 ifeq ($(INSIDE_DOCKER_CONTAINER), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
