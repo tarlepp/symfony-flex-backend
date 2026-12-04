@@ -832,15 +832,15 @@ exit 0
     def test_help_uses_registration_order_within_risk_levels(self):
         for group, expected in (
             ("tests", (
-                "infection", "test-command-output", "test-docker-images", "test-make-routing",
-                "run-tests", "run-tests-php", "run-tests-phpdbg",
+                "test-command-output", "test-docker-images", "test-make-routing",
+                "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (
                 "check-requirements", "check-skills", "composer-require-checker", "composer-unused",
                 "composer-validate", "lint-configuration", "lint-markdown", "lint-python",
                 "typecheck-python", "lint-workflows", "lint-yaml", "phplint", "php-parallel-lint",
-                "ecs", "phpcs", "phpinsights", "phpstan", "phpstan-github", "psalm",
-                "psalm-github", "psalm-shepherd", "composer-normalize", "ecs-fix",
+                "ecs", "phpcs", "phpinsights", "phpstan", "phpstan-github",
+                "composer-normalize", "ecs-fix", "psalm", "psalm-github", "psalm-shepherd",
             )),
             ("docker", (
                 "docker-builder-platforms", "docker-image-check-updates",
@@ -865,7 +865,10 @@ exit 0
                     self.assertEqual(full.returncode, 0, full.stderr)
                     section = full.stdout.split("Linting and static analysis [GROUP=quality]\n", 1)[1]
                     section = section.split("\n  Dependency, security and license checks", 1)[0]
-                    self.assertEqual(re.findall(r"^    ([a-zA-Z0-9-]+) +", section, re.M), list(expected))
+                    self.assertEqual(
+                        re.findall(r"^    ([a-zA-Z0-9-]+) +", section, re.M),
+                        list(expected[:-3]),
+                    )
 
         makefile = self.root / "scripts/make/targets/quality.mk"
         original = makefile.read_text()
@@ -1006,7 +1009,7 @@ exit 0
     def test_phpmetrics_help_discloses_missing_junit_fallback(self):
         description = (
             "[OVERWRITE] Generate a PhpMetrics HTML report; "
-            "run tests if build/logs/junit.xml is missing"
+            "if build/logs/junit.xml is missing, run tests that clear build/logs and test cache"
         )
         for arguments in ((), ("GROUP=reports",)):
             with self.subTest(arguments=arguments):
@@ -1021,6 +1024,46 @@ exit 0
             capture_output=True, text=True, check=True,
         )
         self.assertIn(f"phpmetrics\t{description}\n", completion.stdout)
+
+    def test_analysis_help_discloses_cache_and_report_effects(self):
+        descriptions = {
+            "infection": "[DESTRUCTIVE] Run Infection mutation tests; "
+                         "clear test cache and overwrite reports in build/infection",
+            "psalm": "[DESTRUCTIVE] Analyze PHP code with Psalm; "
+                     "clear application cache and overwrite build/psalm.json",
+            "psalm-github": "[DESTRUCTIVE] Analyze PHP with Psalm using GitHub output and Shepherd; "
+                            "clear application cache and overwrite build/psalm.json",
+            "psalm-shepherd": "[DESTRUCTIVE] Analyze PHP with Psalm and submit to Shepherd; "
+                              "clear application cache and overwrite build/psalm.json",
+        }
+        for group, names in (
+            ("tests", ("infection",)),
+            ("quality", ("psalm", "psalm-github", "psalm-shepherd")),
+        ):
+            for arguments in ((), (f"GROUP={group}",)):
+                with self.subTest(group=group, arguments=arguments):
+                    result = self.make("help", *arguments)
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    section = result.stdout.split("  Destructive commands\n", 1)[1] if not arguments else result.stdout
+                    for name in names:
+                        self.assertEqual(help_entries(section)[name], descriptions[name])
+
+            colored = self.make("help", f"GROUP={group}", COLOR="always")
+            self.assertEqual(colored.returncode, 0, colored.stderr)
+            for name in names:
+                self.assertRegex(
+                    colored.stdout,
+                    rf"(?m)    \033\[32m{name} +\033\[0m \033\[31m\[DESTRUCTIVE\] \033\[0m",
+                )
+
+        completion = subprocess.run(
+            ["bash", "scripts/make/make-help.sh", "--targets"],
+            cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
+            capture_output=True, text=True, check=True,
+        )
+        for name, description in descriptions.items():
+            self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
     def test_pre_pr_help_identifies_host_only_commands(self):
         for arguments, color, no_color in (

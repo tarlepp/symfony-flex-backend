@@ -3,7 +3,7 @@ ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 $(call REGISTER_TARGET,run-tests,tests,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,run-tests-php,tests,wrapped,DESTRUCTIVE,Run PHPUnit tests)
 $(call REGISTER_TARGET,run-tests-phpdbg,tests,wrapped,DESTRUCTIVE)
-$(call REGISTER_TARGET,infection,tests,wrapped)
+$(call REGISTER_TARGET,infection,tests,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
 $(call REGISTER_TARGET,test-make-routing,tests,direct)
@@ -43,7 +43,7 @@ run-tests-phpdbg: ## Run PHPUnit tests with phpdbg; clear build/logs and test ca
 
 	$(call REPORT_PATHS,Test reports: build/logs/clover.xml and build/logs/junit.xml,build/logs/clover.xml build/logs/junit.xml)
 
-infection: ## Run Infection mutation tests
+infection: ## Run Infection mutation tests; clear test cache and overwrite reports in build/infection
 	@mkdir -p build/infection
 	@bin/console cache:clear --env=test $(ANSI_FLAG)
 
