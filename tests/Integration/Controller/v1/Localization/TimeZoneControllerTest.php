@@ -11,6 +11,7 @@ use App\Controller\v1\Localization\TimeZoneController;
 use App\Service\Localization;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class TimeZoneControllerTest extends KernelTestCase
 {
@@ -34,7 +35,7 @@ final class TimeZoneControllerTest extends KernelTestCase
         $response = new TimeZoneController($Localization)();
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
         self::assertJson(
             '[{"timezone":"Europe","identifier":"Europe/Helsinki","offset":"GMT+2:00","value":"Europe/Helsinki"}]',

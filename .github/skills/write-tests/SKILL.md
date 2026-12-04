@@ -87,7 +87,10 @@ provider. Use a common data or behavior description when multiple tests share it
 and list those test methods individually in its docblock, including inherited or
 overridden uses.
 
-Use `Request::METHOD_*` constants for HTTP methods in provider data.
+Use `Response::HTTP_*` constants for HTTP status values in setup, assertions,
+and provider data. Keep literal serialized contract expectations and non-HTTP
+exception codes independent. Use `Request::METHOD_*` constants for HTTP methods
+in provider data.
 
 ## Workflow [ᐞ](#table-of-contents)
 

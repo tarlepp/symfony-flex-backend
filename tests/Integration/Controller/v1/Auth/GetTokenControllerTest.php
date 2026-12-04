@@ -9,6 +9,7 @@ namespace App\Tests\Integration\Controller\v1\Auth;
 
 use App\Controller\v1\Auth\GetTokenController;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -29,7 +30,7 @@ final class GetTokenControllerTest extends KernelTestCase
             );
 
             /** @noinspection PhpPossiblePolymorphicInvocationInspection */
-            self::assertSame(400, $exception->getStatusCode());
+            self::assertSame(Response::HTTP_BAD_REQUEST, $exception->getStatusCode());
         }
     }
 }
