@@ -28,12 +28,12 @@ use function array_intersect;
 use function array_key_exists;
 use function class_implements;
 use function in_array;
-use function spl_object_hash;
+use function spl_object_id;
 
 class ExceptionSubscriber implements EventSubscriberInterface
 {
     /**
-     * @var array<string, bool>
+     * @var array<int, bool>
      */
     private static array $cache = [];
 
@@ -193,7 +193,7 @@ class ExceptionSubscriber implements EventSubscriberInterface
      */
     private function isClientExceptions(Throwable $exception): bool
     {
-        $cacheKey = spl_object_hash($exception);
+        $cacheKey = spl_object_id($exception);
 
         if (!array_key_exists($cacheKey, self::$cache)) {
             $intersect = array_intersect(class_implements($exception), self::$clientExceptions);
