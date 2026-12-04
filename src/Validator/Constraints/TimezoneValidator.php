@@ -33,7 +33,9 @@ class TimezoneValidator extends ConstraintValidator
         ) {
             $this->context
                 ->buildViolation(Timezone::MESSAGE)
-                ->setParameter('{{ timezone }}', $value)
+                ->setParameters([
+                    '{{ timezone }}' => $value,
+                ])
                 ->setCode(Timezone::INVALID_TIMEZONE)
                 ->addViolation();
         }

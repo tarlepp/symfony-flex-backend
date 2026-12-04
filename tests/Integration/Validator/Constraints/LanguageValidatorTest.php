@@ -22,7 +22,7 @@ final class LanguageValidatorTest extends KernelTestCase
     {
         $localizationMock = $this->getMockBuilder(Localization::class)->disableOriginalConstructor()->getMock();
         $contextMock = $this->getMockBuilder(ExecutionContextInterface::class)->getMock();
-        $builderMock = $this->getMockBuilder(ConstraintViolationBuilderInterface::class)->getMock();
+        $builderMock = $this->createMock(ConstraintViolationBuilderInterface::class);
 
         $localizationMock
             ->expects($this->once())
@@ -37,7 +37,10 @@ final class LanguageValidatorTest extends KernelTestCase
 
         $builderMock
             ->expects($this->once())
-            ->method('setParameter')
+            ->method('setParameters')
+            ->with([
+                '{{ language }}' => 'foo',
+            ])
             ->willReturn($builderMock);
 
         $builderMock
