@@ -1,17 +1,22 @@
 ---
 name: update-dependencies
-description: Update Composer, Composer tool, Docker image, or GitHub Actions dependencies safely using this repository's update and validation workflows.
+description: Update application and tool Composer dependencies using this repository's update and validation workflows.
 ---
 
 # What is this?
 
 <a id="what-is-this"></a>
 
-Use this skill when updating or reviewing dependency versions, lockfiles, base
-images, or pinned GitHub Actions. Do not use it to add unrelated dependencies;
+Use this skill when updating or reviewing application or tool Composer
+dependencies and their lockfiles. Do not use it to add unrelated dependencies;
 follow the feature-specific skill and repository rules when a feature requires a
 new package. For coordinated changes to the supported PHP runtime baseline, use
 [update-php-runtime](../update-php-runtime/SKILL.md).
+
+For image updates, use [update-docker-images](../update-docker-images/SKILL.md).
+For Action pins and standalone workflow tool declarations, use
+[update-github-actions](../update-github-actions/SKILL.md). Use the relevant skills
+together when an approved update spans multiple scopes.
 
 For a reported CVE or failing vulnerability gate, start with [fix-cve](../fix-cve/SKILL.md)
 for artifact evidence, package-only scope, and CI-backed remediation proof, then
@@ -74,11 +79,12 @@ resolution. Keep this policy generic rather than pinning package names/versions.
 <a id="workflow"></a>
 
 1. Identify the dependency scope and requested update range. Check
-   `composer.json` and `composer.lock` for application dependencies,
-   `tools/*/composer.json` and their lockfiles for Composer tools, Dockerfiles
-   and Compose files for image versions, or workflow files for GitHub Actions.
-   Read `symfony.lock` when Symfony recipes may be affected. If the scope or
-   acceptable version range is unclear, ask before making a broad update.
+   `composer.json` and `composer.lock` for application dependencies and
+   `tools/*/composer.json` and their lockfiles for Composer tools. Read
+   `symfony.lock` when Symfony recipes may be affected. For updates spanning
+   images or Actions, also inspect the files identified by their dedicated
+   skills. If the scope or acceptable version range is unclear, ask before
+   making a broad update.
 2. Check the existing update procedures before changing versions: Inspect root
    Composer scripts and plugin forwarding before choosing a command. This
    project's `post-update-cmd` runs `make update-tools` and auto-scripts, and
