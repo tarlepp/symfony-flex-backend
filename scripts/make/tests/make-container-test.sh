@@ -162,6 +162,25 @@ for target in docker-image-check-updates-advisory docker-check-php-minor ci-diag
     grep -q 'Run this target on the Docker host' "$temporary/docker-mode-container"
 done
 
+# Production inventories stay host-side even under CI and in dry runs.
+for target in tool-versions-production tool-versions-stack-production; do
+    : > "$DOCKER_CALLS"
+    GITHUB_WORKFLOW=CI host_make -n "$target" > "$temporary/production-inventory-command"
+    grep -Fq 'docker compose -f compose.yaml -f compose.prod.yaml' "$temporary/production-inventory-command"
+    [ ! -s "$DOCKER_CALLS" ]
+    if grep -q 'docker/ci-compose.yaml\|scripts/make/make.sh' "$temporary/production-inventory-command"; then
+        echo "Production inventory must not use CI Compose or run Make inside production." >&2
+        exit 1
+    fi
+
+    if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=1 \
+        "$target" > "$temporary/production-inventory-container" 2>&1; then
+        echo "Production inventories must reject container execution." >&2
+        exit 1
+    fi
+    grep -q 'Run this target on the Docker host' "$temporary/production-inventory-container"
+done
+
 # Pre-PR checks orchestrate host and container commands and reject container use.
 : > "$DOCKER_CALLS"
 if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=1 \

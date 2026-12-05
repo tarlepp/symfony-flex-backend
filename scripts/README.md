@@ -255,13 +255,22 @@ already-running local production deployment, run from the repository root on the
 Docker host:
 
 ```bash
-docker compose -f compose.yaml -f compose.prod.yaml exec -T -w /app php \
-    bash scripts/reports/tool-versions.sh --production
+make tool-versions-production
+make tool-versions-stack-production
 ```
 
-The production image must contain the updated script. This command does not
-start services; use the actual deployed PHP container, not the development
-container with `APP_ENV=prod`.
+Both targets are host-only and always select `compose.yaml` plus
+`compose.prod.yaml`, regardless of CI environment variables. The first checks
+that PHP is running, then invokes the inventory script directly in `/app`,
+without Make or development tools inside production. The second queries Docker,
+Compose, nginx and MariaDB; stopped nginx or MariaDB services are noted without
+starting them. Lookup and command failures remain nonzero. Shared color settings
+apply to both reports.
+
+The production image must contain the inventory script. Neither command starts
+services; use the actual deployed PHP container, not the development container
+with `APP_ENV=prod`. Compose selection alone does not prove that running services
+use production images.
 
 See the [command reference](../doc/COMMANDS.md#commands) for scope and execution.
 Each complete recipe, including preparation, prints one `[RUN]` and a final

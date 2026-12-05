@@ -6,6 +6,8 @@ $(call REGISTER_TARGET,ci-diagnostics,information,host)
 $(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)
 $(call REGISTER_TARGET,project-stats,information,wrapped,,Read project statistics)
 $(call REGISTER_TARGET,tool-versions,information,wrapped,,Read development environment tool versions)
+$(call REGISTER_TARGET,tool-versions-production,information,host)
+$(call REGISTER_TARGET,tool-versions-stack-production,information,host)
 else
 # Configuration and information
 
@@ -41,4 +43,21 @@ project-stats: ## Display project statistics
 
 tool-versions: ## Display PHP development-container runtimes, dependencies, and tools
 	@ANSI_FLAG=$(ANSI_FLAG) bash scripts/reports/tool-versions.sh
+
+tool-versions-production: ## Inspect running production Compose PHP runtime; no development tools required
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	$(call COMPOSE_RUN,Read production PHP runtime versions,$(INDENT_OUTPUT) bash -eu -c '\
+		bash scripts/make/compose-context.sh php $(COMPOSE_PROD); \
+		exec $(COMPOSE_PROD) exec -T -w /app --env COLOR --env NO_COLOR --env NATIVE_COLOR \
+			php bash scripts/reports/tool-versions.sh --production',Production PHP runtime inventory completed)
+endif
+
+tool-versions-stack-production: ## Inspect Docker and running production Compose nginx and MariaDB versions
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	$(call COMPOSE_RUN,Read production stack versions,$(INDENT_OUTPUT) bash scripts/reports/tool-versions.sh --stack $(COMPOSE_PROD),Production stack inventory completed)
+endif
 endif

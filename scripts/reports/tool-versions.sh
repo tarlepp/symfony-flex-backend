@@ -4,8 +4,16 @@
 # Report installed development or production tool versions.
 #
 # Usage:
-#   Run inside PHP with [--production], or on the Docker host with
-#   --stack <docker compose command...>.
+#   From the repository root on the Docker host:
+#     make tool-versions
+#     make tool-versions-production
+#     make tool-versions-stack-production
+#   For direct debugging from /app inside the selected PHP container:
+#     bash scripts/reports/tool-versions.sh
+#     bash scripts/reports/tool-versions.sh --production
+#   For direct stack diagnostics from the repository root on the Docker host:
+#     bash scripts/reports/tool-versions.sh --stack docker compose
+#     bash scripts/reports/tool-versions.sh --stack docker compose -f compose.yaml -f compose.prod.yaml
 #
 # Details:
 #   Default and production modes inspect the current PHP container; stack mode
@@ -15,6 +23,8 @@
 # Callers:
 #   Makefile:
 #     - `tool-versions` target; host forwarding also uses `--stack`.
+#     - `tool-versions-production` target.
+#     - `tool-versions-stack-production` target.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` statistics job.
 #     - `.github/actions/php-bootstrap/action.yml` bootstrap version report.
@@ -82,7 +92,7 @@ if [ ! -f /.dockerenv ]; then
     if [ "$inventory" = production ]; then
         printf '%s\n' \
             'For an already-running local production deployment, use:' \
-            'docker compose -f compose.yaml -f compose.prod.yaml exec -T -w /app php bash scripts/reports/tool-versions.sh --production' >&2
+            'make tool-versions-production' >&2
     else
         printf 'From the repository root on the Docker host, use: make tool-versions\n' >&2
     fi

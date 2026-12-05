@@ -510,6 +510,7 @@ exit "${DOCKER_EXIT:-0}"
             "docker-image-digest", "docker-image-verify-pins", "docker-image-check-updates",
             "docker-image-check-updates-advisory", "docker-check-php-minor",
             "ci-diagnostics", "lint-compose",
+            "tool-versions-production", "tool-versions-stack-production",
             "docker-builder-platforms", "docker-build-platform", "docker-build-multi-platform",
             "docker-build-pre-pr-development", "docker-build-pre-pr-production", "docker-setup-qemu",
         )

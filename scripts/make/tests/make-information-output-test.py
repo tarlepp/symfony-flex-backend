@@ -116,7 +116,7 @@ class InformationOutputTest(unittest.TestCase):
             "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "reports/prepare-sonar-reports.sh", "reports/project-stats.sh",
             "reports/project-stats.py", "reports/tool-versions.sh",
-            "docker/docker-images.sh", "ci/ci-detect-changes.sh",
+            "docker/docker-images.sh", "ci/ci-detect-changes.sh", "make/compose-context.sh",
         ):
             destination = self.root / "scripts" / path
 
@@ -1875,7 +1875,7 @@ esac
 
         for arguments, expected in (
             ([], "make tool-versions"),
-            (["--production"], "docker compose -f compose.yaml -f compose.prod.yaml exec"),
+            (["--production"], "make tool-versions-production"),
         ):
             with self.subTest(arguments=arguments):
                 result = subprocess.run(
@@ -1889,6 +1889,126 @@ esac
                 self.assertNotIn("command not found", result.stderr)
                 self.assertEqual(result.stdout, "")
                 self.assertFalse(self.calls.exists())
+
+    def prepare_production_docker(self):
+        """Mock only read-only production Compose queries and direct inventory exec."""
+        docker = self.root / "bin/docker"
+
+        docker.write_text("""#!/bin/bash
+printf 'docker %s\\n' "$*" >> "$CALLS"
+if [ "$*" = "${FAIL_DOCKER_CALL:-}" ]; then
+    echo 'production Docker diagnostic' >&2
+    exit 7
+fi
+case "$*" in
+    info) exit 0 ;;
+    'version --format '*) echo 'Docker client: fixture / Engine: fixture'; exit 0 ;;
+esac
+[ "$1 $2 $3 $4 $5" = 'compose -f compose.yaml -f compose.prod.yaml' ] || exit 99
+shift 5
+case "$*" in
+    version) exit 0 ;;
+    'version --short') echo 'fixture-compose' ;;
+    'ps --all --format {{.Service}}|{{.State}}|{{.Health}} php')
+        printf '%s\\n' "${PHP_STATE:-php|running|}" ;;
+    'ps --services --status running') printf '%s\\n' "${SERVICES:-nginx}" ;;
+    'exec -T nginx nginx -v') echo 'nginx version: fixture' >&2 ;;
+    'exec -T mariadb mariadbd --version') echo 'MariaDB version: fixture' ;;
+    'exec -T -w /app --env COLOR --env NO_COLOR --env NATIVE_COLOR php bash scripts/reports/tool-versions.sh --production')
+        exec bash scripts/reports/tool-versions.sh --production ;;
+    *) echo "Unexpected production Docker call: $*" >&2; exit 99 ;;
+esac
+""")
+
+    def test_production_targets_query_only_selected_services_and_preserve_output(self):
+        self.prepare_production_docker()
+
+        for target in ("tool-versions-production", "tool-versions-stack-production"):
+            for grouped in ("0", "1"):
+                with self.subTest(target=target, grouped=grouped):
+                    result = self.make(
+                        target, "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
+                        GITHUB_WORKFLOW="fixture-ci", OUTPUT_RUN_GROUPED=grouped,
+                        OUTPUT_RUN_TARGET=target if grouped == "1" else "",
+                        OUTPUT_RUN_TARGET_ACTIVE="", COLOR="always", NO_COLOR="1",
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("[RUN] Read production", result.stderr)
+                    self.assertIn("[OK] Production", result.stderr)
+                    self.assertNotIn("\033", result.stdout + result.stderr)
+                    calls = self.calls.read_text()
+
+                    self.assertNotIn("docker/ci-compose.yaml", calls)
+                    self.assertNotIn("scripts/make/make.sh", calls)
+                    self.assertNotRegex(calls, r"\b(up|start|run|install|update)\b")
+
+                    if target == "tool-versions-production":
+                        self.assertIn(
+                            "exec -T -w /app --env COLOR --env NO_COLOR --env NATIVE_COLOR "
+                            "php bash scripts/reports/tool-versions.sh --production", calls,
+                        )
+                        self.assertIn("  Production runtime inventory", result.stdout)
+                        self.assertIn("    example/runtime: 2.3.4", result.stdout)
+                        self.assertNotRegex(calls, r"/bin/(phpunit|console|npm|node|composer)\b| -m pip ")
+                    else:
+                        self.assertIn("  Stack platform versions", result.stdout)
+                        self.assertIn("    nginx version: fixture", result.stdout)
+                        self.assertIn("    mariadb: service not running", result.stdout)
+
+            colored = self.make(
+                target, "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
+                COLOR="always",
+            )
+
+            self.assertEqual(colored.returncode, 0, colored.stderr)
+            self.assertIn("\033[34m", colored.stdout)
+
+    def test_production_targets_preserve_query_and_inventory_failures(self):
+        self.prepare_production_docker()
+        prefix = "compose -f compose.yaml -f compose.prod.yaml"
+
+        for target, failure in (
+            ("tool-versions-production", "info"),
+            ("tool-versions-production", f"{prefix} version"),
+            ("tool-versions-production",
+             f"{prefix} ps --all --format {{{{.Service}}}}|{{{{.State}}}}|{{{{.Health}}}} php"),
+            ("tool-versions-production",
+             f"{prefix} exec -T -w /app --env COLOR --env NO_COLOR --env NATIVE_COLOR "
+             "php bash scripts/reports/tool-versions.sh --production"),
+            ("tool-versions-stack-production", f"{prefix} version --short"),
+            ("tool-versions-stack-production", f"{prefix} ps --services --status running"),
+            ("tool-versions-stack-production", f"{prefix} exec -T nginx nginx -v"),
+            ("tool-versions-stack-production", f"{prefix} exec -T mariadb mariadbd --version"),
+        ):
+            with self.subTest(target=target, failure=failure):
+                result = self.make(
+                    target, "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
+                    FAIL_DOCKER_CALL=failure, SERVICES="nginx\nmariadb",
+                )
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("production Docker diagnostic", result.stdout + result.stderr)
+                self.assertIn("[FAIL]", result.stderr)
+                self.assertNotIn("[OK]", result.stderr)
+
+        stopped = self.make(
+            "tool-versions-production", "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
+            PHP_STATE="php|exited|",
+        )
+
+        self.assertNotEqual(stopped.returncode, 0)
+        self.assertIn("stopped or not running", stopped.stderr)
+        self.assertNotRegex(self.calls.read_text(), re.compile(r"^docker .* exec ", re.MULTILINE))
+
+        (self.root / "vendor/composer/installed.json").unlink()
+        missing = self.make(
+            "tool-versions-production", "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
+        )
+
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("installed.json", missing.stderr)
+        self.assertNotIn("[OK]", missing.stderr)
 
     def test_production_inventory_uses_only_runtime_tools(self):
         for name in ("node", "pnpm", "python3", "composer"):
