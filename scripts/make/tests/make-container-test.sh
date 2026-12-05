@@ -197,6 +197,7 @@ fi
 for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-tests check-skills lint-workflows \
     lint-markdown lint-python typecheck-python composer-validate install application-info check-requirements \
     tool-versions report-coveralls generate-ssl-cert prepare-sonar-reports test-command-output \
+    validate-junit-report verify-test-reports test-report-summary \
     test-workflow-tool-updates \
     test-command-output-core test-make-launcher test-make-check-output test-make-quality-output \
     test-make-lifecycle-output test-make-information-output test-pre-pr-checks \
@@ -340,6 +341,24 @@ if grep -q example "$DOCKER_CALLS"; then
     echo "Environment values must not be interpolated into Docker arguments." >&2
     exit 1
 fi
+
+# Report readers preserve CI forwarding, dry runs and container failures.
+for target in validate-junit-report verify-test-reports test-report-summary; do
+    : > "$DOCKER_CALLS"
+    GITHUB_WORKFLOW=CI host_make "$target"
+    grep -Eq "compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*php bash scripts/make/make.sh $target$" "$DOCKER_CALLS"
+
+    : > "$DOCKER_CALLS"
+    host_make -n "$target" > "$temporary/report-dry-run"
+    [ ! -s "$DOCKER_CALLS" ]
+    grep -Fq "php bash scripts/make/make.sh $target" "$temporary/report-dry-run"
+
+    if DOCKER_EXIT_CODE=7 host_make "$target" > "$temporary/report-failure" 2>&1; then
+        echo "Report target container failures must propagate to Make." >&2
+        exit 1
+    fi
+    grep -q 'Error 7' "$temporary/report-failure"
+done
 
 # A single container failure remains a Make failure.
 if DOCKER_EXIT_CODE=7 host_make check-skills > "$temporary/failed-command" 2>&1; then

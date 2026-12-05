@@ -397,6 +397,24 @@ without changing the analysis exit status. Coveralls completion confirms the
 client finished; consult its native HTTP status for submission confirmation.
 Existing analyzer and uploader exit policies remain unchanged.
 
+To inspect already generated test reports, run from the repository root on the
+Docker host with the PHP development service running, or inside that container:
+
+```bash
+make validate-junit-report
+make verify-test-reports
+make test-report-summary
+```
+
+`validate-junit-report` validates `build/logs/junit.xml` before PhpMetrics.
+`verify-test-reports` checks JUnit and Clover XML plus nonempty coverage and
+PhpMetrics HTML indexes. `test-report-summary` prints PHPUnit totals and
+available line coverage as Markdown. These targets read existing files only;
+they do not run tests, generate reports or upload anything. Missing or unusable
+inputs fail explicitly. Make statuses stay on stderr, preserving Markdown-only
+summary stdout. See [the report helper guide](../scripts/README.md#ci-test-report-processing)
+for report requirements and direct in-container debugging commands.
+
 For direct commands, open a Bash shell inside the PHP container from the host:
 
 ```bash
@@ -679,6 +697,9 @@ psalm-shepherd              # [DESTRUCTIVE] Analyze PHP with Psalm and submit to
                             # Shepherd; clear application cache and overwrite
                             # build/psalm.json
 report-coveralls            # Upload coverage to Coveralls
+validate-junit-report       # Validate existing JUnit input for PhpMetrics
+verify-test-reports         # Verify existing XML and HTML test reports
+test-report-summary         # Print existing PHPUnit totals and coverage as Markdown
 run-tests-phpdbg            # [DESTRUCTIVE] Run PHPUnit tests with phpdbg;
                             # clear build/logs and test cache
 run-tests-php               # [DESTRUCTIVE] Run PHPUnit tests with PHP;
