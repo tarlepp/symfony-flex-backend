@@ -27,8 +27,7 @@ fi
 case "$1" in
     tooling)
         bash scripts/make/make.sh test-command-output
-        docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php \
-            python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+        bash scripts/make/make.sh test-workflow-tool-updates
         bash scripts/make/make.sh lint-python
         ;;
     audit-lockfiles)

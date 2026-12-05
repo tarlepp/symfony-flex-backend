@@ -38,6 +38,8 @@ CHECKS = (
     ("check-requirements", "Application runtime requirements", "php ./vendor/bin/requirements-checker"),
     ("test-make-routing", "Make container routing (offline mocked tests)",
      "bash scripts/make/tests/make-container-test.sh"),
+    ("test-workflow-tool-updates", "Workflow tool update regressions (offline)",
+     "python3 scripts/checks/tests/check-workflow-tool-updates-test.py"),
     ("docker-image-verify-pins", "Repository Dockerfile pins (live registry verification)",
      "./scripts/docker/docker-images.sh verify"),
 )

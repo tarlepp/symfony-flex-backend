@@ -90,15 +90,15 @@ class WorkflowStepsTest(unittest.TestCase):
 
     def test_tooling_preserves_command_order_and_stops_on_each_failure(self):
         for failure, expected in (
-            ("", ["make", "docker", "make"]),
+            ("", ["make", "make", "make"]),
             ("test-command-output", ["make"]),
-            ("docker", ["make", "docker"]),
-            ("lint-python", ["make", "docker", "make"]),
+            ("test-workflow-tool-updates", ["make", "make"]),
+            ("lint-python", ["make", "make", "make"]),
         ):
             with self.subTest(failure=failure):
                 result = self.run_step(
                     "lint-configuration", "Check development tooling",
-                    FAIL_TARGET=failure, DOCKER_EXIT="7" if failure == "docker" else "0",
+                    FAIL_TARGET=failure,
                 )
                 calls = self.commands()
 
@@ -107,11 +107,7 @@ class WorkflowStepsTest(unittest.TestCase):
                 self.assertEqual(calls[0], ["make", "test-command-output"])
 
                 if len(calls) > 1:
-                    self.assertEqual(calls[1], [
-                        "docker", "compose", "-f", "compose.yaml", "-f",
-                        "docker/ci-compose.yaml", "exec", "-T", "php", "python3",
-                        "scripts/checks/tests/check-workflow-tool-updates-test.py",
-                    ])
+                    self.assertEqual(calls[1], ["make", "test-workflow-tool-updates"])
 
                 if len(calls) > 2:
                     self.assertEqual(calls[2], ["make", "lint-python"])

@@ -1057,6 +1057,7 @@ exit 0
         for group, expected in (
             ("tests", (
                 "test-command-output", "test-docker-images", "test-make-routing",
+                "test-workflow-tool-updates",
                 "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (
