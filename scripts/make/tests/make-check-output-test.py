@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make test-command-output
+#     make test-make-check-output
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/make/tests/make-check-output-test.py
 #
@@ -17,6 +18,8 @@
 #   documentation checker against the fixture root to verify error colors.
 #
 # Callers:
+#   Makefile:
+#     - `test-make-check-output` target.
 #   Scripts:
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
@@ -40,6 +43,20 @@ CHECKS = (
      "bash scripts/make/tests/make-container-test.sh"),
     ("test-workflow-tool-updates", "Workflow tool update regressions (offline)",
      "python3 scripts/checks/tests/check-workflow-tool-updates-test.py"),
+    ("test-command-output-core", "Shared command output regressions (offline)",
+     "python3 scripts/output/tests/command-output-test.py"),
+    ("test-make-launcher", "Make launcher regressions (offline)",
+     "python3 scripts/make/tests/make-launcher-test.py"),
+    ("test-make-check-output", "Make check output regressions (offline)",
+     "python3 scripts/make/tests/make-check-output-test.py"),
+    ("test-make-quality-output", "Make quality output regressions (offline)",
+     "python3 scripts/make/tests/make-quality-output-test.py"),
+    ("test-make-lifecycle-output", "Make lifecycle output regressions (offline)",
+     "python3 scripts/make/tests/make-lifecycle-output-test.py"),
+    ("test-make-information-output", "Make information output regressions (offline)",
+     "python3 scripts/make/tests/make-information-output-test.py"),
+    ("test-pre-pr-checks", "Pre-PR check selection regressions (offline)",
+     "bash scripts/make/tests/pre-pr-checks-test.sh"),
     ("docker-image-verify-pins", "Repository Dockerfile pins (live registry verification)",
      "./scripts/docker/docker-images.sh verify"),
 )
@@ -110,6 +127,9 @@ class MakeCheckOutputTest(unittest.TestCase):
             "#!/usr/bin/env bash\n"
             "if [[ \"$0\" == */python3 && ( \"${1:-}\" == scripts/output/native-output.py || \"${1:-}\" == */scripts/output/native-output.py ) ]]; then exec /usr/bin/python3 \"$@\"; fi\n"
             "printf '%s\\n' \"$0 $*\" >> \"$CALLS\"\n"
+            "if [[ \"${CHECK_FIXTURE_ENV:-0}\" = 1 && ( -v NATIVE_COLOR || -v OUTPUT_RUN_GROUPED || -v OUTPUT_RUN_TARGET || -v OUTPUT_RUN_TARGET_ACTIVE ) ]]; then\n"
+            "  echo 'Focused suite inherited fixture output state' >&2; exit 8\n"
+            "fi\n"
             "if [[ \"${1:-}\" == ./vendor/bin/requirements-checker && \"${CHECK_XDEBUG:-0}\" = 1 && \"${XDEBUG_MODE:-}\" != off ]]; then\n"
             "  echo 'Xdebug: [Step Debug] unexpected connection attempt' >&2; exit 8\n"
             "fi\n"
@@ -127,7 +147,8 @@ class MakeCheckOutputTest(unittest.TestCase):
 
         for name in (
             "bin/python3", "bin/php", "bin/console", "scripts/checks/lint-workflows.sh",
-            "scripts/make/tests/make-container-test.sh", "scripts/docker/docker-images.sh",
+            "scripts/make/tests/make-container-test.sh", "scripts/make/tests/pre-pr-checks-test.sh",
+            "scripts/docker/docker-images.sh",
         ):
             file = self.root / name
 
@@ -152,6 +173,14 @@ class MakeCheckOutputTest(unittest.TestCase):
             OUTPUT_RUN_TARGET_ACTIVE="",
             OUTPUT_RUN_GROUPED=grouped,
         )
+
+        if target in (
+            "test-command-output-core", "test-make-launcher", "test-make-check-output",
+            "test-make-quality-output", "test-make-lifecycle-output",
+            "test-make-information-output", "test-pre-pr-checks",
+        ):
+            environment.update(CHECK_FIXTURE_ENV="1", NATIVE_COLOR="always")
+
         result = subprocess.run(
             ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
              "INSIDE_DOCKER_CONTAINER=1", "INSIDE_CONTAINER_RUNTIME=0",

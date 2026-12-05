@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make test-command-output
+#     make test-command-output-core
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/output/tests/command-output-test.py
 #
@@ -19,6 +20,8 @@
 #   reporting. The mocked Docker suite does not verify actual image pins.
 #
 # Callers:
+#   Makefile:
+#     - `test-command-output-core` target.
 #   Scripts:
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

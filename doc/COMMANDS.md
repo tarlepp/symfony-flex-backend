@@ -291,6 +291,24 @@ make test-command-output
 make test-command-output COLOR=always NO_COLOR=1
 ```
 
+To run a focused Make/output suite, use its target from the repository root on
+the Docker host with the PHP development service running, or inside that
+container:
+
+```bash
+make test-command-output-core
+make test-make-launcher
+make test-make-check-output
+make test-make-quality-output
+make test-make-lifecycle-output
+make test-make-information-output
+make test-pre-pr-checks
+```
+
+Each target runs only its named offline suite, preserves failure status, and
+clears inherited native-color and grouped-output state for isolated fixtures.
+The aggregate `make test-command-output` continues to run all ten suites.
+
 Run the standalone Action/tool update regressions from the repository root on
 the Docker host with development services running, or inside the PHP development
 container:
@@ -631,6 +649,13 @@ test-make-routing           # Test local and CI Make command forwarding
 test-docker-images          # Test Docker helpers offline with mocks (live pins:
                             # docker-image-verify-pins)
 test-workflow-tool-updates   # Test Action and workflow-tool update discovery offline
+test-command-output-core    # Test shared command output and streaming offline
+test-make-launcher           # Test Make launcher and shell integration offline
+test-make-check-output       # Test Make check command output offline
+test-make-quality-output     # Test Make quality and maintenance command output offline
+test-make-lifecycle-output   # Test Make lifecycle and Docker entrypoint output offline
+test-make-information-output # Test Make help, information and report output offline
+test-pre-pr-checks           # Test pre-PR check selection and routing offline
 tool-versions               # Display installed runtimes and development tool versions
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies
