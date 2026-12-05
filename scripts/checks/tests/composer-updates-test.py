@@ -57,6 +57,9 @@ class ComposerUpdatesTest(unittest.TestCase):
 import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
+if os.environ.get("COMPOSER") != "composer.json":
+    print("Unexpected Composer manifest", file=sys.stderr)
+    sys.exit(99)
 with Path("calls").open("a") as out:
     out.write(json.dumps(args) + "\\n")
 project = Path(args[0].split("=", 1)[1])
@@ -155,11 +158,49 @@ else:
         updates = [args for args in calls if "update" in args]
 
         self.assertTrue(all("--ignore-platform-reqs" not in args for args in updates))
+        self.assertTrue(all("--no-install" in args for args in updates))
         self.assertTrue(all("--no-plugins" in args and "--no-scripts" in args for args in calls))
         self.assertTrue(all("vendor/transitive:>=2.1.0 <3.0.0" in args for args in updates))
         manifest = json.loads((self.root / "composer.json").read_text())
         self.assertEqual(manifest["require"]["php"], "^8.5.13")
         self.assertEqual(manifest["require"]["ext-json"], "*")
+
+    def test_inherited_manifest_override_cannot_redirect_updates_to_scripts(self):
+        executable = self.root / "maintenance.sh"
+        original = b"#!/bin/sh\nexit 0\n"
+
+        executable.write_bytes(original)
+        self.discover(COMPOSER=str(executable))
+        result = self.run_helper("application", COMPOSER=str(executable))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(executable.read_bytes(), original)
+        self.assertEqual(
+            json.loads((self.root / "composer.lock").read_text())["packages"][0]["version"],
+            "1.4.0",
+        )
+
+    def test_symlinked_package_files_and_tool_directories_block_before_composer(self):
+        for name in (
+            "composer.json", "composer.lock",
+            "tools/analyzer/composer.json", "tools/analyzer/composer.lock",
+            "tools/analyzer", "tools",
+        ):
+            with self.subTest(path=name):
+                path = self.root / name
+                saved = self.root / "saved-input"
+                path.rename(saved)
+                path.symlink_to(saved, target_is_directory=saved.is_dir())
+
+                try:
+                    result = self.run_helper("application")
+
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Symlinked Composer inputs", result.stderr)
+                    self.assertFalse((self.root / "calls").exists())
+                finally:
+                    path.unlink()
+                    saved.rename(path)
 
     def test_report_distinguishes_direct_transitive_added_removed_and_metadata_changes(self):
         for project, changes in (
@@ -511,6 +552,8 @@ print('{"projects":[]}')
                 self.assertEqual(result.returncode, 0, result.stderr)
                 call = json.loads((self.root / "docker-calls").read_text().splitlines()[-1])
                 self.assertEqual(call[-len(suffix):], suffix)
+                if phase != "prepare" or mode == "cve":
+                    self.assertIn("COMPOSER=composer.json", call)
 
                 if phase == "prepare":
                     self.assertIn("UPDATE_RUN_URL" if mode == "composer" else "SOURCE_RUN_URL", call)

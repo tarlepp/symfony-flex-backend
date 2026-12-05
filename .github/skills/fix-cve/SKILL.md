@@ -70,6 +70,12 @@ remain package-only and await final-commit CI, including both image scans and
 application/tool Composer audits. Workflow dispatch publishes changes and requires
 explicit user authorization when performed by an assistant.
 
+Automation fixes `COMPOSER=composer.json`, disables installation during update
+resolution and rejects symlinked package inputs, tool directories and Dockerfiles.
+Unsupported findings require a separately reviewed change, not automatic script
+rewrites or validator-pin changes. Keep these input boundaries when maintaining
+the helpers; do not broaden supported remediation silently.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>

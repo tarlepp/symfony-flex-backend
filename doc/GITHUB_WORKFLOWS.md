@@ -863,6 +863,13 @@ run through the [phase helper](../scripts/ci/package-maintenance.sh). Named step
 and their environments/conditions remain in YAML; validation and publication
 policy are unchanged.
 
+Maintenance fixes use regular Composer manifests/lockfiles and the regular
+Dockerfile only. Symlinked package files, tool directories or Dockerfiles block
+automation rather than redirecting writes. Composer uses `COMPOSER=composer.json`
+regardless of inherited overrides; updates disable installation, scripts and
+plugins. Unsupported fixes never fall back to rewriting executable scripts or
+validator pins; they require a separately reviewed change.
+
 Generated PRs contain only affected manifests, lockfiles and Dockerfile package
 updates, never documentation. They preserve the PR template and distinguish
 fresh discovery from final validation. Proposed Debian upgrades have not yet
@@ -912,7 +919,10 @@ Resolving respects the existing Composer platform configuration and development
 container extensions; it never ignores platform requirements. Scripts and
 plugins are explicitly disabled to avoid broad hooks, tool forwarding and Flex
 recipe/configuration changes. Each project must pass Composer validation and a
-locked security audit.
+locked security audit. Composer always uses `COMPOSER=composer.json`, ignoring
+inherited alternate-manifest overrides. Symlinked manifests, lockfiles and tool
+directories block automation before Composer runs; update resolution uses
+`--no-install` and never rewrites executable source files.
 
 Tool changes are committed separately before application updates; unchanged tools
 produce no empty commit. The branch checkout is checked against the triggering

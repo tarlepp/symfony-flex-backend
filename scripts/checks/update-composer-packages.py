@@ -16,7 +16,8 @@
 #   Discovery consumes latest/minor/patch JSON reports from the existing
 #   make check-dependencies-* targets with --locked --format=json. Reports live
 #   under ignored build/composer-updates/. Composer scripts and plugins are
-#   disabled to prevent Flex recipe edits and bin-plugin forwarding.
+#   disabled to prevent Flex recipe edits and bin-plugin forwarding. Composer
+#   always uses composer.json; symlinked package inputs/directories are rejected.
 #
 # Callers:
 #   Scripts:
@@ -54,7 +55,10 @@ def composer(project, *arguments):
         "composer", f"--working-dir={project}", "--no-interaction", "--no-plugins", "--no-scripts",
         *arguments,
     ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=600)
+    result = subprocess.run(
+        command, env=dict(os.environ, COMPOSER="composer.json"),
+        capture_output=True, text=True, check=False, timeout=600,
+    )
 
     if result.returncode:
         raise ValueError(f"Composer failed in {project}:\n{result.stdout}{result.stderr}")
@@ -68,6 +72,9 @@ def projects():
     manifests = [Path("composer.json"), *sorted(Path("tools").glob("*/composer.json"))]
 
     for path in manifests:
+        if any(candidate.is_symlink() for candidate in (path, path.with_suffix(".lock"), *path.parents)):
+            raise ValueError(f"Symlinked Composer inputs require manual review: {path}")
+
         if not path.is_file() or not path.with_suffix(".lock").is_file():
             raise ValueError(f"Missing Composer manifest/lock: {path}")
 
