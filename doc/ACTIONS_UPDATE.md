@@ -87,14 +87,15 @@ The current pin list is generated from top-level `.yml`/`.yaml` workflows in
 `.github/actions/`, and the tool manifest in `scripts/checks/workflow-validators.json`,
 so it does not become stale.
 
-Run this command to print current pins as markdown:
+From the repository root on the Docker host with development services running,
+or inside the PHP development container, print current pins as Markdown:
 
 ```bash
-bash scripts/checks/check-action-updates.sh --current-pins-md
+make show-action-pins
 ```
 
-If you are on the host machine, run it in the dev container (`make bash`) or in
-your Dev Container terminal.
+This preserves Markdown on stdout for redirection; statuses go to stderr.
+Inventory needs no upstream lookup.
 
 The standalone workflow validators (actionlint, ShellCheck, action-validator and
 zizmor) are release binaries, not Actions. Their release metadata lives in
@@ -107,7 +108,7 @@ identify the manifest path and tool key. The normal update check includes these
 tools. To check only workflow tools:
 
 ```bash
-bash scripts/checks/check-action-updates.sh --tools-only
+make check-workflow-tool-updates
 ```
 
 Tool checks verify tag/commit parity, prefer peeled commits for annotated tags,
@@ -273,10 +274,12 @@ This repository includes an update-check script:
 
 * Location: `scripts/checks/check-action-updates.sh`
 
-Run it with:
+From the repository root on the Docker host with the PHP development service
+running, or inside that container, run:
 
 ```bash
 make check-action-updates
+make check-action-updates-strict
 ```
 
 If you are already inside the dev container:
@@ -342,6 +345,12 @@ remain red so the final summary can point to the affected pin or GitHub lookup.
 Direct script invocations still print their own final outcome and return the
 checker exit code. Other exit codes still fail Make.
 
+`make check-action-updates-strict` checks both Actions and tools;
+`make check-workflow-tool-updates` checks only tools. Both fail for updates
+(checker exit 1), discovery/lookup failures (exit 2), or any other nonzero checker
+exit. Make translates recipe failures to its own nonzero status, so use the
+direct invocation below when the exact checker status is needed.
+
 Failed GitHub lookups show whether the command timed out (10 seconds for Action
 lookups, 20 seconds for tools) or failed with a Git exit status and diagnostic.
 Successful lookups with no usable stable tags or missing/invalid candidate SHAs
@@ -355,8 +364,15 @@ installation, and runs the checker inside that container. Updates
 (exit 1) are advisory; incomplete checks
 (exit 2) and unexpected failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows).
 
-To reproduce the direct checker's exit status, run from the repository root on
-the Docker host with the development PHP service running:
+For a blocking Make check, run from the repository root on the Docker host with
+the development PHP service running:
+
+```bash
+make check-action-updates-strict
+```
+
+To inspect the exact checker exit status, run from the repository root on the
+Docker host with the development PHP service running:
 
 ```bash
 docker compose exec -T php bash scripts/checks/check-action-updates.sh

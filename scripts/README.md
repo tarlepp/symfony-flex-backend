@@ -1063,17 +1063,29 @@ skill metadata and index coverage.
 
 File: `scripts/checks/check-action-updates.sh`
 
+From the repository root on the Docker host with the PHP development service
+running, or inside that container:
+
 ```bash
 make check-action-updates
+make check-action-updates-strict
+make check-workflow-tool-updates
+make show-action-pins
 ```
 
-If you are already inside the container, you can still run
-`bash scripts/checks/check-action-updates.sh` directly.
+The existing `check-action-updates` target treats checker exits 1 and 2 as
+informational. The strict target checks Actions and tools; the tool-only target
+checks only workflow tools. Both fail on every nonzero checker exit. Make
+translates recipe failures to its own nonzero status.
 
-Print current pins as markdown:
+`show-action-pins` preserves Markdown stdout without upstream lookups, with
+statuses on stderr. Direct debugging from the repository root inside the PHP
+development container remains supported:
 
 ```bash
+bash scripts/checks/check-action-updates.sh
 bash scripts/checks/check-action-updates.sh --current-pins-md
+bash scripts/checks/check-action-updates.sh --tools-only
 ```
 
 Exit codes:
@@ -1361,10 +1373,11 @@ Binary SHA-256 checksums remain the execution integrity pins; a source commit
 SHA is not a binary checksum. The existing update checker inventories the
 manifest and checks for newer stable tags, verifying current tag/commit parity
 (including annotated tags). Run all action/tool checks with
-`make check-action-updates`, or only these tools inside the development container:
+`make check-action-updates`, or only these tools from the repository root on the
+Docker host with development services running, or inside the PHP container:
 
 ```bash
-bash scripts/checks/check-action-updates.sh --tools-only
+make check-workflow-tool-updates
 ```
 
 Run the offline discovery regressions from the repository root on the Docker
