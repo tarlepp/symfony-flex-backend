@@ -240,8 +240,8 @@ The suites use temporary fixtures and mocked Docker/registry/upload operations.
 They do not replace PHPUnit or verify live service health or real uploads. Use
 focused suites while iterating; run the consolidated target when changing the
 shared output contract. The [command reference](COMMANDS.md#makefile) lists the
-focused Make/output targets. When adding Docker-helper test scenarios or groups,
-update `DOCKER_IMAGE_TEST_GROUPS` in
+focused Make/output and checker targets. When adding Docker-helper test scenarios
+or groups, update `DOCKER_IMAGE_TEST_GROUPS` in
 `scripts/output/tests/command-output-test.py` and run this target, not only
 `make test-docker-images`. CI selects these consumer checks for changes to
 either the helper or its regression suite. A failing baseline check remains a

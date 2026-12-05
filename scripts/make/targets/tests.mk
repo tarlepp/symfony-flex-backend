@@ -15,6 +15,10 @@ $(call REGISTER_TARGET,test-make-quality-output,tests,direct)
 $(call REGISTER_TARGET,test-make-lifecycle-output,tests,direct)
 $(call REGISTER_TARGET,test-make-information-output,tests,direct)
 $(call REGISTER_TARGET,test-pre-pr-checks,tests,direct)
+$(call REGISTER_TARGET,test-check-outcomes,tests,direct)
+$(call REGISTER_TARGET,test-workflow-output,tests,direct)
+$(call REGISTER_TARGET,test-composer-updates,tests,direct)
+$(call REGISTER_TARGET,test-composite-action-shell,tests,direct)
 else
 # Application tests and tooling regressions
 
@@ -109,4 +113,24 @@ test-pre-pr-checks: ## Test pre-PR check selection and routing offline
 	@bash scripts/output/command-output.sh "Pre-PR check selection regressions (offline)" \
 		$(INDENT_OUTPUT) \
 		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE bash scripts/make/tests/pre-pr-checks-test.sh
+
+test-check-outcomes: ## Test informational and blocking checker outcomes offline
+	@bash scripts/output/command-output.sh "Checker outcome regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/check-outcomes-test.py
+
+test-workflow-output: ## Test workflow validator output and caching offline
+	@bash scripts/output/command-output.sh "Workflow output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/lint-workflows-output-test.py
+
+test-composer-updates: ## Test Composer update automation offline
+	@bash scripts/output/command-output.sh "Composer update regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/composer-updates-test.py
+
+test-composite-action-shell: ## Test composite action shell validation (SHELLCHECK=executable)
+	@bash scripts/output/command-output.sh "Composite action shell regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/composite-action-shell-test.py "$${SHELLCHECK:-shellcheck}"
 endif

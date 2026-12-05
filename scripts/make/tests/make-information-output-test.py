@@ -1064,6 +1064,8 @@ exit 0
                 "test-command-output-core", "test-make-launcher", "test-make-check-output",
                 "test-make-quality-output", "test-make-lifecycle-output",
                 "test-make-information-output", "test-pre-pr-checks",
+                "test-check-outcomes", "test-workflow-output", "test-composer-updates",
+                "test-composite-action-shell",
                 "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (

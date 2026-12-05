@@ -57,6 +57,14 @@ CHECKS = (
      "python3 scripts/make/tests/make-information-output-test.py"),
     ("test-pre-pr-checks", "Pre-PR check selection regressions (offline)",
      "bash scripts/make/tests/pre-pr-checks-test.sh"),
+    ("test-check-outcomes", "Checker outcome regressions (offline)",
+     "python3 scripts/checks/tests/check-outcomes-test.py"),
+    ("test-workflow-output", "Workflow output regressions (offline)",
+     "python3 scripts/checks/tests/lint-workflows-output-test.py"),
+    ("test-composer-updates", "Composer update regressions (offline)",
+     "python3 scripts/checks/tests/composer-updates-test.py"),
+    ("test-composite-action-shell", "Composite action shell regressions (offline)",
+     "python3 scripts/checks/tests/composite-action-shell-test.py shellcheck"),
     ("docker-image-verify-pins", "Repository Dockerfile pins (live registry verification)",
      "./scripts/docker/docker-images.sh verify"),
 )
@@ -127,6 +135,9 @@ class MakeCheckOutputTest(unittest.TestCase):
             "#!/usr/bin/env bash\n"
             "if [[ \"$0\" == */python3 && ( \"${1:-}\" == scripts/output/native-output.py || \"${1:-}\" == */scripts/output/native-output.py ) ]]; then exec /usr/bin/python3 \"$@\"; fi\n"
             "printf '%s\\n' \"$0 $*\" >> \"$CALLS\"\n"
+            "if [[ \"${1:-}\" == scripts/checks/tests/composite-action-shell-test.py && $# != 2 ]]; then\n"
+            "  echo 'ShellCheck selection must be one argument' >&2; exit 8\n"
+            "fi\n"
             "if [[ \"${CHECK_FIXTURE_ENV:-0}\" = 1 && ( -v NATIVE_COLOR || -v OUTPUT_RUN_GROUPED || -v OUTPUT_RUN_TARGET || -v OUTPUT_RUN_TARGET_ACTIVE ) ]]; then\n"
             "  echo 'Focused suite inherited fixture output state' >&2; exit 8\n"
             "fi\n"
@@ -178,6 +189,8 @@ class MakeCheckOutputTest(unittest.TestCase):
             "test-command-output-core", "test-make-launcher", "test-make-check-output",
             "test-make-quality-output", "test-make-lifecycle-output",
             "test-make-information-output", "test-pre-pr-checks",
+            "test-check-outcomes", "test-workflow-output", "test-composer-updates",
+            "test-composite-action-shell",
         ):
             environment.update(CHECK_FIXTURE_ENV="1", NATIVE_COLOR="always")
 
@@ -190,6 +203,27 @@ class MakeCheckOutputTest(unittest.TestCase):
         )
 
         return result, calls.read_text()
+
+    def test_composite_shellcheck_override_is_one_literal_argument(self):
+        executable = self.root / "shell check; literal"
+        calls = self.root / "calls"
+
+        calls.write_text("")
+        result = subprocess.run(
+            ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
+             "INSIDE_DOCKER_CONTAINER=1", "INSIDE_CONTAINER_RUNTIME=0",
+             "test-composite-action-shell", f"SHELLCHECK={executable}"],
+            cwd=self.root,
+            env={**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}",
+                 "CALLS": str(calls), "FIXTURE_STATUS": "0"},
+            text=True, capture_output=True, check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(calls.read_text().strip().endswith(
+            f"scripts/checks/tests/composite-action-shell-test.py {executable}",
+        ))
+        self.assertEqual(len(calls.read_text().splitlines()), 1)
 
     def test_checks_preserve_commands_streams_and_failure_status(self):
         for target, label, command in CHECKS:

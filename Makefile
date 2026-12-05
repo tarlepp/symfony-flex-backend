@@ -49,6 +49,9 @@ endif
 # Shared color policy for statuses and native tools
 export COLOR ?= auto
 export NO_COLOR
+ifneq ($(origin SHELLCHECK),undefined)
+export SHELLCHECK
+endif
 shell_quote = '$(subst ','"'"',$(1))'
 
 native_color = $(shell \
@@ -85,7 +88,7 @@ export PROGRESS ?= auto
 
 # Forward environment variable names only; never interpolate their values.
 CONTAINER_ENVIRONMENT := \
-	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS \
+	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS SHELLCHECK \
 	OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
 	BASE_SHA HEAD_SHA EVENT_NAME \

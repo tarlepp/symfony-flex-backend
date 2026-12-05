@@ -590,10 +590,10 @@ directory with development services running:
 ```bash
 make test-command-output-core
 make test-make-check-output
-docker compose exec -T php python3 scripts/checks/tests/lint-workflows-output-test.py
+make test-workflow-output
 make test-make-launcher
 make test-make-quality-output
-docker compose exec -T php python3 scripts/checks/tests/check-outcomes-test.py
+make test-check-outcomes
 make test-make-routing
 ```
 
@@ -1214,11 +1214,35 @@ platform preservation, tool/application ordering and consolidated issue errors.
 It also runs the extracted package-maintenance phases with mocked Docker/Git,
 covering both workflows, failure propagation, empty commits and summary output.
 Most cases mock Composer/GitHub; a network-disabled local package repository
-also verifies actual Composer solver constraints. Direct invocation inside the
-PHP development container, from `/app`, is:
+also verifies actual Composer solver constraints. From the repository root on
+the Docker host with the PHP development service running, or inside that
+container, run the focused suite:
+
+```bash
+make test-composer-updates
+```
+
+To run the suite directly from the repository root inside the PHP container:
 
 ```bash
 python3 scripts/checks/tests/composer-updates-test.py
+```
+
+For focused composite-shell regressions, use the same host/container setup:
+
+```bash
+make test-composite-action-shell
+make test-composite-action-shell SHELLCHECK=/usr/bin/shellcheck
+```
+
+The default is `shellcheck` on the container's `PATH`. An override names one
+container executable, not a command with flags. Missing tools and failing tests
+fail Make. The complete workflow validator still supplies its pinned ShellCheck
+to this suite; the focused target does not replace that CI-equivalent check.
+Direct invocation inside the PHP container remains supported:
+
+```bash
+python3 scripts/checks/tests/composite-action-shell-test.py /usr/bin/shellcheck
 ```
 
 For the complete workflow validation from the Docker host or PHP development
@@ -1297,11 +1321,11 @@ run the aggregate offline checks:
 make test-command-output
 ```
 
-To run only this suite from the repository root inside the PHP development
-container:
+To run only this suite from the repository root on the Docker host with the PHP
+development service running, or inside that container:
 
 ```bash
-python3 scripts/checks/tests/lint-workflows-output-test.py
+make test-workflow-output
 ```
 
 Binary SHA-256 checksums remain the execution integrity pins; a source commit
@@ -1519,7 +1543,7 @@ running, run the focused offline gate and workflow-output regressions:
 ```bash
 docker compose exec -T php python3 scripts/ci/tests/ci-gates-test.py
 docker compose exec -T php python3 scripts/ci/tests/analyzer-workflow-test.py
-docker compose exec -T php python3 scripts/checks/tests/lint-workflows-output-test.py
+make test-workflow-output
 ```
 
 `make lint-workflows` runs the gate regressions and explicitly ShellChecks all
