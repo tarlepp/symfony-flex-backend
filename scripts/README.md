@@ -1191,9 +1191,9 @@ make lint-workflows
 
 The target runs in the PHP development container both locally and in CI. It
 prepares the actionlint, ShellCheck, action-validator and zizmor releases pinned
-in `scripts/checks/lint-workflows.sh` in a temporary directory, verifies their pinned
-SHA-256 checksums before execution, and removes extracted tools on exit.
-Downloaded archives/binaries persist in the ignored
+in `scripts/checks/workflow-validators.json` in a temporary directory, verifies
+their pinned SHA-256 checksums before execution, and removes extracted tools on
+exit. Downloaded archives/binaries persist in the ignored
 `build/cache/workflow-validators/linux-<architecture>/<sha256>` directory. Every
 cache hit is reverified before copying into the temporary tools directory; a
 corrupt hit fails explicitly without extraction, execution or redownload. Failed
@@ -1207,11 +1207,12 @@ timeouts preserve curl's exit status (28), and download or checksum failures
 fail the check without caching partial files.
 
 The workflow-validation job restores/saves this directory using `actions/cache`,
-keyed by runner OS/architecture and the validator script's content hash, without
-partial restore keys. The repository bind mount makes the same relative path
-available inside the PHP container; no extra mounts or environment forwarding
-are needed. Unlike `var/`, `build/` is not hidden by the PHP container's tmpfs.
-Warm local `make lint-workflows` runs reuse the same verified files.
+keyed by runner OS/architecture and the content hash of the validator script,
+manifest reader and JSON manifest, without partial restore keys. The repository
+bind mount makes the same relative path available inside the PHP container; no
+extra mounts or environment forwarding are needed. Unlike `var/`, `build/` is not
+hidden by the PHP container's tmpfs. Warm local `make lint-workflows` runs reuse
+the same verified files.
 
 After metadata validation, `scripts/checks/check-composite-action-shell.py`
 parses all local composite actions with PyYAML and sends each Bash/sh `run` body
@@ -1228,13 +1229,21 @@ development containers need rebuilding to acquire it. Run the existing
 `make lint-workflows` target from the repository root on the Docker host after
 the updated development image is available.
 
-Release tags are declared once with a `tool-pin: owner/repo@COMMIT_SHA` comment
-recording the verified release commit. Binary SHA-256 checksums remain the
-execution integrity pins; a source commit SHA is not a binary checksum. The
-existing update checker inventories these declarations and checks for newer
-stable tags, verifying current tag/commit parity (including annotated tags). Run
-all action/tool checks with `make check-action-updates`, or only these tools
-inside the development container:
+Release metadata lives in `scripts/checks/workflow-validators.json`, keyed by
+`ACTIONLINT`, `SHELLCHECK`, `VALIDATOR` and `ZIZMOR`. Each record contains
+`repository`, `tag`, `commit` and a `sha256` object with `amd64` and `arm64`
+checksums. Update the tag, verified release commit and both checksums together;
+routine version updates need no executable script changes.
+`scripts/checks/workflow-validator-pins.py` validates this data for both the
+validator and update checker; missing fields, duplicate keys and malformed
+values fail explicitly before downloads or partial tool inventory. Data is never
+sourced or evaluated as shell code.
+
+Binary SHA-256 checksums remain the execution integrity pins; a source commit
+SHA is not a binary checksum. The existing update checker inventories the
+manifest and checks for newer stable tags, verifying current tag/commit parity
+(including annotated tags). Run all action/tool checks with
+`make check-action-updates`, or only these tools inside the development container:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --tools-only

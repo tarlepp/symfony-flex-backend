@@ -24,6 +24,7 @@
 #   Makefile:
 #     - `test-command-output` runs the aggregate suite.
 
+import json
 import os
 from pathlib import Path
 import re
@@ -67,6 +68,7 @@ class WorkflowOutputTest(unittest.TestCase):
             "checks/lint-workflows.sh",
             "checks/check-composite-action-shell.py",
             "checks/download-workflow-validator.sh",
+            "checks/workflow-validator-pins.py",
             "ci/ci-prerequisite-gate.sh",
             "ci/ci-result-gate.sh",
             "ci/ci-gate-common.sh",
@@ -84,17 +86,18 @@ class WorkflowOutputTest(unittest.TestCase):
         ):
             shutil.copyfile(ROOT / "scripts" / name, self.root / "scripts" / name)
 
-        script = self.root / "scripts/checks/lint-workflows.sh"
-        content = script.read_text()
+        self.pins_file = self.root / "scripts/checks/workflow-validators.json"
+        pins = json.loads((ROOT / "scripts/checks/workflow-validators.json").read_text())
 
-        for tool, tag in FIXTURE_TAGS.items():
-            content, count = re.subn(
-                rf"^{tool}_TAG=\S+", f"{tool}_TAG={tag}", content,
-                flags=re.MULTILINE,
-            )
-            self.assertEqual(count, 1, f"Expected one {tool} release declaration")
+        for index, (tool, tag) in enumerate(FIXTURE_TAGS.items(), start=1):
+            pins[tool]["tag"] = tag
+            pins[tool]["commit"] = f"{index:040x}"
+            pins[tool]["sha256"] = {
+                "amd64": f"{index:064x}",
+                "arm64": f"{index + len(FIXTURE_TAGS):064x}",
+            }
 
-        script.write_text(content)
+        self.pins_file.write_text(json.dumps(pins))
 
         shutil.copyfile(
             ROOT / "scripts/ci/tests/ci-gates-test.py",
@@ -590,16 +593,12 @@ esac
         self.assertEqual(len(list(self.root.glob(
             "build/cache/workflow-validators/linux-arm64/*",
         ))), 4)
-        script = self.root / "scripts/checks/lint-workflows.sh"
-        content = script.read_text()
-        checksums = re.findall(r"^        actionlint_sha=([a-f0-9]{64})$", content, re.MULTILINE)
-
-        self.assertEqual(len(checksums), 2)
-        original = checksums[0]
+        pins = json.loads(self.pins_file.read_text())
+        original = pins["ACTIONLINT"]["sha256"]["amd64"]
         changed_checksum = ("0" if original[0] != "0" else "1") + original[1:]
-        script.write_text(content.replace(
-            f"actionlint_sha={original}", f"actionlint_sha={changed_checksum}", 1,
-        ))
+
+        pins["ACTIONLINT"]["sha256"]["amd64"] = changed_checksum
+        self.pins_file.write_text(json.dumps(pins))
         changed, changed_calls = self.run_script()
 
         self.assertEqual(changed.returncode, 0, changed.stderr)
@@ -607,6 +606,66 @@ esac
         self.assertTrue((
             self.root / "build/cache/workflow-validators/linux-amd64" / changed_checksum
         ).is_file())
+
+    def test_manifest_drives_release_urls_and_platform_checksums(self):
+        pins = json.loads(self.pins_file.read_text())
+
+        for machine, arch, shell_arch, target in (
+            ("x86_64", "amd64", "x86_64", "x86_64-unknown-linux-gnu"),
+            ("aarch64", "arm64", "aarch64", "aarch64-unknown-linux-gnu"),
+        ):
+            with self.subTest(machine=machine):
+                result, calls = self.run_script(FIXTURE_ARCH=machine)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                artifacts = {
+                    "ACTIONLINT": f"actionlint_{FIXTURE_TAGS['ACTIONLINT'][1:]}_linux_{arch}.tar.gz",
+                    "SHELLCHECK": f"shellcheck-{FIXTURE_TAGS['SHELLCHECK']}.linux.{shell_arch}.tar.gz",
+                    "VALIDATOR": f"action-validator_linux_{arch}",
+                    "ZIZMOR": f"zizmor-{target}.tar.gz",
+                }
+
+                for tool, artifact in artifacts.items():
+                    pin = pins[tool]
+                    expected_url = (
+                        f"https://github.com/{pin['repository']}/releases/download/"
+                        f"{pin['tag']}/{artifact}"
+                    )
+
+                    self.assertIn(expected_url, calls)
+                    self.assertTrue((
+                        self.root / f"build/cache/workflow-validators/linux-{arch}"
+                        / pin["sha256"][arch]
+                    ).is_file())
+
+    def test_invalid_manifest_fails_before_downloads(self):
+        original = self.pins_file.read_text()
+        missing = json.loads(original)
+
+        del missing["ACTIONLINT"]
+        extra = json.loads(original)
+        extra["EXTRA"] = extra["ACTIONLINT"]
+
+        for content, diagnostic in (
+            ("{invalid", "Invalid workflow tool pins"),
+            (json.dumps(missing), "Missing workflow validator pin: ACTIONLINT"),
+            (json.dumps(extra), "Unexpected workflow validator pins"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.pins_file.write_text(content)
+                result, calls = self.run_script()
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertNotIn("curl ", calls)
+                self.assertNotIn("sha256sum ", calls)
+
+        self.pins_file.unlink()
+        result, calls = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid workflow tool pins", result.stderr)
+        self.assertNotIn("curl ", calls)
 
     def test_failed_download_or_checksum_never_populates_cache(self):
         for tool in ("curl", "sha256sum"):

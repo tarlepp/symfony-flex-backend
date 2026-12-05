@@ -21,6 +21,7 @@
 #     - `.github/workflows/main.yml` runs this suite directly in the
 #       `lint-configuration` job, separately from `make test-command-output`.
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -34,6 +35,18 @@ NEW_SHA = "2" * 40
 TAG_SHA = "3" * 40
 
 
+def fixture_pins():
+    """Keep release and checksum examples independent of production pins."""
+    return {
+        "FIXTURE": {
+            "repository": "example/tool",
+            "tag": "v1.0.0",
+            "commit": SHA,
+            "sha256": {"amd64": "a" * 64, "arm64": "b" * 64},
+        },
+    }
+
+
 class ToolUpdatesTest(unittest.TestCase):
     def run_checker(self, refs, mode="--tools-only", pin=None, git_status=0,
                     action=False, color=False, sha_failure=False, wrapped=False,
@@ -41,7 +54,8 @@ class ToolUpdatesTest(unittest.TestCase):
                     action_sha_refs=None, composite=False, git_error="",
                     sha_failure_status=1, workflow_content=None,
                     composite_content=None, files=None, missing_directory=None,
-                    find_status=None, unreadable_file=None, compact=False, merged=False):
+                    find_status=None, unreadable_file=None, compact=False, merged=False,
+                    missing_pins=False):
         """Run the real checker against isolated inputs and capture its result.
 
         By default, only tool pins are checked. Pass an empty mode to check
@@ -86,12 +100,16 @@ class ToolUpdatesTest(unittest.TestCase):
                 find.write_text(f"#!/bin/bash\nexit {find_status}\n")
                 find.chmod(0o755)
 
-            pins = root / "pins.sh"
+            pins = root / "pins.json"
 
             pins.write_text(
                 pin if pin is not None
-                else f"FIXTURE_TAG=v1.0.0 # tool-pin: example/tool@{SHA}\n"
+                else json.dumps(fixture_pins())
             )
+
+            if missing_pins:
+                pins.unlink()
+
             (root / "refs").write_text(refs)
             (root / "action-refs").write_text(
                 refs if action_refs is None else action_refs
@@ -279,10 +297,47 @@ class ToolUpdatesTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stdout)
 
     def test_malformed_and_absent_pins_are_errors(self):
-        for pin in ("# no pins\n", "FIXTURE_TAG=v1 # tool-pin: example/tool@bad\n"):
-            result = self.run_checker("", pin=pin)
+        invalid = ["{invalid", "{}", "[]", "null"]
 
-            self.assertEqual(result.returncode, 2, result.stdout)
+        for field, value in (
+            ("tag", "v1"), ("tag", "$(touch injected)"), ("tag", 1),
+            ("commit", "bad"), ("repository", "https://example/tool"),
+            ("sha256", {"amd64": "a" * 64}),
+            ("sha256", {"amd64": "bad", "arm64": "b" * 64}),
+            ("sha256", {"amd64": None, "arm64": "b" * 64}),
+            ("unexpected", "field"),
+        ):
+            pins = fixture_pins()
+            pins["FIXTURE"][field] = value
+            invalid.append(json.dumps(pins))
+
+        invalid.extend((
+            '{"FIXTURE": {}, "FIXTURE": {}}',
+            json.dumps(fixture_pins()).replace('"commit":', '"tag": "v2.0.0", "commit":'),
+        ))
+
+        for pin in invalid:
+            with self.subTest(pin=pin):
+                result = self.run_checker("", pin=pin)
+
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertIn("Invalid workflow tool pins", result.stderr)
+
+        result = self.run_checker("", missing_pins=True)
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("Invalid workflow tool pins", result.stderr)
+
+    def test_invalid_inventory_never_emits_partial_records(self):
+        pins = fixture_pins()
+        pins["INVALID"] = {**pins["FIXTURE"], "tag": "bad"}
+
+        result = self.run_checker("", "--current-pins-md", pin=json.dumps(pins), action=True)
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("example/action", result.stdout)
+        self.assertNotIn("example/tool", result.stdout)
+        self.assertIn("INVALID: invalid tag", result.stderr)
 
     def test_action_lookup_failures_are_not_reported_as_up_to_date(self):
         result = self.run_checker("", mode="", git_status=1, action=True)
@@ -358,8 +413,7 @@ class ToolUpdatesTest(unittest.TestCase):
             (f"{SHA}\trefs/tags/v1.0.0", 0, None, "[OK] Action and tool update checks completed"),
             ("", 1, None, "[FAIL] Action/tool checks incomplete:"),
             (f"{SHA}\trefs/tags/v1.0.0\n{NEW_SHA}\trefs/tags/v2.0.0", 0,
-             f"FIXTURE_TAG=v1.0.0 # tool-pin: example/tool@{SHA}\n"
-             "INVALID_TAG=v1 # tool-pin: example/bad@bad\n",
+             '{"INVALID": {}}',
              "[FAIL] Action/tool checks incomplete:"),
         ):
             with self.subTest(outcome=outcome):
