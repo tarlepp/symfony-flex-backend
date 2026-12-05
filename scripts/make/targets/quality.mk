@@ -10,6 +10,7 @@ $(call REGISTER_TARGET,lint-markdown,quality,wrapped,,Markdown documentation)
 $(call REGISTER_TARGET,lint-python,quality,wrapped,,Lint Python files)
 $(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
 $(call REGISTER_TARGET,lint-workflows,quality,direct)
+$(call REGISTER_TARGET,lint-composite-action-shell,quality,direct)
 $(call REGISTER_TARGET,lint-yaml,quality,wrapped,,Lint Symfony YAML)
 $(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
 $(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files parallel)
@@ -84,6 +85,15 @@ typecheck-python: ## Check Python types with Pyright
 lint-workflows: ## Validate GitHub workflows, embedded shell, and local action metadata
 	@bash scripts/output/command-output.sh "GitHub workflows and local action metadata" \
 		$(INDENT_OUTPUT) bash scripts/checks/lint-workflows.sh
+
+lint-composite-action-shell: ## Check one action's shell (ACTION_FILE=metadata SHELLCHECK=executable required)
+	@bash scripts/output/command-output.sh "Composite action shell validation" \
+		$(INDENT_OUTPUT) bash -c '\
+			if [ -z "$${ACTION_FILE:-}" ] || [ -z "$${SHELLCHECK:-}" ]; then \
+				printf "%s\n" "ACTION_FILE and SHELLCHECK are required; supply container paths." >&2; \
+				exit 64; \
+			fi; \
+			exec python3 scripts/checks/check-composite-action-shell.py --shellcheck "$$SHELLCHECK" "$$ACTION_FILE"'
 
 lint-yaml: ## Lint config YAML files
 	@@bin/console lint:yaml config --parse-tags $(ANSI_FLAG)

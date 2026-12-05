@@ -1328,6 +1328,24 @@ validation. Real ShellCheck regression fixtures cover syntax, quoting,
 expressions and failure propagation. Changes to the checker or fixtures select
 workflow checks.
 
+For a focused shell check, run from the repository root on the Docker host with
+the PHP development service running, or inside that container:
+
+```bash
+make lint-composite-action-shell ACTION_FILE=.github/actions/php-bootstrap/action.yml SHELLCHECK=/usr/bin/shellcheck
+```
+
+Both inputs are required and name container paths. `ACTION_FILE` selects one
+metadata file; `SHELLCHECK` names one executable without flags. Quote paths
+containing spaces. Missing inputs, metadata errors, launch errors and shell
+findings fail Make. This command neither downloads a tool nor replaces metadata
+validation or the aggregate's pinned ShellCheck. Direct invocation inside the
+PHP container from the repository root supports multiple metadata paths:
+
+```bash
+python3 scripts/checks/check-composite-action-shell.py --shellcheck /usr/bin/shellcheck .github/actions/php-bootstrap/action.yml
+```
+
 The development image installs pinned PyYAML in `/home/dev/.venv`; existing
 development containers need rebuilding to acquire it. Run the existing
 `make lint-workflows` target from the repository root on the Docker host after
@@ -1343,6 +1361,24 @@ validator and update checker; missing or unknown tool keys, missing fields,
 duplicate keys and malformed values fail explicitly before downloads or partial
 tool inventory. Both callers require exactly the four tool keys listed above.
 Data is never sourced or evaluated as shell code.
+
+Print the validated inventory from the repository root on the Docker host with
+the PHP development service running, or inside that container:
+
+```bash
+make show-workflow-tool-pins
+make show-workflow-tool-pins TOOL_PINS_FILE=scripts/checks/workflow-validators.json
+```
+
+Stdout preserves six TSV columns: tool key, tag, repository, commit, AMD64
+checksum and ARM64 checksum. Statuses and errors go to stderr. The default
+manifest is `scripts/checks/workflow-validators.json`; an explicit empty or
+invalid path fails without partial inventory. No upstream lookup or download
+occurs. For direct debugging inside the PHP container from the repository root:
+
+```bash
+python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json
+```
 
 Offline metadata-only upgrade scenarios in
 `scripts/checks/tests/lint-workflows-output-test.py` generate two synthetic

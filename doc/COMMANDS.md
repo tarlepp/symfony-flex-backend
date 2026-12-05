@@ -581,6 +581,7 @@ pre-pr-checks-all           # [OVERWRITE] Run all local core PR checks; may
                             # overwrite reports; builds images overwriting local pre-PR tags
 check-action-updates        # Check pinned GitHub Actions and available updates
 show-action-pins            # Print current Action and workflow-tool pins as Markdown offline
+show-workflow-tool-pins     # Print validated workflow-tool pins as TSV (TOOL_PINS_FILE=manifest)
 check-workflow-tool-updates # Check workflow tools only; fail on updates or lookup errors
 check-action-updates-strict # Check Actions and workflow tools; fail on updates or lookup errors
 check-skills                # Validate skills and Markdown links inside Docker
@@ -645,6 +646,7 @@ lint-configuration          # Validate the configured application JSON
 lint-markdown               # Lint Markdown files
 lint-python                 # Lint Python files with Ruff
 lint-workflows              # Validate GitHub workflows, shell, and action metadata
+lint-composite-action-shell # Check one action's shell (ACTION_FILE and SHELLCHECK required)
 lint-yaml                   # Lint config YAML files
 local-configuration         # [OVERWRITE] Overwrite .env.local and
                             # secrets/application.local.json from templates
@@ -786,6 +788,34 @@ run: echo "$VALUE" >> "$GITHUB_ENV" # zizmor: ignore[github-env] reason
 
 Rule-wide changes belong in `.github/zizmor.yml`; see [`scripts/README.md`](../scripts/README.md)
 for the full validator behavior.
+
+Run focused validator diagnostics from the repository root on the Docker host
+with the PHP development service running, or inside that container:
+
+```bash
+make show-workflow-tool-pins
+make show-workflow-tool-pins TOOL_PINS_FILE=scripts/checks/workflow-validators.json
+make lint-composite-action-shell ACTION_FILE=.github/actions/php-bootstrap/action.yml SHELLCHECK=/usr/bin/shellcheck
+```
+
+Inventory validates the entire manifest before emitting six tab-separated
+columns: tool key, tag, repository, commit, AMD64 checksum and ARM64 checksum.
+Stdout stays unchanged for redirection; statuses and errors go to stderr. The
+default manifest is `scripts/checks/workflow-validators.json`; an explicit empty
+or invalid path fails. No network lookup or download occurs.
+
+The shell check requires one `ACTION_FILE` and a `SHELLCHECK` executable, both
+interpreted inside the container. Quote paths containing spaces; executable
+values cannot include flags. It never executes action bodies, skips
+non-composite actions, and fails on findings, malformed metadata or tool-launch
+errors. It does not replace metadata validation or the pinned ShellCheck used by
+`make lint-workflows`. Make translates script failures to its own nonzero
+status. For direct debugging inside the PHP container from the repository root:
+
+```bash
+python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json
+python3 scripts/checks/check-composite-action-shell.py --shellcheck /usr/bin/shellcheck .github/actions/php-bootstrap/action.yml
+```
 
 Print current Action and workflow-tool pins as Markdown from the repository root
 on the Docker host with development services running, or inside the PHP container:

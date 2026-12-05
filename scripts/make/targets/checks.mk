@@ -2,6 +2,7 @@ ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Dependency, security and license checks
 $(call REGISTER_TARGET,check-action-updates,checks,direct)
 $(call REGISTER_TARGET,show-action-pins,checks,direct)
+$(call REGISTER_TARGET,show-workflow-tool-pins,checks,direct)
 $(call REGISTER_TARGET,check-workflow-tool-updates,checks,direct)
 $(call REGISTER_TARGET,check-action-updates-strict,checks,direct)
 $(call REGISTER_TARGET,check-dependencies-latest,checks,direct)
@@ -20,6 +21,10 @@ check-action-updates: ## Check pinned GitHub Actions and available updates
 show-action-pins: ## Print current Action and workflow-tool pins as Markdown without network lookups
 	@bash scripts/output/command-output.sh "Current Action and workflow-tool pins" \
 		./scripts/checks/check-action-updates.sh --current-pins-md
+
+show-workflow-tool-pins: ## Print validated workflow-tool pins as TSV (TOOL_PINS_FILE=manifest)
+	@bash scripts/output/command-output.sh "Workflow-tool pin inventory" \
+		bash -c 'exec python3 scripts/checks/workflow-validator-pins.py "$${TOOL_PINS_FILE-scripts/checks/workflow-validators.json}"'
 
 check-workflow-tool-updates: ## Check workflow tools only; fail on updates or lookup errors
 	@bash scripts/output/command-output.sh "Workflow tool updates (strict)" \
