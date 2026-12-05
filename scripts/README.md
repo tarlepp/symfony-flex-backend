@@ -1235,9 +1235,10 @@ Release metadata lives in `scripts/checks/workflow-validators.json`, keyed by
 checksums. Update the tag, verified release commit and both checksums together;
 routine version updates need no executable script changes.
 `scripts/checks/workflow-validator-pins.py` validates this data for both the
-validator and update checker; missing fields, duplicate keys and malformed
-values fail explicitly before downloads or partial tool inventory. Data is never
-sourced or evaluated as shell code.
+validator and update checker; missing or unknown tool keys, missing fields,
+duplicate keys and malformed values fail explicitly before downloads or partial
+tool inventory. Both callers require exactly the four tool keys listed above.
+Data is never sourced or evaluated as shell code.
 
 Offline metadata-only upgrade scenarios in
 `scripts/checks/tests/lint-workflows-output-test.py` generate two synthetic

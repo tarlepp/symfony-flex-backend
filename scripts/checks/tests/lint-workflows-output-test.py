@@ -896,17 +896,19 @@ esac
 
     def test_invalid_manifest_fails_before_downloads(self):
         original = self.pins_file.read_text()
-        missing = json.loads(original)
-
-        del missing["ACTIONLINT"]
         extra = json.loads(original)
         extra["EXTRA"] = extra["ACTIONLINT"]
-
-        for content, diagnostic in (
+        cases = [
             ("{invalid", "Invalid workflow tool pins"),
-            (json.dumps(missing), "Missing workflow validator pin: ACTIONLINT"),
-            (json.dumps(extra), "Unexpected workflow validator pins"),
-        ):
+            (json.dumps(extra), "Unexpected workflow validator pins: EXTRA"),
+        ]
+
+        for tool in FIXTURE_TAGS:
+            missing = json.loads(original)
+            del missing[tool]
+            cases.append((json.dumps(missing), f"Missing workflow validator pins: {tool}"))
+
+        for content, diagnostic in cases:
             with self.subTest(diagnostic=diagnostic):
                 self.pins_file.write_text(content)
                 result, calls = self.run_script()

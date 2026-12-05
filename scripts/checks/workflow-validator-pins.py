@@ -9,7 +9,8 @@
 # Details:
 #   Reads JSON data without executing it. Each output row contains a tool name,
 #   tag, repository, commit, AMD64 checksum and ARM64 checksum. Invalid input
-#   fails before any inventory is emitted.
+#   fails before any inventory is emitted. All four supported validators must
+#   be present; unknown validator keys are rejected.
 #
 # Callers:
 #   Scripts:
@@ -41,6 +42,16 @@ def inventory(path):
 
     if not isinstance(pins, dict) or not pins:
         raise ValueError("Expected a nonempty object of workflow tool pins")
+
+    required = {"ACTIONLINT", "SHELLCHECK", "VALIDATOR", "ZIZMOR"}
+    missing = required - pins.keys()
+    unexpected = pins.keys() - required
+
+    if missing:
+        raise ValueError(f"Missing workflow validator pins: {', '.join(sorted(missing))}")
+
+    if unexpected:
+        raise ValueError(f"Unexpected workflow validator pins: {', '.join(sorted(unexpected))}")
 
     rows = []
 

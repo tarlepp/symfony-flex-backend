@@ -38,12 +38,13 @@ TAG_SHA = "3" * 40
 def fixture_pins():
     """Keep release and checksum examples independent of production pins."""
     return {
-        "FIXTURE": {
+        tool: {
             "repository": "example/tool",
             "tag": "v1.0.0",
             "commit": SHA,
             "sha256": {"amd64": "a" * 64, "arm64": "b" * 64},
-        },
+        }
+        for tool in ("ACTIONLINT", "SHELLCHECK", "VALIDATOR", "ZIZMOR")
     }
 
 
@@ -308,7 +309,7 @@ class ToolUpdatesTest(unittest.TestCase):
             ("unexpected", "field"),
         ):
             pins = fixture_pins()
-            pins["FIXTURE"][field] = value
+            pins["ACTIONLINT"][field] = value
             invalid.append(json.dumps(pins))
 
         invalid.extend((
@@ -330,14 +331,38 @@ class ToolUpdatesTest(unittest.TestCase):
 
     def test_invalid_inventory_never_emits_partial_records(self):
         pins = fixture_pins()
-        pins["INVALID"] = {**pins["FIXTURE"], "tag": "bad"}
+        pins["ZIZMOR"]["tag"] = "bad"
 
         result = self.run_checker("", "--current-pins-md", pin=json.dumps(pins), action=True)
 
         self.assertEqual(result.returncode, 2, result.stdout)
         self.assertIn("example/action", result.stdout)
         self.assertNotIn("example/tool", result.stdout)
-        self.assertIn("INVALID: invalid tag", result.stderr)
+        self.assertIn("ZIZMOR: invalid tag", result.stderr)
+
+    def test_missing_and_unknown_validators_block_inventory_and_update_checks(self):
+        cases = []
+
+        for tool in fixture_pins():
+            pins = fixture_pins()
+            del pins[tool]
+            cases.append((pins, f"Missing workflow validator pins: {tool}"))
+
+        pins = fixture_pins()
+        pins["EXTRA"] = pins["ACTIONLINT"]
+        cases.append((pins, "Unexpected workflow validator pins: EXTRA"))
+
+        for pins, diagnostic in cases:
+            for mode in ("--current-pins-md", "--tools-only", ""):
+                with self.subTest(diagnostic=diagnostic, mode=mode):
+                    result = self.run_checker(
+                        f"{SHA}\trefs/tags/v1.0.0\n", mode=mode, pin=json.dumps(pins),
+                    )
+
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertNotIn("example/tool", result.stdout)
+                    self.assertNotIn("All checked actions and tools are up-to-date", result.stderr)
 
     def test_action_lookup_failures_are_not_reported_as_up_to_date(self):
         result = self.run_checker("", mode="", git_status=1, action=True)

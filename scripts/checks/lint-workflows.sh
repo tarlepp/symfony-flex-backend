@@ -73,18 +73,6 @@ while IFS=$'\t' read -r name tag repository _ amd64 arm64; do
     fi
 done <<< "$pins"
 
-for name in ACTIONLINT SHELLCHECK VALIDATOR ZIZMOR; do
-    if [[ -z "${tags[$name]:-}" ]]; then
-        echo "Missing workflow validator pin: $name" >&2
-        exit 1
-    fi
-done
-
-if (( ${#tags[@]} != 4 )); then
-    echo "Unexpected workflow validator pins." >&2
-    exit 1
-fi
-
 tools=$(mktemp -d)
 trap 'rm -rf "$tools"' EXIT
 
