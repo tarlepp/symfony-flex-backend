@@ -103,7 +103,7 @@ unset PROGRESS OUTPUT_PROGRESS_SHARED GITHUB_WORKFLOW DATABASE_URL CI XDEBUG_MOD
     COVERALLS_RUN_LOCALLY GITHUB_TOKEN GITHUB_ACTIONS GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_JOB \
     GITHUB_REF GITHUB_SHA GITHUB_HEAD_REF GITHUB_REPOSITORY GITHUB_EVENT_NAME GITHUB_BASE_REF \
     GITHUB_SERVER_URL GITHUB_OUTPUT DEPENDENCY_OPTIONS SHELLCHECK ACTION_FILE TOOL_PINS_FILE \
-    COMPOSER_CACHE_DIR OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE \
+    COMPOSER_CACHE_DIR OLD_DOCKERFILE OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE \
     BASE_SHA HEAD_SHA EVENT_NAME
 
 host_make() {
@@ -230,7 +230,7 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     install-tools local-configuration composer-normalize composer-require-checker composer-unused \
     phploc check-security check-action-updates show-action-pins show-workflow-tool-pins \
     lint-composite-action-shell check-workflow-tool-updates \
-    check-action-updates-strict check-composer-cache project-stats configure-ci; do
+    check-action-updates-strict check-composer-cache project-stats configure-ci sync-composer-php; do
     : > "$DOCKER_CALLS"
 
     if [ "$target" = tool-versions ]; then
@@ -265,6 +265,15 @@ for context in local ci; do
         exit 1
     fi
 done
+
+# Patch synchronization forwards the explicit source path without interpolation.
+: > "$DOCKER_CALLS"
+GITHUB_WORKFLOW=local-ci host_make sync-composer-php OLD_DOCKERFILE='/app/old Dockerfile; literal'
+grep -Eq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*--env OLD_DOCKERFILE .*php bash scripts/make/make.sh sync-composer-php$' "$DOCKER_CALLS"
+if grep -q 'old Dockerfile; literal' "$DOCKER_CALLS"; then
+    echo "Old Dockerfile paths must be forwarded by name, never interpolated." >&2
+    exit 1
+fi
 
 # ShellCheck selection is forwarded by name, never embedded in shell source.
 : > "$DOCKER_CALLS"
