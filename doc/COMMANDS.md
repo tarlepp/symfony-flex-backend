@@ -895,12 +895,7 @@ make show-action-pins
 ```
 
 This inventory needs no upstream lookup and preserves Markdown stdout for
-redirection; statuses go to stderr. For direct debugging, run inside the PHP
-development container from the repository root:
-
-```bash
-bash scripts/checks/check-action-updates.sh --current-pins-md
-```
+redirection; statuses go to stderr.
 
 Inspect CI state from the repository root on the Docker host:
 
