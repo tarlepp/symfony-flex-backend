@@ -35,6 +35,12 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
+FIXTURE_TAGS = {
+    "ACTIONLINT": "v1.2.3",
+    "SHELLCHECK": "v2.3.4",
+    "VALIDATOR": "v3.4.5",
+    "ZIZMOR": "v4.5.6",
+}
 
 
 class WorkflowOutputTest(unittest.TestCase):
@@ -77,6 +83,18 @@ class WorkflowOutputTest(unittest.TestCase):
             "tests/run-workflow-tests.py",
         ):
             shutil.copyfile(ROOT / "scripts" / name, self.root / "scripts" / name)
+
+        script = self.root / "scripts/checks/lint-workflows.sh"
+        content = script.read_text()
+
+        for tool, tag in FIXTURE_TAGS.items():
+            content, count = re.subn(
+                rf"^{tool}_TAG=\S+", f"{tool}_TAG={tag}", content,
+                flags=re.MULTILINE,
+            )
+            self.assertEqual(count, 1, f"Expected one {tool} release declaration")
+
+        script.write_text(content)
 
         shutil.copyfile(
             ROOT / "scripts/ci/tests/ci-gates-test.py",
@@ -208,10 +226,10 @@ esac
 
         for label in (
             "CI gate regressions (offline)",
-            "Prepare and verify actionlint v1.7.12",
-            "Prepare and verify ShellCheck v0.11.0",
-            "Prepare and verify action-validator v0.9.0",
-            "Prepare and verify zizmor v1.32.0",
+            f"Prepare and verify actionlint {FIXTURE_TAGS['ACTIONLINT']}",
+            f"Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}",
+            f"Prepare and verify action-validator {FIXTURE_TAGS['VALIDATOR']}",
+            f"Prepare and verify zizmor {FIXTURE_TAGS['ZIZMOR']}",
             "Workflow syntax and embedded shell (9 files)",
             "Workflow and action security audit (zizmor)",
             "Local action metadata: .github/actions/example/action.yml",
@@ -308,10 +326,10 @@ esac
             result.stdout + result.stderr,
         )
         self.assertIn(
-            "\n  [RUN] Prepare and verify actionlint v1.7.12\n"
-            "  [OK] Prepare and verify actionlint v1.7.12\n\n"
-            "  [RUN] Prepare and verify ShellCheck v0.11.0\n"
-            "  [OK] Prepare and verify ShellCheck v0.11.0\n",
+            f"\n  [RUN] Prepare and verify actionlint {FIXTURE_TAGS['ACTIONLINT']}\n"
+            f"  [OK] Prepare and verify actionlint {FIXTURE_TAGS['ACTIONLINT']}\n\n"
+            f"  [RUN] Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}\n"
+            f"  [OK] Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}\n",
             result.stderr,
         )
         self.assertNotIn("\n\n\n", result.stderr)
@@ -573,15 +591,22 @@ esac
             "build/cache/workflow-validators/linux-arm64/*",
         ))), 4)
         script = self.root / "scripts/checks/lint-workflows.sh"
+        content = script.read_text()
+        checksums = re.findall(r"^        actionlint_sha=([a-f0-9]{64})$", content, re.MULTILINE)
 
-        script.write_text(script.read_text().replace(
-            "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
-            "a" * 64,
+        self.assertEqual(len(checksums), 2)
+        original = checksums[0]
+        changed_checksum = ("0" if original[0] != "0" else "1") + original[1:]
+        script.write_text(content.replace(
+            f"actionlint_sha={original}", f"actionlint_sha={changed_checksum}", 1,
         ))
         changed, changed_calls = self.run_script()
 
         self.assertEqual(changed.returncode, 0, changed.stderr)
         self.assertEqual(changed_calls.count("curl "), 1)
+        self.assertTrue((
+            self.root / "build/cache/workflow-validators/linux-amd64" / changed_checksum
+        ).is_file())
 
     def test_failed_download_or_checksum_never_populates_cache(self):
         for tool in ("curl", "sha256sum"):
