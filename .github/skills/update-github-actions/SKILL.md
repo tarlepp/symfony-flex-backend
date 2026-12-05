@@ -51,7 +51,6 @@ recipe failures to its own nonzero status. For the exact checker exit code, run
 directly inside the PHP development container from the repository root:
 
 ```bash
-bash scripts/checks/check-action-updates.sh --current-pins-md
 bash scripts/checks/check-action-updates.sh
 bash scripts/checks/check-action-updates.sh --tools-only
 ```
