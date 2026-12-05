@@ -446,7 +446,7 @@ entry points include:
 ```bash
 make test-make-routing
 make test-docker-images
-docker compose exec -T php python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+make test-workflow-tool-updates
 ```
 
 These are offline mocked checks. Run the affected one, not every suite for an

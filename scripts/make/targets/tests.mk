@@ -7,6 +7,7 @@ $(call REGISTER_TARGET,infection,tests,wrapped,DESTRUCTIVE)
 $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
 $(call REGISTER_TARGET,test-make-routing,tests,direct)
+$(call REGISTER_TARGET,test-workflow-tool-updates,tests,direct)
 else
 # Application tests and tooling regressions
 
@@ -61,4 +62,9 @@ test-make-routing: ## Test host and CI container command routing
 	@bash scripts/output/command-output.sh "Make container routing (offline mocked tests)" \
 		$(INDENT_OUTPUT) \
 		env -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE bash scripts/make/tests/make-container-test.sh
+
+test-workflow-tool-updates: ## Test Action and workflow-tool update discovery offline
+	@bash scripts/output/command-output.sh "Workflow tool update regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/check-workflow-tool-updates-test.py
 endif

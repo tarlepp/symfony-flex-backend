@@ -153,7 +153,7 @@ Docker host with the PHP development service running:
 ```bash
 make lint-workflows
 make test-command-output
-docker compose exec -T php python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+make test-workflow-tool-updates
 ```
 
 The output-contract suite includes offline metadata-only upgrade scenarios using

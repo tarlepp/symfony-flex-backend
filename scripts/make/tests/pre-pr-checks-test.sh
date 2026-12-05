@@ -137,12 +137,15 @@ grep -Fq 'Skipping pre-PR checks in Make dry-run mode.' "$temporary/output"
 
 run_checks scripts/example.py
 grep -Fqx 'make test-command-output grouped=1 xdebug=coverage run_target=test-command-output' "$PRE_PR_CALLS"
+grep -Fqx 'make test-workflow-tool-updates grouped=1 xdebug=coverage run_target=test-workflow-tool-updates' "$PRE_PR_CALLS"
 grep -Fqx 'make lint-python grouped=1 xdebug=coverage run_target=lint-python' "$PRE_PR_CALLS"
 grep -Fqx 'make typecheck-python grouped=1 xdebug=coverage run_target=typecheck-python' "$PRE_PR_CALLS"
 grep -Fqx 'make ci-detect-changes grouped= xdebug=coverage run_target=ci-detect-changes' "$PRE_PR_CALLS"
-grep -Fq 'docker compose exec -T php env -u OUTPUT_RUN_GROUPED python3 scripts/tests/run-workflow-tests.py scripts/checks/tests/check-workflow-tool-updates-test.py' \
-    "$PRE_PR_CALLS"
-[ "$(grep -c '^make ' "$PRE_PR_CALLS")" -eq 4 ]
+[ "$(grep -c '^make ' "$PRE_PR_CALLS")" -eq 5 ]
+if grep -q '^docker ' "$PRE_PR_CALLS"; then
+    printf 'Tooling selection must use container-routed Make targets.\n' >&2
+    exit 1
+fi
 
 run_checks $'scripts/example.py\ncompose.yaml'
 if ! awk '
@@ -189,6 +192,7 @@ run_checks '' --all
 
 for target in \
     application-info check-requirements composer-validate lint-yaml test-command-output \
+    test-workflow-tool-updates \
     lint-python typecheck-python lint-markdown check-skills \
     lint-workflows check-security test-docker-images docker-image-verify-pins \
     phpcs ecs phplint php-parallel-lint phploc psalm phpstan phpinsights \

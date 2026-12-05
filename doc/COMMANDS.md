@@ -291,8 +291,26 @@ make test-command-output
 make test-command-output COLOR=always NO_COLOR=1
 ```
 
-This offline target covers colors, stream preservation, failures, cancellation,
-expected-negative cases, multi-target invocations, and host/CI forwarding.
+Run the standalone Action/tool update regressions from the repository root on
+the Docker host with development services running, or inside the PHP development
+container:
+
+```bash
+make test-workflow-tool-updates
+```
+
+This target runs offline fixtures and fails when the suite fails. It remains
+separate from `make test-command-output`. To run the suite directly inside the
+PHP development container from the repository root:
+
+```bash
+python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+```
+
+`make test-command-output` covers colors, stream preservation, failures,
+cancellation, expected-negative cases, multi-target invocations, and host/CI
+forwarding.
+
 `COLOR=auto|always|never` controls shared statuses and native tool color flags;
 nonempty `NO_COLOR` overrides color, including `COLOR=always`. In auto mode,
 status color follows stderr's terminal and native color follows stdout's
@@ -612,6 +630,7 @@ stop                        # Stop and remove application containers and
 test-make-routing           # Test local and CI Make command forwarding
 test-docker-images          # Test Docker helpers offline with mocks (live pins:
                             # docker-image-verify-pins)
+test-workflow-tool-updates   # Test Action and workflow-tool update discovery offline
 tool-versions               # Display installed runtimes and development tool versions
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies
