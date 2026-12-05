@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make project-stats
+#     make project-stats BASE_SHA="$(git rev-parse HEAD^)" HEAD_SHA="$(git rev-parse HEAD)"
 #   Direct invocation from the repository root inside the container:
 #     python3 scripts/reports/project-stats.py
 #   To summarize committed changes inside the container, supply both full IDs:

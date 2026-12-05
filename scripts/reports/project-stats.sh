@@ -6,8 +6,10 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make project-stats
+#     make project-stats BASE_SHA="$(git rev-parse HEAD^)" HEAD_SHA="$(git rev-parse HEAD)"
 #   Direct invocation from the repository root inside the container:
 #     bash scripts/reports/project-stats.sh
+#     bash scripts/reports/project-stats.sh --base "$(git rev-parse HEAD^)" --head "$(git rev-parse HEAD)"
 #
 # Details:
 #   Delegates collection and formatting to the adjacent Python implementation,
@@ -23,4 +25,4 @@
 
 set -euo pipefail
 
-exec python3 "$(dirname "${BASH_SOURCE[0]}")/project-stats.py"
+exec python3 "$(dirname "${BASH_SOURCE[0]}")/project-stats.py" "$@"

@@ -61,6 +61,12 @@ endif
 ifneq ($(origin COMPOSER_CACHE_DIR),undefined)
 export COMPOSER_CACHE_DIR
 endif
+ifneq ($(origin BASE_SHA),undefined)
+export BASE_SHA
+endif
+ifneq ($(origin HEAD_SHA),undefined)
+export HEAD_SHA
+endif
 shell_quote = '$(subst ','"'"',$(1))'
 
 native_color = $(shell \

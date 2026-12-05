@@ -254,6 +254,9 @@ exit 0
         )
 
         environment.pop("GITHUB_OUTPUT", None)
+        if target == "project-stats":
+            environment.pop("BASE_SHA", None)
+            environment.pop("HEAD_SHA", None)
         environment.update(overrides)
         result = subprocess.run(
             ["bash", "scripts/make/make.sh", "APPLICATION_CONFIG=fixture.json",
@@ -1679,6 +1682,46 @@ exit 0
         self.assertRegex(result.stdout, r"(?m)^Other\s+0\s+0\s+0\s+0\s+0\s+0$")
         self.assertRegex(result.stdout, r"(?m)^Total\s+3\s+2\s+1\s+3\s+3\s+1$")
         self.assertIn("Renames count as an addition and a deletion", result.stdout)
+        for arguments in (
+            (f"BASE_SHA={base}", f"HEAD_SHA={head}"),
+            (),
+        ):
+            for grouped in ("0", "1"):
+                with self.subTest(arguments=arguments, grouped=grouped):
+                    mapped = self.make(
+                        "project-stats", *arguments, BASE_SHA=base, HEAD_SHA=head,
+                        OUTPUT_RUN_GROUPED=grouped,
+                        OUTPUT_RUN_TARGET="project-stats" if grouped == "1" else "",
+                        OUTPUT_RUN_TARGET_ACTIVE="",
+                    )
+
+                    self.assertEqual(mapped.returncode, 0, mapped.stderr)
+                    self.assertEqual(self.unindent_make_output(mapped.stdout), result.stdout)
+                    self.assertIn("[OK]", mapped.stderr)
+
+        wrapper = subprocess.run(
+            ["bash", "scripts/reports/project-stats.sh", "--base", base, "--head", head],
+            cwd=self.root, text=True, capture_output=True, check=False,
+        )
+
+        self.assertEqual(wrapper.returncode, 0, wrapper.stderr)
+        self.assertEqual(wrapper.stdout, result.stdout)
+        for arguments, expected in (
+            ((f"BASE_SHA={base}",), "must be supplied together"),
+            ((f"HEAD_SHA={head}",), "must be supplied together"),
+            (("BASE_SHA=", "HEAD_SHA="), "must be supplied together"),
+            (("BASE_SHA=invalid", f"HEAD_SHA={head}"), "Both revisions must be full commit IDs"),
+            (("BASE_SHA=--help; literal", f"HEAD_SHA={head}"), "Both revisions must be full commit IDs"),
+            ((f"BASE_SHA={'0' * 40}", f"HEAD_SHA={head}"), "Project statistics failed:"),
+        ):
+            with self.subTest(arguments=arguments):
+                failed = self.make("project-stats", *arguments)
+
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn(expected, failed.stderr)
+                self.assertNotIn("[OK]", failed.stderr)
+                self.assertEqual(failed.stdout, "")
+
         invalid = subprocess.run(
             ["python3", "scripts/reports/project-stats.py", "--base", "invalid", "--head", head],
             cwd=self.root, text=True, capture_output=True, check=False,
