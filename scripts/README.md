@@ -6,6 +6,13 @@ This directory contains development and CI scripts grouped by responsibility.
 Each group keeps its focused regression tests in a local `tests/` directory. The
 top-level `tests/` directory is reserved for suites that span multiple groups.
 
+Use existing Make targets as the user entrypoint. Run container-routed targets
+from the repository root on the Docker host with PHP development running, or
+inside that container. Host-only Docker targets stay on the Docker host;
+`make help` identifies them with `[HOST]` and needs no running services. Direct
+commands below are implementation diagnostics or explicit integration examples,
+not replacements for the supported Make entrypoints.
+
 ## Table of Contents [ᐞ](#table-of-contents)
 
 <a id="table-of-contents"></a>
@@ -126,14 +133,17 @@ language-specific details.
   * Owns extracted Composer/CVE workflow shell logic: existing-container
     execution, Make discovery, separate tool commits, package-only/base guards
     and summaries. Workflows retain named steps, environments, permissions,
-    conditions, builds/scans, publication and cleanup. Invoke from the repository
-    root on the Docker host with the existing CI PHP service, not inside it. The
-    `{composer|cve}` mode selects policy; phases are `tools`, `commit-tools`,
-    `application`, `prepare`, `verify` and `overview`. Composer also supports
-    `install`, `discover` and `plan`. Discovery still uses the existing Make
-    checks; this helper does not implement a second dependency checker.
-    `commit-tools` creates runner-local commits and update phases modify files;
-    do not run them against a developer checkout merely to validate wiring.
+    conditions, builds/scans, publication and cleanup. This is an internal
+    workflow integration, not a user maintenance entrypoint. Workflow callers
+    run from the checkout root on the GitHub runner with the existing CI PHP
+    service, not inside it. The `{composer|cve}` mode selects policy; phases are
+    `tools`, `commit-tools`, `application`, `prepare`, `verify` and `overview`.
+    Composer also supports `install`, `discover` and `plan`. Discovery still uses
+    the existing Make checks; this helper does not implement a second dependency
+    checker. `commit-tools` creates runner-local commits and update phases
+    modify files; do not run them against a developer checkout merely to validate
+    wiring. Use the documented maintenance workflow dispatch for updates and the
+    existing focused Make regression targets for local validation.
 * [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
   * Validate same-repository CI evidence on the runner, audit application/tool
     lockfiles in the development container, and prepare patch-only Composer and
@@ -721,7 +731,7 @@ make help HELP_COMPACT=1
 make help GROUP=quality HELP_COMPACT=1
 ```
 
-The direct equivalent from either environment is:
+For implementation-level help-renderer diagnostics from either environment:
 
 ```bash
 HELP_COMPACT=1 bash scripts/make/make-help.sh quality
@@ -730,9 +740,9 @@ HELP_COMPACT=1 bash scripts/make/make-help.sh quality
 From the repository root on the Docker host (no running services required):
 
 ```bash
-bash scripts/make/make.sh help
-bash scripts/make/make.sh help GROUP=quality
-bash scripts/make/make.sh help GROUP=docker COLOR=never
+make help
+make help GROUP=quality
+make help GROUP=docker COLOR=never
 ```
 
 Available groups, in display order, are `lifecycle`, `setup`, `information`,
@@ -1814,9 +1824,10 @@ being accepted as multi-platform.
 
 Check a single image with
 `make docker-image-check-updates IMAGE=php:8.5.13-fpm-trixie`, or run
-`./scripts/docker/docker-images.sh check-updates` to check external `FROM` and
-`COPY --from` images in the root and `docker/*/Dockerfile*` Dockerfiles. The
-checker uses public Docker Hub tags via `curl` and `jq`, and Docker with buildx
+`make docker-image-check-updates` to check external `FROM` and `COPY --from`
+images in the root and `docker/*/Dockerfile*` Dockerfiles.
+
+The checker uses public Docker Hub tags via `curl` and `jq`, and Docker with buildx
 to resolve update digests. It reports the latest stable full semantic version,
 including major upgrades, while preserving the exact variant suffix and optional
 `v` prefix. Floating, unversioned and prerelease tags are explicitly skipped.
@@ -1856,10 +1867,16 @@ schedule, bootstrap and PR-output contracts.
 
 [image-maintenance]: ../doc/GITHUB_WORKFLOWS.md#security-and-maintenance-workflows
 
-Use `./scripts/docker/docker-images.sh check-updates` for a strict check that fails
-when an update is available or a check fails. All image results are reported
-before exiting. `make docker-image-check-updates` also fails in these cases, but
-Make uses its own non-zero exit status rather than preserving the script's code.
+Use `make docker-image-check-updates` for a strict check that fails when an
+update is available or a check fails. All image results are reported before
+exiting. Make uses its own nonzero exit status rather than preserving the
+script's code. For exact script-status diagnostics, run from the repository root
+on the Docker host:
+
+```bash
+bash scripts/docker/docker-images.sh check-updates
+```
+
 To reproduce CI's advisory policy, run from the repository root on the Docker
 host:
 
