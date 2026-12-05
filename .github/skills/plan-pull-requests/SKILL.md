@@ -62,7 +62,7 @@ organizing and reviewing its changes. A commit is not automatically a separate
 PR, and neither a single commit nor multiple commits are required. Commit
 organization does not change the PR's review or merge boundary, and the final
 history depends on the chosen merge method. Follow the
-[commit and push approval rules](../shared-guidance.md#preparing-a-change); planning
+[per-action approval rules](../shared-guidance.md#preparing-a-change); planning
 commits does not authorize creating, amending, or pushing them.
 
 Use one direct PR to `master` for a cohesive change, including code, tests, and

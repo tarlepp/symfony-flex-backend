@@ -98,11 +98,11 @@ and the actual code, dependency manifests, and CI workflows.
   complete task changes, including references and validation guidance, or report
   why no skill update is needed. Follow the [shared impact review](.github/skills/shared-guidance.md#updating-documentation);
   skill loading or selection metadata is not a delivery gate.
-* Do not commit or push changes by default. Follow the
-  [commit and push approval rules](.github/skills/shared-guidance.md#preparing-a-change):
-  ask the user before either operation unless they explicitly authorized that
-  operation for the current changes. Implementation or branch approval does not
-  authorize committing or pushing; commit proposals are not actions.
+* Ask the user immediately before every state-changing Git or GitHub operation,
+  including each commit and push. Read-only inspection does not need this
+  approval. Follow the [per-action approval rules](.github/skills/shared-guidance.md#preparing-a-change);
+  task requests, implementation approval, and commit proposals do not replace
+  the separate confirmation for the specific operation.
 * Run repository application tooling inside the Compose PHP development
   container in both local development and CI. Prefer existing `make` targets:
   host invocations forward project targets into the container. Docker
