@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-standalone-workflow-steps
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/ci/tests/standalone-workflow-steps-test.py
 #
@@ -16,6 +17,8 @@
 #   access, or Git mutation occurs.
 #
 # Callers:
+#   Makefile:
+#     - `test-standalone-workflow-steps` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

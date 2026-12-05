@@ -65,6 +65,20 @@ CHECKS = (
      "python3 scripts/checks/tests/composer-updates-test.py"),
     ("test-composite-action-shell", "Composite action shell regressions (offline)",
      "python3 scripts/checks/tests/composite-action-shell-test.py shellcheck"),
+    ("test-ci-gates", "CI gate regressions (offline)",
+     "python3 scripts/ci/tests/ci-gates-test.py"),
+    ("test-analyzer-workflow", "Analyzer workflow regressions (offline)",
+     "python3 scripts/ci/tests/analyzer-workflow-test.py"),
+    ("test-composer-cache", "Composer cache regressions (offline)",
+     "python3 scripts/ci/tests/composer-cache-test.py"),
+    ("test-ci-workflow-steps", "Core CI workflow regressions (offline)",
+     "python3 scripts/ci/tests/ci-workflow-steps-test.py"),
+    ("test-standalone-workflow-steps", "Standalone workflow regressions (offline)",
+     "python3 scripts/ci/tests/standalone-workflow-steps-test.py"),
+    ("test-docker-image-workflow", "Docker image workflow regressions (offline)",
+     "python3 scripts/docker/tests/docker-image-workflow-test.py"),
+    ("test-cve-remediation", "CVE remediation regressions (offline)",
+     "python3 scripts/docker/tests/cve-remediation-test.py"),
     ("docker-image-verify-pins", "Repository Dockerfile pins (live registry verification)",
      "./scripts/docker/docker-images.sh verify"),
 )
@@ -191,6 +205,9 @@ class MakeCheckOutputTest(unittest.TestCase):
             "test-make-information-output", "test-pre-pr-checks",
             "test-check-outcomes", "test-workflow-output", "test-composer-updates",
             "test-composite-action-shell",
+            "test-ci-gates", "test-analyzer-workflow", "test-composer-cache",
+            "test-ci-workflow-steps", "test-standalone-workflow-steps",
+            "test-docker-image-workflow", "test-cve-remediation",
         ):
             environment.update(CHECK_FIXTURE_ENV="1", NATIVE_COLOR="always")
 

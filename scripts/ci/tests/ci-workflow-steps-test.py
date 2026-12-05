@@ -3,8 +3,9 @@
 
 #
 # Usage:
-#   From the repository root on the Docker host:
+#   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-ci-workflow-steps
 #   Direct invocation from the repository root inside the PHP container:
 #     python3 scripts/ci/tests/ci-workflow-steps-test.py
 #
@@ -13,6 +14,8 @@
 #   application commands, uploads, or real dependency updates are performed.
 #
 # Callers:
+#   Makefile:
+#     - `test-ci-workflow-steps` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

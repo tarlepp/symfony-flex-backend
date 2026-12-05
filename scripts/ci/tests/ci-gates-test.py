@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-ci-gates
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/ci/tests/ci-gates-test.py
 #
@@ -16,6 +17,8 @@
 #   scripts with simulated CI results. It does not run hosted jobs or build images.
 #
 # Callers:
+#   Makefile:
+#     - `test-ci-gates` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py` before preparing validator binaries.

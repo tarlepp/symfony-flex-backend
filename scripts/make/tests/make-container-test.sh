@@ -181,6 +181,8 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     test-command-output-core test-make-launcher test-make-check-output test-make-quality-output \
     test-make-lifecycle-output test-make-information-output test-pre-pr-checks \
     test-check-outcomes test-workflow-output test-composer-updates test-composite-action-shell \
+    test-ci-gates test-analyzer-workflow test-composer-cache test-ci-workflow-steps \
+    test-standalone-workflow-steps test-docker-image-workflow test-cve-remediation \
     configuration generate-jwt-keys run-tests-php run-tests-phpdbg infection phpmetrics phpcs \
     ecs ecs-fix phpinsights phplint php-parallel-lint psalm psalm-shepherd psalm-github \
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \
