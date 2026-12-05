@@ -1,0 +1,12 @@
+diff --git a/src/Bundle/SymfonyConsoleFormExtension.php b/src/Bundle/SymfonyConsoleFormExtension.php
+--- a/src/Bundle/SymfonyConsoleFormExtension.php
++++ b/src/Bundle/SymfonyConsoleFormExtension.php
+@@ -5,7 +5,7 @@ namespace Matthias\SymfonyConsoleForm\Bundle;
+ use Symfony\Component\Config\FileLocator;
+ use Symfony\Component\DependencyInjection\ContainerBuilder;
+ use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+-use Symfony\Component\HttpKernel\DependencyInjection\Extension;
++use Symfony\Component\DependencyInjection\Extension\Extension;
+ 
+ final class SymfonyConsoleFormExtension extends Extension
+ {

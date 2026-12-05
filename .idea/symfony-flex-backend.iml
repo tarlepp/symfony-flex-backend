@@ -200,6 +200,8 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/sebastian/file-filter" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/polyfill-php86" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/sebastian/version-requirement" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/cweagans/composer-configurable-plugin" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/cweagans/composer-patches" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

@@ -15,6 +15,7 @@ application.
       * [Bundled development tools](#bundled-development-tools)
       * [Branch names and pull request titles](#branch-names-and-pull-request-titles)
       * [Composer PHP platform](#composer-php-platform)
+      * [Composer compatibility patches](#composer-compatibility-patches)
       * [Native PHP function calls](#native-php-function-calls)
       * [IDE](#ide)
       * [PHP Code Sniffer](#php-code-sniffer)
@@ -171,6 +172,56 @@ PHP runtime, and refresh their lockfiles after changing these settings.
 If `roave/security-advisories` rejects the configured PHP version, upgrade the
 runtime and Composer platform baseline rather than disabling security checks.
 Rebuilding the PHP container alone does not change Composer's platform override.
+
+### Composer compatibility patches [ᐞ](#table-of-contents)
+
+<a id="composer-compatibility-patches"></a>
+
+Composer Patches applies reviewed local patches declared in `composer.json`.
+Commit each patch in `patches/` together with its generated checksum in
+`patches.lock.json`. The plugin is a production dependency so patches also apply
+during `composer install --no-dev`. Git must be available; both PHP image
+targets already include it. Do not disable plugins during normal installation.
+
+The console-form patch replaces the deprecated HttpKernel extension base class
+with Symfony's DependencyInjection extension base class. It preserves the
+bundle's form services, console helpers, and compiler passes. Remove the patch
+and its declaration once an upstream release includes the equivalent fix, then
+regenerate the patch lock and verify a cold-cache test run.
+
+For normal installation, from the repository root on the Docker host with the
+development services running:
+
+```bash
+make install
+```
+
+The same target works from `/app` inside the PHP development container.
+Already-installed packages are not automatically repatched. For an existing
+checkout, or after intentionally editing this patch, enter the container from
+the Docker host:
+
+```bash
+make bash
+```
+
+Then, from `/app` inside the container:
+
+```bash
+composer patches-relock
+composer reinstall matthiasnoback/symfony-console-form --no-scripts
+composer patches-doctor
+bin/console cache:clear --env=dev --no-warmup
+phpunit --no-coverage tests/Integration/Decorator/StopwatchDecoratorTest.php
+```
+
+Regenerate the patch lock only when its definitions intentionally change.
+Reinstalling the named package reapplies the locked patch without forwarding a
+broad update to the tool projects. Scripts are skipped during that reinstall;
+the explicit cache clear and integration test verify the affected kernel boot.
+Use this targeted reinstall rather than `composer patches-repatch`: the latter
+runs a nested installation and can execute the repository's broad install hooks.
+Do not edit files under `vendor/` manually or suppress deprecations.
 
 ### Native PHP function calls [ᐞ](#table-of-contents)
 
