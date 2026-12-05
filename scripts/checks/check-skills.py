@@ -182,6 +182,7 @@ def markdown_slug(text: str) -> str:
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"`+", "", text)
+
     characters = []
 
     for character in text.lower():
@@ -210,6 +211,7 @@ def markdown_anchors(markdown_file: Path) -> set[str]:
 
         if not base_slug:
             continue
+
         # Repeated headings get numbered anchors; the first stays unsuffixed.
         duplicate_count = slug_counts[base_slug]
         slug_counts[base_slug] += 1
@@ -433,6 +435,7 @@ def main() -> int:
         default=Path(__file__).resolve().parents[2],
         help="repository root (defaults to this script's repository)",
     )
+
     args = parser.parse_args()
     root = args.root.resolve()
 

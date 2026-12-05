@@ -122,35 +122,42 @@ run_checks() {
 
 PRE_PR_CALLS="$temporary/calls"
 run_checks README.md
+
 grep -Fqx 'make lint-markdown grouped=1 xdebug=coverage run_target=lint-markdown' "$PRE_PR_CALLS"
 grep -Fqx 'make check-skills grouped=1 xdebug=coverage run_target=check-skills' "$PRE_PR_CALLS"
 grep -Fqx 'make ci-detect-changes grouped= xdebug=coverage run_target=ci-detect-changes' "$PRE_PR_CALLS"
 [ "$(grep -c '^make ' "$PRE_PR_CALLS")" -eq 3 ]
+
 if grep -Eq 'test-command-output|^docker ' "$PRE_PR_CALLS"; then
     printf 'Documentation-only selection ran unrelated tooling or Docker checks.\n' >&2
     exit 1
 fi
 
 MAKEFLAGS=--no-print-directory run_checks README.md
+
 [ "$(grep -c '^make ' "$PRE_PR_CALLS")" -eq 3 ]
 
 MAKEFLAGS='n --no-print-directory' run_checks README.md
+
 grep -Fq 'Skipping pre-PR checks in Make dry-run mode.' "$temporary/output"
 [ ! -s "$PRE_PR_CALLS" ]
 
 run_checks scripts/example.py
+
 grep -Fqx 'make test-command-output grouped=1 xdebug=coverage run_target=test-command-output' "$PRE_PR_CALLS"
 grep -Fqx 'make test-workflow-tool-updates grouped=1 xdebug=coverage run_target=test-workflow-tool-updates' "$PRE_PR_CALLS"
 grep -Fqx 'make lint-python grouped=1 xdebug=coverage run_target=lint-python' "$PRE_PR_CALLS"
 grep -Fqx 'make typecheck-python grouped=1 xdebug=coverage run_target=typecheck-python' "$PRE_PR_CALLS"
 grep -Fqx 'make ci-detect-changes grouped= xdebug=coverage run_target=ci-detect-changes' "$PRE_PR_CALLS"
 [ "$(grep -c '^make ' "$PRE_PR_CALLS")" -eq 5 ]
+
 if grep -q '^docker ' "$PRE_PR_CALLS"; then
     printf 'Tooling selection must use container-routed Make targets.\n' >&2
     exit 1
 fi
 
 run_checks $'scripts/example.py\ncompose.yaml'
+
 if ! awk '
     $0 == "[OK] Check Python types (make typecheck-python)" {
         previous = 1
@@ -179,8 +186,10 @@ status=0
 PRE_PR_CALLS="$temporary/calls" PRE_PR_FAIL_TARGET=lint-python \
     MOCK_CHANGED_FILES=scripts/example.py \
     bash "$repository/scripts/make/pre-pr-checks.sh" > "$temporary/output" 2>&1 || status=$?
+
 [ "$status" -eq 7 ]
 grep -Fq 'make lint-python grouped=1 xdebug=coverage run_target=lint-python' "$PRE_PR_CALLS"
+
 if grep -Fq 'make typecheck-python' "$PRE_PR_CALLS"; then
     printf 'A failed selected check did not stop subsequent checks.\n' >&2
     exit 1
@@ -189,6 +198,7 @@ fi
 status=0
 bash "$repository/scripts/make/pre-pr-checks.sh" --invalid \
     > "$temporary/output" 2>&1 || status=$?
+
 [ "$status" -eq 64 ]
 
 run_checks '' --all
@@ -202,13 +212,16 @@ for target in \
     run-tests-php phpmetrics docker-build-pre-pr-development docker-build-pre-pr-production; do
     grep -Eq "^make ${target} .*run_target=${target}$" "$PRE_PR_CALLS"
 done
+
 grep -Fqx 'make ci-detect-changes grouped= xdebug=coverage run_target=ci-detect-changes' "$PRE_PR_CALLS"
 grep -Fq 'script ci-validate-compose' "$PRE_PR_CALLS"
 grep -Fq 'script docker-images check-updates --advisory grouped=1' "$PRE_PR_CALLS"
+
 if grep -q '^docker buildx build ' "$PRE_PR_CALLS"; then
     printf 'Pre-PR image builds must use their Make targets.\n' >&2
     exit 1
 fi
+
 if ! awk '
     $0 == "[OK] Build development Docker image (make docker-build-pre-pr-development)" {
         if (getline <= 0 || $0 != "") exit 1
@@ -220,12 +233,15 @@ if ! awk '
     printf 'Expected one blank line between image builds.\n' >&2
     exit 1
 fi
+
 if grep -Fq 'unwanted log' "$temporary/output"; then
     printf 'Pre-PR output included a suppressed deprecation log.\n' >&2
     exit 1
 fi
+
 [ "$(grep -c 'deprecation.WARNING: visible warning' "$temporary/output")" -eq 2 ]
 [ "$(grep -c 'visible diagnostic' "$temporary/output")" -eq 2 ]
+
 if ! awk '
     $0 == "  [OK] Major reporting stays separate from automatic pin updates" {
         if (getline <= 0 || $0 != "[OK] Docker image tests: 98 scenarios passed") exit 1
@@ -241,10 +257,12 @@ if ! awk '
 fi
 
 run_checks $'composer.json\nconfig/packages/framework.yaml'
+
 if grep -Fq 'unwanted log' "$temporary/output"; then
     printf 'Selected pre-PR checks included a suppressed deprecation log.\n' >&2
     exit 1
 fi
+
 grep -Fq 'deprecation.WARNING: visible warning' "$temporary/output"
 
 for failed in docker-build-pre-pr-development docker-build-pre-pr-production; do
@@ -253,13 +271,16 @@ for failed in docker-build-pre-pr-development docker-build-pre-pr-production; do
     PRE_PR_CALLS="$temporary/calls" PRE_PR_FAIL_TARGET="$failed" \
         MOCK_CHANGED_FILES=Dockerfile \
         bash "$repository/scripts/make/pre-pr-checks.sh" > "$temporary/output" 2>&1 || status=$?
+
     [ "$status" -eq 7 ]
     grep -Fq "make $failed grouped=1 xdebug=coverage run_target=$failed" "$PRE_PR_CALLS"
+
     if [ "$failed" = docker-build-pre-pr-development ] &&
         grep -Fq 'make docker-build-pre-pr-production ' "$PRE_PR_CALLS"; then
         printf 'Production build ran after the development build failed.\n' >&2
         exit 1
     fi
+
     if grep -Fq 'Selected local pre-PR checks completed.' "$temporary/output"; then
         printf 'A failed image build reported successful completion.\n' >&2
         exit 1

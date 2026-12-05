@@ -53,10 +53,13 @@ function make-pick
     set -l selected (printf '%s\n' $records |
         fzf --no-multi --prompt='make> ' --header='Enter runs the selected target' --height=80%)
     or return $status
+
     test (count $selected) -eq 1; or return 1
 
     set -l fields (string split -m 1 \t -- "$selected")
+
     test (count $fields) -eq 2; or return 1
+
     string match -qr '^[a-zA-Z0-9][a-zA-Z0-9-]*$' -- "$fields[1]"; or return 1
 
     make "$fields[1]"

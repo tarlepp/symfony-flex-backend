@@ -40,6 +40,7 @@ if [[ -z "$containers" ]]; then
 fi
 
 mapfile -t ids <<< "$containers"
+
 (( ${#ids[@]} <= 5 )) || fail "too many PHP containers (limit 5)."
 
 for id in "${ids[@]}"; do

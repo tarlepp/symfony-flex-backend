@@ -90,6 +90,7 @@ if (( ${#manifests[@]} == 0 )); then
     echo '::error::No tool Composer manifests found.' >&2
     exit 1
 fi
+
 manifests+=(composer.json)
 
 for manifest in "${manifests[@]}"; do
@@ -102,6 +103,7 @@ done
 if [[ "$mode" == patch && "$old_version" == "$new_version" ]]; then
     for manifest in "${manifests[@]}"; do
         lockfile="${manifest%.json}.lock"
+
         if ! jq -e --arg version "$new_version" \
             '.require.php == ("^" + $version) and .config.platform.php == $version' \
             "$manifest" > /dev/null ||
@@ -116,6 +118,7 @@ if [[ "$mode" == patch && "$old_version" == "$new_version" ]]; then
         composer --working-dir="$(dirname "$manifest")" --no-interaction --no-plugins --no-scripts \
             validate --no-check-version
     done
+
     echo "PHP tag unchanged ($new_version); Composer baselines and lockfiles verified."
     exit 0
 fi
@@ -133,11 +136,13 @@ for manifest in "${manifests[@]}"; do
     printf 'Synchronizing %s for PHP %s -> %s\n' "$manifest" "$old_version" "$new_version"
     composer_command=(composer --working-dir="$(dirname "$manifest")" --no-interaction --no-plugins --no-scripts)
     before="$(locked_packages "${manifest%.json}.lock")"
+
     "${composer_command[@]}" config platform.php "$new_version"
     "${composer_command[@]}" require "php:^$new_version" --no-update
     "${composer_command[@]}" "${lock_args[@]}"
     "${composer_command[@]}" validate --no-check-version
     after="$(locked_packages "${manifest%.json}.lock")"
+
     if [[ "$before" != "$after" ]]; then
         printf '::error::Package versions or references changed in %s.\n' "${manifest%.json}.lock" >&2
         exit 1

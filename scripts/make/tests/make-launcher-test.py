@@ -53,7 +53,9 @@ class MakeLauncherTest(unittest.TestCase):
         )
 
         assert variables is not None
+
         names = variables.group(1).replace("\\", "").split()
+
         self.assertIn("COMPOSER_CACHE_DIR", names)
 
         for inherited in (False, True):
@@ -80,6 +82,7 @@ class MakeLauncherTest(unittest.TestCase):
             ["bash", "scripts/make/make-help.sh", "--targets"],
             cwd=ROOT, capture_output=True, text=True, check=True,
         )
+
         entries = dict(line.split("\t", 1) for line in result.stdout.splitlines())
 
         self.assertIn("ecs", entries)
@@ -107,6 +110,7 @@ class MakeLauncherTest(unittest.TestCase):
                     break
 
                 output += os.read(terminal, 8192)
+
                 plain = re.sub(rb"\x1b(?:\[[0-9;]*m|\(B)", b"", output)
 
                 if re.search(pattern, plain):
@@ -117,8 +121,11 @@ class MakeLauncherTest(unittest.TestCase):
         try:
             # A command round trip avoids depending on the user's prompt format.
             os.write(terminal, b"printf 'ready:%s\\n' MENU\n")
+
             expect(rb"ready:MENU\r?\n")
+
             os.write(terminal, b"make ec")
+
             expect(rb"ecs +ecs-fix")
         finally:
             try:
@@ -170,6 +177,7 @@ class MakeLauncherTest(unittest.TestCase):
                 self.assertEqual(result.stdout, "payload")
                 self.assertIn("diagnostic\n", result.stderr)
                 self.assertNotIn("make: ***", result.stderr)
+
                 label = "[OK] example" if status == 0 else f"[FAIL] example (exit {status})"
 
                 self.assertIn("\n\n" + label, result.stderr)
@@ -188,10 +196,12 @@ class MakeLauncherTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("No rule to make target", result.stderr)
+
         result = self.run_make("invalid make syntax\n")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing separator", result.stderr)
+
         result = self.run_make('all:\n\t@printf "ERROR: native diagnostic" >&2\n')
 
         self.assertEqual(result.returncode, 0)
@@ -220,7 +230,9 @@ class MakeLauncherTest(unittest.TestCase):
         ):
             with self.subTest(overrides=overrides):
                 self.makefile.write_text(recipe)
+
                 master, slave = pty.openpty()
+
                 process = subprocess.Popen(
                     ["bash", str(LAUNCHER), "--no-print-directory", "-f", str(self.makefile)],
                     cwd=self.root, env={**self.environment, "TERM": "xterm", **overrides},
@@ -243,12 +255,14 @@ class MakeLauncherTest(unittest.TestCase):
 
                 os.close(master)
                 process.communicate(timeout=10)
+
                 self.assertEqual(process.returncode, 0)
                 self.assertEqual(output, f"PROGRESS={expected}\r\n".encode())
 
         result = self.run_make(recipe)
 
         self.assertEqual(result.stderr, "PROGRESS=never\n")
+
         result = self.run_make(recipe, "PROGRESS=always")
 
         self.assertEqual(result.stderr, "PROGRESS=always\n")
@@ -267,6 +281,7 @@ class MakeLauncherTest(unittest.TestCase):
                     environment["OUTPUT_PROGRESS_SHARED"] = inherited
 
                 master, slave = pty.openpty()
+
                 process = subprocess.Popen(
                     ["bash", str(LAUNCHER), "--no-print-directory", "-f", str(self.makefile)],
                     cwd=self.root, env=environment, stderr=slave,
@@ -289,6 +304,7 @@ class MakeLauncherTest(unittest.TestCase):
 
                 os.close(master)
                 process.communicate(timeout=10)
+
                 self.assertEqual(process.returncode, 0)
                 self.assertEqual(output, f"shared={expected}\r\n".encode())
 
@@ -320,6 +336,7 @@ class MakeLauncherTest(unittest.TestCase):
         scripts = self.root / "scripts"
 
         self.copy_scripts("make/make.sh", "make/make-shell.sh", "make/bashrc.sh")
+
         home = self.root / "home"
 
         home.mkdir()
@@ -328,6 +345,7 @@ class MakeLauncherTest(unittest.TestCase):
             'all:\n\t@printf "user config: %s\\n" "$$USER_CONFIG_LOADED" >&2; '
             'printf "[FAIL] fixture\\n" >&2; exit 7\n'
         )
+
         result = subprocess.run(
             ["bash", "--rcfile", str(scripts / "make/bashrc.sh"), "-ic",
              'make --no-print-directory -f fixture.mk'],
@@ -371,6 +389,7 @@ class MakeLauncherTest(unittest.TestCase):
 
         config.mkdir(parents=True)
         (config / "config.fish").write_text("set -gx USER_CONFIG_LOADED yes\n")
+
         scripts = self.root / "scripts"
 
         self.copy_scripts("make/make.sh", "make/make-shell.fish")
@@ -378,6 +397,7 @@ class MakeLauncherTest(unittest.TestCase):
             'all:\n\t@printf "user config: %s\\n" "$$USER_CONFIG_LOADED" >&2; '
             'printf "[FAIL] fixture\\n" >&2; exit 7\n'
         )
+
         result = subprocess.run(
             ["fish", "--init-command", f"source {scripts / 'make/make-shell.fish'}",
              "-c", "make --no-print-directory -f fixture.mk"],
@@ -405,6 +425,7 @@ class MakeLauncherTest(unittest.TestCase):
             "make/targets/docker.mk",
             "output/command-output.sh", "output/native-output.sh", "output/native-output.py",
         )
+
         docker = bin_path / "docker"
 
         docker.write_text(
@@ -417,6 +438,7 @@ class MakeLauncherTest(unittest.TestCase):
             'fi\n'
         )
         docker.chmod(0o755)
+
         php = bin_path / "php"
 
         php.write_text('#!/bin/bash\nprintf "payload\\n"; printf "native failure\\n" >&2; exit 7\n')
@@ -426,6 +448,7 @@ class MakeLauncherTest(unittest.TestCase):
             calls = self.root / "docker-calls"
 
             calls.write_text("")
+
             environment = dict(
                 self.environment, PATH=f"{bin_path}:{os.environ['PATH']}",
                 DOCKER_CALLS=str(calls), GITHUB_WORKFLOW=workflow,
@@ -453,6 +476,7 @@ class MakeLauncherTest(unittest.TestCase):
 
             for status in ("php|exited|", "nginx|running|"):
                 calls.write_text("")
+
                 result = subprocess.run(
                     ["bash", str(scripts / "make/make.sh"), "--no-print-directory",
                      "APPLICATION_CONFIG=fixture", "INSIDE_DOCKER_CONTAINER=0", "check-requirements"],
@@ -479,6 +503,7 @@ class MakeLauncherTest(unittest.TestCase):
             "make/targets/lifecycle.mk", "make/targets/docker.mk",
             "output/command-output.sh", "output/native-output.py", "output/report-output.sh",
         )
+
         docker = bin_path / "docker"
 
         docker.write_text(
@@ -491,6 +516,7 @@ class MakeLauncherTest(unittest.TestCase):
             'fi\n'
         )
         docker.chmod(0o755)
+
         php = bin_path / "php"
 
         php.write_text(
@@ -503,6 +529,7 @@ class MakeLauncherTest(unittest.TestCase):
             'fi\n'
         )
         php.chmod(0o755)
+
         # These command-name files must never suppress routing or raw recipes.
         for name in ("phploc", "report-coveralls", "help"):
             (self.root / name).touch()
@@ -517,6 +544,7 @@ class MakeLauncherTest(unittest.TestCase):
                     with self.subTest(workflow=workflow, color=color, no_color=no_color,
                                       omitted=omitted, keep_going=keep_going):
                         calls.write_text("")
+
                         report = self.root / "build/phploc.json"
 
                         if report.exists():
@@ -583,6 +611,7 @@ class MakeLauncherTest(unittest.TestCase):
                              (ROOT / "Makefile").read_text(), re.M)
 
         self.assertTrue(targets)
+
         recipe = ".PHONY: " + " ".join(targets) + "\n" + "".join(
             f'{target}:\n\t@printf "[FAIL] {target}: native diagnostic\\\\n" >&2; exit 64\n'
             for target in targets
@@ -605,18 +634,24 @@ class MakeLauncherTest(unittest.TestCase):
     def test_default_development_shell_configs_load_repository_filter(self):
         self.copy_scripts("make/make.sh", "make/make-shell.sh", "make/make-shell.fish")
         self.makefile.write_text('all:\n\t@printf "[FAIL] native diagnostic\\n" >&2; exit 64\n')
+
         home = self.root / "home"
         fish_config = home / ".config/fish"
 
         fish_config.mkdir(parents=True)
+
         bash_hook = self.root / "make-hook.sh"
 
         bash_hook.write_text((ROOT / "docker/bash/make.sh").read_text().replace("/app/", str(self.root) + "/"))
+
         dockerfile = (ROOT / "Dockerfile").read_text()
 
         self.assertIn("echo 'source /app/docker/bash/make.sh' >> /home/dev/.bashrc", dockerfile)
+
         (home / ".bashrc").write_text(f'export USER_CONFIG_LOADED=yes\nsource "{bash_hook}"\n')
+
         fish_content = (ROOT / "docker/fish/config.fish").read_text()
+
         # Existing completions/thefuck are unrelated external startup dependencies.
         (fish_config / "config.fish").write_text(
             "set -gx USER_CONFIG_LOADED yes\n" +
@@ -642,6 +677,7 @@ class MakeLauncherTest(unittest.TestCase):
     def test_partial_stderr_lines_are_streamed_before_completion(self):
         # Keep the recipe alive after writing so the read proves output is streamed.
         self.makefile.write_text('all:\n\t@printf "Answer: " >&2; sleep 30\n')
+
         process = subprocess.Popen(
             ["bash", str(LAUNCHER), "--no-print-directory", "-f", str(self.makefile)],
             cwd=self.root, env=self.environment, stdout=subprocess.PIPE,
@@ -650,6 +686,7 @@ class MakeLauncherTest(unittest.TestCase):
 
         try:
             assert process.stderr is not None
+
             self.assertTrue(select.select([process.stderr], [], [], 5)[0])
             self.assertEqual(os.read(process.stderr.fileno(), 64), b"Answer: ")
         finally:
@@ -693,9 +730,11 @@ class MakeLauncherTest(unittest.TestCase):
                     self.assertTrue(select.select([process.stderr], [], [], 5)[0])
                     self.assertEqual(os.read(process.stderr.fileno(), 64), b"ready\n")
                     self.assertIsNone(process.poll())
+
                     # Background runners can pass ignored SIGINT through exec.
                     os.killpg(process.pid, signal.SIGTERM)
                     process.communicate(timeout=5)
+
                     self.assertNotEqual(process.returncode, 0)
                 finally:
                     # Descendants may retain the pipes after the launcher exits.

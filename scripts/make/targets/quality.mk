@@ -181,10 +181,13 @@ psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd; clear applicat
 
 composer-normalize: ## Normalize composer.json
 	$(call MUTATION_WARNING,Rewriting composer.json into normalized formatting)
+
 	@composer normalize $(ANSI_FLAG)
 
 ecs-fix: ## Fix PHP coding style with ECS
 	$(call MUTATION_WARNING,Applying coding-standard fixes to files under src and tests)
+
 	@php ./vendor/bin/ecs --version
+
 	@bash scripts/output/native-output.sh php ./vendor/bin/ecs $(ANSI_FLAG) src tests --clear-cache --fix
 endif

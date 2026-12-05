@@ -178,15 +178,6 @@ it does not invoke Make inside production. The stack target notes stopped nginx
 or MariaDB services and preserves failures from Docker and version queries.
 Neither target starts, recreates or stops services.
 
-For direct diagnostics from the repository root on the Docker host:
-
-```bash
-bash scripts/reports/tool-versions.sh --stack \
-    docker compose -f compose.yaml -f compose.prod.yaml
-docker compose -f compose.yaml -f compose.prod.yaml exec -T -w /app php \
-    bash scripts/reports/tool-versions.sh --production
-```
-
 For another production deployment, execute
 `bash scripts/reports/tool-versions.sh --production` from its `/app` directory inside
 the actual PHP container. This mode reports PHP, all loaded PHP extensions, and

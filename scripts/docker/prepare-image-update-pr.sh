@@ -29,6 +29,7 @@ stat=$(git diff --no-ext-diff --stat=160,120 -- Dockerfile 'docker/*/Dockerfile*
 # The PR action can restore the working tree; capture the verified changes first.
 {
     printf '## Proposed changes\n\n'
+
     if [ -n "$stat" ]; then
         printf '%s\n%s\n%s\n\n' '```text' "$stat" '```'
         printf '### Image pins and Doctrine server version\n\n%s\n' '```diff'
@@ -46,6 +47,7 @@ stat=$(git diff --no-ext-diff --stat=160,120 -- Dockerfile 'docker/*/Dockerfile*
         printf '\nChanged files (Composer lockfiles are listed when changed):\n\n%s\n%s\n%s\n\n' '```text' "$stat" '```'
         details=$(git diff --no-ext-diff --unified=0 -- Dockerfile 'docker/*/Dockerfile*' \
             composer.json 'tools/*/composer.json' config/packages/doctrine.yaml .github/workflows/main.yml)
+
         if [ -n "$details" ]; then
             printf 'Exact image, Composer configuration, and database configuration changes:\n\n%s\n%s\n%s\n' '```diff' "$details" '```'
         else
@@ -125,10 +127,12 @@ drift fails the check for manual review. Doctrine's configured server version
 and the CI MariaDB service pin are synchronized with the MariaDB Dockerfile,
 including when its tag is unchanged.
 EOF
+
     if [ -n "$PHP_READINESS_REPORT" ]; then
         printf '\n%s\n' "$PHP_READINESS_REPORT"
     else
         printf '\n## PHP minor upgrade readiness\n\n**Result: Unavailable**\n\nReason: No readiness evidence was received (readiness job: %s). No compatibility conclusion can be drawn; see the readiness job logs.\n' "$PHP_READINESS_RESULT"
     fi
+
     cat "$RUNNER_TEMP/docker-image-digests.md"
 } >> "$RUNNER_TEMP/docker-image-pr.md"
