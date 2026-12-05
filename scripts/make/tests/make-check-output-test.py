@@ -36,6 +36,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("docker-image-check-updates-advisory", "Docker image version checks (advisory)",
+     "./scripts/docker/docker-images.sh check-updates --advisory"),
+    ("docker-check-php-minor", "PHP minor readiness",
+     "./scripts/docker/docker-images.sh check-php-minor"),
     ("show-workflow-tool-pins", "Workflow-tool pin inventory",
      "python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json"),
     ("lint-composite-action-shell", "Composite action shell validation",

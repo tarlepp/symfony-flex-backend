@@ -1760,7 +1760,7 @@ To reproduce CI's advisory policy, run from the repository root on the Docker
 host:
 
 ```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
+make docker-image-check-updates-advisory
 ```
 
 Confirmed updates return zero with warnings; GitHub Actions also receives
@@ -1773,16 +1773,33 @@ PRs. Lookup and invalid update-pin errors remain nonzero, even alongside
 confirmed updates. Unknown or repeated update-check options return `64`. The
 default script and Make policy is unchanged.
 
-`bash scripts/docker/docker-images.sh check-php-minor` runs the read-only part of
-the PHP readiness job from the repository root on the Docker host. It checks the
-next stable minor against the project's existing Composer lockfiles in a temporary
-development image. No candidate and compatibility blockers return zero; registry
-or incomplete checks return nonzero. The workflow adds `--prepare` to write the
-PHP pin and Composer metadata only after the checks pass; the script itself
-never opens a PR. Build failures report compiler diagnostics when available.
-Actions and the routine update PR share readiness evidence with different
-prominence; missing reports are explicitly unavailable. See the [workflow guide][image-maintenance]
-for what the result means.
+`make docker-check-php-minor` runs the read-only part of the PHP readiness job from
+the repository root on the Docker host. It checks the next stable minor against
+the project's existing Composer lockfiles in a temporary development image. No
+candidate and compatibility blockers return zero; registry or incomplete checks
+return nonzero. The workflow adds `--prepare` to write the PHP pin and Composer
+metadata only after the checks pass; the script itself never opens a PR. Build
+failures report compiler diagnostics when available. Actions and the routine
+update PR share readiness evidence with different prominence; missing reports are
+explicitly unavailable. See the [workflow guide][image-maintenance] for what the
+result means.
+
+The readiness target uses a unique temporary image tag, removing the image when
+finished; build cache may remain. It neither starts shared services nor passes
+`--prepare`. With Docker, buildx, `jq` and `curl` available, run from the
+repository root on the Docker host:
+
+```bash
+make docker-check-php-minor
+make docker-image-check-updates-advisory IMAGE=php:8.5.13-fpm-trixie
+```
+
+For direct debugging from the same directory on the Docker host:
+
+```bash
+bash scripts/docker/docker-images.sh check-updates --advisory
+bash scripts/docker/docker-images.sh check-php-minor
+```
 
 Registry inspection retries transient errors up to three attempts, with 10 and
 20 second delays. The first `429` error prints a notification to authenticate

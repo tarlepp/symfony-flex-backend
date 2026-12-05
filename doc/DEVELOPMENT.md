@@ -365,7 +365,7 @@ the job. Existing base-pin and vulnerability checks remain blocking. To
 reproduce this policy from the repository root on the Docker host:
 
 ```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
+make docker-image-check-updates-advisory
 ```
 
 The local `make docker-image-check-updates` command retains its strict policy,

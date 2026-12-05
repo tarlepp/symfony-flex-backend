@@ -616,6 +616,8 @@ docker-builder-platforms    # Show platforms supported by current buildx
                             # builder
 docker-image-check-updates  # Report newer stable Docker Hub image versions
                             # (optional IMAGE; otherwise external Dockerfile images)
+docker-image-check-updates-advisory # Report updates as warnings; errors still fail (IMAGE optional)
+docker-check-php-minor      # Check next PHP minor with a temporary development image
 docker-image-digest         # Show multi-platform index digest for image
                             # (asks IMAGE)
 docker-image-verify-pins    # Verify external FROM and COPY image pins are
@@ -830,6 +832,34 @@ development container from the repository root:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --current-pins-md
+```
+
+Run Docker maintenance checks from the repository root on the Docker host with
+Docker, buildx, `jq` and `curl` available:
+
+```bash
+make docker-image-check-updates-advisory
+make docker-image-check-updates-advisory IMAGE=php:8.5.13-fpm-trixie
+make docker-check-php-minor
+```
+
+The advisory check reports updates without failing for availability alone;
+lookup and pin-validation errors still fail.
+
+The strict `make docker-image-check-updates` remains unchanged.
+
+PHP readiness builds a candidate development image under a unique temporary tag
+and checks existing lockfiles. The image is removed afterward, though build cache
+may remain. No candidate or compatibility blockers are advisory; incomplete
+checks fail.
+
+Neither target rewrites tracked files, prepares upgrades, nor starts shared
+services. A passing readiness report does not replace application tests or a
+production build. Direct host invocations:
+
+```bash
+bash scripts/docker/docker-images.sh check-updates --advisory
+bash scripts/docker/docker-images.sh check-php-minor
 ```
 
 To rebuild and start development, use a **host terminal**. Stop the running stack

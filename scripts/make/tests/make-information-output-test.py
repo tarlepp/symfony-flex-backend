@@ -662,8 +662,8 @@ exit 0
                     if group == "all":
                         self.assertEqual(entries, expected)
                         self.assertIn(
-                            "    docker-prune                    [DESTRUCTIVE] [HOST] Kill running containers across the host and\n"
-                            "                                                         prune unused Docker resources, including\n",
+                            "    docker-prune                        [DESTRUCTIVE] [HOST] Kill running containers across the host\n"
+                            "                                                             and prune unused Docker resources,\n",
                             plain,
                         )
                     self.assertTrue(all(len(line) <= 100 for line in plain.splitlines()), plain)
@@ -713,7 +713,7 @@ exit 0
                     by_group["lifecycle"],
                 )
                 self.assertIn(
-                    "    docker-prune                    [DESTRUCTIVE] [HOST] Kill running containers across the host and\n",
+                    "    docker-prune                        [DESTRUCTIVE] [HOST] Kill running containers across the host\n",
                     by_group["docker"],
                 )
                 for group, section in by_group.items():
@@ -1081,6 +1081,7 @@ exit 0
             )),
             ("docker", (
                 "docker-builder-platforms", "docker-image-check-updates",
+                "docker-image-check-updates-advisory", "docker-check-php-minor",
                 "docker-image-digest", "docker-image-verify-pins", "docker-setup-qemu",
                 "docker-build-multi-platform", "docker-build-platform",
                 "docker-build-pre-pr-development", "docker-build-pre-pr-production",

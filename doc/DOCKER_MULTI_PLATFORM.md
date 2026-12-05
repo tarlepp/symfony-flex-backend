@@ -305,6 +305,10 @@ and `jq`. The read-only update checker additionally requires `curl`.
   `IMAGE` to check a single image
 * `make docker-image-verify-pins` - verify that PHP, nginx and MariaDB base
   image pins are multi-platform and match their tags
+* `make docker-image-check-updates-advisory` - report confirmed updates without
+  failing; lookup and pin-validation errors still fail; optionally set `IMAGE`
+* `make docker-check-php-minor` - check the next PHP minor using a temporary
+  development image without preparing changes or rewriting tracked files
 * `make docker-image-update-pins` - apply minor/patch updates within the current
   major version and refresh existing Dockerfile digest pins
 * `make docker-builder-platforms` - show platforms supported by the buildx
@@ -371,7 +375,7 @@ For advisory maintenance checks, run from the repository root on the Docker
 host:
 
 ```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
+make docker-image-check-updates-advisory
 ```
 
 This mode returns `0` for confirmed updates, retaining yellow diagnostics and
@@ -592,10 +596,19 @@ for details. With Docker, buildx, `jq` and `curl`, run the read-only check from
 the repository root on the Docker host:
 
 ```bash
-bash scripts/docker/docker-images.sh check-php-minor
+make docker-check-php-minor
 ```
 
 The check builds a temporary development image only when there is a candidate.
+It uses a unique local image tag and removes that image afterward; Docker build
+cache may remain. It never starts or recreates shared services. For direct
+debugging from the same directory on the Docker host:
+
+```bash
+bash scripts/docker/docker-images.sh check-updates --advisory
+bash scripts/docker/docker-images.sh check-php-minor
+```
+
 It checks the existing lockfiles against the real PHP runtime, not Composer's
 simulated `config.platform.php`. An unavailable candidate or compatibility
 blocker is advisory; registry and incomplete check errors exit nonzero. A
