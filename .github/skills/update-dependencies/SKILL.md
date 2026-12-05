@@ -58,12 +58,10 @@ not Composer package upgrades; this tool-first ordering does not apply to them.
 Follow [update-symfony-recipes](../update-symfony-recipes/SKILL.md) without upgrading
 packages.
 
-Keep version-only updates in the owning declarative input: Composer
-manifests/locks, image references, workflow Action pins or the workflow-validator
-JSON manifest. Do not rewrite executable scripts or update tests to match the
-current real release. A required script or compatibility change is separate
-implementation work, not an automatic consequence of approving a version bump.
-The [tooling test conventions](../../../doc/TESTING.md#command-output-contracts)
+Keep version-only Composer updates in the owning manifests and lockfiles. Do not
+rewrite executable scripts or update tests to match the current real release. A
+required script or compatibility change is separate implementation work, not an
+automatic consequence of approving a version bump. The [tooling test conventions](../../../doc/TESTING.md#command-output-contracts)
 distinguish synthetic comparison fixtures from production pin validation.
 
 For weekly/manual automation, use **Actions > Update Composer packages** as
@@ -147,10 +145,6 @@ resolution. Keep this policy generic rather than pinning package names/versions.
   `make run-tests`.
 * For Docker and GitHub Actions updates, run their documented pin/update checks
   and relevant CI checks.
-* For workflow-validator metadata updates, follow [update-github-actions](../update-github-actions/SKILL.md)
-  and the [metadata-only regression guidance](../../../scripts/README.md#github-workflow-validator).
-  Preserve both platform checksums and source tag/commit verification; offline
-  fixtures do not establish that real upstream assets are valid.
 * For Composer automation changes, run `make lint-workflows`, including its
   offline Composer/issue suite and real network-disabled solver fixture, plus
   Python lint/type checks. Hosted scheduling, credentials and actual publication
