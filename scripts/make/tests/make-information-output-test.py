@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make test-command-output
+#     make test-make-information-output
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/make/tests/make-information-output-test.py
 #
@@ -17,6 +18,8 @@
 #   fixture data. The suite does not upload reports or query a live registry.
 #
 # Callers:
+#   Makefile:
+#     - `test-make-information-output` target.
 #   Scripts:
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
@@ -1058,6 +1061,9 @@ exit 0
             ("tests", (
                 "test-command-output", "test-docker-images", "test-make-routing",
                 "test-workflow-tool-updates",
+                "test-command-output-core", "test-make-launcher", "test-make-check-output",
+                "test-make-quality-output", "test-make-lifecycle-output",
+                "test-make-information-output", "test-pre-pr-checks",
                 "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (

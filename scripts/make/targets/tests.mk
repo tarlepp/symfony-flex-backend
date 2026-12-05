@@ -8,6 +8,13 @@ $(call REGISTER_TARGET,test-command-output,tests,direct)
 $(call REGISTER_TARGET,test-docker-images,tests,direct)
 $(call REGISTER_TARGET,test-make-routing,tests,direct)
 $(call REGISTER_TARGET,test-workflow-tool-updates,tests,direct)
+$(call REGISTER_TARGET,test-command-output-core,tests,direct)
+$(call REGISTER_TARGET,test-make-launcher,tests,direct)
+$(call REGISTER_TARGET,test-make-check-output,tests,direct)
+$(call REGISTER_TARGET,test-make-quality-output,tests,direct)
+$(call REGISTER_TARGET,test-make-lifecycle-output,tests,direct)
+$(call REGISTER_TARGET,test-make-information-output,tests,direct)
+$(call REGISTER_TARGET,test-pre-pr-checks,tests,direct)
 else
 # Application tests and tooling regressions
 
@@ -67,4 +74,39 @@ test-workflow-tool-updates: ## Test Action and workflow-tool update discovery of
 	@bash scripts/output/command-output.sh "Workflow tool update regressions (offline)" \
 		$(INDENT_OUTPUT) \
 		env -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+
+test-command-output-core: ## Test shared command output and streaming offline
+	@bash scripts/output/command-output.sh "Shared command output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/output/tests/command-output-test.py
+
+test-make-launcher: ## Test Make launcher and shell integration offline
+	@bash scripts/output/command-output.sh "Make launcher regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/make/tests/make-launcher-test.py
+
+test-make-check-output: ## Test Make check command output offline
+	@bash scripts/output/command-output.sh "Make check output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/make/tests/make-check-output-test.py
+
+test-make-quality-output: ## Test Make quality and maintenance command output offline
+	@bash scripts/output/command-output.sh "Make quality output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/make/tests/make-quality-output-test.py
+
+test-make-lifecycle-output: ## Test Make lifecycle and Docker entrypoint output offline
+	@bash scripts/output/command-output.sh "Make lifecycle output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/make/tests/make-lifecycle-output-test.py
+
+test-make-information-output: ## Test Make help, information and report output offline
+	@bash scripts/output/command-output.sh "Make information output regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/make/tests/make-information-output-test.py
+
+test-pre-pr-checks: ## Test pre-PR check selection and routing offline
+	@bash scripts/output/command-output.sh "Pre-PR check selection regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE bash scripts/make/tests/pre-pr-checks-test.sh
 endif
