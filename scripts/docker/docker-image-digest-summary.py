@@ -72,6 +72,7 @@ def inspect(reference):
             ["docker", "buildx", "imagetools", "inspect", "--raw", reference],
             capture_output=True, text=True, timeout=60, check=True,
         )
+
         index = json.loads(result.stdout)
 
         if not isinstance(index, dict) or not isinstance(index.get("manifests"), list) or not index["manifests"]:
@@ -119,6 +120,7 @@ def render(value):
 def report(tag, old_digest, new_digest):
     """Print an overview and detailed index comparison, or an unavailable notice."""
     print(f"\n### <code>{html.escape(tag)}</code>\n")
+
     old, new = inspect(f"{tag}@{old_digest}"), inspect(f"{tag}@{new_digest}")
 
     if old is None or new is None:
@@ -206,6 +208,7 @@ def report(tag, old_digest, new_digest):
         status = "manifest changed" if first.get("digest") != second.get("digest") else "manifest unchanged"
 
         print(f"* <code>{safe_name}</code>: {status}.")
+
         old_annotations = first.get("annotations") or {}
         new_annotations = second.get("annotations") or {}
 
@@ -248,6 +251,7 @@ def main():
         ["git", "diff", "--no-ext-diff", "--unified=0", "--", "Dockerfile", "docker/*/Dockerfile*"],
         text=True, capture_output=True, check=True,
     )
+
     pins = changed_pins(result.stdout)
 
     print("## Digest-only image comparisons\n")
@@ -270,4 +274,5 @@ if __name__ == "__main__":
         main()
     except subprocess.CalledProcessError:
         print("Could not read the Dockerfile diff for the digest comparison.", file=sys.stderr)
+
         sys.exit(1)

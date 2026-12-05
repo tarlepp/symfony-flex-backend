@@ -112,6 +112,7 @@ def print_summary():
         suite = suite[0]
 
     totals = {key: 0 for key in ("tests", "assertions", "failures", "errors", "skipped")}
+
     # Read aggregate counts without also adding their nested suite counts.
     for node in ([suite] if suite.tag == "testsuite" else list(suite)):
         for key in totals:
@@ -145,6 +146,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
 
     parser.add_argument("operation", choices=operations)
+
     arguments = parser.parse_args()
 
     try:

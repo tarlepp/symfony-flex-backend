@@ -36,6 +36,7 @@ if [ "$#" -lt 2 ] || [[ ! "$mode" =~ ^(php|logs|idle)$ ]]; then
     output_status FAIL 'Usage: compose-context.sh <php|logs|idle> <docker compose command...>'
     exit 64
 fi
+
 shift
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -103,6 +104,7 @@ if [ "$mode" = php ] && [ "$matching_service_running" = false ]; then
     else
         output_status FAIL 'PHP Compose service is absent; start the development or CI service first'
     fi
+
     exit 1
 fi
 

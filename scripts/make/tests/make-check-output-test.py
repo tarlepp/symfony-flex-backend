@@ -174,6 +174,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             "make/make.sh",
         ):
             shutil.copyfile(ROOT / "scripts" / name, self.root / "scripts" / name)
+
         # Let the Python output filter run for real even though checks are stubs.
         fixture = (
             "#!/usr/bin/env bash\n"
@@ -228,6 +229,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         calls = self.root / "calls"
 
         calls.write_text("")
+
         environment = dict(
             os.environ, PATH=f"{self.root / 'bin'}:{os.environ['PATH']}",
             CALLS=str(calls), FIXTURE_STATUS=str(status), NO_COLOR=no_color,
@@ -266,6 +268,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         calls = self.root / "calls"
 
         calls.write_text("")
+
         result = subprocess.run(
             ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
              "INSIDE_DOCKER_CONTAINER=1", "INSIDE_CONTAINER_RUNTIME=0",
@@ -297,6 +300,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         ):
             with self.subTest(target=target):
                 calls.write_text("")
+
                 result = subprocess.run(
                     ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
                      "INSIDE_DOCKER_CONTAINER=1", target, *overrides],
@@ -316,6 +320,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         for action, executable in (("", ""), ("action.yml", ""), ("", "shellcheck")):
             with self.subTest(action=action, executable=executable):
                 calls.write_text("")
+
                 result = subprocess.run(
                     ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
                      "INSIDE_DOCKER_CONTAINER=1", "lint-composite-action-shell",
@@ -338,12 +343,15 @@ class MakeCheckOutputTest(unittest.TestCase):
                     result, calls = self.run_check(target, status)
 
                     self.assertIn("[RUN] " + label, result.stderr)
+
                     indent = "" if target in (
                         "docker-image-verify-pins", "show-action-pins", "show-workflow-tool-pins",
                         "test-report-summary",
                     ) else "  "
+
                     self.assertEqual(result.stdout, f"{indent}fixture stdout\n")
                     self.assertIn("fixture diagnostic", result.stderr)
+
                     arguments = command.partition(" ")[2] or command.removeprefix("./")
 
                     self.assertTrue(calls.strip().endswith(arguments), calls)
@@ -378,6 +386,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         calls = self.root / "calls"
 
         calls.write_text("")
+
         result = subprocess.run(
             ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
              "INSIDE_DOCKER_CONTAINER=1", "COLOR=never", "sync-composer-php",
@@ -401,12 +410,16 @@ class MakeCheckOutputTest(unittest.TestCase):
             'if [[ "${FAIL_COMPOSER:-0}" = 1 ]]; then echo "Composer failed" >&2; exit 7; fi\n'
         )
         composer.chmod(0o755)
+
         source = self.root / "old Dockerfile; literal"
+
         source.write_text(f"FROM php:8.5.12-fpm-trixie@sha256:{'a' * 64} AS php-upstream\n")
         (self.root / "Dockerfile").write_text(source.read_text())
+
         tool = self.root / "tools/example"
 
         tool.mkdir(parents=True)
+
         for directory in (self.root, tool):
             (directory / "composer.json").write_text(json.dumps({
                 "require": {"php": "^8.5.12"}, "config": {"platform": {"php": "8.5.12"}},
@@ -426,6 +439,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         self.assertNotIn("--next-minor", calls)
 
         (self.root / "Dockerfile").write_text(source.read_text().replace("8.5.12", "8.5.13"))
+
         updated, calls = self.run_check_with_sync_source(str(source))
 
         self.assertEqual(updated.returncode, 0, updated.stderr)
@@ -437,6 +451,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         self.assertNotIn("--next-minor", calls)
 
         (self.root / "Dockerfile").write_text(source.read_text().replace("8.5.12", "8.6.0"))
+
         failed, calls = self.run_check_with_sync_source(str(source))
 
         self.assertNotEqual(failed.returncode, 0)
@@ -446,6 +461,7 @@ class MakeCheckOutputTest(unittest.TestCase):
 
         (self.root / "Dockerfile").write_text(source.read_text())
         (tool / "composer.lock").unlink()
+
         failed, calls = self.run_check_with_sync_source(str(source))
 
         self.assertNotEqual(failed.returncode, 0)
@@ -461,6 +477,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         (self.root / "bin/python3").write_text(
             '#!/usr/bin/env bash\nexec /usr/bin/python3 "$@"\n'
         )
+
         reports = {
             "build/logs/junit.xml": '<testsuites><testsuite tests="4" assertions="8" '
                                   'failures="1" errors="0" skipped="1"/></testsuites>',
@@ -526,7 +543,9 @@ class MakeCheckOutputTest(unittest.TestCase):
                     self.assertEqual(result.stderr.count("::error file="), 4)
 
         self.assertFalse(any(path.is_file() for path in (self.root / "build").rglob("*")))
+
         (self.root / "build/logs/junit.xml").write_text("<testsuites>")
+
         result, _ = self.run_check("validate-junit-report")
 
         self.assertNotEqual(result.returncode, 0)
@@ -539,10 +558,13 @@ class MakeCheckOutputTest(unittest.TestCase):
                 with self.subTest(target=target, status=status):
                     direct, _ = self.run_check(target, status=status)
                     grouped, _ = self.run_check(target, status=status, run_target=target, grouped="1")
+
                     self.assertEqual(direct.returncode, grouped.returncode)
                     self.assertEqual(direct.stdout, grouped.stdout)
+
                     direct_stderr = direct.stderr
                     grouped_stderr = grouped.stderr.replace(f" (make {target})", "")
+
                     # Make's recipe error includes a line number, not part of the target output.
                     self.assertEqual(direct_stderr, grouped_stderr)
 
@@ -554,20 +576,26 @@ class MakeCheckOutputTest(unittest.TestCase):
                         "test-make-routing", status=status, grouped=grouped, merged=True,
                         run_target="test-make-routing" if grouped == "1" else "",
                     )
+
                     label = "Make container routing (offline mocked tests)"
+
                     if grouped == "1":
                         label += " (make test-make-routing)"
+
                     outcome = f"[OK] {label}" if status == 0 else f"[FAIL] {label} (exit 7)"
+
                     self.assertIn(f"  fixture diagnostic\n{outcome}\n", result.stdout)
                     self.assertNotIn(f"\n\n{outcome}", result.stdout)
 
     def test_dependency_checks_indent_their_native_output(self):
         for level in ("latest", "minor", "patch"):
             target = f"check-dependencies-{level}"
+
             for status in (0, 7):
                 with self.subTest(target=target, status=status):
                     direct, calls = self.run_check(target, status=status)
                     grouped, _ = self.run_check(target, status=status, run_target=target, grouped="1")
+
                     self.assertEqual(direct.returncode, grouped.returncode)
                     self.assertEqual(direct.stdout, "  fixture stdout\n")
                     self.assertEqual(grouped.stdout, direct.stdout)
@@ -584,6 +612,7 @@ class MakeCheckOutputTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("\033[34m[RUN]\033[0m " + label, result.stderr)
                 self.assertIn("\033[32m[OK]\033[0m " + label, result.stderr)
+
                 result, _ = self.run_check(target, color="always", no_color="1")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -597,9 +626,11 @@ class MakeCheckOutputTest(unittest.TestCase):
         )
 
         environment.pop("NATIVE_COLOR", None)
+
         command = ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
                    "INSIDE_DOCKER_CONTAINER=1", "check-requirements"]
         plain = "  Symfony Requirements Checker\n  [OK]\n"
+
         for color, no_color, emit_ansi, expected in (
             ("always", "", "0", True), ("never", "", "1", False),
             ("always", "1", "1", False), ("auto", "", "0", False),
@@ -666,6 +697,7 @@ class MakeCheckOutputTest(unittest.TestCase):
                         cwd=self.root, env=dict(environment, FIXTURE_STATUS=status),
                         capture_output=True, text=True, check=False,
                     )
+
                     stderr = re.sub(r"\x1b\[[0-9;]*m", "", result.stderr)
 
                     self.assertEqual(result.returncode == 0, status == "0", stderr)
@@ -682,6 +714,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         result, _ = self.run_check(
             "check-requirements", run_target="check-requirements"
         )
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(
             "[RUN] Application runtime requirements (make check-requirements)\n",
@@ -698,6 +731,7 @@ class MakeCheckOutputTest(unittest.TestCase):
         failed, _ = self.run_check(
             "check-requirements", status=7, run_target="check-requirements"
         )
+
         self.assertNotEqual(failed.returncode, 0)
         self.assertIn("  fixture diagnostic\n", failed.stderr)
         self.assertIn(

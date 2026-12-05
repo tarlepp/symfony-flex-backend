@@ -25,6 +25,7 @@ set -e
     else
         printf '## PHP minor upgrade readiness\n\n> [!WARNING]\n> PHP minor readiness summary was not confirmed; routine image updates remain separate.\n\n**Result: Unavailable**\n\nReason: Readiness summary publication did not succeed (summary step: %s; readiness job: %s). No compatibility conclusion can be drawn; see the readiness job logs.\n\n' "${PHP_READINESS_SUMMARY:-unavailable}" "$PHP_READINESS_RESULT"
     fi
+
     bash scripts/ci/ci-workflow-overview.sh \
         "Core CI's Docker image version report lists major upgrades for manual review." \
         'Maintenance container' "$BOOTSTRAP" \
@@ -38,6 +39,7 @@ set -e
         'Pull request action' "$PULL_REQUEST"
 
     printf "\n## Pull request\n\nBase branch: \`%s\`\n\n" "$BASE_BRANCH"
+
     if [ "$PULL_REQUEST" != success ]; then
         printf 'No confirmed pull request result (action outcome: %s).\n' "$PULL_REQUEST"
     elif [ -n "$PR_URL" ]; then
@@ -49,6 +51,7 @@ set -e
     fi
 
     printf '\n'
+
     if [ "$DETAILS" = success ]; then
         cat "$RUNNER_TEMP/docker-image-changes.md"
     else

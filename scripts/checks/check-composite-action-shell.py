@@ -84,6 +84,7 @@ def main():
 
     parser.add_argument("--shellcheck", required=True)
     parser.add_argument("actions", nargs="+", type=Path)
+
     args = parser.parse_args()
 
     status = 0

@@ -81,6 +81,7 @@ class CommandOutputTest(unittest.TestCase):
             environment.update(extra_environment)
 
         master, slave = pty.openpty()
+
         process = subprocess.Popen(
             command, env=self.environment(**environment), cwd=ROOT,
             stdout=slave if stdout_terminal else subprocess.PIPE, stderr=slave,
@@ -106,6 +107,7 @@ class CommandOutputTest(unittest.TestCase):
             stdout = b""
         else:
             assert process.stdout is not None
+
             stdout = process.stdout.read()
 
         return process.wait(timeout=10), output, stdout
@@ -139,29 +141,37 @@ class CommandOutputTest(unittest.TestCase):
                      f"printf 'detail\\n' >&2; exit {status}"],
                     OUTPUT_COMPACT_TOP_LEVEL="1",
                 )
+
                 suffix = "" if status == 0 else " (exit 7)"
+
                 self.assertEqual(result.returncode, status)
                 self.assertEqual(result.stderr, f"[RUN] top\ndetail\n[{outcome}] top{suffix}\n")
+
         nested = self.run_command(
             ["bash", "-c", 'source scripts/output/command-output.sh; '
              'OUTPUT_STATUS_INDENT="  " output_run inner bash -c \'echo detail >&2\''],
             OUTPUT_COMPACT_TOP_LEVEL="1",
         )
+
         self.assertEqual(nested.returncode, 0)
         self.assertEqual(nested.stderr, "  [RUN] inner\ndetail\n\n  [OK] inner\n")
+
         child = self.run_command(
             ["bash", str(HELPER), "outer", "bash", "-c",
              'source scripts/output/command-output.sh; output_run inner true'],
             OUTPUT_COMPACT_TOP_LEVEL="1",
         )
+
         self.assertEqual(child.returncode, 0)
         self.assertEqual(child.stderr, "[RUN] outer\n[RUN] inner\n\n[OK] inner\n[OK] outer\n")
 
     def test_make_target_label_does_not_change_child_stream_indentation(self):
         command = ["bash", str(HELPER), "example", "bash", "-c",
                    "printf '  payload\\n::notice::fixture\\n'; printf '  diagnostic\\n' >&2"]
+
         direct = self.run_command(command, OUTPUT_RUN_TARGET="", OUTPUT_RUN_GROUPED="1")
         grouped = self.run_command(command, OUTPUT_RUN_TARGET="example", OUTPUT_RUN_GROUPED="1")
+
         self.assertEqual(direct.returncode, 0)
         self.assertEqual(grouped.returncode, 0)
         self.assertEqual(direct.stdout, "  payload\n::notice::fixture\n")
@@ -178,6 +188,7 @@ class CommandOutputTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, status)
                 self.assertEqual(result.stdout, "payload")
+
                 suffix = "" if status == 0 else (
                     f": cancelled (exit {status})" if status in (130, 143)
                     else f" (exit {status})"
@@ -197,6 +208,7 @@ class CommandOutputTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr,
                          "[RUN] first\n[OK] first\n\n[RUN] second\n[OK] second\n")
+
         result = self.run_command([
             "bash", "-c",
             'source scripts/output/command-output.sh; OUTPUT_RUN_GROUPED=1; '
@@ -228,6 +240,7 @@ class CommandOutputTest(unittest.TestCase):
             "[2026-11-24T11:32:04.469665+00:00] deprecation.INFO: noisy log"
         )
         warning = "[2026-11-24T11:32:04+00:00] deprecation.WARNING: keep"
+
         for status in (0, 7):
             with self.subTest(status=status):
                 result = self.run_command([
@@ -237,6 +250,7 @@ class CommandOutputTest(unittest.TestCase):
                     f"printf '  %s\\n%s\\n' '{deprecation}' '{warning}' >&2; "
                     f"printf 'ordinary diagnostic\\npartial' >&2; exit {status}",
                 ])
+
                 self.assertEqual(result.returncode, status)
                 self.assertEqual(result.stdout, f"{deprecation}\n")
                 self.assertEqual(result.stderr, f"{warning}\nordinary diagnostic\npartial")
@@ -250,6 +264,7 @@ class CommandOutputTest(unittest.TestCase):
             "printf '[2026-11-24T11:32:04+00:00] other.INFO: kept\\n' >&2; "
             "printf '[2026-11' >&2",
         ])
+
         self.assertEqual(result.returncode, 0)
         self.assertEqual(
             result.stderr, "[2026-11-24T11:32:04+00:00] other.INFO: kept\n[2026-11",
@@ -283,6 +298,7 @@ class CommandOutputTest(unittest.TestCase):
                 self.assertEqual(result.returncode, status)
                 self.assertEqual(result.stdout, "  \033[32mfirst\033[0m\n\n  partial\n")
                 self.assertEqual(result.stderr, "  warning\n")
+
         status, terminal, stdout = self.run_terminal([
             "python3", str(ROOT / "scripts/output/native-output.py"), "--indent",
             "bash", "-c", 'test -t 1 && test -t 2 && printf "terminal\\n"',
@@ -291,6 +307,7 @@ class CommandOutputTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn(b"  terminal\r\n", terminal)
         self.assertEqual(stdout, b"")
+
         result = self.run_command([
             "python3", str(ROOT / "scripts/output/native-output.py"), "--indent",
             "/nonexistent-workflow-validator",
@@ -308,6 +325,7 @@ class CommandOutputTest(unittest.TestCase):
             "printf ':' >&2; sleep 0.1; "
             "printf ':warning::annotation\\nordinary diagnostic\\n' >&2",
         ])
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout,
@@ -326,6 +344,7 @@ class CommandOutputTest(unittest.TestCase):
             "printf 'detail\\n\\n   \\033[32m[OK]\\033[0m success   \\n \\t\\n\\n'; "
             "printf 'first\\n\\nsecond\\n' >&2",
         ])
+
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "  detail\n     \033[32m[OK]\033[0m success\n")
         self.assertEqual(result.stderr, "  first\n\n  second\n")
@@ -336,6 +355,7 @@ class CommandOutputTest(unittest.TestCase):
             "bash", "-c",
             "printf 'detail\\n\\n   [OK] success   \\r\\n \\t\\r\\n\\n'",
         ])
+
         self.assertEqual(status, 0)
         self.assertIn(b"[OK] success", terminal)
         self.assertNotIn(b"\r\n\r\n", terminal)
@@ -350,10 +370,12 @@ class CommandOutputTest(unittest.TestCase):
 
         try:
             assert process.stdout is not None
+
             ready, _, _ = select.select([process.stdout], [], [], 0.8)
 
             self.assertTrue(ready, "Partial output must stream before the command exits")
             self.assertEqual(os.read(process.stdout.fileno(), 4096), b"  partial")
+
             stdout, stderr = process.communicate(timeout=5)
 
             self.assertEqual(process.returncode, 0)
@@ -390,6 +412,7 @@ class CommandOutputTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 64)
         self.assertIn("[FAIL] Usage:", result.stderr)
+
         result = self.run_command(["bash", str(NATIVE), "copilot-output-missing-tool"], COLOR="never")
 
         self.assertEqual(result.returncode, 127)
@@ -408,6 +431,7 @@ class CommandOutputTest(unittest.TestCase):
         try:
             assert process.stdout is not None
             assert process.stderr is not None
+
             self.assertTrue(select.select([process.stdout, process.stderr], [], [], 5)[0])
             self.assertEqual(process.stdout.read(5), b"ready")
             self.assertTrue(select.select([process.stderr], [], [], 5)[0])
@@ -449,6 +473,7 @@ class CommandOutputTest(unittest.TestCase):
                 )
 
                 self.assertEqual(process.wait(timeout=5), 0)
+
                 output = os.read(master, 4096)
 
                 self.assertEqual(output, b"\033[32mpayload\033[0m" if enabled else b"payload")
@@ -459,6 +484,7 @@ class CommandOutputTest(unittest.TestCase):
     def test_native_filter_requires_python_and_fails_explicitly(self):
         with tempfile.TemporaryDirectory(prefix="native-filter-test-") as directory:
             root = Path(directory)
+
             result = self.run_command(
                 ["/bin/bash", str(NATIVE), "/bin/bash", "-c", "printf payload"],
                 PATH=str(root), COLOR="never",
@@ -516,6 +542,7 @@ class CommandOutputTest(unittest.TestCase):
             )
 
             self.assertEqual(process.wait(timeout=5), 0)
+
             output = os.read(master, 4096)
 
             self.assertIn(str(process.pid).encode(), output)
@@ -534,6 +561,7 @@ class CommandOutputTest(unittest.TestCase):
         self.assertIn("command not found", result.stderr)
         self.assertIn("[FAIL] missing tool (exit 127)", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
+
         result = self.run_command(["bash", str(HELPER)])
 
         self.assertEqual(result.returncode, 64)
@@ -650,6 +678,7 @@ class CommandOutputTest(unittest.TestCase):
                 env=self.environment(), stdout=subprocess.PIPE, stderr=slave,
                 check=False,
             )
+
             output = os.read(master, 4096)
 
             self.assertEqual(result.returncode, 0)
@@ -674,9 +703,12 @@ class CommandOutputTest(unittest.TestCase):
 
                 try:
                     assert process.stdout is not None
+
                     self.assertTrue(select.select([process.stdout], [], [], 5)[0])
                     self.assertEqual(process.stdout.read(5), b"ready")
+
                     os.killpg(process.pid, interruption)
+
                     stdout, stderr = process.communicate(timeout=5)
 
                     self.assertEqual(process.returncode, 128 + interruption)
@@ -708,6 +740,7 @@ class CommandOutputTest(unittest.TestCase):
 
                 assert process.stdout is not None
                 assert process.stderr is not None
+
                 observed = {process.stdout: bytearray(), process.stderr: bytearray()}
                 expected = {
                     process.stdout: b"ready",
@@ -721,6 +754,7 @@ class CommandOutputTest(unittest.TestCase):
                         remaining = deadline - time.monotonic()
 
                         self.assertGreater(remaining, 0, "stream-mode child did not produce both streams")
+
                         ready, _, _ = select.select(list(observed), [], [], remaining)
 
                         self.assertTrue(ready, "stream-mode child did not produce both streams")
@@ -729,7 +763,9 @@ class CommandOutputTest(unittest.TestCase):
                             observed[stream].extend(os.read(stream.fileno(), 4096))
 
                     os.killpg(process.pid, interruption)
+
                     stdout, stderr = process.communicate(timeout=5)
+
                     actual_stdout = bytes(observed[process.stdout]) + stdout
                     actual_stderr = bytes(observed[process.stderr]) + stderr
 
@@ -769,6 +805,7 @@ class CommandOutputTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertNotIn(b"\033[K", output)
         self.assertRegex(output, rb"\033\[32m\[OK\]\033\[0m prompt \(took [0-9]+\.[0-9]s\)")
+
         status, output, _ = self.run_terminal(
             ["bash", str(HELPER), "unicode", "sleep", "0.4"],
             PROGRESS="auto", OUTPUT_PROGRESS_DELAY="0.1", LANG="C.UTF-8",
@@ -945,6 +982,7 @@ class CommandOutputTest(unittest.TestCase):
             f"source {HELPER}; output_status RUN own; sleep 0.5; echo detail; "
             "output_outcome WARN 'own outcome'; exit 1"
         )
+
         status, output, _ = self.run_terminal(
             ["bash", str(HELPER), "--progress", "checking", "bash", "-c", script],
             PROGRESS="auto", OUTPUT_PROGRESS_DELAY="0.1", COLOR="never",
@@ -987,6 +1025,7 @@ class CommandOutputTest(unittest.TestCase):
             OUTPUT_RUN_GROUPED="1", OUTPUT_RUN_GROUPED_SEPARATOR="0",
             OUTPUT_RUN_GROUPED_STARTED="1",
         )
+
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Pre-PR check selection tests passed.", result.stdout)
 
@@ -1014,6 +1053,7 @@ class CommandOutputTest(unittest.TestCase):
                 result.stderr.count(f"[OK]\033[0m reject update: {scenario}\n"), 1,
                 result.stderr,
             )
+
         self.assertIn("[OK]\033[0m empty candidate index is skipped\n", result.stderr)
         self.assertIn(
             "[OK]\033[0m empty candidate index is rejected without editing files\n",
@@ -1034,6 +1074,7 @@ class CommandOutputTest(unittest.TestCase):
             ["bash", str(SUITE)], COLOR="never", OUTPUT_RUN_GROUPED="1",
             OUTPUT_RUN_TARGET="test-docker-images", OUTPUT_RUN_TARGET_ACTIVE="1",
         )
+
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("[OK] Docker image tests:", result.stderr)
         self.assertNotIn("[FAIL]", result.stderr)
@@ -1042,12 +1083,15 @@ class CommandOutputTest(unittest.TestCase):
         result = self.run_command(["bash", str(SUITE)], COLOR="never")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
         groups = DOCKER_IMAGE_TEST_GROUPS
         lines = result.stderr.splitlines()
         headings = [line.strip() for line in lines if line.lstrip().startswith("[RUN]")]
+
         self.assertEqual(headings, ["[RUN] Docker image tests"] + [
             f"[RUN] {name}" for name, _ in groups
         ])
+
         for name, count in groups:
             with self.subTest(group=name):
                 start = lines.index(f"  [RUN] {name}")
@@ -1056,7 +1100,9 @@ class CommandOutputTest(unittest.TestCase):
                     line.strip() for line in lines[start + 1:end]
                     if line.startswith("    [OK]")
                 ]
+
                 self.assertEqual(len(scenarios), count)
+
         self.assertEqual(
             lines[-1],
             f"[OK] Docker image tests: {DOCKER_IMAGE_TEST_COUNT} scenarios passed",
@@ -1116,11 +1162,14 @@ class CommandOutputTest(unittest.TestCase):
             )
             content = SUITE.read_text()
             assertion = "grep -Fxq '  IMAGE input (no matching Dockerfile)'"
+
             self.assertEqual(content.count(assertion), 1)
+
             changed = content.replace(assertion, "grep -Fxq 'deliberately missing assertion'")
             suite = tests / SUITE.name
 
             suite.write_text(changed)
+
             result = self.run_command(["bash", str(suite)], COLOR="always")
 
             self.assertNotEqual(result.returncode, 0)
@@ -1186,9 +1235,11 @@ class CommandOutputTest(unittest.TestCase):
             marker = '    IMAGE="$image" bash "$SCRIPT" check-updates'
 
             self.assertEqual(content.count(marker), 1)
+
             suite = tests / SUITE.name
 
             suite.write_text(content.replace(marker, '    exit 9\n' + marker))
+
             result = self.run_command(["bash", str(suite)])
 
             self.assertEqual(result.returncode, 9)
@@ -1208,6 +1259,7 @@ class CommandOutputTest(unittest.TestCase):
             shutil.copyfile(HELPER, root / "scripts/output/command-output.sh")
             shutil.copyfile(ROOT / "scripts/tests/command-output-contract-test.sh",
                             root / "scripts/tests/command-output-contract-test.sh")
+
             python = root / "bin/python3"
 
             shutil.copyfile(ROOT / "scripts/output/native-output.py", root / "scripts/output/native-output.py")
@@ -1215,6 +1267,7 @@ class CommandOutputTest(unittest.TestCase):
                 ROOT / "scripts/tests/run-workflow-tests.py",
                 root / "scripts/tests/run-workflow-tests.py",
             )
+
             # Run the real output relay while recording or failing suite invocations.
             python.write_text(
                 '#!/bin/bash\n'
@@ -1223,12 +1276,14 @@ class CommandOutputTest(unittest.TestCase):
                 'if [[ "$2" == *"$FAIL_SUITE"* ]] && [ -n "$FAIL_SUITE" ]; then exit 7; fi\n'
             )
             python.chmod(0o755)
+
             routing = root / "scripts/make/tests/make-container-test.sh"
 
             routing.write_text(
                 '#!/bin/bash\nprintf "routing\\n" >> "$CALLS"\n'
                 'if [ "$FAIL_SUITE" = routing ]; then exit 7; fi\n'
             )
+
             pre_pr_test = root / "scripts/make/tests/pre-pr-checks-test.sh"
 
             pre_pr_test.write_text(
@@ -1243,6 +1298,7 @@ class CommandOutputTest(unittest.TestCase):
                 calls = root / "calls"
 
                 calls.write_text("")
+
                 result = self.run_command(
                     ["/bin/bash", str(root / "scripts/tests/command-output-contract-test.sh")],
                     PATH=f"{root / 'bin'}:{os.environ['PATH']}", CALLS=str(calls), FAIL_SUITE=failed,
@@ -1266,10 +1322,13 @@ class CommandOutputTest(unittest.TestCase):
                     self.assertIn("[OK] Command output contracts: 10 regression suites passed", result.stderr)
 
             python.unlink()
+
             dirname = shutil.which("dirname")
 
             assert dirname is not None, "dirname is required for this test"
+
             (root / "bin/dirname").symlink_to(dirname)
+
             result = self.run_command(
                 ["/bin/bash", str(root / "scripts/tests/command-output-contract-test.sh")],
                 PATH=str(root / "bin"),
@@ -1299,6 +1358,7 @@ class CommandOutputTest(unittest.TestCase):
             (root / "scripts/output").mkdir(parents=True)
             (root / "scripts/checks").mkdir(parents=True)
             (root / "scripts/make/tests").mkdir(parents=True)
+
             for name in (
                 "command-output.sh", "command-progress.py", "native-output.py"
             ):
@@ -1311,6 +1371,7 @@ class CommandOutputTest(unittest.TestCase):
                 ROOT / "scripts/tests/run-workflow-tests.py",
                 root / "scripts/tests/run-workflow-tests.py",
             )
+
             runner = root / "scripts/tests/command-output-contract-test.sh"
 
             shutil.copyfile(ROOT / "scripts/tests" / runner.name, runner)
@@ -1377,6 +1438,7 @@ class CommandOutputTest(unittest.TestCase):
                 OUTPUT_RUN_TARGET_ACTIVE="",
                 PROGRESS="always",
             )
+
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(
                 "[RUN] Command output contracts (offline fixtures) "

@@ -81,14 +81,18 @@ def changes(base, head):
     merge_base = subprocess.run(
         ["git", "merge-base", base, head], check=True, stdout=subprocess.PIPE,
     ).stdout.strip().decode("ascii")
+
     command = ["git", "diff", "--no-ext-diff", "--no-renames"]
+
     status = subprocess.run(
         [*command, "--name-status", "-z", merge_base, head, "--"], check=True, stdout=subprocess.PIPE,
     ).stdout.split(b"\0")
     numbers = subprocess.run(
         [*command, "--numstat", "-z", merge_base, head, "--"], check=True, stdout=subprocess.PIPE,
     ).stdout.split(b"\0")
+
     totals = {name: [0, 0, 0, 0, 0, 0] for name in AREAS}
+
     # With rename detection disabled, NUL-delimited name-status records are pairs.
     for kind, raw_path in zip(status[0:-1:2], status[1:-1:2], strict=True):
         path = Path(os.fsdecode(raw_path))
@@ -187,6 +191,7 @@ def main():
 
     parser.add_argument("--base", help="Full base commit ID for PR changes")
     parser.add_argument("--head", help="Full head commit ID for PR changes")
+
     args = parser.parse_args()
 
     if bool(args.base) != bool(args.head):
@@ -223,6 +228,7 @@ def main():
         extension = file_type(path)
         files_count, lines_count = statistics.get(extension, (0, 0))
         lines = text_line_count(path)
+
         statistics[extension] = (files_count + 1, lines_count + lines)
         areas[area(relative_path)][0] += 1
         areas[area(relative_path)][1] += lines
@@ -305,4 +311,5 @@ if __name__ == "__main__":
         main()
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Project statistics failed: {error}", file=sys.stderr)
+
         sys.exit(1)

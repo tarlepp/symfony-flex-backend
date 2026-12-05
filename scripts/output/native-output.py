@@ -131,6 +131,7 @@ class DeprecationInfoFilter:
                     self.state = "start"
 
                 continue
+
             if self.state == "pass":
                 output.append(value)
 
@@ -140,8 +141,10 @@ class DeprecationInfoFilter:
                 continue
 
             self.pending.append(value)
+
             candidate = bytes(self.pending).lstrip(b" \t")
             possible = True
+
             if candidate:
                 if candidate[:1] != b"[":
                     possible = False
@@ -149,6 +152,7 @@ class DeprecationInfoFilter:
                     date = candidate[1:]
                     year = date[:4]
                     possible = year.isdigit() or not year
+
                     if len(date) > 4:
                         possible = possible and date[4:5] == b"-" and all(
                             byte in b"0123456789T:.-+" for byte in date[4:]
@@ -159,9 +163,11 @@ class DeprecationInfoFilter:
                     possible = bool(self.timestamp.fullmatch(candidate[:end])) and (
                         self.marker.startswith(suffix) or suffix == self.marker
                     )
+
                     if possible and suffix == self.marker:
                         self.pending.clear()
                         self.state = "skip"
+
                         continue
 
             if not possible or value == 10 or len(self.pending) > 128:
@@ -172,6 +178,7 @@ class DeprecationInfoFilter:
         if final:
             output.extend(self.pending)
             self.pending.clear()
+
         return bytes(output)
 
 
@@ -188,6 +195,7 @@ class IndentFilter:
             if self.line_start:
                 if self.pending:
                     self.pending.append(value)
+
                     if bytes(self.pending) == b"::":
                         output.extend(self.pending)
                         self.pending.clear()
@@ -197,7 +205,9 @@ class IndentFilter:
                         output.extend(self.pending)
                         self.line_start = self.pending[-1] in (10, 13)
                         self.pending.clear()
+
                     continue
+
                 if value in (10, 13):
                     output.append(value)
                 elif value == ord(":"):
@@ -218,9 +228,11 @@ class IndentFilter:
                 output.extend(self.pending)
                 self.pending.clear()
                 self.line_start = False
+
             if not self.line_start:
                 output.extend(b"\n")
                 self.line_start = True
+
         return bytes(output)
 
 
@@ -243,20 +255,28 @@ class CompactStatusIndentFilter:
     def _status_state(self):
         """Return whether the buffered prefix is a complete or possible [OK] line."""
         position = 0
+
         while self.candidate[position : position + 1] == b"\x1b":
             if self.candidate[position : position + 2] != b"\x1b[":
                 return None if position + 1 == len(self.candidate) else False
+
             match = self.sgr.match(self.candidate, position)
+
             if match is None:
                 partial = self.candidate[position:]
+
                 return None if re.fullmatch(rb"\x1b\[[0-9;]*", partial) else False
+
             position = match.end()
 
         text = self.candidate[position:]
+
         if text == self.success_status:
             return True
+
         if len(text) <= len(self.success_status) and self.success_status.startswith(text):
             return None
+
         return False
 
     def feed(self, data, final=False):
@@ -270,7 +290,9 @@ class CompactStatusIndentFilter:
         for value in data:
             if self.checking_status:
                 self.candidate.append(value)
+
                 state = self._status_state()
+
                 if state is True:
                     self.pending_blank_lines = 0
                     output.extend(self.prefix)
@@ -288,11 +310,13 @@ class CompactStatusIndentFilter:
                     self.candidate.clear()
                     self.checking_status = False
                     self.status_line = False
+
                     if value == 10:
                         output.append(value)
                         self.line_start = True
                     else:
                         self.line_start = False
+
                 continue
 
             if self.line_start:
@@ -317,6 +341,7 @@ class CompactStatusIndentFilter:
                 else:
                     output.extend(self.trailing)
                     self.trailing.clear()
+
                 output.append(value)
                 self.line_start = True
                 self.status_line = False
@@ -337,6 +362,7 @@ class CompactStatusIndentFilter:
                 self.checking_status = False
             elif not self.line_start:
                 output.extend(self.trailing)
+
             self.pending_blank_lines = 0
             self.prefix.clear()
             self.trailing.clear()
@@ -384,6 +410,7 @@ def run(
             output_filter = (
                 DeprecationInfoFilter() if destination == 2 else PassThroughFilter()
             ) if suppress_deprecation_info else filter_type()
+
             readers[master] = (destination, output_filter)
             child_streams[destination] = slave
 
@@ -414,9 +441,11 @@ def run(
 
             if stream is None:
                 raise RuntimeError(f"Child process stream {destination} was not captured")
+
             output_filter = (
                 DeprecationInfoFilter() if destination == 2 else PassThroughFilter()
             ) if suppress_deprecation_info else filter_type()
+
             readers[stream.fileno()] = (destination, output_filter)
 
     def forward_signal(signum, _frame):
@@ -453,6 +482,7 @@ def run(
                     continue
 
                 selector.unregister(fd)
+
                 filtered = filter_output.feed(b"", final=True)
 
                 if filtered:
@@ -486,6 +516,7 @@ if __name__ == "__main__":
         "--indent", "--compact-status-spacing", "--suppress-deprecation-info",
     ):
         option = arguments.pop(0)
+
         if option == "--indent":
             indent = True
         elif option == "--compact-status-spacing":
@@ -495,11 +526,13 @@ if __name__ == "__main__":
 
     if suppress_deprecation_info and (indent or compact_status_spacing):
         print("--suppress-deprecation-info cannot be combined with indentation", file=sys.stderr)
+
         sys.exit(64)
 
     if compact_status_spacing:
         if not indent:
             print("--compact-status-spacing requires --indent", file=sys.stderr)
+
             sys.exit(64)
 
         filter_type = CompactStatusIndentFilter
@@ -513,6 +546,7 @@ if __name__ == "__main__":
             "<command> [arguments...]",
             file=sys.stderr,
         )
+
         sys.exit(64)
 
     sys.exit(run(arguments, filter_type, suppress_deprecation_info))

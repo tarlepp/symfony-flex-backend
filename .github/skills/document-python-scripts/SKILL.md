@@ -49,7 +49,7 @@ docstrings, detailed sections can move into comments while the purpose remains.
 # Usage:
 #   From the repository root on the Docker host:
 #     make check-skills
-#   Direct invocation inside the PHP development container:
+#   For exact checker-status diagnostics from the same root inside the container:
 #     python3 scripts/checks/check-skills.py
 ```
 
@@ -79,7 +79,9 @@ tests and runners:
 git ls-files '*.py'
 ```
 
-Review complete function bodies as well as file headers. Follow the
+Review complete function bodies as well as file headers, applying the
+[shared statement-separation rule](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+inside branches and test scenarios without changing multiline strings. Follow the
 [tooling skill](../maintain-development-tooling/SKILL.md) for behavior changes.
 
 Do not import a module merely to review documentation; imports may have effects.

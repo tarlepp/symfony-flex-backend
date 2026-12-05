@@ -41,21 +41,29 @@ WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/composer-updates.yml").read
 class ComposerUpdatesTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="composer-updates-")
+
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+
         self.reports = self.root / "build/composer-updates"
         self.reports.mkdir(parents=True)
+
         self.bin = self.root / "bin"
         self.bin.mkdir()
+
         (self.root / ".github").mkdir()
         (self.root / ".github/pull_request_template.md").write_bytes(
             (ROOT / ".github/pull_request_template.md").read_bytes(),
         )
+
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", MODE="",
                         UPDATE_RUN_URL="https://github.com/owner/repo/actions/runs/42")
+
         self.project(".")
         self.project("tools/analyzer")
+
         self.composer = self.bin / "composer"
+
         self.composer.write_text("""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -95,6 +103,7 @@ else:
 
     def project(self, name, section="require", constraint="1.2.3"):
         directory = self.root / name
+
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "composer.json").write_text(json.dumps({
             section: {"vendor/package": constraint, "php": "^8.5.13", "ext-json": "*"},
@@ -119,6 +128,7 @@ else:
                 manifest = json.loads((self.root / name / "composer.json").read_text())
                 requirements = manifest.get("require", {}) | manifest.get("require-dev", {})
                 package = "symfony/package" if "symfony/package" in requirements else "vendor/package"
+
                 projects.append({"path": name, "packages": [] if mode == "clean" else [
                     {"name": package, "version": "1.2.3", "latest": latest},
                 ]})
@@ -127,23 +137,34 @@ else:
 
     def discover(self, **environment):
         self.write_discovery(environment.get("MODE", ""))
+
         result = self.run_helper("discover", **environment)
+
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_exact_pins_minor_updates_major_inventory_and_tool_order(self):
         self.discover()
+
         majors = json.loads((self.reports / "majors.json").read_text())
+
         self.assertEqual({entry["project"] for entry in majors}, {".", "tools/analyzer"})
         self.assertTrue(all(entry["latest"] == "2.0.0" for entry in majors))
+
         original_root = (self.root / "composer.lock").read_text()
+
         result = self.run_helper("tools")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / "composer.lock").read_text(), original_root)
+
         result = self.run_helper("application")
+
         self.assertEqual(result.returncode, 0, result.stderr)
+
         result = self.run_helper("report")
+
         self.assertEqual(result.returncode, 0, result.stderr)
+
         body = (self.reports / "pr.md").read_text()
 
         self.assertIn("1.2.3 -> 1.4.0", body)
@@ -164,7 +185,9 @@ else:
         self.assertTrue(all("--no-install" in args for args in updates))
         self.assertTrue(all("--no-plugins" in args and "--no-scripts" in args for args in calls))
         self.assertTrue(all("vendor/transitive:>=2.1.0 <3.0.0" in args for args in updates))
+
         manifest = json.loads((self.root / "composer.json").read_text())
+
         self.assertEqual(manifest["require"]["php"], "^8.5.13")
         self.assertEqual(manifest["require"]["ext-json"], "*")
 
@@ -174,6 +197,7 @@ else:
 
         executable.write_bytes(original)
         self.discover(COMPOSER=str(executable))
+
         result = self.run_helper("application", COMPOSER=str(executable))
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -192,6 +216,7 @@ else:
             with self.subTest(path=name):
                 path = self.root / name
                 saved = self.root / "saved-input"
+
                 path.rename(saved)
                 path.symlink_to(saved, target_is_directory=saved.is_dir())
 
@@ -216,11 +241,15 @@ else:
             ("tools/analyzer", []),
         ):
             identifier = hashlib.sha256(project.encode()).hexdigest()
+
             (self.reports / f"changes-{identifier}.json").write_text(json.dumps(changes))
 
         result = self.run_helper("report")
+
         self.assertEqual(result.returncode, 0, result.stderr)
+
         body = (self.reports / "pr.md").read_text()
+
         self.assertIn("4 changed package entries across 1 Composer project", body)
         self.assertIn("1 direct, 3 transitive", body)
         self.assertIn("`vendor/direct`: 1.0.0 -> 1.1.0", body)
@@ -231,11 +260,13 @@ else:
         self.assertNotIn("includes lock metadata changes", body)
 
         (self.reports / f"changes-{hashlib.sha256(b'tools/analyzer').hexdigest()}.json").unlink()
+
         self.assertNotEqual(self.run_helper("report").returncode, 0)
 
     def test_existing_range_constraints_and_dev_sections_are_preserved(self):
         self.project(".", "require-dev", "^1.2")
         self.discover()
+
         result = self.run_helper("application")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -248,7 +279,9 @@ else:
         result = self.run_helper("application")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         manifest = json.loads((self.root / "composer.json").read_text())
+
         self.assertNotIn("require", manifest)
         self.assertEqual(manifest["require-dev"]["vendor/package"], "1.4.0")
         self.assertIn('"--dev"', (self.root / "calls").read_text())
@@ -259,14 +292,18 @@ else:
             data = json.loads(manifest.read_text())
             data["require"]["symfony/package"] = data["require"].pop("vendor/package")
             data["extra"] = {"symfony": {"require": "1.2.*"}}
+
             manifest.write_text(json.dumps(data))
+
             lock = project / "composer.lock"
             packages = json.loads(lock.read_text().replace("vendor/package", "symfony/package"))
+
             packages["packages"].append({"name": "symfony/transitive", "version": "1.2.1"})
             lock.write_text(json.dumps(packages))
 
         self.composer.write_text(self.composer.read_text().replace("vendor/package", "symfony/package"))
         self.discover()
+
         result = self.run_helper("application", MODE="symfony")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -279,6 +316,7 @@ else:
             with self.subTest(mode=mode):
                 self.project(".")
                 self.discover()
+
                 result = self.run_helper("application", MODE=mode)
 
                 self.assertNotEqual(result.returncode, 0)
@@ -289,19 +327,27 @@ else:
                         {"projects": [{"path": ".", "packages": []}, {"path": ".", "packages": []}]}):
             with self.subTest(payload=payload):
                 (self.reports / "latest.json").write_text(json.dumps(payload))
+
                 result = self.run_helper("discover")
+
                 self.assertNotEqual(result.returncode, 0)
 
         (self.reports / "latest.json").unlink()
+
         self.assertNotEqual(self.run_helper("discover").returncode, 0)
 
     def test_missing_locks_and_drift_after_discovery_are_blockers(self):
         self.discover()
         self.project(".", constraint="1.0.0")
+
         result = self.run_helper("application")
+
         self.assertNotEqual(result.returncode, 0)
+
         (self.root / "tools/analyzer/composer.lock").unlink()
+
         result = self.run_helper("discover")
+
         self.assertNotEqual(result.returncode, 0)
 
     def test_clean_run_reports_no_changes_without_empty_commits(self):
@@ -309,6 +355,7 @@ else:
 
         for phase in ("tools", "application", "report"):
             result = self.run_helper(phase, MODE="clean")
+
             self.assertEqual(result.returncode, 0, result.stderr)
 
         self.assertEqual((self.reports / "changes.md").read_text(), "No package updates.")
@@ -316,8 +363,10 @@ else:
 
     def test_major_issue_is_consolidated_reused_and_closed_issues_are_not_mutated(self):
         self.discover()
+
         marker = "<!-- composer-major-upgrades:" + hashlib.sha256(b"master").hexdigest() + " -->"
         gh = self.bin / "gh"
+
         gh.write_text("""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -342,13 +391,18 @@ else:
             with self.subTest(pages=pages):
                 (self.root / "issue-pages").write_text(json.dumps(pages))
                 (self.root / "gh-calls").unlink(missing_ok=True)
+
                 result = self.issue_script()
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 calls = (self.root / "gh-calls").read_text()
+
                 self.assertIn(f'"{method}"', calls)
                 self.assertIn("state=open", calls)
+
                 body = json.loads((self.root / "issue-body").read_text())["body"]
+
                 self.assertIn("`vendor/package` in `.`", body)
                 self.assertIn("`vendor/package` in `tools/analyzer`", body)
                 self.assertIn("not installed automatically", body)
@@ -356,11 +410,13 @@ else:
 
         (self.reports / "majors.json").write_text("[]")
         (self.root / "issue-pages").write_text(json.dumps([[{"number": 9, "body": marker}]]))
+
         self.assertEqual(self.issue_script().returncode, 0)
         self.assertIn("No outstanding stable", (self.root / "issue-body").read_text())
 
         (self.root / "issue-pages").write_text(json.dumps([[{"number": 9, "body": marker},
                                                           {"number": 10, "body": marker}]]))
+
         self.assertNotEqual(self.issue_script().returncode, 0)
         self.assertNotEqual(self.issue_script(GH_FAIL="1").returncode, 0)
 
@@ -374,9 +430,12 @@ else:
 
     def test_no_major_candidates_does_not_create_issue(self):
         self.discover(MODE="clean")
+
         gh = self.bin / "gh"
+
         gh.write_text('#!/bin/sh\n[ "$2" = "--paginate" ] || exit 99\nprintf \'[[]]\'\n')
         gh.chmod(0o755)
+
         result = self.issue_script()
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -398,6 +457,7 @@ else:
                 ["bash", str(helper), "composer-update"], cwd=self.root,
                 env=environment | credentials, text=True, capture_output=True, check=False,
             )
+
             self.assertEqual(result.returncode, status, result.stderr)
 
             if output:
@@ -407,6 +467,7 @@ else:
         guard = next(item["run"] for item in WORKFLOW["jobs"]["update"]["steps"] if item.get("id") == "details")
         guard = guard.replace("scripts/ci/package-maintenance.sh", str(PHASES))
         git = self.bin / "git"
+
         git.write_text("""#!/usr/bin/env python3
 import os, sys
 if sys.argv[1] == "diff":
@@ -438,6 +499,7 @@ else:
                 env=environment | {"CHANGED_PATHS": changed, "REMOTE_SHA": remote},
                 text=True, capture_output=True, check=False, timeout=10,
             )
+
             self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
     def test_publication_guard_covers_real_git_layers_and_both_rename_paths(self):
@@ -488,6 +550,7 @@ else:
                             *([name] if state != "untracked" else []),
                         ):
                             destination = root / path
+
                             destination.parent.mkdir(parents=True, exist_ok=True)
                             destination.write_text("original\n")
 
@@ -499,9 +562,12 @@ else:
                         git("config", "core.hooksPath", "/dev/null")
                         git("add", ".")
                         git("commit", "--quiet", "-m", "base")
+
                         source = git("rev-parse", "HEAD")
+
                         git("remote", "add", "origin", str(root))
                         git("checkout", "--quiet", "--detach")
+
                         path = root / name
 
                         if state in ("rename-in", "rename-out"):
@@ -509,6 +575,7 @@ else:
                                 (path, root / "tools/new/composer.json") if state == "rename-in"
                                 else (root / "composer.json", root / "scripts/renamed.sh")
                             )
+
                             new.parent.mkdir(parents=True, exist_ok=True)
                             old.rename(new)
                             git("add", "-A")
@@ -518,6 +585,7 @@ else:
                         elif state == "symlink-parent":
                             parent = path.parent
                             saved = root / "build/saved-tool"
+
                             saved.parent.mkdir(parents=True, exist_ok=True)
                             parent.rename(saved)
                             parent.symlink_to(saved, target_is_directory=True)
@@ -540,14 +608,18 @@ else:
                                     git("add", "--", name)
 
                         reports = root / f"build/{'composer-updates' if mode == 'composer' else 'cve-remediation'}"
+
                         reports.mkdir(parents=True, exist_ok=True)
+
                         output = root / "build/output"
+
                         result = subprocess.run(
                             ["bash", str(PHASES), mode, "verify"], cwd=root,
                             env=dict(self.env, SOURCE_SHA=source, BASE_BRANCH="master",
                                      GITHUB_OUTPUT=str(output)),
                             text=True, capture_output=True, check=False, timeout=10,
                         )
+
                         success = mode == "cve" if expected is None else expected
 
                         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
@@ -580,6 +652,7 @@ if layer == os.environ["FAIL_LAYER"]:
             for mode in ("composer", "cve"):
                 with self.subTest(layer=layer, mode=mode):
                     (self.root / "build/cve-remediation").mkdir(exist_ok=True)
+
                     result = self.run_phase(
                         mode, "verify", SOURCE_SHA="abc", BASE_BRANCH="master",
                         FAIL_LAYER=layer, GITHUB_OUTPUT=str(self.root / "output"),
@@ -593,21 +666,30 @@ if layer == os.environ["FAIL_LAYER"]:
     def test_workflow_schedule_permissions_scope_and_phase_order(self):
         self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch"})
         self.assertEqual(WORKFLOW[True]["schedule"], [{"cron": "43 5 * * 1"}])
+
         job = WORKFLOW["jobs"]["update"]
+
         self.assertEqual(job["permissions"], {"contents": "read", "issues": "write"})
+
         steps = job["steps"]
         names = [item["name"] for item in steps]
         checkout = next(item for item in steps if item["name"] == "Check out the selected branch")
+
         self.assertEqual(checkout["with"]["ref"], "${{ github.ref_name }}")
         self.assertFalse(checkout["with"]["persist-credentials"])
+
         check = next(item for item in steps if item["name"] == "Verify the selected commit")
+
         self.assertEqual(check["env"]["SOURCE_SHA"], "${{ github.sha }}")
         self.assertEqual(check["run"], "bash scripts/ci/package-maintenance.sh composer check-source")
         self.assertLess(names.index("Verify the selected commit"), names.index("Select Composer PR authentication"))
+
         discovery = next(item["run"] for item in steps if item["name"] == "Discover updates through existing Make checks")
+
         self.assertEqual(discovery, "bash scripts/ci/package-maintenance.sh composer discover")
         self.assertLess(names.index("Commit tool updates separately"),
                         names.index("Update and validate application packages"))
+
         pr = next(item for item in steps if item.get("id") == "pull-request")
 
         self.assertNotIn("github.token", pr["with"]["token"])
@@ -637,14 +719,19 @@ if layer == os.environ["FAIL_LAYER"]:
         git("config", "user.email", "fixture@example.com")
         git("add", "composer.json", "composer.lock", "tools/analyzer/composer.json", "tools/analyzer/composer.lock")
         git("commit", "-m", "base")
+
         source = git("rev-parse", "HEAD")
+
         git("update-ref", "refs/remotes/origin/master", source)
 
         self.assertEqual(self.run_phase("composer", "check-source", SOURCE_SHA=source).returncode, 0)
         self.assertNotEqual(self.run_phase("composer", "check-source", SOURCE_SHA="moved").returncode, 0)
         self.assertEqual(self.run_phase("cve", "check-source", SOURCE_SHA=source).returncode, 2)
+
         (self.root / "tools/analyzer/composer.lock").write_text('{"packages": []}')
+
         result = self.run_phase("composer", "commit-tools")
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(git("symbolic-ref", "--short", "HEAD"), "master")
         self.assertEqual(git("rev-list", "--count", "origin/master..HEAD"), "1")
@@ -658,6 +745,7 @@ if layer == os.environ["FAIL_LAYER"]:
 
     def mock_docker(self):
         docker = self.bin / "docker"
+
         docker.write_text("""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -671,23 +759,31 @@ print('{"projects":[]}')
 
     def test_extracted_discovery_calls_existing_make_targets_and_stops_on_failure(self):
         self.mock_docker()
+
         result = self.run_phase("composer", "discover")
+
         self.assertEqual(result.returncode, 0, result.stderr)
+
         calls = [json.loads(line) for line in (self.root / "docker-calls").read_text().splitlines()]
+
         self.assertEqual(len(calls), 3)
 
         for args, level in zip(calls, ("latest", "minor", "patch"), strict=True):
             self.assertEqual(args[:7], ["compose", "-f", "compose.yaml", "-f", "docker/ci-compose.yaml", "exec", "-T"])
             self.assertIn(f"check-dependencies-{level}", args)
             self.assertIn("COMPOSER_HOME=/tmp/composer", args)
+
             options = args[-1]
+
             self.assertIn("--format=json --locked --timeout=600", options)
             self.assertEqual("--ignore-platform-reqs" in options, level == "latest")
             self.assertEqual("--all" in options, level == "latest")
             self.assertEqual(json.loads((self.reports / f"{level}.json").read_text()), {"projects": []})
 
         (self.root / "docker-calls").unlink()
+
         result = self.run_phase("composer", "discover", DOCKER_FAIL="1")
+
         self.assertEqual(result.returncode, 7)
         self.assertEqual(len((self.root / "docker-calls").read_text().splitlines()), 1)
 
@@ -707,9 +803,13 @@ print('{"projects":[]}')
         ):
             with self.subTest(mode=mode, phase=phase):
                 result = self.run_phase(mode, phase)
+
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 call = json.loads((self.root / "docker-calls").read_text().splitlines()[-1])
+
                 self.assertEqual(call[-len(suffix):], suffix)
+
                 if phase != "prepare" or mode == "cve":
                     self.assertIn("COMPOSER=composer.json", call)
 
@@ -717,6 +817,7 @@ print('{"projects":[]}')
                     self.assertIn("UPDATE_RUN_URL" if mode == "composer" else "SOURCE_RUN_URL", call)
 
                 result = self.run_phase(mode, phase, DOCKER_FAIL="1")
+
                 self.assertEqual(result.returncode, 7)
 
         for mode, phase in (("bad", "tools"), ("cve", "install"), ("cve", "discover"),
@@ -744,9 +845,13 @@ sys.exit(99)
             for diff, add, commit, expected in (("0", "0", "0", 0), ("1", "0", "0", 0),
                                                  ("1", "7", "0", 7), ("1", "0", "7", 7)):
                 (self.root / "git-calls").unlink(missing_ok=True)
+
                 result = self.run_phase(mode, "commit-tools", DIFF_STATUS=diff, ADD_STATUS=add, COMMIT_STATUS=commit)
+
                 self.assertEqual(result.returncode, expected, result.stderr)
+
                 calls = [json.loads(line) for line in (self.root / "git-calls").read_text().splitlines()]
+
                 self.assertEqual(calls[0], ["add", "--", "tools/*/composer.json", "tools/*/composer.lock"])
                 self.assertEqual(any("commit" in call for call in calls), diff == "1" and add == "0")
 
@@ -761,13 +866,16 @@ sys.exit(99)
             for status, url in (("success", "https://github.com/owner/repo/pull/42"),
                                 ("success", ""), ("failure", "")):
                 summary.unlink(missing_ok=True)
+
                 result = self.run_phase(
                     mode, "overview", GITHUB_STEP_SUMMARY=str(summary), RESULT=status,
                     PRIOR_STATUS=status, SOURCE_URL="https://github.com/owner/repo/actions/runs/42",
                     PR_URL=url, BOOTSTRAP="success", PR_OUTCOME=status, EVENT_NAME="workflow_dispatch",
                     OVERVIEW_TITLE="Composer package maintenance",
                 )
+
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 body = summary.read_text()
 
                 if url:
@@ -783,10 +891,14 @@ sys.exit(99)
     def test_real_composer_solver_keeps_transitive_majors_bounded(self):
         """Use a local package repository to verify real --with solver semantics."""
         actual = shutil.which("composer", path=os.environ["PATH"])
+
         self.assertIsNotNone(actual)
         assert actual is not None
+
         project = self.root / "local"
+
         project.mkdir()
+
         candidates = [
             {"name": "vendor/package", "version": item, "type": "metapackage",
              "require": {"vendor/transitive": ">=1.0 <3.0"}}
@@ -798,7 +910,9 @@ sys.exit(99)
         manifest = {"name": "fixture/project", "require": {"vendor/package": "1.0.0"},
                     "repositories": [{"packagist.org": False}, {"type": "package", "package": candidates}]}
         path = project / "composer.json"
+
         path.write_text(json.dumps(manifest))
+
         environment = dict(os.environ, COMPOSER_DISABLE_NETWORK="1", XDEBUG_MODE="off")
 
         def solve(*arguments):
@@ -809,15 +923,21 @@ sys.exit(99)
             )
 
         result = solve("--with", "vendor/transitive:1.0.0")
+
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
         for requirement in ("1.2.0", "~1.0", "~1.0.0", "^1.0 || ^2.0", "1.0 - 2.0"):
             manifest["require"]["vendor/package"] = requirement
             path.write_text(json.dumps(manifest))
+
             constraint = " || ".join(f"{part.strip()}, >=1.0.0 <2.0.0" for part in requirement.split("||"))
+
             result = solve("--with", f"vendor/package:{constraint}",
                            "--with", "vendor/transitive:>=1.0.0 <2.0.0",
                            "--with-all-dependencies", "--prefer-stable")
+
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
             versions = {item["name"]: item["version"] for item in json.loads(
                 (project / "composer.lock").read_text(),
             )["packages"]}

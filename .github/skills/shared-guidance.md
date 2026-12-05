@@ -249,8 +249,11 @@ aligned with the implemented contract where affected. Before editing:
   repository.
 * Document an existing Make target first. For container-routed targets, show
   that Make works from the repository root on the host or inside the PHP
-  development container. Then show the supported direct script invocation,
-  labeled with its execution environment. Keep host-only targets on the host.
+  development container. Keep host-only targets on the host. Include a supported
+  direct script invocation only for a distinct implementation diagnostic or
+  integration need, such as exact script exit codes or a production image
+  without Make. Label that purpose and execution environment; do not duplicate
+  the normal Make use case under a generic "direct debugging" label.
 * Use relative links to existing Markdown files and valid heading or explicit
   anchors. Run `make check-skills` to check local links and anchors and
   `make lint-markdown` for Markdown style.

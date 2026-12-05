@@ -159,11 +159,13 @@ class Relay:
             frame = f"\033[34m{frame}\033[0m"
 
         self.screen(CLEAR + f"{frame} {text}".encode())
+
         self.drawn = True
 
     def clear(self):
         if self.drawn:
             self.screen(CLEAR)
+
             self.drawn = False
 
     def screen(self, data):
@@ -214,6 +216,7 @@ class Relay:
             sys.stderr.write(f"{self.command[0]}: Permission denied\n")
 
             return 126
+
         # Terminal interrupts reach the command's process group directly; wait for its outcome.
         signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -267,11 +270,13 @@ class Relay:
 
                 self.clear()
                 self.forward(self.sources[source], data)
+
                 self.line_start = data.endswith(b"\n")
                 last_output = now
 
             if child.poll() is not None:
                 finished = finished or now
+
                 # Stop after a quiet period if a descendant still holds a descriptor open.
                 if now - max(finished, last_output) >= DRAIN_IDLE:
                     break

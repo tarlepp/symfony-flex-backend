@@ -44,6 +44,7 @@ class CiGatesTest(unittest.TestCase):
     def setUpClass(cls):
         """Keep the original job text for assertions about workflow wiring."""
         cls.workflow = WORKFLOW.read_text()
+
         cls.jobs = dict(re.findall(
             r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)",
             cls.workflow, re.MULTILINE | re.DOTALL,
@@ -60,8 +61,11 @@ class CiGatesTest(unittest.TestCase):
                 with self.subTest(path=path, step=step.get("name")):
                     self.assertIsInstance(command, str)
                     self.assertNotIn("\n", command.strip())
+
                     tokens = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+
                     tokens.whitespace_split = True
+
                     self.assertFalse(
                         any(token in (";", "&", "&&", "|", "||", ";;") for token in tokens),
                         "Move executable shell logic into a named Bash script.",
@@ -94,6 +98,7 @@ class CiGatesTest(unittest.TestCase):
 
             for status in (0, 7):
                 summary.write_text("")
+
                 result = subprocess.run(
                     ["bash", str(helper), "run", "Example", "bash", "-c", command, "_", str(status)],
                     env=environment, text=True, capture_output=True, check=False,
@@ -115,6 +120,7 @@ class CiGatesTest(unittest.TestCase):
                 self.assertEqual(result.returncode, status)
                 self.assertEqual(result.stdout, "color=never native=never no_color=1\n```\n")
                 self.assertEqual(result.stderr, "diagnostic\n")
+
                 expected_heading = (
                     "<details>\n<summary>Example</summary>\n\n" if status == 0 else
                     "<details open>\n<summary>Example · failed</summary>\n\n"
@@ -128,6 +134,7 @@ class CiGatesTest(unittest.TestCase):
             output = root / "output"
 
             output.write_text("first\nsecond\n")
+
             result = subprocess.run(
                 ["bash", str(helper), "file", "Existing", str(output)],
                 env=environment, text=True, capture_output=True, check=False,
@@ -174,6 +181,7 @@ class CiGatesTest(unittest.TestCase):
                         self.assertIn("    first\n    second\n", summary.read_text())
 
             output.unlink()
+
             result = subprocess.run(
                 ["bash", str(helper), "file", "Missing", str(output)],
                 env=environment, text=True, capture_output=True, check=False,
@@ -181,6 +189,7 @@ class CiGatesTest(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("missing", result.stderr)
+
             result = subprocess.run(
                 ["bash", str(helper), "run", "Example", "true"],
                 env={**environment, "GITHUB_STEP_SUMMARY": str(root)},
@@ -220,6 +229,7 @@ class CiGatesTest(unittest.TestCase):
                     summary.write_text("")
                     command = ["bash", str(helper), mode, "Summary", str(source)]
                     environment = {**os.environ, "GITHUB_STEP_SUMMARY": str(summary)}
+
                     result = subprocess.run(command, env=environment, text=True, capture_output=True)
 
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -256,6 +266,7 @@ class CiGatesTest(unittest.TestCase):
                     summary.write_text("")
                     source.write_text(fixture.replace(next(line for line in fixture.splitlines()
                                                           if expected[-1] in line), ""))
+
                     result = subprocess.run(command, env=environment, text=True, capture_output=True)
 
                     self.assertNotEqual(result.returncode, 0)
@@ -270,14 +281,17 @@ class CiGatesTest(unittest.TestCase):
             ("test", "PhpMetrics", "metrics"),
         ):
             content = self.jobs[job]
+
             match = re.search(rf"^      - name: Publish {step} statistics\n(.*?)(?=^      - |\Z)",
                               content, re.MULTILINE | re.DOTALL)
 
             assert match is not None
+
             self.assertIn("STATISTICS_COLLAPSED: 'true'", match[1])
             self.assertIn(f"STATISTICS_SOURCE_STATUS: ${{{{ steps.{producer}.outcome }}}}", match[1])
 
         self.assertNotIn("STATISTICS_COLLAPSED", self.jobs["static-analyzers"])
+
         jobs = {
             "lint-configuration": {
                 "BOOTSTRAP": ("bootstrap", "Bootstrap"), "INFO": ("application-info", "Application information"),
@@ -359,6 +373,7 @@ class CiGatesTest(unittest.TestCase):
                 )
 
                 self.assertEqual(len(matches), 1)
+
                 step = matches[0]
                 condition = "!cancelled()"
 
@@ -394,6 +409,7 @@ class CiGatesTest(unittest.TestCase):
                 )
 
                 assert title_match is not None
+
                 title = title_match.group(1)
 
                 self.assertIn("OVERVIEW_COLLAPSED: 'true'", step)
@@ -438,6 +454,7 @@ class CiGatesTest(unittest.TestCase):
                 command = re.search(r"^        run: (.+)$", step, re.MULTILINE)
 
                 assert command is not None
+
                 shell = command[1]
                 variants = (
                     ("development", "production") if job in ("docker-build", "docker-scan")
@@ -461,6 +478,7 @@ class CiGatesTest(unittest.TestCase):
                         values[failed] = "failure"
 
                     summary = Path(directory) / "summary"
+
                     result = subprocess.run(
                         ["bash", "-euo", "pipefail", "-c", shell], cwd=WORKFLOW.parents[2],
                         env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary),
@@ -477,6 +495,7 @@ class CiGatesTest(unittest.TestCase):
                     )
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     output = summary.read_text()
 
                     self.assertTrue(output.startswith("<details>\n" if failed is None else "<details open>\n"))
@@ -616,6 +635,7 @@ class CiGatesTest(unittest.TestCase):
                                 "SARIF_ELIGIBILITY": "eligible", "AUTHENTICATION_ELIGIBLE": "true",
                                 **dict.fromkeys(outcomes, "success"), **overrides,
                             }
+
                             result = subprocess.run(
                                 ["bash", "-euo", "pipefail", "-c", shell], cwd=WORKFLOW.parents[2],
                                 env=environment, capture_output=True, text=True, check=False,
@@ -731,11 +751,13 @@ class CiGatesTest(unittest.TestCase):
                 summary = Path(directory) / "summary"
 
                 (Path(directory) / "docker-image-changes.md").write_text("## Proposed changes\n")
+
                 extra = dict(
                     RUNNER_TEMP=directory, BASE_BRANCH="master", PR_URL="", PR_OPERATION="",
                     PHP_READINESS_SUMMARY="", PHP_READINESS_RESULT="failure",
                     UPDATE_RESULT="unavailable",
                 )
+
                 scenarios = [("success", None, "")] + [
                     ("failure", variable, "") for variable in outcomes
                 ]
@@ -766,6 +788,7 @@ class CiGatesTest(unittest.TestCase):
                     )
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     output = summary.read_text()
                     heading = f"## {titles[filename]}"
 
@@ -801,6 +824,7 @@ class CiGatesTest(unittest.TestCase):
                 )
 
                 self.assertNotEqual(unavailable.returncode, 0)
+
                 missing = (
                     "image-update-overview.sh" if filename == "docker-image-updates.yml"
                     else "standalone-workflow-steps.sh"
@@ -895,10 +919,12 @@ class CiGatesTest(unittest.TestCase):
                 summary = root / "summary"
 
                 (root / "docker-image-changes.md").write_text("## Change report\n")
+
                 outcomes = dict.fromkeys(
                     ("BOOTSTRAP", "TESTS", "UPDATE", "VERIFY", "COMPOSER", "DOCTRINE",
                      "CI_MARIADB", "DETAILS", "PULL_REQUEST"), "success",
                 )
+
                 result = subprocess.run(
                     ["bash", "-euo", "pipefail", "-c", shell], cwd=WORKFLOW.parents[2],
                     env={**os.environ, **outcomes, "GITHUB_STEP_SUMMARY": str(summary),
@@ -969,6 +995,7 @@ class CiGatesTest(unittest.TestCase):
         condition = re.search(r"^        if: \$\{\{ (.+) \}\}$", scan, re.MULTILINE)
 
         assert condition is not None
+
         self.assertEqual(condition.group(1),
                          "!cancelled() && steps.build.outcome == 'success'")
 
@@ -983,6 +1010,7 @@ class CiGatesTest(unittest.TestCase):
                             ).replace("steps.build.outcome", repr(build_result)).replace(
                                 "&&", "and",
                             )
+
                             result = eval(expression, {"__builtins__": {}})
 
                             self.assertEqual(result, not cancelled and build_result == "success")
@@ -1043,6 +1071,7 @@ class CiGatesTest(unittest.TestCase):
                 with self.subTest(checker_status=status):
                     output = root / "output"
                     args = root / "args"
+
                     result = subprocess.run(
                         ["bash", "-euo", "pipefail", "-c", shell], cwd=root,
                         env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}",
@@ -1080,6 +1109,7 @@ class CiGatesTest(unittest.TestCase):
 
             docker.unlink()
             (root / "bash").symlink_to("/bin/bash")
+
             result = subprocess.run(
                 ["/bin/bash", "-euo", "pipefail", "-c", shell], cwd=root,
                 env={**os.environ, "PATH": str(root), "GITHUB_OUTPUT": str(root / "output")},
@@ -1180,12 +1210,15 @@ class CiGatesTest(unittest.TestCase):
         ):
             with self.subTest(job=job):
                 steps = self.jobs[job].split("    steps:\n", 1)[1]
+
                 if job == "ci-result":
                     steps, count = re.subn(
                         r"\n      - name: Block draft pull requests\n.*?(?=\n      - )",
                         "", steps, flags=re.DOTALL,
                     )
+
                     self.assertEqual(count, 1)
+
                 self.assertEqual(
                     steps.split("        env:\n", 1)[0],
                     "      - *harden_runner_step\n\n"
@@ -1207,6 +1240,7 @@ class CiGatesTest(unittest.TestCase):
                 if name in ("lint-configuration", "report"):
                     self.assertLess(body.index("name: Diagnose PHP container failure"),
                                     body.index("name: Stop PHP development container"))
+
                     condition = "failure()" + (
                         " && steps.bootstrap.outcome != 'skipped'" if name == "report" else ""
                     )
@@ -1228,9 +1262,11 @@ class CiGatesTest(unittest.TestCase):
         ))
 
         self.assertEqual(set(anchors), {"checkout_step", "checkout_full_history_step"})
+
         history_consumers = {"changes", "gitleaks", "lightweight-analyzers", "report", "statistics"}
 
         self.assertTrue(history_consumers <= self.jobs.keys())
+
         job_names = re.findall(
             r"^  ([\w-]+):$", self.workflow.split("jobs:\n", 1)[1], re.MULTILINE,
         )
@@ -1251,6 +1287,7 @@ class CiGatesTest(unittest.TestCase):
                         checkouts.append(step)
 
                 self.assertEqual(len(checkouts), 1)
+
                 depth = "0" if name in history_consumers else "1"
 
                 self.assertIn(f"          fetch-depth: '{depth}'\n", checkouts[0])
@@ -1268,7 +1305,9 @@ class CiGatesTest(unittest.TestCase):
 
                 (root / "ci").mkdir()
                 shutil.copyfile(WORKFLOW.parents[2] / "scripts" / script, root / script)
+
                 environment = {"PATH": os.environ["PATH"]}
+
                 missing_helper = subprocess.run(
                     ["bash", str(root / script)], cwd=WORKFLOW.parent, env=environment,
                     text=True, capture_output=True, check=False, timeout=10,
@@ -1276,10 +1315,12 @@ class CiGatesTest(unittest.TestCase):
 
                 self.assertNotEqual(missing_helper.returncode, 0)
                 self.assertIn("ci-gate-common.sh", missing_helper.stderr)
+
                 shutil.copyfile(
                     WORKFLOW.parents[2] / "scripts/ci/ci-gate-common.sh",
                     root / "ci/ci-gate-common.sh",
                 )
+
                 missing_inputs = subprocess.run(
                     ["bash", str(root / script)], cwd=WORKFLOW.parent, env=environment,
                     text=True, capture_output=True, check=False, timeout=10,
@@ -1368,6 +1409,7 @@ class CiGatesTest(unittest.TestCase):
                                       repr("owner/repo" if same_repo else "fork/repo")).replace(
                                 "github.repository", repr("owner/repo"),
                             ).replace("&&", "and")
+
                             result = eval(expression, {"__builtins__": {}})
 
                             self.assertEqual(result, not cancelled and image_result == "success"
@@ -1391,6 +1433,7 @@ class CiGatesTest(unittest.TestCase):
         self.assertIn("category: trivy-${{ matrix.target }}", upload)
         self.assertLess(scan.index("name: Generate PR image scan SARIF"),
                         scan.index("name: Upload PR image scan SARIF"))
+
         without_overview = re.sub(
             r"^      - name: Publish job overview\n.*?(?=^      - |\Z)",
             "", scan, flags=re.MULTILINE | re.DOTALL,
@@ -1426,7 +1469,9 @@ class CiGatesTest(unittest.TestCase):
                     )
 
                     assert action is not None
+
                     trivy_actions.add(action.group(1))
+
                     self.assertRegex(step, r"(?m)^          ignore-unfixed: '?true'?$")
                     self.assertIn("          vuln-type: 'os,library'\n", step)
                     self.assertIn("          severity: 'CRITICAL,HIGH'\n", step)
@@ -1463,6 +1508,7 @@ class CiGatesTest(unittest.TestCase):
                     image = tags[0].replace("${{ github.sha }}", sha).replace(
                         "${{ matrix.target }}", target,
                     )
+
                     tag = image.split(":", 1)[1]
 
                     self.assertRegex(tag, r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
@@ -1517,6 +1563,7 @@ class CiGatesTest(unittest.TestCase):
 
                 environment.update(EVENT_NAME=event,
                                    DOCUMENTATION_CHANGED="true", REF="refs/heads/master")
+
                 flags = re.findall(
                     r"^          (\w+): \$\{\{ needs\.changes\.outputs\.\w+ \}\}$",
                     self.jobs[job], re.MULTILINE,
@@ -1539,6 +1586,7 @@ class CiGatesTest(unittest.TestCase):
 
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertNotIn("::error::", result.stderr)
+
                 # Vary one result at a time so each rejection identifies its own dependency.
                 for name in result_names:
                     for status in ("success", "failure", "cancelled", "skipped", "", "unknown"):

@@ -78,11 +78,14 @@ def main():
     os.environ.pop("OUTPUT_RUN_GROUPED", None)
     os.environ.pop("OUTPUT_COMPACT_TOP_LEVEL", None)
     os.environ.pop("OUTPUT_STATUS_INDENT", None)
+
     test_indent = os.environ.pop("OUTPUT_TEST_INDENT", "  ")
 
     # Leave suite-specific arguments available to the imported module and unittest.
     path = sys.argv.pop(1)
+
     sys.argv[0] = path
+
     spec = importlib.util.spec_from_file_location("workflow_regressions", path)
 
     if spec is None or spec.loader is None:
