@@ -349,11 +349,12 @@ are reported separately. For timeouts, check network and DNS connectivity from
 the PHP development container before retrying; the time limits are unchanged.
 
 For CI, use the existing [`action-updates.yml`](../.github/workflows/action-updates.yml)
-workflow rather than adding a second checker workflow. It runs weekly and on
-manual dispatch, bootstraps the development container without Composer
+workflow rather than adding a second checker workflow. It runs daily at 06:17
+UTC and on manual dispatch, bootstraps the development container without Composer
 installation, and runs the checker inside that container. Updates
 (exit 1) are advisory; incomplete checks
-(exit 2) and unexpected failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows).
+(exit 2) and unexpected failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows)
+for manual-run instructions and where to inspect results.
 
 To reproduce the direct checker's exit status, run from the repository root on
 the Docker host with the development PHP service running:

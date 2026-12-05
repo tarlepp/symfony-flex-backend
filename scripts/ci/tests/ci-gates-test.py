@@ -993,7 +993,7 @@ class CiGatesTest(unittest.TestCase):
         workflow = (WORKFLOWS / "action-updates.yml").read_text()
 
         self.assertIn("  schedule:\n", workflow)
-        self.assertIn("    - cron: '17 6 * * 3'\n", workflow)
+        self.assertIn("    - cron: '17 6 * * *'\n", workflow)
         self.assertIn("  workflow_dispatch:\n", workflow)
         self.assertIn("permissions:\n  contents: read\n", workflow)
         self.assertIn("          persist-credentials: false\n", workflow)
