@@ -13,6 +13,8 @@
 #   commands use the existing CI PHP service; bootstrap/cleanup remain workflow steps.
 #   Discovery writes ignored build/composer-updates/{latest,minor,patch}.json
 #   through the existing Make targets. No application hooks or plugins are run.
+#   verify checks committed, staged, unstaged and non-ignored untracked paths
+#   separately. Renames expose both paths; removed/symlinked inputs are rejected.
 #
 # Environment:
 #   check-source verifies SOURCE_SHA; verify reads SOURCE_SHA/BASE_BRANCH and
@@ -131,19 +133,37 @@ case "$phase" in
         fi
         ;;
     verify)
-        git diff --name-only -z "$SOURCE_SHA" > "$reports/changed-paths"
+        # Separate layers prevent index/worktree reversions from hiding changes.
+        {
+            git diff --name-only --no-renames -z "$SOURCE_SHA" HEAD --
+            git diff --cached --name-only --no-renames -z HEAD --
+            git diff --name-only --no-renames -z --
+            git ls-files --others --exclude-standard -z
+        } > "$reports/changed-paths"
 
         while IFS= read -r -d '' path; do
-            case "$path" in
-                composer.json|composer.lock|tools/*/composer.json|tools/*/composer.lock) ;;
-                Dockerfile)
-                    if [[ "$mode" != cve ]]; then
-                        printf '::error::Unexpected package update path: %s\n' "$path" >&2
-                        exit 1
-                    fi
-                    ;;
-                *) printf '::error::Unexpected package update path: %s\n' "$path" >&2; exit 1 ;;
-            esac
+            if [[ "$path" != composer.json && "$path" != composer.lock &&
+                  ! "$path" =~ ^tools/[^/]+/composer\.(json|lock)$ &&
+                  ! ( "$mode" == cve && "$path" == Dockerfile ) ]]; then
+                printf '::error::Unexpected package update path: %s\n' "$path" >&2
+                exit 1
+            fi
+
+            if [[ ! -f "$path" || -L "$path" ]]; then
+                printf '::error::Package update must retain a regular file: %s\n' "$path" >&2
+                exit 1
+            fi
+
+            parent=$(dirname "$path")
+
+            while [[ "$parent" != . ]]; do
+                if [[ -L "$parent" ]]; then
+                    printf '::error::Symlinked package update directory: %s\n' "$parent" >&2
+                    exit 1
+                fi
+
+                parent=$(dirname "$parent")
+            done
         done < "$reports/changed-paths"
 
         remote_sha=$(git ls-remote --exit-code origin "refs/heads/$BASE_BRANCH" | cut -f1)

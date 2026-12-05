@@ -411,6 +411,8 @@ if sys.argv[1] == "diff":
         sys.stdout.write(path + "\\0")
 elif sys.argv[1] == "ls-remote":
     print(os.environ["REMOTE_SHA"] + "\\trefs/heads/master")
+elif sys.argv[1] == "ls-files":
+    pass
 else:
     sys.exit(99)
 """)
@@ -422,6 +424,9 @@ else:
             ("composer.json\ncomposer.lock\ntools/analyzer/composer.lock", "abc", 0),
             ("README.md", "abc", 1),
             ("symfony.lock", "abc", 1),
+            ("scripts/checks/workflow-validators.json", "abc", 1),
+            ("tools/nested/project/composer.lock", "abc", 1),
+            ("Dockerfile", "abc", 1),
             ("composer.lock", "new-base", 1),
             ("", "abc", 0),
         ):
@@ -431,6 +436,156 @@ else:
                 text=True, capture_output=True, check=False, timeout=10,
             )
             self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
+    def test_publication_guard_covers_real_git_layers_and_both_rename_paths(self):
+        cases = [
+            ("scripts/fixture.sh", state, False)
+            for state in (
+                "unstaged", "staged", "committed", "untracked",
+                "deleted", "staged-deletion", "committed-deletion",
+                "staged-reverted-worktree", "committed-reverted-worktree",
+                "committed-reverted-index", "rename-in", "rename-out",
+            )
+        ] + [
+            (path, "untracked", False) for path in (
+                "scripts/fixture.py", "scripts/fixture.js", "scripts/fixture.fish",
+                "scripts/extensionless", "scripts/with spaces.sh", "scripts/with\nnewline.py",
+                "-fixture.sh",
+                ".github/workflows/check.yml", "scripts/checks/workflow-validators.json",
+                "tools/nested/project/composer.lock",
+            )
+        ] + [
+            ("composer.lock", "unstaged", True),
+            ("composer.json", "staged", True),
+            ("tools/analyzer/composer.lock", "committed", True),
+            ("tools/new tool/composer.json", "untracked", True),
+            ("composer.lock", "deleted", False),
+            ("composer.json", "symlink", False),
+            ("tools/analyzer/composer.lock", "symlink-parent", False),
+            ("Dockerfile", "unstaged", None),
+            ("vendor/ignored.py", "untracked", True),
+            ("composer.lock", "clean", True),
+        ]
+
+        for mode in ("composer", "cve"):
+            for name, state, expected in cases:
+                with self.subTest(mode=mode, path=name, state=state):
+                    with tempfile.TemporaryDirectory(prefix="maintenance-guard-") as directory:
+                        root = Path(directory)
+
+                        def git(*args):
+                            return subprocess.run(
+                                ["git", *args], cwd=root, env=self.env, text=True,
+                                capture_output=True, check=True, timeout=10,
+                            ).stdout.strip()
+
+                        for path in (
+                            "composer.json", "composer.lock", "Dockerfile",
+                            "tools/analyzer/composer.json", "tools/analyzer/composer.lock",
+                            *([name] if state != "untracked" else []),
+                        ):
+                            destination = root / path
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            destination.write_text("original\n")
+
+                        (root / ".gitignore").write_text("/build/\n/vendor/\n")
+                        git("init", "--quiet", "--initial-branch=master")
+                        git("config", "user.name", "Fixture")
+                        git("config", "user.email", "fixture@example.com")
+                        git("config", "commit.gpgsign", "false")
+                        git("config", "core.hooksPath", "/dev/null")
+                        git("add", ".")
+                        git("commit", "--quiet", "-m", "base")
+                        source = git("rev-parse", "HEAD")
+                        git("remote", "add", "origin", str(root))
+                        git("checkout", "--quiet", "--detach")
+                        path = root / name
+
+                        if state in ("rename-in", "rename-out"):
+                            old, new = (
+                                (path, root / "tools/new/composer.json") if state == "rename-in"
+                                else (root / "composer.json", root / "scripts/renamed.sh")
+                            )
+                            new.parent.mkdir(parents=True, exist_ok=True)
+                            old.rename(new)
+                            git("add", "-A")
+                        elif state == "symlink":
+                            path.unlink()
+                            path.symlink_to(root / "composer.lock")
+                        elif state == "symlink-parent":
+                            parent = path.parent
+                            saved = root / "build/saved-tool"
+                            saved.parent.mkdir(parents=True, exist_ok=True)
+                            parent.rename(saved)
+                            parent.symlink_to(saved, target_is_directory=True)
+                        elif "deletion" in state or state == "deleted":
+                            path.unlink()
+                        elif state != "clean":
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            path.write_text("changed\n")
+
+                        if state.startswith(("staged", "committed")):
+                            git("add", "--", name)
+
+                            if state.startswith("committed"):
+                                git("commit", "--quiet", "-m", "maintenance")
+
+                            if "reverted" in state:
+                                path.write_text("original\n")
+
+                                if state.endswith("index"):
+                                    git("add", "--", name)
+
+                        reports = root / f"build/{'composer-updates' if mode == 'composer' else 'cve-remediation'}"
+                        reports.mkdir(parents=True, exist_ok=True)
+                        output = root / "build/output"
+                        result = subprocess.run(
+                            ["bash", str(PHASES), mode, "verify"], cwd=root,
+                            env=dict(self.env, SOURCE_SHA=source, BASE_BRANCH="master",
+                                     GITHUB_OUTPUT=str(output)),
+                            text=True, capture_output=True, check=False, timeout=10,
+                        )
+                        success = mode == "cve" if expected is None else expected
+
+                        self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+
+                        if not success:
+                            self.assertIn("::error::", result.stderr)
+                            self.assertFalse(output.exists())
+
+    def test_publication_inventory_failures_never_reach_remote_check_or_branch_output(self):
+        git = self.bin / "git"
+        git.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+with Path("git-calls").open("a") as out:
+    out.write(json.dumps(args) + "\\n")
+if args[0] == "ls-remote":
+    print("unexpected remote check", file=sys.stderr)
+    sys.exit(99)
+layer = "untracked" if args[0] == "ls-files" else (
+    "staged" if "--cached" in args else "committed" if "HEAD" in args else "unstaged"
+)
+if layer == os.environ["FAIL_LAYER"]:
+    print("fixture inventory failure", file=sys.stderr)
+    sys.exit(7)
+""")
+        git.chmod(0o755)
+
+        for layer in ("committed", "staged", "unstaged", "untracked"):
+            for mode in ("composer", "cve"):
+                with self.subTest(layer=layer, mode=mode):
+                    (self.root / "build/cve-remediation").mkdir(exist_ok=True)
+                    result = self.run_phase(
+                        mode, "verify", SOURCE_SHA="abc", BASE_BRANCH="master",
+                        FAIL_LAYER=layer, GITHUB_OUTPUT=str(self.root / "output"),
+                    )
+
+                    self.assertEqual(result.returncode, 7, result.stdout + result.stderr)
+                    self.assertIn("fixture inventory failure", result.stderr)
+                    self.assertNotIn("unexpected remote check", result.stderr)
+                    self.assertFalse((self.root / "output").exists())
 
     def test_workflow_schedule_permissions_scope_and_phase_order(self):
         self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch"})
