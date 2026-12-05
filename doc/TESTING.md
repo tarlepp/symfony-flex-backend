@@ -43,6 +43,16 @@ headers, and body on failure. An optional third argument adds custom context,
 such as the request payload; callers do not need to format the response again.
 Use the same HTTP status constants in test data providers.
 
+Name a data provider used by one test with the `dataProvider` prefix followed by
+the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`
+for `testThatDecodeWorksLikeExpected`. For a provider shared by multiple tests,
+use a name that describes their common data or behavior, such as
+`dataProviderValidUsers`, and document the test methods sharing it in the
+provider's docblock as a list, including inherited or overridden uses. Declare
+providers as public static methods. Group them at the end of the test class,
+after tests, lifecycle methods, and other helpers. When renaming one, update its
+`#[DataProvider(...)]` references, direct calls, and inherited consumers together.
+
 PHPUnit is configured with `failOnDeprecation="true"`. Reported deprecations,
 including those from dependencies, produce a nonzero exit code locally and fail
 the CI test job even when all assertions pass. Deprecation details remain

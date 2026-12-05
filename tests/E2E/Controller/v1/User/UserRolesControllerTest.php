@@ -42,7 +42,7 @@ final class UserRolesControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetRolesActionsReturns403ForInvalidUser')]
+    #[DataProvider('dataProviderTestThatGetUserRolesReturns403ForInvalidUser')]
     #[TestDox('Test that `GET /v1/user/$id/roles` request returns `403` when using invalid user `$u` + `$p`')]
     public function testThatGetUserRolesReturns403ForInvalidUser(string $id, string $u, string $p): void
     {
@@ -77,7 +77,7 @@ final class UserRolesControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetRolesReturns200ForRootRoleUser')]
+    #[DataProvider('dataProviderTestThatGetUserRolesReturns200ForRootRoleUser')]
     #[TestDox('Test that `GET /v1/user/$id/roles` request returns expected `$e` for root user')]
     public function testThatGetUserRolesReturns200ForRootRoleUser(string $id, string $e): void
     {
@@ -95,7 +95,7 @@ final class UserRolesControllerTest extends WebTestCase
     /**
      * @return Generator<int, array{0: string, 1: string, 2: string}>
      */
-    public static function dataProviderTestThatGetRolesActionsReturns403ForInvalidUser(): Generator
+    public static function dataProviderTestThatGetUserRolesReturns403ForInvalidUser(): Generator
     {
         yield [LoadUserData::$uuids['john-api'], 'john', 'password'];
 
@@ -219,7 +219,7 @@ final class UserRolesControllerTest extends WebTestCase
      *
      * @return Generator<int, array{0: string, 1: string}>
      */
-    public static function dataProviderTestThatGetRolesReturns200ForRootRoleUser(): Generator
+    public static function dataProviderTestThatGetUserRolesReturns200ForRootRoleUser(): Generator
     {
         $rolesService = self::getContainer()->get(RolesServiceInterface::class);
 
