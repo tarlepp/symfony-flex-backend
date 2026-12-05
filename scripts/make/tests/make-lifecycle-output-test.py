@@ -509,6 +509,7 @@ exit "${DOCKER_EXIT:-0}"
             "docker-kill-containers", "docker-remove-containers", "docker-remove-images",
             "docker-image-digest", "docker-image-verify-pins", "docker-image-check-updates",
             "docker-image-check-updates-advisory", "docker-check-php-minor",
+            "ci-diagnostics", "lint-compose",
             "docker-builder-platforms", "docker-build-platform", "docker-build-multi-platform",
             "docker-build-pre-pr-development", "docker-build-pre-pr-production", "docker-setup-qemu",
         )

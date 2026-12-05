@@ -648,6 +648,9 @@ lint-configuration          # Validate the configured application JSON
 lint-markdown               # Lint Markdown files
 lint-python                 # Lint Python files with Ruff
 lint-workflows              # Validate GitHub workflows, shell, and action metadata
+lint-compose                # Validate Compose variants and Dev Container JSON (CI PHP required)
+ci-diagnostics              # Inspect bounded CI PHP state without logs or environment
+check-composer-cache        # Check configured cache path and write access (COMPOSER_CACHE_DIR required)
 lint-composite-action-shell # Check one action's shell (ACTION_FILE and SHELLCHECK required)
 lint-yaml                   # Lint config YAML files
 local-configuration         # [OVERWRITE] Overwrite .env.local and
@@ -832,6 +835,43 @@ development container from the repository root:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --current-pins-md
+```
+
+Inspect CI state from the repository root on the Docker host:
+
+```bash
+make ci-diagnostics
+```
+
+This bounded check prints status, exit code, OOM and health only. No container
+is an explicit successful result; failed Docker queries fail. It never prints
+logs or environment, or starts services.
+
+With the CI PHP service already running, validate all Compose variants and Dev
+Container JSON, then check the mounted Composer cache:
+
+```bash
+make lint-compose
+GITHUB_WORKFLOW=local-ci make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
+```
+
+`lint-compose` is host-only and uses the existing CI service for JSON parsing.
+The cache target runs inside PHP; `GITHUB_WORKFLOW=local-ci` selects CI Compose
+when called from the host. Its path is forwarded by name. It may create the
+cache directory, but never installs dependencies or proves GitHub cache reuse.
+Missing, mismatched or unwritable paths fail. These targets do not start
+containers; do not start CI services alongside an incompatible local stack. For
+direct host debugging:
+
+```bash
+bash scripts/ci/ci-failure-diagnostics.sh
+bash scripts/ci/ci-validate-compose.sh
+```
+
+For direct cache debugging inside the CI PHP container from the repository root:
+
+```bash
+COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
 ```
 
 Run Docker maintenance checks from the repository root on the Docker host with

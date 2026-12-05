@@ -2,6 +2,7 @@ ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Configuration and information
 $(call REGISTER_TARGET,application-info,information,wrapped,,Read application information)
 $(call REGISTER_TARGET,ci-detect-changes,information,wrapped,,Preview CI validation selection)
+$(call REGISTER_TARGET,ci-diagnostics,information,host)
 $(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)
 $(call REGISTER_TARGET,project-stats,information,wrapped,,Read project statistics)
 $(call REGISTER_TARGET,tool-versions,information,wrapped,,Read development environment tool versions)
@@ -23,6 +24,14 @@ ci-detect-changes: ## Preview CI selection for committed changes (BASE_SHA=HEAD^
 			GITHUB_OUTPUT="$$output" \
 			GITHUB_STEP_SUMMARY= \
 			bash scripts/ci/ci-detect-changes.sh'
+
+ci-diagnostics: ## Inspect bounded CI PHP container state without logs or environment
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	@bash scripts/output/command-output.sh "CI PHP container diagnostics" \
+		$(INDENT_OUTPUT) bash scripts/ci/ci-failure-diagnostics.sh
+endif
 
 configuration: ## Display the current application configuration
 	@echo | jq -r . ${APPLICATION_CONFIG}

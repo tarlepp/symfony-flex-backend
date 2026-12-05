@@ -143,10 +143,10 @@ if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=
 fi
 
 # Docker maintenance modes stay on the host and never prepare upgrade changes.
-for target in docker-image-check-updates-advisory docker-check-php-minor; do
+for target in docker-image-check-updates-advisory docker-check-php-minor ci-diagnostics lint-compose; do
     : > "$DOCKER_CALLS"
     host_make -n "$target" > "$temporary/docker-mode-command"
-    grep -Fq './scripts/docker/docker-images.sh' "$temporary/docker-mode-command"
+    grep -Eq 'scripts/(docker/docker-images|ci/ci-failure-diagnostics|ci/ci-validate-compose).sh' "$temporary/docker-mode-command"
     if grep -q 'exec -T\|--prepare' "$temporary/docker-mode-command" || [ -s "$DOCKER_CALLS" ]; then
         echo "Docker maintenance modes must remain host-only and must not prepare upgrades." >&2
         exit 1
@@ -208,7 +208,7 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     install-tools local-configuration composer-normalize composer-require-checker composer-unused \
     phploc check-security check-action-updates show-action-pins show-workflow-tool-pins \
     lint-composite-action-shell check-workflow-tool-updates \
-    check-action-updates-strict project-stats configure-ci; do
+    check-action-updates-strict check-composer-cache project-stats configure-ci; do
     : > "$DOCKER_CALLS"
 
     if [ "$target" = tool-versions ]; then
@@ -250,6 +250,15 @@ host_make show-workflow-tool-pins TOOL_PINS_FILE='/app/pin file; literal.json'
 grep -Eq 'compose exec -T .*--env TOOL_PINS_FILE .*php bash scripts/make/make.sh show-workflow-tool-pins$' "$DOCKER_CALLS"
 if grep -q 'pin file; literal' "$DOCKER_CALLS"; then
     echo "Inventory paths must not be interpolated into Docker arguments." >&2
+    exit 1
+fi
+
+# CI cache checks use the CI Compose override and forward paths by name.
+: > "$DOCKER_CALLS"
+GITHUB_WORKFLOW=local-ci host_make check-composer-cache COMPOSER_CACHE_DIR='/home/dev/cache path; literal'
+grep -Eq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*--env COMPOSER_CACHE_DIR .*php bash scripts/make/make.sh check-composer-cache$' "$DOCKER_CALLS"
+if grep -q 'cache path; literal' "$DOCKER_CALLS"; then
+    echo "Composer cache paths must not be interpolated into Docker arguments." >&2
     exit 1
 fi
 

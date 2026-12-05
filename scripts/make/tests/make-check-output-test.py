@@ -36,6 +36,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("ci-diagnostics", "CI PHP container diagnostics",
+     "bash scripts/ci/ci-failure-diagnostics.sh"),
+    ("lint-compose", "Compose variants and Dev Container JSON",
+     "bash scripts/ci/ci-validate-compose.sh"),
+    ("check-composer-cache", "Composer cache configuration and write access",
+     "bash scripts/ci/check-composer-cache.sh"),
     ("docker-image-check-updates-advisory", "Docker image version checks (advisory)",
      "./scripts/docker/docker-images.sh check-updates --advisory"),
     ("docker-check-php-minor", "PHP minor readiness",
@@ -113,6 +119,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             "scripts/output",
             "scripts/checks",
             "scripts/docker",
+            "scripts/ci",
             "bin",
         ):
             (self.root / directory).mkdir(parents=True)
@@ -191,6 +198,8 @@ class MakeCheckOutputTest(unittest.TestCase):
             "scripts/make/tests/make-container-test.sh", "scripts/make/tests/pre-pr-checks-test.sh",
             "scripts/docker/docker-images.sh",
             "scripts/checks/check-action-updates.sh",
+            "scripts/ci/ci-failure-diagnostics.sh", "scripts/ci/ci-validate-compose.sh",
+            "scripts/ci/check-composer-cache.sh",
         ):
             file = self.root / name
 
