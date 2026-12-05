@@ -94,7 +94,10 @@ second architect invocation carries the approved plan and delegates to the
 implementer. Branch/base selection and treatment of existing work must also
 follow [shared guidance](../.github/skills/shared-guidance.md). When the design
 has multiple viable approaches, the lead presents concise pros and cons for each
-and clearly recommends one before asking for design approval.
+and clearly recommends one before asking for design approval. Before each user
+decision, the lead provides the brief context and relevant options required by
+[repository guidance](../AGENTS.md#clarification-and-documentation), while keeping
+each question focused and preserving the separate approval gates.
 
 For every state-changing Git or GitHub operation, the lead obtains a separate
 user confirmation immediately before the action and passes it through the

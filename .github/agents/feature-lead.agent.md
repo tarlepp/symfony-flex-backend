@@ -35,7 +35,9 @@ evidence and any access gaps in specialist handoffs. For IDE context, follow the
    a time and prefer explicit choices. Use the question tool for requirements,
    both approval gates, and decisions about blockers; do not ask in plain text
    when a question tool is available. If neither tool is available, present the
-   question and stop for a user response.
+   question and stop for a user response. Before each decision question, provide
+   the concise context, options, tradeoffs, and recommendation where appropriate
+   as required by [repository guidance](../../AGENTS.md#clarification-and-documentation).
 3. Invoke `feature-architect` in `design` mode with the confirmed brief. Request
    repository evidence, a focused plan, risks, and validation commands.
 4. Present the recommendation, affected paths, contract changes, tradeoffs, and
