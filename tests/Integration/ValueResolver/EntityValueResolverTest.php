@@ -35,7 +35,7 @@ final class EntityValueResolverTest extends KernelTestCase
         self::assertFalse($resolver->supports(
             Request::create(
                 '/',
-                'GET',
+                Request::METHOD_GET,
                 [
                     'foo' => '',
                 ],
@@ -55,7 +55,7 @@ final class EntityValueResolverTest extends KernelTestCase
         $resolver = new EntityValueResolver($resourceCollection);
         $metadata = new ArgumentMetadata('user', stdClass::class, false, false, null);
 
-        self::assertFalse($resolver->supports(Request::create('/', 'GET', [
+        self::assertFalse($resolver->supports(Request::create('/', Request::METHOD_GET, [
             'foo' => 'bar',
         ]), $metadata));
     }
@@ -79,7 +79,7 @@ final class EntityValueResolverTest extends KernelTestCase
         $resolver = new EntityValueResolver($resourceCollection);
         $metadata = new ArgumentMetadata('foo', User::class, false, false, null);
 
-        self::assertFalse($resolver->supports(Request::create('/', 'GET', [
+        self::assertFalse($resolver->supports(Request::create('/', Request::METHOD_GET, [
             'foo' => 'bar',
         ]), $metadata));
     }
@@ -100,7 +100,7 @@ final class EntityValueResolverTest extends KernelTestCase
         $resolver->supports(
             Request::create(
                 '/',
-                'GET',
+                Request::METHOD_GET,
                 [
                     'user' => 'bar',
                 ],
@@ -125,7 +125,7 @@ final class EntityValueResolverTest extends KernelTestCase
         self::assertFalse($resolver->supports(
             Request::create(
                 '/',
-                'GET',
+                Request::METHOD_GET,
                 [
                     'user' => 'bar',
                 ],
@@ -166,7 +166,7 @@ final class EntityValueResolverTest extends KernelTestCase
         $metadata = new ArgumentMetadata('user', User::class, false, false, null);
         $request = Request::create(
             '/',
-            'GET',
+            Request::METHOD_GET,
             [
                 'user' => $user->getId(),
             ],

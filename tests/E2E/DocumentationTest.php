@@ -9,6 +9,7 @@ namespace App\Tests\E2E;
 
 use App\Tests\E2E\TestCase\WebTestCase;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -21,7 +22,7 @@ final class DocumentationTest extends WebTestCase
     public function testThatDocumentationUiWorks(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/api/doc');
+        $client->request(Request::METHOD_GET, '/api/doc');
 
         self::assertResponseStatusCode(Response::HTTP_OK, $client->getResponse());
     }
@@ -33,7 +34,7 @@ final class DocumentationTest extends WebTestCase
     public function testThatDocumentationJsonWorks(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/api/doc.json');
+        $client->request(Request::METHOD_GET, '/api/doc.json');
 
         self::assertResponseStatusCode(Response::HTTP_OK, $client->getResponse());
     }

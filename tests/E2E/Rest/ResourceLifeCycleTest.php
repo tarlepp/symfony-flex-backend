@@ -14,6 +14,7 @@ use App\Tests\E2E\TestCase\WebTestCase;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function sprintf;
@@ -28,7 +29,7 @@ final class ResourceLifeCycleTest extends WebTestCase
     public function testThatModifiedEntityIsNotFlushedIfLifeCycleMethodThrowsAnException(string $role): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', '/test_lifecycle_behaviour/' . $role);
+        $client->request(Request::METHOD_GET, '/test_lifecycle_behaviour/' . $role);
 
         $response = $client->getResponse();
         $entity = $this->getRepository()

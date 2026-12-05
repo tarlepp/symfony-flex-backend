@@ -13,6 +13,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -26,7 +27,7 @@ final class UsersControllerTest extends WebTestCase
     public function testThatGetUserGroupUsersActionReturnsExpected(int $c, string $id): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('GET', '/v1/user_group/' . $id . '/users');
+        $client->request(Request::METHOD_GET, '/v1/user_group/' . $id . '/users');
 
         $response = $client->getResponse();
         $content = $response->getContent();
