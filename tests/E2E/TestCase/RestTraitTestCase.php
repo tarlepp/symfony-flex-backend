@@ -248,6 +248,44 @@ abstract class RestTraitTestCase extends WebTestCase
     }
 
     /**
+     * @param Generator<int, array<int, string|null>> $users
+     * @param array<int, array<int, string>> $methods
+     *
+     * @return Generator<int, array<int, string|null>>
+     */
+    private static function createDataForTest(Generator $users, array $methods, ?bool $uuid = null): Generator
+    {
+        $uuid ??= false;
+
+        foreach ($users as $userData) {
+            foreach ($methods as $method) {
+                yield array_merge(
+                    $uuid ? ['20000000-0000-1000-8000-000000000001'] : [],
+                    $userData,
+                    $method,
+                );
+            }
+        }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getClientResponse(
+        string $route,
+        ?string $username,
+        ?string $password,
+        ?string $method,
+    ): Response {
+        $method ??= Request::METHOD_GET;
+
+        $client = $this->getTestClient($username, $password);
+        $client->request($method, $route);
+
+        return $client->getResponse();
+    }
+
+    /**
      * @return Generator<int, array<int, string|null>>
      */
     public static function dataProviderTestThatCountRouteDoesNotAllowNotSupportedHttpMethods(): Generator
@@ -415,43 +453,5 @@ abstract class RestTraitTestCase extends WebTestCase
         ];
 
         return self::createDataForTest(static::getInvalidUsers(), $methods);
-    }
-
-    /**
-     * @param Generator<int, array<int, string|null>> $users
-     * @param array<int, array<int, string>> $methods
-     *
-     * @return Generator<int, array<int, string|null>>
-     */
-    private static function createDataForTest(Generator $users, array $methods, ?bool $uuid = null): Generator
-    {
-        $uuid ??= false;
-
-        foreach ($users as $userData) {
-            foreach ($methods as $method) {
-                yield array_merge(
-                    $uuid ? ['20000000-0000-1000-8000-000000000001'] : [],
-                    $userData,
-                    $method,
-                );
-            }
-        }
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getClientResponse(
-        string $route,
-        ?string $username,
-        ?string $password,
-        ?string $method,
-    ): Response {
-        $method ??= Request::METHOD_GET;
-
-        $client = $this->getTestClient($username, $password);
-        $client->request($method, $route);
-
-        return $client->getResponse();
     }
 }

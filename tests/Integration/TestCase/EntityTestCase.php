@@ -450,6 +450,16 @@ abstract class EntityTestCase extends KernelTestCase
         );
     }
 
+    protected function getEntity(): EntityInterface
+    {
+        return $this->createEntity();
+    }
+
+    protected function createEntity(): EntityInterface
+    {
+        return new static::$entityName();
+    }
+
     /**
      * Generic data provider for following common entity tests:
      *  - testThatGetterAndSetterExists
@@ -798,15 +808,5 @@ abstract class EntityTestCase extends KernelTestCase
         }
 
         return $output;
-    }
-
-    protected function getEntity(): EntityInterface
-    {
-        return $this->createEntity();
-    }
-
-    protected function createEntity(): EntityInterface
-    {
-        return new static::$entityName();
     }
 }

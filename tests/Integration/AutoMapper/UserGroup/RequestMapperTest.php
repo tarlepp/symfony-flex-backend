@@ -71,16 +71,6 @@ final class RequestMapperTest extends RestRequestMapperTestCase
     }
 
     /**
-     * @return Generator<int, array{0: class-string}>
-     */
-    public static function dataProviderTestThatTransformUserGroupsCallsExpectedResourceMethod(): Generator
-    {
-        foreach (static::$restDtoClasses as $dtoClass) {
-            yield [$dtoClass];
-        }
-    }
-
-    /**
      * @phpstan-return MockObject&RoleResource
      */
     #[Override]
@@ -95,5 +85,15 @@ final class RequestMapperTest extends RestRequestMapperTestCase
     protected function getRequestMapper(): RestRequestMapper
     {
         return new RequestMapper(self::createStub(RoleResource::class));
+    }
+
+    /**
+     * @return Generator<int, array{0: class-string}>
+     */
+    public static function dataProviderTestThatTransformUserGroupsCallsExpectedResourceMethod(): Generator
+    {
+        foreach (static::$restDtoClasses as $dtoClass) {
+            yield [$dtoClass];
+        }
     }
 }

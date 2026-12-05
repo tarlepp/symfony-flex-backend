@@ -94,6 +94,16 @@ final class LoggedInUserValueResolverTest extends KernelTestCase
     }
 
     /**
+     * @throws Throwable
+     */
+    private function getRepository(): UserRepository
+    {
+        self::bootKernel();
+
+        return self::getContainer()->get(UserRepository::class);
+    }
+
+    /**
      * @return Generator<int, array{0: string}>
      */
     public static function dataProviderValidUsers(): Generator
@@ -117,15 +127,5 @@ final class LoggedInUserValueResolverTest extends KernelTestCase
             yield ['john.doe-admin@test.com'];
             yield ['john.doe-root@test.com'];
         }
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getRepository(): UserRepository
-    {
-        self::bootKernel();
-
-        return self::getContainer()->get(UserRepository::class);
     }
 }

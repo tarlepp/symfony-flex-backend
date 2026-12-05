@@ -111,6 +111,35 @@ final class ApiKeyUserProviderTest extends KernelTestCase
 
     /**
      * @throws Throwable
+     */
+    private function getApiKeyUserProvider(): ApiKeyUserProvider
+    {
+        [$managerRegistry, $rolesService] = self::getServices();
+        $repository = ApiKeyRepository::class;
+
+        return new ApiKeyUserProvider(new $repository($managerRegistry), $rolesService);
+    }
+
+    /**
+     * @throws Throwable
+     *
+     * @return array{0: ManagerRegistry, 1: RolesService}
+     */
+    private static function getServices(): array
+    {
+        self::bootKernel();
+
+        /** @psalm-var ManagerRegistry $managerRegistry */
+        $managerRegistry = static::getContainer()->get('doctrine');
+
+        /** @psalm-var RolesService $rolesService */
+        $rolesService = static::getContainer()->get(RolesService::class);
+
+        return [$managerRegistry, $rolesService];
+    }
+
+    /**
+     * @throws Throwable
      *
      * @return array<int, array{0: string}>
      */
@@ -153,34 +182,5 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     {
         yield [false, InMemoryUser::class];
         yield [true, ApiKeyUser::class];
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getApiKeyUserProvider(): ApiKeyUserProvider
-    {
-        [$managerRegistry, $rolesService] = self::getServices();
-        $repository = ApiKeyRepository::class;
-
-        return new ApiKeyUserProvider(new $repository($managerRegistry), $rolesService);
-    }
-
-    /**
-     * @throws Throwable
-     *
-     * @return array{0: ManagerRegistry, 1: RolesService}
-     */
-    private static function getServices(): array
-    {
-        self::bootKernel();
-
-        /** @psalm-var ManagerRegistry $managerRegistry */
-        $managerRegistry = static::getContainer()->get('doctrine');
-
-        /** @psalm-var RolesService $rolesService */
-        $rolesService = static::getContainer()->get(RolesService::class);
-
-        return [$managerRegistry, $rolesService];
     }
 }

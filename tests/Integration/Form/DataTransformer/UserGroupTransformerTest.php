@@ -110,6 +110,17 @@ final class UserGroupTransformerTest extends KernelTestCase
     }
 
     /**
+     * @phpstan-return  MockObject&UserGroupResource
+     */
+    private function getUserGroupResourceMock(): MockObject
+    {
+        return $this
+            ->getMockBuilder(UserGroupResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+    }
+
+    /**
      * @psalm-return Generator<int, array{0: StringableArrayObject, 1: ?StringableArrayObject}>
      * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: ?StringableArrayObject<mixed>}>
      */
@@ -124,16 +135,5 @@ final class UserGroupTransformerTest extends KernelTestCase
         $stringable = new StringableArrayObject(['group-id']);
 
         yield [new StringableArrayObject([(string)$stringable]), new StringableArrayObject([$stringable])];
-    }
-
-    /**
-     * @phpstan-return  MockObject&UserGroupResource
-     */
-    private function getUserGroupResourceMock(): MockObject
-    {
-        return $this
-            ->getMockBuilder(UserGroupResource::class)
-            ->disableOriginalConstructor()
-            ->getMock();
     }
 }

@@ -135,6 +135,14 @@ final class IndexControllerTest extends WebTestCase
     }
 
     /**
+     * @throws Throwable
+     */
+    private static function getRolesService(): RolesService
+    {
+        return self::getContainer()->get(RolesService::class);
+    }
+
+    /**
      * @return Generator<array-key, array{0: string, 1:  string}>
      */
     public static function dataProviderTestThatProfileActionReturnExpectedWithValidUser(): Generator
@@ -176,13 +184,5 @@ final class IndexControllerTest extends WebTestCase
         } else {
             yield [str_pad($rolesService->getShort(Role::LOGGED->value), 40, '_')];
         }
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private static function getRolesService(): RolesService
-    {
-        return self::getContainer()->get(RolesService::class);
     }
 }

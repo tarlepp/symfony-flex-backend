@@ -210,7 +210,7 @@ DQL;
      *
      * @throws Throwable
      */
-    #[DataProvider('invalidExpressionCriteria')]
+    #[DataProvider('dataProviderInvalidExpressionCriteria')]
     public function testThatGetExpressionRejectsMalformedCriteria(array $criteria, string $message): void
     {
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
@@ -351,6 +351,19 @@ DQL;
             self::assertSame($param['name'], $parameter->getName());
             self::assertSame($param['value'], $parameter->getValue());
         }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getRepository(): UserRepository
+    {
+        /** @var UserRepository $userRepository */
+        $userRepository = self::getContainer()->get(UserRepository::class);
+
+        RepositoryHelper::resetParameterCount();
+
+        return $userRepository;
     }
 
     /**
@@ -528,7 +541,7 @@ DQL;
     /**
      * @return Generator<string, array{array<array-key, mixed>, string}>
      */
-    public static function invalidExpressionCriteria(): Generator
+    public static function dataProviderInvalidExpressionCriteria(): Generator
     {
         $tupleMessage = 'A criteria comparison must contain exactly a field, operator, and value.';
         $listMessage = 'Criteria list and range operands must be scalars or stringable objects.';
@@ -833,18 +846,5 @@ DQL
             ]),
         ];
         // @codingStandardsIgnoreEnd
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getRepository(): UserRepository
-    {
-        /** @var UserRepository $userRepository */
-        $userRepository = self::getContainer()->get(UserRepository::class);
-
-        RepositoryHelper::resetParameterCount();
-
-        return $userRepository;
     }
 }

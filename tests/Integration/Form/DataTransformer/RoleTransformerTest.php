@@ -94,6 +94,17 @@ final class RoleTransformerTest extends KernelTestCase
     }
 
     /**
+     * @phpstan-return MockObject&RoleResource
+     */
+    private function getRoleResourceMock(): MockObject
+    {
+        return $this
+            ->getMockBuilder(RoleResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+    }
+
+    /**
      * @return Generator<int, array{0: string, 1: Role|null}>
      */
     public static function dataProviderTestThatTransformReturnsExpected(): Generator
@@ -103,16 +114,5 @@ final class RoleTransformerTest extends KernelTestCase
         $entity = new Role('some role');
 
         yield [$entity->getId(), $entity];
-    }
-
-    /**
-     * @phpstan-return MockObject&RoleResource
-     */
-    private function getRoleResourceMock(): MockObject
-    {
-        return $this
-            ->getMockBuilder(RoleResource::class)
-            ->disableOriginalConstructor()
-            ->getMock();
     }
 }

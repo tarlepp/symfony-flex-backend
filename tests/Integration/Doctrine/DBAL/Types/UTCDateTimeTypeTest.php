@@ -94,18 +94,6 @@ final class UTCDateTimeTypeTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<int, array{0: mixed}>
-     */
-    public static function dataProviderInvalidDatabaseValues(): Generator
-    {
-        yield ['1981-04-07 10:00:00'];
-        yield [false];
-        yield [42];
-        yield [[]];
-        yield [new DateTimeImmutable()];
-    }
-
-    /**
      * @throws Throwable
      */
     #[TestDox('Test that `convertToDatabaseValue` method creates DateTimeZone instance as expected')]
@@ -180,6 +168,38 @@ final class UTCDateTimeTypeTest extends KernelTestCase
         $type->convertToPHPValue('foobar', $platform);
     }
 
+    private function getPlatform(): AbstractPlatform
+    {
+        return new MySQLPlatform();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function getType(): UTCDateTimeType
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        $type = $connection->getConfiguration()->getTypeProvider()->get('datetime');
+
+        self::assertInstanceOf(UTCDateTimeType::class, $type);
+
+        return $type;
+    }
+
+    /**
+     * @return Generator<int, array{0: mixed}>
+     */
+    public static function dataProviderInvalidDatabaseValues(): Generator
+    {
+        yield ['1981-04-07 10:00:00'];
+        yield [false];
+        yield [42];
+        yield [[]];
+        yield [new DateTimeImmutable()];
+    }
+
     /**
      * @throws Throwable
      *
@@ -201,25 +221,5 @@ final class UTCDateTimeTypeTest extends KernelTestCase
             '1981-04-07 10:00:00',
             new DateTime('1981-04-07 10:00:00', new DateTimeZone('UTC')),
         ];
-    }
-
-    private function getPlatform(): AbstractPlatform
-    {
-        return new MySQLPlatform();
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function getType(): UTCDateTimeType
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        $type = $connection->getConfiguration()->getTypeProvider()->get('datetime');
-
-        self::assertInstanceOf(UTCDateTimeType::class, $type);
-
-        return $type;
     }
 }

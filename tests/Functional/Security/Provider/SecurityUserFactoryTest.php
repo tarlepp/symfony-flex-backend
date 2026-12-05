@@ -117,19 +117,6 @@ final class SecurityUserFactoryTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<array-key, array{0: string, 1: StringableArrayObject}>
-     */
-    public static function dataProviderTestThatLoadUserByIdentifierReturnsExpectedUserInstance(): Generator
-    {
-        yield ['john', new StringableArrayObject([])];
-        yield ['john-api', new StringableArrayObject(['ROLE_API', 'ROLE_LOGGED'])];
-        yield ['john-logged', new StringableArrayObject(['ROLE_LOGGED'])];
-        yield ['john-user', new StringableArrayObject(['ROLE_USER', 'ROLE_LOGGED'])];
-        yield ['john-admin', new StringableArrayObject(['ROLE_ADMIN', 'ROLE_USER', 'ROLE_LOGGED'])];
-        yield ['john-root', new StringableArrayObject(['ROLE_ROOT', 'ROLE_ADMIN', 'ROLE_USER', 'ROLE_LOGGED'])];
-    }
-
-    /**
      * @throws Throwable
      */
     private function getSecurityUserFactory(): SecurityUserFactory
@@ -143,5 +130,18 @@ final class SecurityUserFactoryTest extends KernelTestCase
     private function getUserRepository(): UserRepository
     {
         return self::getContainer()->get(UserRepository::class);
+    }
+
+    /**
+     * @return Generator<array-key, array{0: string, 1: StringableArrayObject}>
+     */
+    public static function dataProviderTestThatLoadUserByIdentifierReturnsExpectedUserInstance(): Generator
+    {
+        yield ['john', new StringableArrayObject([])];
+        yield ['john-api', new StringableArrayObject(['ROLE_API', 'ROLE_LOGGED'])];
+        yield ['john-logged', new StringableArrayObject(['ROLE_LOGGED'])];
+        yield ['john-user', new StringableArrayObject(['ROLE_USER', 'ROLE_LOGGED'])];
+        yield ['john-admin', new StringableArrayObject(['ROLE_ADMIN', 'ROLE_USER', 'ROLE_LOGGED'])];
+        yield ['john-root', new StringableArrayObject(['ROLE_ROOT', 'ROLE_ADMIN', 'ROLE_USER', 'ROLE_LOGGED'])];
     }
 }

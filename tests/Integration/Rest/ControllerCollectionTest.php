@@ -108,6 +108,13 @@ final class ControllerCollectionTest extends KernelTestCase
         self::assertSame($expected, $collection->has($controller));
     }
 
+    private function getCollection(): ControllerCollection
+    {
+        self::bootKernel();
+
+        return self::getContainer()->get(ControllerCollection::class);
+    }
+
     /**
      * @return Generator<int, array{0: class-string<Controller>}>
      */
@@ -135,12 +142,5 @@ final class ControllerCollectionTest extends KernelTestCase
         yield [false, null];
         yield [false, 'foobar'];
         yield [false, GetTokenController::class];
-    }
-
-    private function getCollection(): ControllerCollection
-    {
-        self::bootKernel();
-
-        return self::getContainer()->get(ControllerCollection::class);
     }
 }
