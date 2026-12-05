@@ -254,6 +254,21 @@ also runs `check-workflow-tool-updates-test.py`, which is not part of
 `make test-command-output`. If a change affects the Action/tool update checker,
 its output wrapper, or their fixture paths, run the [standalone regression suite](../scripts/README.md#github-actions-update-checker).
 
+Keep dependency-maintenance fixtures independent of the currently pinned real
+release. Use synthetic tags, commits and generated checksums for comparisons and
+upgrade scenarios. When checking a live pin or cache key, read the owning
+manifest or assert its required shape instead of duplicating its current value.
+Do not remove immutable-pin, checksum, platform or failure assertions merely to
+avoid version coupling. Production tools remain pinned; synthetic fixture
+versions are intentional, not stale dependencies to upgrade.
+
+The [metadata-only validator scenarios](../scripts/README.md#github-workflow-validator)
+exercise discovery and validation against one shared JSON manifest using real
+archives and SHA-256 checks. They cover both platform selections and prove a
+release transition needs no executable script edits. Upstream lookups, downloads
+and validator executables are fixtures; these tests do not verify real releases
+or native execution on the emulated architecture.
+
 Streaming fixtures must prove output arrives while the child is still running,
 then terminate their isolated process group with SIGTERM and bounded cleanup.
 Background runners can inherit ignored SIGINT, which survives `exec` and can

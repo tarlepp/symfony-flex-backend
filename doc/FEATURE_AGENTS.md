@@ -230,17 +230,20 @@ In addition to the normal approved handoff, supply:
 
 The worker follows the CVE and owning update skills within the approved scope.
 Updates stay limited to identified CVE-affected packages and necessary
-dependencies, manifests, locks, and build inputs, not blanket upgrades or
-documentation changes. A fix requiring code, tests, or other non-package edits
-returns for a separate scope decision. Shared-package findings require checking
-all affected image targets even when only one failing job was supplied. Newly
-discovered out-of-scope targets or broader updates return for approval before
-edits; they cannot be silently omitted from verification. No compatible fix,
-missing evidence/tooling, unsupported nesting, unapproved major/contract
-changes, or proposed exceptions return `BLOCKED` through the caller to the lead.
-Do not suppress findings, weaken scanner gates, or silently flatten unsupported
-delegation. Git conflicts return their exact state for the implementer's
-separately authorized conflict route after the fixer stops.
+dependencies, manifests, locks, and build inputs, not blanket upgrades,
+documentation or executable script changes. Version-only validator fixes use the
+JSON manifest under the [CVE skill's input boundaries](../.github/skills/fix-cve/SKILL.md#evidence-and-ownership),
+not script constants or test expectations; the automated fixer has a narrower
+Composer/Debian allowlist. A fix requiring code, tests, script logic or other
+non-package edits returns for a separate scope decision. Shared-package findings
+require checking all affected image targets even when only one failing job was
+supplied. Newly discovered out-of-scope targets or broader updates return for
+approval before edits; they cannot be silently omitted from verification. No
+compatible fix, missing evidence/tooling, unsupported nesting, unapproved
+major/contract changes, or proposed exceptions return `BLOCKED` through the caller
+to the lead. Do not suppress findings, weaken scanner gates, or silently flatten
+unsupported delegation. Git conflicts return their exact state for the
+implementer's separately authorized conflict route after the fixer stops.
 
 Return `FIXED` when assigned package edits and available checks are complete,
 with any final-commit CI explicitly pending. Otherwise return `BLOCKED`,

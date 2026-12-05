@@ -58,6 +58,12 @@ not Composer package upgrades; this tool-first ordering does not apply to them.
 Follow [update-symfony-recipes](../update-symfony-recipes/SKILL.md) without upgrading
 packages.
 
+Keep version-only Composer updates in the owning manifests and lockfiles. Do not
+rewrite executable scripts or update tests to match the current real release. A
+required script or compatibility change is separate implementation work, not an
+automatic consequence of approving a version bump. The [tooling test conventions](../../../doc/TESTING.md#command-output-contracts)
+distinguish synthetic comparison fixtures from production pin validation.
+
 For weekly/manual automation, use **Actions > Update Composer packages** as
 described in the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
 It covers the root and all tool projects, preserves runtime requirements and the

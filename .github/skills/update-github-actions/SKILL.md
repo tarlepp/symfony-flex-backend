@@ -126,6 +126,9 @@ Read warnings and individual lookup results, not only the exit code:
 
 <a id="validation"></a>
 
+* For workflow-validator metadata updates, use the [metadata-only regression guidance](../../../scripts/README.md#github-workflow-validator).
+  Preserve both platform checksums and source tag/commit verification; offline
+  fixtures do not establish that real upstream assets are valid.
 * Rerun inventory and check modes. Review remaining warnings and updates:
   unrelated candidates or unapproved major upgrades may remain legitimately. The
   checker compares both version labels and candidate commit SHAs, including

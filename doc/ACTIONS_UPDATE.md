@@ -122,6 +122,15 @@ automatically. Review compatibility and update the release tag, commit, and both
 platforms' binary checksums together. Do not substitute a commit SHA for a binary
 checksum or automatically install the suggested version.
 
+Validator metadata updates are separate from automated Composer/CVE maintenance,
+whose publication guards deliberately exclude this manifest. Keep a routine
+validator release diff in the JSON data; do not change executable scripts or
+test expectations to the new real version. Tests use synthetic releases or
+derive live metadata where the pin itself is under test. See the
+[offline metadata-only scenarios](../scripts/README.md#github-workflow-validator)
+for real checksum, extraction and cache coverage without upstream downloads.
+Those fixtures do not replace verification of the actual release assets.
+
 ---
 
 ## How to Update Actions [ᐞ](#table-of-contents)

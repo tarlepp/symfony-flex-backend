@@ -112,7 +112,9 @@ targets, explicitly allowed package updates and necessary dependencies, and
 required CI or focused local evidence. Return uncovered targets or broader
 updates for renewed approval; do not accept a single clean image as proof for a
 shared-package fix. Keep the CVE pull request package-only, without documentation
-updates. Report pending CI rather than treating it as passed.
+or executable script updates, following the [CVE skill's input boundaries](../skills/fix-cve/SKILL.md#evidence-and-ownership).
+Script logic or test changes require a separate scope decision. Report pending
+CI rather than treating it as passed.
 
 Pause all edits and commands until the fixer returns; never overlap it with
 verification or the conflict resolver. Only the repair-only implementer called
