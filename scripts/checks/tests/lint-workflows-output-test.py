@@ -15,7 +15,9 @@
 # Details:
 #   Each test runs in a temporary copy of the relevant repository files.
 #   Repeated runs within a test share that fixture's cache so cold and warm
-#   behavior can be compared without touching the repository cache.
+#   behavior can be compared without touching the repository cache. Metadata-only
+#   release scenarios use real archives and SHA-256 verification; only upstream
+#   lookups, downloads and validator executables are replaced with fixtures.
 #
 # Callers:
 #   Scripts:
@@ -24,6 +26,8 @@
 #   Makefile:
 #     - `test-command-output` runs the aggregate suite.
 
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -31,6 +35,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -637,6 +642,257 @@ esac
                         self.root / f"build/cache/workflow-validators/linux-{arch}"
                         / pin["sha256"][arch]
                     ).is_file())
+
+    def prepare_release_fixture(self):
+        """Build two synthetic releases per tool, using real tar and SHA-256."""
+        (self.root / ".gitignore").write_text("__pycache__/\n")
+
+        for name in ("tar", "sha256sum"):
+            (self.root / "bin" / name).unlink()
+
+        shutil.copyfile(
+            ROOT / "scripts/checks/check-action-updates.sh",
+            self.root / "scripts/checks/check-action-updates.sh",
+        )
+        downloads = {}
+        refs = {}
+        releases = []
+
+        for revision in (1, 2):
+            pins = json.loads(self.pins_file.read_text())
+
+            for index, tool in enumerate(FIXTURE_TAGS, start=1):
+                tag = f"v{index}.{revision}.0"
+                pin = pins[tool]
+                pin.update(
+                    repository=f"fixture/{tool.lower()}", tag=tag,
+                    commit=f"{index * 10 + revision:040x}",
+                )
+                remote = f"https://github.com/{pin['repository']}.git"
+                refs[remote] = refs.get(remote, "") + f"{pin['commit']}\trefs/tags/{tag}\n"
+
+                for arch, shell_arch, target in (
+                    ("amd64", "x86_64", "x86_64-unknown-linux-gnu"),
+                    ("arm64", "aarch64", "aarch64-unknown-linux-gnu"),
+                ):
+                    artifact, member = {
+                        "ACTIONLINT": (f"actionlint_{tag[1:]}_linux_{arch}.tar.gz", "actionlint"),
+                        "SHELLCHECK": (
+                            f"shellcheck-{tag}.linux.{shell_arch}.tar.gz",
+                            f"shellcheck-{tag}/shellcheck",
+                        ),
+                        "VALIDATOR": (f"action-validator_linux_{arch}", None),
+                        "ZIZMOR": (f"zizmor-{target}.tar.gz", "zizmor"),
+                    }[tool]
+                    marker = f"{tool} {tag} {arch}"
+                    binary = (
+                        self.fixture.read_text()
+                        + f"\nprintf 'release {marker}\\n' >> \"$CALLS\"\n"
+                    ).encode()
+                    payload = io.BytesIO()
+
+                    if member is None:
+                        payload.write(binary)
+                    else:
+                        with tarfile.open(fileobj=payload, mode="w:gz") as archive:
+                            info = tarfile.TarInfo(member)
+                            info.mode = 0o755
+                            info.size = len(binary)
+                            archive.addfile(info, io.BytesIO(binary))
+
+                    data = payload.getvalue()
+                    pin["sha256"][arch] = hashlib.sha256(data).hexdigest()
+                    asset = self.root / "releases" / tool / tag / arch
+
+                    asset.parent.mkdir(parents=True, exist_ok=True)
+                    asset.write_bytes(data)
+                    downloads[
+                        f"https://github.com/{pin['repository']}/releases/download/{tag}/{artifact}"
+                    ] = str(asset)
+
+            releases.append(pins)
+
+        (self.root / "downloads.json").write_text(json.dumps(downloads))
+        (self.root / "refs.json").write_text(json.dumps(refs))
+        curl = self.root / "bin/curl"
+        curl.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, pathlib, shutil, sys\n"
+            "root = pathlib.Path(__file__).resolve().parents[1]\n"
+            "arguments = sys.argv[1:]\n"
+            "url = arguments[-3]\n"
+            "assert arguments[-2] == '--output', arguments\n"
+            "assets = json.loads((root / 'downloads.json').read_text())\n"
+            "with (root / 'calls').open('a') as calls:\n"
+            "    calls.write('curl ' + url + '\\n')\n"
+            "shutil.copyfile(assets[url], arguments[-1])\n"
+        )
+        git = self.root / "bin/upstream-git"
+        git.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, pathlib, sys\n"
+            "root = pathlib.Path(__file__).resolve().parents[1]\n"
+            "assert sys.argv[1:3] == ['ls-remote', '--tags'], sys.argv\n"
+            "assert len(sys.argv) == 4, sys.argv\n"
+            "refs = json.loads((root / 'refs.json').read_text())\n"
+            "sys.stdout.write(refs[sys.argv[3]])\n"
+        )
+        curl.chmod(0o755)
+        git.chmod(0o755)
+        self.pins_file.write_text(json.dumps(releases[0]))
+
+        return releases
+
+    def run_release_discovery(self, mode="--tools-only"):
+        """Exercise the real discovery entrypoint, rejecting unknown upstreams."""
+        return subprocess.run(
+            ["bash", "scripts/checks/check-action-updates.sh", mode],
+            cwd=self.root, env=dict(
+                os.environ, GIT_BIN=str(self.root / "bin/upstream-git"),
+                COLOR="never", NO_COLOR="1",
+                TOOL_PINS_FILE=str(self.pins_file),
+                WORKFLOW_DIR=str(self.root / ".github/workflows"),
+                ACTIONS_DIR=str(self.root / ".github/actions"),
+            ),
+            text=True, capture_output=True, check=False, timeout=10,
+        )
+
+    def test_metadata_only_release_updates_discovery_execution_and_verified_cache(self):
+        previous, updated = self.prepare_release_fixture()
+        discovery = self.run_release_discovery()
+
+        self.assertEqual(discovery.returncode, 1, discovery.stdout + discovery.stderr)
+
+        for tool, pin in previous.items():
+            self.assertIn(
+                f"{pin['repository']} {pin['tag']} -> {updated[tool]['tag']}",
+                discovery.stdout,
+            )
+            self.assertIn(updated[tool]["commit"], discovery.stdout)
+
+        cold, cold_calls = self.run_script()
+
+        self.assertEqual(cold.returncode, 0, cold.stderr)
+        self.assertEqual(cold_calls.count("curl "), 4)
+
+        for tool, pin in previous.items():
+            self.assertIn(f"release {tool} {pin['tag']} amd64\n", cold_calls)
+
+        subprocess.run(["git", "add", "scripts"], cwd=self.root, check=True)
+        scripts_before = {
+            path: path.read_bytes() for path in (self.root / "scripts").rglob("*")
+            if path.suffix in (".sh", ".py")
+        }
+        self.pins_file.write_text(json.dumps(updated))
+        inventory = self.run_release_discovery("--current-pins-md")
+        discovery = self.run_release_discovery()
+
+        self.assertEqual(inventory.returncode, 0, inventory.stderr)
+        self.assertEqual(discovery.returncode, 0, discovery.stdout + discovery.stderr)
+        self.assertNotIn("UPDATE AVAILABLE", discovery.stdout)
+        labels = {
+            "ACTIONLINT": "actionlint", "SHELLCHECK": "ShellCheck",
+            "VALIDATOR": "action-validator", "ZIZMOR": "zizmor",
+        }
+
+        for tool, pin in updated.items():
+            self.assertIn(f"{pin['repository']}@{pin['tag']}", inventory.stdout)
+            self.assertIn(pin["commit"], inventory.stdout)
+            self.assertIn(f"workflow-validators.json:{tool}", inventory.stdout)
+            self.assertIn(
+                f"Tool up-to-date: {pin['repository']} {pin['tag']} @ {pin['commit']}",
+                discovery.stdout,
+            )
+
+        for machine, arch in (("x86_64", "amd64"), ("aarch64", "arm64")):
+            with self.subTest(arch=arch):
+                cold, cold_calls = self.run_script(FIXTURE_ARCH=machine)
+                warm, warm_calls = self.run_script(FIXTURE_ARCH=machine)
+
+                for result, calls in ((cold, cold_calls), (warm, warm_calls)):
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+                    for tool, pin in updated.items():
+                        self.assertIn(f"release {tool} {pin['tag']} {arch}\n", calls)
+                        self.assertIn(
+                            f"[OK] Prepare and verify {labels[tool]} {pin['tag']}\n",
+                            result.stderr,
+                        )
+                        self.assertNotIn(f"release {tool} {previous[tool]['tag']}", calls)
+                        cached = (
+                            self.root / f"build/cache/workflow-validators/linux-{arch}"
+                            / pin["sha256"][arch]
+                        )
+                        self.assertEqual(hashlib.sha256(cached.read_bytes()).hexdigest(),
+                                         pin["sha256"][arch])
+
+                self.assertEqual(cold_calls.count("curl "), 4)
+                self.assertNotIn("curl ", warm_calls)
+
+        changed = subprocess.run(
+            ["git", "diff", "--name-only"], cwd=self.root,
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(changed.stdout, "scripts/checks/workflow-validators.json\n")
+        self.assertEqual(scripts_before, {
+            path: path.read_bytes() for path in (self.root / "scripts").rglob("*")
+            if path.suffix in (".sh", ".py")
+        })
+
+    def test_metadata_update_rejects_wrong_release_and_corrupt_cache_with_real_checksums(self):
+        previous, updated = self.prepare_release_fixture()
+        pins = json.loads(json.dumps(updated))
+        pins["ACTIONLINT"]["sha256"]["amd64"] = previous["ACTIONLINT"]["sha256"]["amd64"]
+        self.pins_file.write_text(json.dumps(pins))
+        rejected, calls = self.run_script()
+
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("[FAIL] Prepare and verify actionlint", rejected.stderr)
+        self.assertIn("checksum", rejected.stderr.lower())
+        self.assertEqual(calls.count("curl "), 1)
+        self.assertNotIn("release ", calls)
+        self.assertEqual(list(self.root.glob("build/cache/workflow-validators/**/*")), [])
+
+        self.pins_file.write_text(json.dumps(updated))
+        accepted, _ = self.run_script()
+
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        cached = (
+            self.root / "build/cache/workflow-validators/linux-amd64"
+            / updated["ACTIONLINT"]["sha256"]["amd64"]
+        )
+        cached.write_bytes(b"corrupted cached release")
+        rejected, calls = self.run_script()
+
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("[FAIL] Prepare and verify actionlint", rejected.stderr)
+        self.assertNotIn("curl ", calls)
+        self.assertNotIn("release ", calls)
+
+    def test_metadata_update_keeps_tag_commit_and_manifest_failures_explicit(self):
+        _, updated = self.prepare_release_fixture()
+        wrong_commit = json.loads(json.dumps(updated))
+        wrong_commit["ACTIONLINT"]["commit"] = "f" * 40
+        malformed = json.loads(json.dumps(updated))
+        del malformed["ZIZMOR"]["sha256"]["arm64"]
+
+        for pins, diagnostic in (
+            (wrong_commit, "Tool tag/SHA mismatch"),
+            (malformed, "Invalid workflow tool pins"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.pins_file.write_text(json.dumps(pins))
+                discovery = self.run_release_discovery()
+
+                self.assertEqual(discovery.returncode, 2, discovery.stdout + discovery.stderr)
+                self.assertIn(diagnostic, discovery.stdout + discovery.stderr)
+
+        rejected, calls = self.run_script()
+
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("Invalid workflow tool pins", rejected.stderr)
+        self.assertNotIn("curl ", calls)
+        self.assertNotIn("release ", calls)
 
     def test_invalid_manifest_fails_before_downloads(self):
         original = self.pins_file.read_text()
