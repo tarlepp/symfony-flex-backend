@@ -41,7 +41,8 @@ the appropriate `Symfony\Component\HttpFoundation\Response::HTTP_*` constant.
 The helper checks the explicitly supplied response and includes its status,
 headers, and body on failure. An optional third argument adds custom context,
 such as the request payload; callers do not need to format the response again.
-Use the same HTTP status constants in test data providers.
+Use the same HTTP status constants in test data providers. For HTTP methods in
+providers, use `Symfony\Component\HttpFoundation\Request::METHOD_*` constants.
 
 Name a data provider used by one test with the `dataProvider` prefix followed by
 the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`
