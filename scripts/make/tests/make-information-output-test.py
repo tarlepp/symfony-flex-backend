@@ -1058,6 +1058,10 @@ exit 0
 
     def test_help_uses_registration_order_within_risk_levels(self):
         for group, expected in (
+            ("reports", (
+                "validate-junit-report", "verify-test-reports", "test-report-summary",
+                "report-coveralls", "phploc", "phpmetrics", "prepare-sonar-reports",
+            )),
             ("tests", (
                 "test-command-output", "test-docker-images", "test-make-routing",
                 "test-workflow-tool-updates",

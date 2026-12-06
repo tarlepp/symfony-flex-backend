@@ -36,6 +36,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("validate-junit-report", "JUnit report validation",
+     "python3 scripts/ci/ci-test-reports.py validate-junit"),
+    ("verify-test-reports", "Required test report verification",
+     "python3 scripts/ci/ci-test-reports.py verify"),
+    ("test-report-summary", "Test report summary",
+     "python3 scripts/ci/ci-test-reports.py summary"),
     ("ci-diagnostics", "CI PHP container diagnostics",
      "bash scripts/ci/ci-failure-diagnostics.sh"),
     ("lint-compose", "Compose variants and Dev Container JSON",
@@ -328,6 +334,7 @@ class MakeCheckOutputTest(unittest.TestCase):
                     self.assertIn("[RUN] " + label, result.stderr)
                     indent = "" if target in (
                         "docker-image-verify-pins", "show-action-pins", "show-workflow-tool-pins",
+                        "test-report-summary",
                     ) else "  "
                     self.assertEqual(result.stdout, f"{indent}fixture stdout\n")
                     self.assertIn("fixture diagnostic", result.stderr)
@@ -348,6 +355,87 @@ class MakeCheckOutputTest(unittest.TestCase):
                         self.assertNotIn("[OK]", result.stderr)
 
                     self.assertNotIn("\033", result.stderr)
+
+    def prepare_real_reports(self):
+        """Use the real report helper with isolated, already generated inputs."""
+        shutil.copyfile(
+            ROOT / "scripts/ci/ci-test-reports.py",
+            self.root / "scripts/ci/ci-test-reports.py",
+        )
+        (self.root / "bin/python3").write_text(
+            '#!/usr/bin/env bash\nexec /usr/bin/python3 "$@"\n'
+        )
+        reports = {
+            "build/logs/junit.xml": '<testsuites><testsuite tests="4" assertions="8" '
+                                  'failures="1" errors="0" skipped="1"/></testsuites>',
+            "build/logs/clover.xml": '<coverage><project><metrics statements="8" '
+                                   'coveredstatements="3"/></project></coverage>',
+            "build/report/index.html": "<html>Coverage</html>",
+            "build/phpmetrics/index.html": "<html>Metrics</html>",
+        }
+
+        for name, content in reports.items():
+            path = self.root / name
+
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+
+        return reports
+
+    def test_real_report_targets_preserve_summary_and_existing_files(self):
+        reports = self.prepare_real_reports()
+
+        for target in ("validate-junit-report", "verify-test-reports", "test-report-summary"):
+            for grouped in ("0", "1"):
+                with self.subTest(target=target, grouped=grouped):
+                    result, _ = self.run_check(
+                        target, grouped=grouped, color="always",
+                        run_target=target if grouped == "1" else "",
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(
+                        result.stdout,
+                        "### PHPUnit results\n\n"
+                        "| Tests | Assertions | Failures | Errors | Skipped |\n"
+                        "|---|---|---|---|---|\n| 4 | 8 | 1 | 0 | 1 |\n\n"
+                        "Line coverage: **37.50%** (3/8 statements)\n"
+                        if target == "test-report-summary" else "",
+                    )
+                    self.assertIn("[OK]", result.stderr)
+
+        self.assertEqual(
+            {str(path.relative_to(self.root)): path.read_text()
+             for path in (self.root / "build").rglob("*") if path.is_file()},
+            reports,
+        )
+
+    def test_real_report_targets_fail_without_generating_inputs(self):
+        reports = self.prepare_real_reports()
+
+        for name in reports:
+            (self.root / name).unlink()
+
+        for target in ("validate-junit-report", "verify-test-reports", "test-report-summary"):
+            with self.subTest(target=target):
+                result, _ = self.run_check(target)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("[FAIL]", result.stderr)
+                self.assertNotIn("[OK]", result.stderr)
+                self.assertIn("\n::error", result.stderr)
+
+                if target == "verify-test-reports":
+                    self.assertEqual(result.stderr.count("::error file="), 4)
+
+        self.assertFalse(any(path.is_file() for path in (self.root / "build").rglob("*")))
+        (self.root / "build/logs/junit.xml").write_text("<testsuites>")
+        result, _ = self.run_check("validate-junit-report")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("::error::Test report validate-junit failed:", result.stderr)
+        self.assertEqual((self.root / "build/logs/junit.xml").read_text(), "<testsuites>")
 
     def test_direct_and_grouped_checks_share_the_same_body_layout(self):
         for target, label, _ in CHECKS:

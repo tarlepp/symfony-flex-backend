@@ -1,11 +1,26 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Reports and uploads
+$(call REGISTER_TARGET,validate-junit-report,reports,direct)
+$(call REGISTER_TARGET,verify-test-reports,reports,direct)
+$(call REGISTER_TARGET,test-report-summary,reports,direct)
 $(call REGISTER_TARGET,phploc,reports,wrapped,OVERWRITE,Generate PHPLOC report)
 $(call REGISTER_TARGET,phpmetrics,reports,wrapped,OVERWRITE,Generate PhpMetrics report)
 $(call REGISTER_TARGET,report-coveralls,reports,wrapped,,Submit coverage to Coveralls)
 $(call REGISTER_TARGET,prepare-sonar-reports,reports,wrapped,OVERWRITE,Prepare local Sonar reports; no upload is performed)
 else
 # Reports and uploads
+
+validate-junit-report: ## Validate existing JUnit input for PhpMetrics without generating reports
+	@bash scripts/output/command-output.sh "JUnit report validation" \
+		$(INDENT_OUTPUT) python3 scripts/ci/ci-test-reports.py validate-junit
+
+verify-test-reports: ## Verify existing JUnit, Clover, coverage HTML and PhpMetrics HTML reports
+	@bash scripts/output/command-output.sh "Required test report verification" \
+		$(INDENT_OUTPUT) python3 scripts/ci/ci-test-reports.py verify
+
+test-report-summary: ## Print existing PHPUnit totals and coverage as Markdown without generating reports
+	@bash scripts/output/command-output.sh "Test report summary" \
+		python3 scripts/ci/ci-test-reports.py summary
 
 phploc: ## Generate a PHPLOC JSON report
 	@mkdir -p build

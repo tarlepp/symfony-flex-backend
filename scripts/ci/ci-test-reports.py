@@ -3,8 +3,12 @@
 
 #
 # Usage:
-#   From the repository root inside the PHP development container, with
-#   reports already generated:
+#   From the repository root on the Docker host or inside the PHP development
+#   container, with reports already generated:
+#     make validate-junit-report
+#     make verify-test-reports
+#     make test-report-summary
+#   For direct debugging inside the container, from the repository root:
 #     python3 scripts/ci/ci-test-reports.py validate-junit
 #     python3 scripts/ci/ci-test-reports.py verify
 #     python3 scripts/ci/ci-test-reports.py summary
@@ -16,8 +20,13 @@
 #   The helper only reads reports; it does not generate or modify them.
 #
 # Callers:
+#   Makefile:
+#     - `validate-junit-report` target.
+#     - `verify-test-reports` target.
+#     - `test-report-summary` target.
 #   Scripts:
 #     - `scripts/ci/ci-workflow-steps.sh` runs validate-junit.
+#     - `scripts/make/pre-pr-checks.sh` runs validate-junit and verify.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` runs validate-junit via that helper and
 #       verify and summary directly, redirecting summary stdout to GITHUB_STEP_SUMMARY.
