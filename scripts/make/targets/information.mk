@@ -38,8 +38,16 @@ endif
 configuration: ## Display the current application configuration
 	@echo | jq -r . ${APPLICATION_CONFIG}
 
-project-stats: ## Display project statistics
-	@./scripts/reports/project-stats.sh
+project-stats: ## Display working-tree statistics or committed changes (BASE_SHA and HEAD_SHA require full IDs)
+	@bash -eu -c '\
+		if [ "$${BASE_SHA+x}$${HEAD_SHA+x}" = "" ]; then \
+			exec bash scripts/reports/project-stats.sh; \
+		fi; \
+		if [ -z "$${BASE_SHA:-}" ] || [ -z "$${HEAD_SHA:-}" ]; then \
+			bash scripts/output/command-output.sh --status FAIL "BASE_SHA and HEAD_SHA must be supplied together as nonempty full commit IDs"; \
+			exit 64; \
+		fi; \
+		exec bash scripts/reports/project-stats.sh "--base=$$BASE_SHA" "--head=$$HEAD_SHA"'
 
 tool-versions: ## Display PHP development-container runtimes, dependencies, and tools
 	@ANSI_FLAG=$(ANSI_FLAG) bash scripts/reports/tool-versions.sh

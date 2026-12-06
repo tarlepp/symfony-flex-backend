@@ -995,12 +995,28 @@ bash scripts/make/make.sh test-command-output
 
 File: `scripts/reports/project-stats.sh`
 
+From the repository root on the Docker host with the PHP development service
+running, or inside that container:
+
 ```bash
 make project-stats
+make project-stats BASE_SHA="$(git rev-parse HEAD^)" HEAD_SHA="$(git rev-parse HEAD)"
 ```
 
-If you are already inside the container, you can still run
-`bash scripts/reports/project-stats.sh` directly.
+With no revision inputs, the target retains its working-tree report. To inspect
+committed changes, supply both full 40- or 64-character commit IDs via Make
+arguments or environment variables. Empty, unpaired, malformed or unavailable
+revisions fail explicitly; branch names and abbreviated IDs are not accepted.
+The comparison uses the merge base, not a direct base-to-head diff, and ignores
+uncommitted changes. It is read-only and does not fetch missing commits.
+
+For direct debugging, enter the container with `make bash` from the repository
+root on the Docker host, then run from the repository root inside the container:
+
+```bash
+bash scripts/reports/project-stats.sh
+bash scripts/reports/project-stats.sh --base "$(git rev-parse HEAD^)" --head "$(git rev-parse HEAD)"
+```
 
 The table covers Git-tracked working-tree files across the repository, including
 extensionless files and dotfiles, except recognized generated artifacts.

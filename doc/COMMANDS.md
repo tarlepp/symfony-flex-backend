@@ -291,6 +291,22 @@ its output and PHP Insights scores are summarized when PHP analyzers run.
 PhpMetrics output is summarized when its test job runs. PR runs also summarize
 changes by area from the merge base to the PR head.
 
+To inspect a committed range, run from the repository root on the Docker host
+with PHP development running, or inside that container:
+
+```bash
+make project-stats BASE_SHA="$(git rev-parse HEAD^)" HEAD_SHA="$(git rev-parse HEAD)"
+```
+
+Both inputs are required, nonempty full 40- or 64-character commit IDs available
+in the container's Git checkout. Make arguments and environment variables are
+supported; values are forwarded by environment name, not interpolated into
+commands. Invalid or missing revisions fail. The read-only report compares the
+merge base to the head, excludes uncommitted changes, and does not fetch commits.
+Without either input, `make project-stats` retains its working-tree report.
+
+[Direct in-container debugging](../scripts/README.md#project-stats-script).
+
 Target groups, risk markers, execution routing, and wrapped labels share the
 `REGISTER_TARGET` metadata in the matching target fragment. Recipe descriptions
 remain beside their commands; help no longer guesses categories or risk from

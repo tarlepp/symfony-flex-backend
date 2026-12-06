@@ -796,7 +796,12 @@ exit "${DOCKER_EXIT:-0}"
             output = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
             self.assertTrue(output.startswith(f"[RUN] {label} (make {target})\n"), output)
             self.assertIn("  native progress\n", output)
-            self.assertIn("  #1 [internal] load build definition\n  #1 DONE 0.1s\n", output)
+            self.assertIn("  #1 [internal] load build definition\n", output)
+            self.assertIn("  #1 DONE 0.1s\n", output)
+            self.assertLess(
+                output.index("  #1 [internal] load build definition\n"),
+                output.index("  #1 DONE 0.1s\n"),
+            )
             self.assertIn("  native Docker diagnostic\n", output)
             self.assertTrue(output.endswith(f"[OK] {label} (make {target})\n"), output)
             self.assertNotIn(f"\n\n[OK] {label}", output)

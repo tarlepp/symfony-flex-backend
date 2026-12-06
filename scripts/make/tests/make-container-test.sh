@@ -249,6 +249,23 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     fi
 done
 
+# Statistics revisions preserve argument boundaries in local and CI forwarding.
+for context in local ci; do
+    : > "$DOCKER_CALLS"
+    if [ "$context" = ci ]; then
+        GITHUB_WORKFLOW=local-ci host_make project-stats \
+            BASE_SHA='base path; literal' HEAD_SHA='head path; literal'
+        grep -Fq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T' "$DOCKER_CALLS"
+    else
+        host_make project-stats BASE_SHA='base path; literal' HEAD_SHA='head path; literal'
+    fi
+    grep -Eq 'exec -T .*--env BASE_SHA --env HEAD_SHA .*php bash scripts/make/make.sh project-stats$' "$DOCKER_CALLS"
+    if grep -q 'base path; literal\|head path; literal' "$DOCKER_CALLS"; then
+        echo "Statistics revisions must be forwarded by name, never interpolated." >&2
+        exit 1
+    fi
+done
+
 # ShellCheck selection is forwarded by name, never embedded in shell source.
 : > "$DOCKER_CALLS"
 host_make test-composite-action-shell SHELLCHECK='/app/tools/shell check; literal'
