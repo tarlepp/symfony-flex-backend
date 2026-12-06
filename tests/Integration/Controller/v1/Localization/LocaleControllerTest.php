@@ -11,6 +11,7 @@ use App\Controller\v1\Localization\LocaleController;
 use App\Service\Localization;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class LocaleControllerTest extends KernelTestCase
 {
@@ -27,7 +28,7 @@ final class LocaleControllerTest extends KernelTestCase
         $response = new LocaleController($Localization)();
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
         self::assertJson('["fi", "en"]', $content);
     }
