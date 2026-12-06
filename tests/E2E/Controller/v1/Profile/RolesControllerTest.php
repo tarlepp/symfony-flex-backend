@@ -17,6 +17,7 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -34,7 +35,7 @@ final class RolesControllerTest extends WebTestCase
     public function testThatRolesActionReturns401WithoutToken(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -64,7 +65,7 @@ final class RolesControllerTest extends WebTestCase
     public function testThatRolesActionReturns401WithInvalidApiKey(): void
     {
         $client = $this->getApiKeyClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -95,7 +96,7 @@ final class RolesControllerTest extends WebTestCase
     public function testThatRolesActionReturnsExpected(string $u, string $p, StringableArrayObject $e): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -113,7 +114,7 @@ final class RolesControllerTest extends WebTestCase
     public function testThatRolesActionReturnsExpectedWithValidApiKey(string $token): void
     {
         $client = $this->getApiKeyClient($token);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

@@ -14,6 +14,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function array_map;
@@ -30,7 +31,7 @@ final class UserGroupsControllerTest extends WebTestCase
     public function testThatGetUserGroupsReturnsReturns401(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl . '/' . LoadUserData::$uuids['john-user'] . '/groups');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . LoadUserData::$uuids['john-user'] . '/groups');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -47,7 +48,7 @@ final class UserGroupsControllerTest extends WebTestCase
     public function testThatGetUserGroupsReturns403ForInvalidUser(string $id, string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/' . $id . '/groups');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/groups');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -71,7 +72,7 @@ final class UserGroupsControllerTest extends WebTestCase
         StringableArrayObject $e,
     ): void {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/' . $id . '/groups');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/groups');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -99,7 +100,7 @@ final class UserGroupsControllerTest extends WebTestCase
     public function testThatGetUserGroupsReturns200ForRootRoleUser(string $id, StringableArrayObject $e): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('GET', $this->baseUrl . '/' . $id . '/groups');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/groups');
 
         $response = $client->getResponse();
         $content = $response->getContent();
