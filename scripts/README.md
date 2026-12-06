@@ -228,15 +228,6 @@ mutation warning, Compose arguments, and precise completion text; shells/logs
 continue using `STREAM_COMMAND`. Neither helper changes the command's exit
 policy or introduces success before completion.
 
-Read-only examples, from the repository root inside the PHP container (enter
-with `make bash` from the Docker host first):
-
-```bash
-bash scripts/output/command-output.sh --run "Read JSON" printf '{"ready":true}\n'
-bash scripts/output/command-output.sh --stream "Native output" printf 'payload\n'
-bash scripts/output/command-output.sh --status INFO "Report path: build/phploc.json"
-```
-
 Shared output is used by `test-docker-images`, `check-skills`, `lint-workflows`,
 `check-requirements`, `test-make-routing`, and `docker-image-verify-pins`, and
 the quality targets below. Other targets retain their existing output until
@@ -440,17 +431,18 @@ sources `docker/bash/make.sh`; Fish sources the integration from its development
 configuration. Production shell setup is unchanged.
 
 Existing container images need a rebuild to acquire these startup changes;
-already-open shells need reopening or the explicit sourcing commands below. No
-shared services are rebuilt or restarted automatically. From the repository root
-on the Docker host, when it is safe to recreate your development services:
+already-open shells need reopening to load updated image startup configuration.
+No shared services are rebuilt or restarted automatically. From the repository
+root on the Docker host, when it is safe to recreate your development services:
 
 ```bash
 make stop
 make daemon-build
 ```
 
-For immediate use without recreating services, enter with `make bash`
-/`make fish` or source the appropriate integration in your current terminal.
+For immediate use without recreating services, open a new container shell with
+`make bash` or `make fish` from the Docker host.
+
 Host startup files are never modified by this repository. Raw `command make` and
 absolute GNU Make paths deliberately bypass the function and may still emit
 recipe-error lines; suppressing those inside a Makefile would require hiding
@@ -484,40 +476,6 @@ Make output after loading normal user configuration. Bash loads `~/.bashrc`;
 Fish uses `--init-command` after its regular startup files. No image rebuild or
 user configuration rewrite is needed. Existing shells and shells opened directly
 through Docker or the IDE are unchanged.
-
-To keep typing `make` with filtered output in those shells, opt in per session.
-From the repository root, inside the PHP development container or on the Docker
-host with development services running:
-
-```bash
-source scripts/make/make-shell.sh
-make check-skills
-```
-
-This defines a shell function only for the current session. It uses the launcher
-when the working directory is this repository's root and delegates to ordinary
-Make elsewhere. It does not modify user startup files. To disable it or bypass
-it for one command:
-
-```bash
-unset -f make
-command make check-skills
-```
-
-For Fish sessions opened directly on the host, through Docker, or in the IDE,
-opt in from the repository root with development services running:
-
-```fish
-source scripts/make/make-shell.fish
-make check-skills
-```
-
-Disable the Fish function, or bypass it for one command:
-
-```fish
-functions --erase make
-command make check-skills
-```
 
 Central host forwarding invokes the repository launcher, so container-side Make
 recipe-error lines are filtered even when the host uses raw Make. Filtering the
