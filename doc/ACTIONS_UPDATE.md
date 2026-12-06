@@ -275,19 +275,16 @@ This repository includes an update-check script:
 * Location: `scripts/checks/check-action-updates.sh`
 
 From the repository root on the Docker host with the PHP development service
-running, or inside that container, run:
+running, or inside that container, choose the informational or blocking check:
 
 ```bash
 make check-action-updates
 make check-action-updates-strict
 ```
 
-For implementation diagnostics that need the exact checker exit status, run
-directly from the repository root inside the PHP development container:
-
-```bash
-bash scripts/checks/check-action-updates.sh
-```
+Make translates a failed recipe to its own nonzero exit status. Read the checker
+diagnostics to distinguish updates from discovery or lookup failures. The
+informational target can succeed even when those findings are reported.
 
 What it does:
 
@@ -371,13 +368,6 @@ the development PHP service running:
 
 ```bash
 make check-action-updates-strict
-```
-
-To inspect the exact checker exit status, run from the repository root on the
-Docker host with the development PHP service running:
-
-```bash
-docker compose exec -T php bash scripts/checks/check-action-updates.sh
 ```
 
 Requirements:

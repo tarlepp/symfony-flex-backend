@@ -869,12 +869,8 @@ values cannot include flags. It never executes action bodies, skips
 non-composite actions, and fails on findings, malformed metadata or tool-launch
 errors. It does not replace metadata validation or the pinned ShellCheck used by
 `make lint-workflows`. Make translates script failures to its own nonzero
-status. For direct debugging inside the PHP container from the repository root:
-
-```bash
-python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json
-python3 scripts/checks/check-composite-action-shell.py --shellcheck /usr/bin/shellcheck .github/actions/php-bootstrap/action.yml
-```
+status. To check several action metadata files, run the shell target separately
+for each `ACTION_FILE`, or use `make lint-workflows` for all local actions.
 
 Print current Action and workflow-tool pins as Markdown from the repository root
 on the Docker host with development services running, or inside the PHP container:
