@@ -1218,13 +1218,7 @@ make lint-compose
 
 Neither host target starts containers. `lint-compose` requires the existing CI
 PHP service for JSON parsing; `ci-diagnostics` succeeds with an explicit message
-when no PHP container exists. For direct debugging from the repository root on
-the Docker host:
-
-```bash
-bash scripts/ci/ci-failure-diagnostics.sh
-bash scripts/ci/ci-validate-compose.sh
-```
+when no PHP container exists.
 
 Check Composer's cache configuration and write access from the repository root
 on the Docker host with the CI PHP service running:
@@ -1237,11 +1231,11 @@ The override selects CI Compose, not container detection. The cache path is
 forwarded by environment name and interpreted inside the container. Missing or
 mismatched paths and unwritable directories fail; a missing directory is
 created. No dependencies are installed and GitHub cache restoration is not
-verified. Inside the PHP development container from the repository root:
+verified. To run the same check from the repository root inside the running CI
+PHP container:
 
 ```bash
 make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
-COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
 ```
 
 The validator first runs `scripts/ci/tests/ci-gates-test.py` offline. It checks
