@@ -178,6 +178,8 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     lint-markdown lint-python typecheck-python composer-validate install application-info check-requirements \
     tool-versions report-coveralls generate-ssl-cert prepare-sonar-reports test-command-output \
     test-workflow-tool-updates \
+    test-command-output-core test-make-launcher test-make-check-output test-make-quality-output \
+    test-make-lifecycle-output test-make-information-output test-pre-pr-checks \
     configuration generate-jwt-keys run-tests-php run-tests-phpdbg infection phpmetrics phpcs \
     ecs ecs-fix phpinsights phplint php-parallel-lint psalm psalm-shepherd psalm-github \
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \

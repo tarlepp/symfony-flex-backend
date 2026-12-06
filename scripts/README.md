@@ -588,11 +588,11 @@ Run the output-contract and forwarding regression checks from the same host
 directory with development services running:
 
 ```bash
-docker compose exec -T php python3 scripts/output/tests/command-output-test.py
-docker compose exec -T php python3 scripts/make/tests/make-check-output-test.py
+make test-command-output-core
+make test-make-check-output
 docker compose exec -T php python3 scripts/checks/tests/lint-workflows-output-test.py
-docker compose exec -T php python3 scripts/make/tests/make-launcher-test.py
-docker compose exec -T php python3 scripts/make/tests/make-quality-output-test.py
+make test-make-launcher
+make test-make-quality-output
 docker compose exec -T php python3 scripts/checks/tests/check-outcomes-test.py
 make test-make-routing
 ```
@@ -674,7 +674,7 @@ Run setup/mutation regression checks from the repository root on the Docker host
 with development services running:
 
 ```bash
-docker compose exec -T php python3 scripts/make/tests/make-quality-output-test.py
+make test-make-quality-output
 make test-make-routing
 ```
 
@@ -781,8 +781,8 @@ Run the information/reporting regression checks from the repository root on the
 Docker host with the PHP development service already running:
 
 ```bash
-docker compose exec -T php python3 scripts/make/tests/make-information-output-test.py
-docker compose exec -T php python3 scripts/make/tests/make-quality-output-test.py
+make test-make-information-output
+make test-make-quality-output
 ```
 
 These checks use temporary report fixtures and mocked generators/uploaders; they
@@ -824,7 +824,7 @@ Run offline lifecycle regression tests from the repository root on the Docker
 host, with the PHP development service already running:
 
 ```bash
-docker compose exec -T php python3 scripts/make/tests/make-lifecycle-output-test.py
+make test-make-lifecycle-output
 make test-make-routing
 make test-docker-images
 ```
@@ -875,11 +875,42 @@ Host invocations forward into the PHP development container, including when
 same `make test-command-output` command runs directly. Container availability is
 required; this target never falls back to host Python or other project tools.
 
-The runner executes nine suites: shared statuses and expected-negative Docker
+For focused debugging, use the following targets from the same directory and
+container setup. Each runs only its named suite with native diagnostics and
+failure propagation. They also work directly inside the PHP container.
+
+Scripts are under `scripts/make/tests/`, except `command-output-test.py` under
+`scripts/output/tests/`.
+
+| Target | Suite |
+| --- | --- |
+| `test-command-output-core` | `command-output-test.py` |
+| `test-make-launcher` | `make-launcher-test.py` |
+| `test-make-check-output` | `make-check-output-test.py` |
+| `test-make-quality-output` | `make-quality-output-test.py` |
+| `test-make-lifecycle-output` | `make-lifecycle-output-test.py` |
+| `test-make-information-output` | `make-information-output-test.py` |
+| `test-pre-pr-checks` | `pre-pr-checks-test.sh` |
+
+```bash
+make test-pre-pr-checks
+```
+
+Focused targets clear inherited native-color and grouped-output state so fixture
+commands can select their own output policy. For implementation-level debugging,
+direct Python/Bash invocation remains supported from the repository root inside
+the PHP container:
+
+```bash
+python3 scripts/make/tests/make-quality-output-test.py
+bash scripts/make/tests/pre-pr-checks-test.sh
+```
+
+The runner executes ten suites: shared statuses and expected-negative Docker
 scenarios, Make filtering/shell integration, blocking checks, quality/mutation
 recipes, lifecycle commands, information/reports, check outcome policies,
-workflow output, and host/CI forwarding. It stops on the first failed suite and
-prints the aggregate `[OK]` only after all suites succeed.
+workflow output, host/CI forwarding, and pre-PR check selection. It stops on the
+first failed suite and prints the aggregate `[OK]` only after all suites succeed.
 
 Output follows `make lint-workflows`: suite statuses and unittest diagnostics
 are indented two spaces, and each suite's output stays between its `[RUN]` and
@@ -919,7 +950,7 @@ To run only this integration suite from the repository root on the Docker host,
 with the PHP development service running:
 
 ```bash
-docker compose exec -T php python3 scripts/make/tests/make-launcher-test.py
+make test-make-launcher
 ```
 
 Without `--keep-going`, Make stops before later goals after a blocking failure.
@@ -934,12 +965,12 @@ resolves this before `exec -T`. `COLOR=always` forces color, `COLOR=never`
 disables it, and any nonempty `NO_COLOR` takes precedence. `TERM=dumb` disables
 automatic color. Labels remain meaningful without ANSI escapes.
 
-If a suite fails, retain its native diagnostics and run that focused script
-inside the PHP development container. For example, from the repository root on
-the Docker host with the development service running:
+If a suite fails, retain its native diagnostics and run its focused Make target.
+For example, from the repository root on the Docker host with the development
+service running:
 
 ```bash
-docker compose exec -T php python3 scripts/make/tests/make-quality-output-test.py
+make test-make-quality-output
 ```
 
 For filtered GNU Make recipe error lines, use the existing launcher from the

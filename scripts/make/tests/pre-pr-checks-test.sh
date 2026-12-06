@@ -6,6 +6,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP container:
 #     make test-command-output
+#     make test-pre-pr-checks
 #   Direct invocation from the repository root inside the container:
 #     bash scripts/make/tests/pre-pr-checks-test.sh
 #
@@ -14,6 +15,8 @@
 #   Docker calls are mocked; no checks, builds, or external services run.
 #
 # Callers:
+#   Makefile:
+#     - `test-pre-pr-checks` target.
 #   Scripts:
 #     - `scripts/tests/command-output-contract-test.sh` includes this suite.
 #
