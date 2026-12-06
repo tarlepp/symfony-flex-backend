@@ -142,6 +142,24 @@ if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=
     exit 1
 fi
 
+# Docker maintenance modes stay on the host and never prepare upgrade changes.
+for target in docker-image-check-updates-advisory docker-check-php-minor; do
+    : > "$DOCKER_CALLS"
+    host_make -n "$target" > "$temporary/docker-mode-command"
+    grep -Fq './scripts/docker/docker-images.sh' "$temporary/docker-mode-command"
+    if grep -q 'exec -T\|--prepare' "$temporary/docker-mode-command" || [ -s "$DOCKER_CALLS" ]; then
+        echo "Docker maintenance modes must remain host-only and must not prepare upgrades." >&2
+        exit 1
+    fi
+
+    if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=1 \
+        "$target" > "$temporary/docker-mode-container" 2>&1; then
+        echo "Docker maintenance modes must reject container execution." >&2
+        exit 1
+    fi
+    grep -q 'Run this target on the Docker host' "$temporary/docker-mode-container"
+done
+
 # Pre-PR checks orchestrate host and container commands and reject container use.
 : > "$DOCKER_CALLS"
 if make --no-print-directory INSIDE_DOCKER_CONTAINER=1 INSIDE_CONTAINER_RUNTIME=1 \

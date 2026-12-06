@@ -1001,6 +1001,17 @@ grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fxq '  ./docker/mariadb/Dockerfile' "$WORK/output"
 grep -Fxq '  ./docker/nginx/Dockerfile' "$WORK/output"
 grep -Fxq '[WARN] 2 image(s) require attention: updates available' "$WORK/output"
+make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 IMAGE= \
+    docker-image-check-updates-advisory > "$WORK/output" 2>&1
+grep -Fq '[WARN] 2 image(s)' "$WORK/output"
+grep -Fq '[OK] Docker image version checks (advisory)' "$WORK/output"
+status=0
+TEST_TAG_MODE=failure make --no-print-directory APPLICATION_CONFIG=unused \
+    INSIDE_CONTAINER_RUNTIME=0 IMAGE=test:1.0.0 docker-image-check-updates-advisory \
+    > "$WORK/output" 2>&1 || status=$?
+[ "$status" -ne 0 ]
+grep -Fq 'Could not fetch Docker Hub tags' "$WORK/output"
+grep -Fq '[FAIL] Docker image version checks (advisory)' "$WORK/output"
 GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY="$WORK/advisory-summary" \
     IMAGE='' bash "$SCRIPT" check-updates --advisory > "$WORK/output" 2>&1
 grep -Fq '::warning file=Dockerfile,title=Docker image update available::' "$WORK/output"

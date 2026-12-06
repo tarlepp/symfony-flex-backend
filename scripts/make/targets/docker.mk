@@ -2,6 +2,8 @@ ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Docker images and host maintenance (host)
 $(call REGISTER_TARGET,docker-builder-platforms,docker,host)
 $(call REGISTER_TARGET,docker-image-check-updates,docker,host)
+$(call REGISTER_TARGET,docker-image-check-updates-advisory,docker,host)
+$(call REGISTER_TARGET,docker-check-php-minor,docker,host)
 $(call REGISTER_TARGET,docker-image-digest,docker,host)
 $(call REGISTER_TARGET,docker-image-verify-pins,docker,host)
 $(call REGISTER_TARGET,docker-setup-qemu,docker,host)
@@ -31,6 +33,22 @@ ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	@IMAGE="$(IMAGE)" bash scripts/output/command-output.sh --progress "Docker image version checks" ./scripts/docker/docker-images.sh check-updates
+endif
+
+docker-image-check-updates-advisory: ## Report image updates as warnings; lookup errors still fail (IMAGE optional)
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	@IMAGE=$(call shell_quote,$(IMAGE)) bash scripts/output/command-output.sh "Docker image version checks (advisory)" \
+		$(INDENT_OUTPUT) ./scripts/docker/docker-images.sh check-updates --advisory
+endif
+
+docker-check-php-minor: ## Check next PHP minor using a temporary development image; leave tracked files unchanged
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	@bash scripts/output/command-output.sh "PHP minor readiness" \
+		$(INDENT_OUTPUT) ./scripts/docker/docker-images.sh check-php-minor
 endif
 
 docker-image-digest: ## Show multi-platform index digest for image (asks IMAGE)

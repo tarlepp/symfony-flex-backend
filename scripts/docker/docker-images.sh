@@ -7,6 +7,8 @@
 # Usage:
 #   From the repository root on the Docker host, use the matching Make target
 #   listed below (for example: make docker-image-check-updates).
+#     make docker-image-check-updates-advisory
+#     make docker-check-php-minor
 #   Direct invocation from the repository root on the Docker host:
 #     ./scripts/docker/docker-images.sh <command>
 #
@@ -46,6 +48,8 @@
 #   Makefile:
 #     - `docker-builder-platforms` target.
 #     - `docker-image-check-updates` target.
+#     - `docker-image-check-updates-advisory` target.
+#     - `docker-check-php-minor` target, without --prepare.
 #     - `docker-image-digest` target.
 #     - `docker-image-verify-pins` target.
 #     - `docker-setup-qemu` target.
@@ -138,6 +142,8 @@ any file is changed. IMAGE and command options are not accepted by update-pins.
 
 Make targets:
   make docker-image-check-updates
+  make docker-image-check-updates-advisory
+  make docker-check-php-minor
   make docker-image-update-pins
   make docker-image-digest
   make docker-image-verify-pins
