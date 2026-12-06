@@ -420,10 +420,16 @@ namespace excludes the old empty caches.
 
 To check the cache boundary without application initialization, run from the
 repository root on the Docker host. This starts the idle CI PHP service without
-generating keys or running migrations:
+generating keys or running migrations. Do not start it alongside an incompatible
+local stack. If the CI PHP service is already running, skip this setup command:
 
 ```bash
 make ci-start
+```
+
+Then check the mounted cache from the same directory on the Docker host:
+
+```bash
 GITHUB_WORKFLOW=local-ci make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
 ```
 
@@ -433,11 +439,11 @@ hosted run to verify reuse.
 
 `GITHUB_WORKFLOW=local-ci` selects the CI Compose override; it does not imply
 container execution. The check may create the cache directory but does not
-install dependencies. For direct debugging from the repository root inside the
-CI PHP container:
+install dependencies. To run the same check from the repository root inside the
+running CI PHP container:
 
 ```bash
-COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
+make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
 ```
 
 Docker builds use BuildKit's GitHub Actions v2 layer cache. Only pushes to
