@@ -47,10 +47,10 @@ docstrings, detailed sections can move into comments while the purpose remains.
 
 #
 # Usage:
-#   From the repository root on the Docker host:
+#   From the repository root on the Docker host with PHP development running:
 #     make check-skills
-#   For exact checker-status diagnostics from the same root inside the container:
-#     python3 scripts/checks/check-skills.py
+#   From the repository root inside the PHP development container:
+#     make check-skills
 ```
 
 Retain the established import and continuation style. Distinguish direct
