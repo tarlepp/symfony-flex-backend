@@ -45,10 +45,10 @@ using a comment-only block. For example:
 # Check workflow metadata without executing workflow steps.
 #
 # Usage:
-#   From the repository root on the Docker host:
+#   From the repository root on the Docker host with PHP development running:
 #     make lint-workflows
-#   For exact script-status diagnostics from the same root inside the container:
-#     bash scripts/checks/lint-workflows.sh
+#   From the repository root inside the PHP development container:
+#     make lint-workflows
 #
 ```
 

@@ -284,7 +284,7 @@ commands. Invalid or missing revisions fail. The read-only report compares the
 merge base to the head, excludes uncommitted changes, and does not fetch commits.
 Without either input, `make project-stats` retains its working-tree report.
 
-[Direct in-container debugging](../scripts/README.md#project-stats-script).
+[Project statistics details](../scripts/README.md#project-stats-script).
 
 Target groups, risk markers, execution routing, and wrapped labels share the
 `REGISTER_TARGET` metadata in the matching target fragment. Recipe descriptions
@@ -424,7 +424,7 @@ available line coverage as Markdown. These targets read existing files only;
 they do not run tests, generate reports or upload anything. Missing or unusable
 inputs fail explicitly. Make statuses stay on stderr, preserving Markdown-only
 summary stdout. See [the report helper guide](../scripts/README.md#ci-test-report-processing)
-for report requirements and direct in-container debugging commands.
+for report requirements and focused regression commands.
 
 From the repository root on the Docker host with the PHP development service
 running, open a Bash shell inside that container:
@@ -785,7 +785,7 @@ is unchanged. Errors remain nonzero, and partial changes may remain; review all
 manifests and lockfiles afterward. No Git operations or image updates are
 performed. Internal next-minor preparation is not exposed by this target.
 
-[Direct diagnostics](../scripts/README.md#command-status-output).
+[Command output behavior](../scripts/README.md#command-status-output).
 
 To hide GNU Make's redundant recipe error-location lines without hiding command
 diagnostics or changing the failure exit status, open an integrated shell from
@@ -1042,13 +1042,7 @@ and warning output.
 Make invokes `scripts/checks/check-dependencies.php`, which registers the same
 Symfony command without booting the application kernel. It needs installed root
 dependencies but not application configuration, a database or Runtime plugin
-initialization. Direct equivalents inside the PHP development container, from
-`/app`, are:
-
-```bash
-php scripts/checks/check-dependencies.php --level=minor --format=json --locked
-bin/console check-dependencies --level=minor --format=json --locked
-```
+initialization.
 
 The `bin/console` entry point remains available when the application is
 configured. To open a container shell from the Docker host:

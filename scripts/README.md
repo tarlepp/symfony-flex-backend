@@ -160,7 +160,7 @@ language-specific details.
   * Registers the existing Symfony `check-dependencies` command for Make without
     requiring application configuration or Runtime plugin initialization. Root
     dependencies must be installed. See the [command reference](../doc/COMMANDS.md#check-dependencies)
-    for default tables, lockfile/JSON mode and direct invocations.
+    for default tables and lockfile/JSON mode.
 * [PHP minor PR outcome](docker/php-minor-pr-outcome.sh)
   * Appends the migration PR outcome to the Actions job summary.
 * [Image update overview](docker/image-update-overview.sh)

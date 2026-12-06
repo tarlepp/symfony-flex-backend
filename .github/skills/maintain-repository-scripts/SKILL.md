@@ -139,11 +139,11 @@ the normal comment-text position. Use only applicable sections, such as
 force every script into an identical list of headings.
 
 Follow the [shared command guidance](../shared-guidance.md#updating-documentation):
-show existing Make targets first, then direct invocations with a distinct
-diagnostic or integration purpose. Identify the working directory and
-host/container context. List meaningful modes as separate commands and preserve
-argument boundaries. Do not present an import-only or source-only helper as a
-standalone executable.
+use existing Make targets for user-facing usage examples. Describe internal
+invocation contracts separately from those examples. Identify the working
+directory and host/container context. List meaningful modes as separate commands
+and preserve argument boundaries. Do not present an import-only or source-only
+helper as a standalone executable.
 
 Keep headers factual and specific. Describe non-obvious defaults, limitations
 and safety boundaries without repeating the implementation or copying a manual.
