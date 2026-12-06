@@ -329,6 +329,24 @@ Missing executables and test failures fail Make. `make lint-workflows` continues
 to select its pinned ShellCheck and run its existing suites; these focused
 targets do not change either aggregate's coverage.
 
+Run focused CI/Docker workflow regressions from the repository root on the
+Docker host with the PHP development service running, or inside that container:
+
+```bash
+make test-ci-gates
+make test-analyzer-workflow
+make test-composer-cache
+make test-ci-workflow-steps
+make test-standalone-workflow-steps
+make test-docker-image-workflow
+make test-cve-remediation
+```
+
+Each target runs its existing offline suite, clears inherited native-color and
+grouped-output state, and fails when the suite fails. External operations use
+isolated fixtures; these commands do not run hosted jobs, build images, install
+dependencies, or publish changes. `make lint-workflows` retains all seven suites.
+
 Run the standalone Action/tool update regressions from the repository root on
 the Docker host with development services running, or inside the PHP development
 container:
@@ -680,6 +698,13 @@ test-check-outcomes          # Test informational and blocking checker outcomes 
 test-workflow-output         # Test workflow validator output and caching offline
 test-composer-updates        # Test Composer update automation offline
 test-composite-action-shell  # Test composite action shell validation (SHELLCHECK=executable)
+test-ci-gates               # Test CI gate decisions and summaries offline
+test-analyzer-workflow      # Test analyzer job wiring, gates and reports offline
+test-composer-cache         # Test Composer cache path and writability checks offline
+test-ci-workflow-steps      # Test core CI workflow callers offline
+test-standalone-workflow-steps # Test standalone workflow callers offline
+test-docker-image-workflow  # Test Docker image maintenance workflow offline
+test-cve-remediation        # Test CVE remediation boundaries offline
 tool-versions               # Display installed runtimes and development tool versions
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies

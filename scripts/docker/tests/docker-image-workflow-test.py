@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-docker-image-workflow
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/docker/tests/docker-image-workflow-test.py
 #
@@ -17,6 +18,8 @@
 #   stubbed external commands, without running hosted jobs or contacting registries.
 #
 # Callers:
+#   Makefile:
+#     - `test-docker-image-workflow` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

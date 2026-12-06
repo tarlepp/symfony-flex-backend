@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-analyzer-workflow
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/ci/tests/analyzer-workflow-test.py
 #
@@ -17,6 +18,8 @@
 #   rather than starting containers or running hosted CI jobs.
 #
 # Callers:
+#   Makefile:
+#     - `test-analyzer-workflow` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

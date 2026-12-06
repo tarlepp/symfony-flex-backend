@@ -1066,6 +1066,9 @@ exit 0
                 "test-make-information-output", "test-pre-pr-checks",
                 "test-check-outcomes", "test-workflow-output", "test-composer-updates",
                 "test-composite-action-shell",
+                "test-ci-gates", "test-analyzer-workflow", "test-composer-cache",
+                "test-ci-workflow-steps", "test-standalone-workflow-steps",
+                "test-docker-image-workflow", "test-cve-remediation",
                 "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (

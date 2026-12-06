@@ -1208,6 +1208,35 @@ The offline CVE suite, `scripts/docker/tests/cve-remediation-test.py`, also runs
 here. It covers discovery, patch-only updates, package-only publication,
 unsupported findings, source-run trust and final-validation reporting.
 
+Run individual CI/Docker suites from the repository root on the Docker host with
+the PHP development service running, or inside that container:
+
+```bash
+make test-ci-gates
+make test-analyzer-workflow
+make test-composer-cache
+make test-ci-workflow-steps
+make test-standalone-workflow-steps
+make test-docker-image-workflow
+make test-cve-remediation
+```
+
+These targets run the existing offline fixtures with isolated output state and
+preserve failures. They do not execute hosted jobs, build images, install
+dependencies, or publish changes. The aggregate workflow validator retains all
+seven suites. For direct debugging inside the PHP development container, from
+the repository root:
+
+```bash
+python3 scripts/ci/tests/ci-gates-test.py
+python3 scripts/ci/tests/analyzer-workflow-test.py
+python3 scripts/ci/tests/composer-cache-test.py
+python3 scripts/ci/tests/ci-workflow-steps-test.py
+python3 scripts/ci/tests/standalone-workflow-steps-test.py
+python3 scripts/docker/tests/docker-image-workflow-test.py
+python3 scripts/docker/tests/cve-remediation-test.py
+```
+
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
 platform preservation, tool/application ordering and consolidated issue errors.
@@ -1500,7 +1529,7 @@ From the repository root on the Docker host with the PHP development service
 running, run the isolated detector and gate regressions:
 
 ```bash
-docker compose exec -T php python3 scripts/ci/tests/analyzer-workflow-test.py
+make test-analyzer-workflow
 ```
 
 `make lint-workflows` also runs these regressions and explicitly ShellChecks the
@@ -1541,8 +1570,8 @@ From the repository root on the Docker host with the PHP development service
 running, run the focused offline gate and workflow-output regressions:
 
 ```bash
-docker compose exec -T php python3 scripts/ci/tests/ci-gates-test.py
-docker compose exec -T php python3 scripts/ci/tests/analyzer-workflow-test.py
+make test-ci-gates
+make test-analyzer-workflow
 make test-workflow-output
 ```
 
@@ -1590,7 +1619,7 @@ For isolated report fixtures and workflow wiring regressions, without generating
 application reports:
 
 ```bash
-docker compose exec -T php python3 scripts/ci/tests/analyzer-workflow-test.py
+make test-analyzer-workflow
 ```
 
 `make lint-workflows` includes these regressions. Helper changes select workflow

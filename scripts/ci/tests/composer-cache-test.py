@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-composer-cache
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/ci/tests/composer-cache-test.py
 #
@@ -17,6 +18,8 @@
 #   dependencies or exercise a real Docker cache mount.
 #
 # Callers:
+#   Makefile:
+#     - `test-composer-cache` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
