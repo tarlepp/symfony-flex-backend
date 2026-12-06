@@ -601,13 +601,7 @@ make docker-check-php-minor
 
 The check builds a temporary development image only when there is a candidate.
 It uses a unique local image tag and removes that image afterward; Docker build
-cache may remain. It never starts or recreates shared services. For direct
-debugging from the same directory on the Docker host:
-
-```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
-bash scripts/docker/docker-images.sh check-php-minor
-```
+cache may remain. It never starts or recreates shared services.
 
 It checks the existing lockfiles against the real PHP runtime, not Composer's
 simulated `config.platform.php`. An unavailable candidate or compatibility
@@ -640,8 +634,11 @@ The `Check Docker image versions` job (`docker-image-check-updates` in
 `.github/workflows/main.yml`) starts alongside linting on the workflow's push,
 pull request, scheduled and manual runs. It is one of the two periodic jobs that
 run on the daily schedule, together with `security-check`. It runs
-`make test-docker-images` inside the PHP development container and
-`bash scripts/docker/docker-images.sh check-updates --advisory` on the Docker host.
+`make test-docker-images` inside the PHP development container and invokes the
+[image helper](../scripts/docker/docker-images.sh) in advisory mode on the Docker
+host. To reproduce the version check locally, use
+`make docker-image-check-updates-advisory` from the repository root on the Docker
+host.
 
 The `ci-summary` prerequisite gate requires this job to succeed. Confirmed
 updates alone are advisory on every event; lookup, pin-validation and regression
