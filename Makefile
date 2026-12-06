@@ -67,6 +67,9 @@ endif
 ifneq ($(origin HEAD_SHA),undefined)
 export HEAD_SHA
 endif
+ifneq ($(origin OLD_DOCKERFILE),undefined)
+export OLD_DOCKERFILE
+endif
 shell_quote = '$(subst ','"'"',$(1))'
 
 native_color = $(shell \
@@ -104,7 +107,7 @@ export PROGRESS ?= auto
 # Forward environment variable names only; never interpolate their values.
 CONTAINER_ENVIRONMENT := \
 	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS SHELLCHECK ACTION_FILE TOOL_PINS_FILE \
-	COMPOSER_CACHE_DIR \
+	COMPOSER_CACHE_DIR OLD_DOCKERFILE \
 	OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
 	BASE_SHA HEAD_SHA EVENT_NAME \

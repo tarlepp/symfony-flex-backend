@@ -24,6 +24,7 @@
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
 
+import json
 import os
 from pathlib import Path
 import pty
@@ -36,6 +37,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("sync-composer-php", "Composer PHP patch synchronization",
+     "bash scripts/sync-composer-php.sh"),
     ("validate-junit-report", "JUnit report validation",
      "python3 scripts/ci/ci-test-reports.py validate-junit"),
     ("verify-test-reports", "Required test report verification",
@@ -206,6 +209,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             "scripts/checks/check-action-updates.sh",
             "scripts/ci/ci-failure-diagnostics.sh", "scripts/ci/ci-validate-compose.sh",
             "scripts/ci/check-composer-cache.sh",
+            "scripts/sync-composer-php.sh",
         ):
             file = self.root / name
 
@@ -216,6 +220,7 @@ class MakeCheckOutputTest(unittest.TestCase):
 
         docker.write_text("#!/usr/bin/env bash\nexit 0\n")
         docker.chmod(0o755)
+        (self.root / "old-Dockerfile").write_text("old Dockerfile fixture\n")
 
     def run_check(self, target, status=0, color="never", no_color="", run_target="", grouped="0",
                   merged=False):
@@ -231,6 +236,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             OUTPUT_RUN_GROUPED=grouped,
             ACTION_FILE=".github/actions/php-bootstrap/action.yml",
             SHELLCHECK="/usr/bin/shellcheck" if target == "lint-composite-action-shell" else "shellcheck",
+            OLD_DOCKERFILE=str(self.root / "old-Dockerfile"),
         )
 
         if target in (
@@ -355,6 +361,96 @@ class MakeCheckOutputTest(unittest.TestCase):
                         self.assertNotIn("[OK]", result.stderr)
 
                     self.assertNotIn("\033", result.stderr)
+
+    def test_sync_requires_readable_explicit_source_before_running_helper(self):
+        for source in ("", str(self.root / "missing"), str(self.root)):
+            with self.subTest(source=source):
+                result, calls = self.run_check_with_sync_source(source)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("OLD_DOCKERFILE must name a readable", result.stderr)
+                self.assertNotIn("[OK]", result.stderr)
+                self.assertNotIn("[WARN]", result.stderr)
+                self.assertEqual(calls, "")
+
+    def run_check_with_sync_source(self, source):
+        """Run the Make boundary with a literal explicit source override."""
+        calls = self.root / "calls"
+
+        calls.write_text("")
+        result = subprocess.run(
+            ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
+             "INSIDE_DOCKER_CONTAINER=1", "COLOR=never", "sync-composer-php",
+             f"OLD_DOCKERFILE={source}"],
+            cwd=self.root,
+            env={**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}",
+                 "CALLS": str(calls), "FIXTURE_STATUS": "0"},
+            text=True, capture_output=True, check=False,
+        )
+
+        return result, calls.read_text()
+
+    def test_sync_real_helper_reads_literal_source_and_preserves_patch_boundary(self):
+        shutil.copyfile(
+            ROOT / "scripts/sync-composer-php.sh", self.root / "scripts/sync-composer-php.sh",
+        )
+        composer = self.root / "bin/composer"
+
+        composer.write_text(
+            '#!/bin/bash\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+            'if [[ "${FAIL_COMPOSER:-0}" = 1 ]]; then echo "Composer failed" >&2; exit 7; fi\n'
+        )
+        composer.chmod(0o755)
+        source = self.root / "old Dockerfile; literal"
+        source.write_text(f"FROM php:8.5.12-fpm-trixie@sha256:{'a' * 64} AS php-upstream\n")
+        (self.root / "Dockerfile").write_text(source.read_text())
+        tool = self.root / "tools/example"
+
+        tool.mkdir(parents=True)
+        for directory in (self.root, tool):
+            (directory / "composer.json").write_text(json.dumps({
+                "require": {"php": "^8.5.12"}, "config": {"platform": {"php": "8.5.12"}},
+            }))
+            (directory / "composer.lock").write_text(json.dumps({
+                "packages": [], "packages-dev": [], "platform": {"php": "^8.5.12"},
+                "platform-overrides": {"php": "8.5.12"},
+            }))
+
+        result, calls = self.run_check_with_sync_source(str(source))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PHP tag unchanged", result.stdout)
+        self.assertIn("[WARN]", result.stderr)
+        self.assertIn("[OK]", result.stderr)
+        self.assertEqual(calls.count("validate --no-check-version"), 2)
+        self.assertNotIn("--next-minor", calls)
+
+        (self.root / "Dockerfile").write_text(source.read_text().replace("8.5.12", "8.5.13"))
+        updated, calls = self.run_check_with_sync_source(str(source))
+
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        self.assertEqual(calls.count("config platform.php 8.5.13"), 2)
+        self.assertEqual(calls.count("require php:^8.5.13 --no-update"), 2)
+        self.assertEqual(
+            calls.count("update --lock --no-install --ignore-platform-req=ext-*"), 2,
+        )
+        self.assertNotIn("--next-minor", calls)
+
+        (self.root / "Dockerfile").write_text(source.read_text().replace("8.5.12", "8.6.0"))
+        failed, calls = self.run_check_with_sync_source(str(source))
+
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("only apply PHP patch updates", failed.stderr)
+        self.assertNotIn("[OK]", failed.stderr)
+        self.assertEqual(calls, "")
+
+        (self.root / "Dockerfile").write_text(source.read_text())
+        (tool / "composer.lock").unlink()
+        failed, calls = self.run_check_with_sync_source(str(source))
+
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("Missing Composer manifest or lockfile", failed.stderr)
+        self.assertEqual(calls, "")
 
     def prepare_real_reports(self):
         """Use the real report helper with isolated, already generated inputs."""

@@ -773,6 +773,8 @@ tool-versions-stack-production # Inspect Docker and production Compose service v
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies
 update-tools                # Update Composer tool dependencies
+sync-composer-php           # [OVERWRITE] Synchronize PHP patch manifests/locks;
+                            # OLD_DOCKERFILE requires a readable container path
 ```
 
 `check-skills`, `lint-workflows`, `check-requirements`, `test-make-routing`, and
@@ -795,6 +797,24 @@ action-update Make wrapper. See the scripts guide for each target's outcome
 policy and explicitly skipped optional security checks. See
 [command status output](../scripts/README.md#command-status-output) for color controls,
 regression checks, and offline versus live-check behavior.
+
+For approved PHP patch platform synchronization, run from the repository root on
+the Docker host with PHP development running, or inside that container:
+
+```bash
+make sync-composer-php OLD_DOCKERFILE=/app/old-Dockerfile
+```
+
+The explicit source must contain the old pin and be readable inside the PHP
+container. The proposed pin comes from the current repository `Dockerfile`. This
+`OVERWRITE` target updates root/tool Composer PHP constraints and platform
+metadata without installing packages or allowing package version/reference
+changes. It accepts only the same major/minor and verifies baselines when the tag
+is unchanged. Errors remain nonzero, and partial changes may remain; review all
+manifests and lockfiles afterward. No Git operations or image updates are
+performed. Internal next-minor preparation is not exposed by this target.
+
+[Direct diagnostics](../scripts/README.md#command-status-output).
 
 To hide GNU Make's redundant recipe error-location lines without hiding command
 diagnostics or changing the failure exit status, use the optional launcher from
