@@ -161,14 +161,28 @@ docker compose -f compose.yaml -f compose.prod.yaml exec -T mariadb \
 For the same grouped stack summary against local production, run on the host:
 
 ```bash
-bash scripts/reports/tool-versions.sh --stack \
-    docker compose -f compose.yaml -f compose.prod.yaml
+make tool-versions-stack-production
 ```
 
 For an already-running local production deployment built with this script, run
 from the repository root on the Docker host:
 
 ```bash
+make tool-versions-production
+```
+
+These targets are host-only and always use `compose.yaml` plus
+`compose.prod.yaml`, including under CI. The PHP target checks the running
+service, then executes the script directly in `/app` with shared color settings;
+it does not invoke Make inside production. The stack target notes stopped nginx
+or MariaDB services and preserves failures from Docker and version queries.
+Neither target starts, recreates or stops services.
+
+For direct diagnostics from the repository root on the Docker host:
+
+```bash
+bash scripts/reports/tool-versions.sh --stack \
+    docker compose -f compose.yaml -f compose.prod.yaml
 docker compose -f compose.yaml -f compose.prod.yaml exec -T -w /app php \
     bash scripts/reports/tool-versions.sh --production
 ```
@@ -185,7 +199,8 @@ command.
 `--production` selects the report scope; it does not transform or authenticate
 the environment. Setting `APP_ENV=prod` in a development container is not a
 production inventory. Inspect the deployed container to obtain its versions. An
-older production image must include the updated script before using it.
+older production image must include the updated script before using it. Compose
+selection alone does not prove the services use production images.
 
 For the purpose and basic usage of Fish, fzf, thefuck, and other bundled
 utilities, see [bundled development tools](DEVELOPMENT.md#bundled-development-tools).
@@ -737,6 +752,8 @@ test-standalone-workflow-steps # Test standalone workflow callers offline
 test-docker-image-workflow  # Test Docker image maintenance workflow offline
 test-cve-remediation        # Test CVE remediation boundaries offline
 tool-versions               # Display installed runtimes and development tool versions
+tool-versions-production    # Inspect running production Compose PHP runtime
+tool-versions-stack-production # Inspect Docker and production Compose service versions
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies
 update-tools                # Update Composer tool dependencies

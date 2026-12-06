@@ -22,6 +22,7 @@
 #     - `daemon` uses the `COMPOSE_CONTEXT` helper.
 #     - `daemon-build` uses the `COMPOSE_CONTEXT` helper.
 #     - `daemon-prod` uses the `COMPOSE_CONTEXT` helper.
+#     - `tool-versions-production` checks the production PHP service.
 #
 
 set -euo pipefail
