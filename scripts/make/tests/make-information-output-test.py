@@ -42,8 +42,10 @@ def help_entries(output):
     """Reconstruct descriptions from aligned help continuation lines."""
     entries = {}
     name = None
+
     for line in re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines():
         match = re.match(r"^    ([a-zA-Z0-9-]+) +(.*)$", line)
+
         if match:
             name = match.group(1)
             entries[name] = re.sub(r"(\[(?:DESTRUCTIVE|OVERWRITE|HOST)\]) +", r"\1 ", match.group(2))
@@ -51,6 +53,7 @@ def help_entries(output):
             entries[name] += " " + line.strip()
         else:
             name = None
+
     return entries
 
 
@@ -63,7 +66,9 @@ def make_source_text():
         source,
         flags=re.M | re.S,
     )
+
     assert fragment_match is not None
+
     fragments = re.findall(r"scripts/make/targets/\S+", fragment_match.group(1))
     include = "include $(TARGET_MAKEFILES)"
     first_include = source.index(include)
@@ -75,9 +80,13 @@ def make_source_text():
         content = (ROOT / fragment).read_text().rstrip("\n")
         _, _, content = content.partition("\n")
         registration, separator, recipe = content.partition("\nelse\n")
+
         assert separator
+
         recipe, separator, _ = recipe.rpartition("\nendif")
+
         assert separator
+
         registrations.append(registration)
         recipes.append(recipe)
 
@@ -122,6 +131,7 @@ class InformationOutputTest(unittest.TestCase):
 
             shutil.copyfile(ROOT / "scripts" / path, destination)
             destination.chmod(0o755)
+
         # Keep local parsing and formatting real while stubbing tool inventory
         # and report generation.
         fixture = """#!/usr/bin/env bash
@@ -218,6 +228,7 @@ fi
 exit 0
 """)
         docker.chmod(0o755)
+
         self.calls = self.root / "calls"
 
         (self.root / "vendor/composer").mkdir()
@@ -237,6 +248,7 @@ exit 0
                  "description": "Transitive dependency"},
             ]
         }))
+
         self.clover = self.root / "build/logs/clover.xml"
         self.junit = self.root / "build/logs/junit.xml"
 
@@ -247,6 +259,7 @@ exit 0
     def make(self, target, *arguments, merged_output=False, **overrides):
         """Run the container-side launcher in the fixture with a fresh call log."""
         self.calls.write_text("")
+
         environment = dict(
             os.environ, PATH=f"{self.root / 'bin'}:{os.environ['PATH']}",
             CALLS=str(self.calls), COLOR="never", NO_COLOR="", FAIL_COMMAND="", UPLOAD_FAIL="0",
@@ -254,10 +267,13 @@ exit 0
         )
 
         environment.pop("GITHUB_OUTPUT", None)
+
         if target == "project-stats":
             environment.pop("BASE_SHA", None)
             environment.pop("HEAD_SHA", None)
+
         environment.update(overrides)
+
         result = subprocess.run(
             ["bash", "scripts/make/make.sh", "APPLICATION_CONFIG=fixture.json",
              "INSIDE_DOCKER_CONTAINER=1", target, *arguments],
@@ -286,22 +302,28 @@ exit 0
 
     def test_help_lists_every_documented_target_once_with_purpose_and_risk(self):
         (self.root / "help").touch()
+
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "[RUN] Command help\n[OK] Command help\n")
+
         combined = self.make("help", merged_output=True)
+
         self.assertEqual(combined.returncode, 0, combined.stdout)
         self.assertTrue(combined.stdout.endswith("\n[OK] Command help\n"), combined.stdout)
         self.assertNotIn("\n\n[OK] Command help\n", combined.stdout)
+
         expected = re.findall(r"^([a-zA-Z0-9-]+):.*## ", make_source_text(), re.M)
         actual = re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M)
+
         self.assertCountEqual(actual, expected)
         self.assertEqual(len(actual), len(set(actual)))
         self.assertTrue(all(
             not line or line.startswith("  ")
             for line in result.stdout.splitlines()
         ), result.stdout)
+
         for title in (
             "Docker lifecycle", "Docker images", "Setup, dependencies", "Application tests",
             "Dependency, security", "Linting and static analysis", "Configuration and information",
@@ -327,6 +349,7 @@ exit 0
                 "docker-image-update-pins",
             )
         }
+
         self.assertEqual(len(marker_positions), 1)
 
         result = self.make("help", COLOR="always")
@@ -340,12 +363,14 @@ exit 0
             "\033[33m[OVERWRITE]\033[0m replaces files or tags.",
             result.stdout,
         )
+
         destructive_entry = next(
             line for line in result.stdout.splitlines() if "docker-prune" in line
         )
         overwrite_entry = next(
             line for line in result.stdout.splitlines() if "generate-jwt-keys" in line
         )
+
         self.assertIn("\033[31m[DESTRUCTIVE]", destructive_entry)
         self.assertNotIn("\033[33m[DESTRUCTIVE]", destructive_entry)
         self.assertIn("\033[33m[OVERWRITE]", overwrite_entry)
@@ -384,9 +409,13 @@ exit 0
                 )
 
                 self.assertEqual(result.returncode == 0, exit_code == 0, result.stderr)
+
                 stdout = self.unindent_make_output(result.stdout)
+
                 self.assertTrue(stdout.startswith(expected), stdout)
+
                 output = Path(stdout.strip().split("|")[-1])
+
                 self.assertFalse(output.exists(), "Temporary output must be removed")
 
                 if exit_code:
@@ -394,11 +423,14 @@ exit 0
 
     def test_change_preview_preserves_caller_output(self):
         detector = self.root / "scripts/ci/ci-detect-changes.sh"
+
         detector.write_text(
             '#!/bin/bash\n'
             'printf "php=true\\n" >> "$GITHUB_OUTPUT"\n'
         )
+
         output = self.root / "caller-output"
+
         output.write_text("existing=true\n")
 
         result = self.make("ci-detect-changes", GITHUB_OUTPUT=str(output))
@@ -408,11 +440,13 @@ exit 0
 
     def test_change_preview_has_no_blank_line_before_outcome(self):
         detector = self.root / "scripts/ci/ci-detect-changes.sh"
+
         detector.write_text(
             '#!/bin/bash\n'
             'printf "Core CI jobs\\n  External reporting requires tokens.\\n\\n"\n'
             'exit "${DETECT_EXIT:-0}"\n'
         )
+
         for grouped, target, color, exit_code in (
             ("0", "", "never", 0),
             ("1", "ci-detect-changes", "never", 0),
@@ -425,12 +459,17 @@ exit 0
                     OUTPUT_RUN_GROUPED=grouped, OUTPUT_RUN_TARGET=target,
                     OUTPUT_RUN_GROUPED_STARTED="0", COLOR=color, DETECT_EXIT=str(exit_code),
                 )
+
                 self.assertEqual(result.returncode == 0, exit_code == 0, result.stdout)
+
                 output = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
                 label = "Preview CI validation selection"
+
                 if target:
                     label += " (make ci-detect-changes)"
+
                 outcome = f"[FAIL] {label} (exit 2)" if exit_code else f"[OK] {label}"
+
                 self.assertIn(
                     "  Core CI jobs\n    External reporting requires tokens.\n" + outcome + "\n",
                     output,
@@ -453,6 +492,7 @@ exit 0
                 self.assertEqual(self.calls.read_text(), "")
 
         message = """Say "hello"; `exit 7`; 'single quotes' *"""
+
         result = self.make("info", f"info_msg={message}")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -462,10 +502,13 @@ exit 0
         php = self.root / "bin/php"
 
         php.unlink()
+
         php_binary = shutil.which("php")
 
         assert php_binary is not None, "php is required for this test"
+
         php.symlink_to(php_binary)
+
         configuration = self.root / "fixture.json"
 
         for content, status in (('{"valid":true}', 0), ("{broken", 1), (None, 1)):
@@ -481,6 +524,7 @@ exit 0
                     result = self.make("lint-configuration", COLOR=color, NO_COLOR=no_color)
 
                     self.assertEqual(result.returncode, 0 if status == 0 else 2, result.stderr)
+
                     label = "INFO" if status == 0 else "FAIL"
                     code = 34 if status == 0 else 31
                     prefix = f"\033[{code}m[{label}]\033[0m" if enabled else f"[{label}]"
@@ -506,11 +550,13 @@ exit 0
             registration,
             "$(call REGISTER_TARGET,phpcs,reports,wrapped,OVERWRITE)",
         ))
+
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(result.stdout.split("Reports and uploads [GROUP=reports]\n", 1)[1],
                          r"phpcs +\[OVERWRITE\]")
+
         information_makefile = self.root / "scripts/make/targets/information.mk"
         information_original = information_makefile.read_text()
         registration = "$(call REGISTER_TARGET,configuration,information,wrapped,,Read application configuration)"
@@ -519,25 +565,30 @@ exit 0
             registration,
             "$(call REGISTER_TARGET,configuration,information,wrapped,,Custom label)",
         ))
+
         result = self.make("configuration")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("[RUN] Custom label", result.stderr)
         self.assertIn("[OK] Custom label", result.stderr)
         self.assertNotIn("Read application configuration", result.stderr)
+
         information_makefile.write_text(information_original.replace(
             registration,
             "$(call REGISTER_TARGET,configuration,information,direct)",
         ))
+
         result = self.make("configuration")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("[RUN]", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
+
         information_makefile.write_text(information_original.replace(
             registration,
             "$(call REGISTER_TARGET,configuration,information,host)",
         ))
+
         result = self.make("configuration", "INSIDE_DOCKER_CONTAINER=0")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -548,6 +599,7 @@ exit 0
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         titles = (
             "Docker lifecycle and interactive sessions [GROUP=lifecycle]",
             "Setup, dependencies and application maintenance [GROUP=setup]",
@@ -567,6 +619,7 @@ exit 0
 
             if index + 1 < len(titles):
                 section = section.split(titles[index + 1] + "\n", 1)[0]
+
             entries = re.findall(r"^    ([a-zA-Z0-9-]+) +(.*)$", section, re.M)
             keys = [2 if description.startswith("[DESTRUCTIVE]") else
                     1 if description.startswith("[OVERWRITE]") else 0
@@ -591,16 +644,21 @@ exit 0
             "reports": "Reports and uploads",
             "docker": "Docker images and host maintenance",
         }
+
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
             with self.subTest(group="all", color=color, no_color=no_color):
                 result = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
 
                 self.assertEqual(result.returncode, 0, result.stdout)
+
                 for group, title in headings.items():
                     heading = f"{title} [GROUP={group}]"
+
                     if color == "always" and not no_color:
                         heading = f"\033[34m{heading}\033[0m"
+
                     self.assertIn(f"\n  {heading}\n    ", result.stdout)
+
                 if no_color or color == "never":
                     self.assertNotIn("\033", result.stdout)
 
@@ -612,13 +670,19 @@ exit 0
                     )
 
                     self.assertEqual(result.returncode, 0, result.stdout)
+
                     heading = f"{title} [GROUP={group}]"
+
                     if color == "always" and not no_color:
                         heading = f"\033[34m{heading}\033[0m"
+
                     self.assertIn(f"\n  {heading}\n    ", result.stdout)
                     self.assertNotIn("\n  Destructive commands", result.stdout)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+
                     self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+
                     if no_color or color == "never":
                         self.assertNotIn("\033", result.stdout)
 
@@ -628,7 +692,9 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         expected = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+
         for group in ("all", "lifecycle", "setup", "information", "tests",
                       "quality", "checks", "reports", "docker"):
             for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
@@ -638,30 +704,40 @@ exit 0
                     )
 
                     self.assertEqual(result.returncode, 0, result.stdout)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
                     entries = help_entries(plain)
+
                     self.assertTrue(entries)
+
                     for name, description in entries.items():
                         self.assertEqual(description, expected[name], name)
+
                     positions = set()
                     description_column = None
+
                     for line in plain.splitlines():
                         if re.match(r"^  \S", line):
                             if positions:
                                 self.assertEqual(len(positions), 1, (group, positions))
+
                             positions = set()
                             description_column = None
+
                         match = re.match(
                             r"^    ([a-zA-Z0-9-]+) +(?:(?:\[(?:DESTRUCTIVE|OVERWRITE|HOST)\]) +)*(\S.*)$",
                             line,
                         )
+
                         if match:
                             description_column = match.start(2)
                             positions.add(description_column)
                         elif description_column is not None and re.match(r"^ {5,}\S", line):
                             self.assertEqual(len(line) - len(line.lstrip()), description_column, line)
+
                     if positions:
                         self.assertEqual(len(positions), 1, (group, positions))
+
                     if group == "all":
                         self.assertEqual(entries, expected)
                         self.assertIn(
@@ -669,6 +745,7 @@ exit 0
                             "                                                             and prune unused Docker resources,\n",
                             plain,
                         )
+
                     self.assertTrue(all(len(line) <= 100 for line in plain.splitlines()), plain)
                     self.assertTrue(plain.endswith("\n[OK] Command help\n"))
 
@@ -678,6 +755,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         self.assertEqual(grouped.returncode, 0, grouped.stdout)
         self.assertEqual(help_entries(grouped.stdout), help_entries(direct.stdout))
         self.assertEqual(direct.stderr, "")
@@ -689,13 +767,18 @@ exit 0
         prefix = line.index(original)
         exact = "x" * (100 - prefix)
         original_makefile = makefile.read_text()
+
         makefile.write_text(original_makefile.replace(original, f"{exact} next"))
+
         result = self.make("help", "GROUP=reports")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"{exact}\n{' ' * prefix}next\n", result.stdout)
+
         long_word = "x" * 120
+
         makefile.write_text(original_makefile.replace(original, f"Report {long_word} finished"))
+
         result = self.make("help", "GROUP=reports")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -706,7 +789,9 @@ exit 0
         for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
             with self.subTest(color=color, no_color=no_color):
                 full = self.make("help", COLOR=color, NO_COLOR=no_color, merged_output=True)
+
                 self.assertEqual(full.returncode, 0, full.stdout)
+
                 full_plain = re.sub(r"\x1b\[[0-9;]*m", "", full.stdout)
                 sections = re.split(r"(?m)^  .* \[GROUP=([a-z]+)\]\n", full_plain)
                 by_group = dict(zip(sections[1::2], sections[2::2], strict=True))
@@ -719,13 +804,17 @@ exit 0
                     "    docker-prune                        [DESTRUCTIVE] [HOST] Kill running containers across the host\n",
                     by_group["docker"],
                 )
+
                 for group, section in by_group.items():
                     filtered = self.make(
                         "help", f"GROUP={group}", COLOR=color, NO_COLOR=no_color, merged_output=True,
                     )
+
                     self.assertEqual(filtered.returncode, 0, filtered.stdout)
+
                     filtered_plain = re.sub(r"\x1b\[[0-9;]*m", "", filtered.stdout)
                     filtered_section = re.split(r"(?m)^  .* \[GROUP=[a-z]+\]\n", filtered_plain)[1]
+
                     self.assertEqual(section.rstrip().removesuffix("[OK] Command help").rstrip(),
                                      filtered_section.rstrip().removesuffix("[OK] Command help").rstrip())
 
@@ -735,12 +824,17 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR="", HELP_COMPACT="1"),
             capture_output=True, text=True, check=True,
         )
+
         expected = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+
         for group in ("all", "lifecycle", "setup", "information", "tests",
                       "quality", "checks", "reports", "docker"):
             default = self.make("help", f"GROUP={group}", "HELP_COMPACT=0")
+
             self.assertEqual(default.returncode, 0, default.stderr)
+
             default_entries = help_entries(default.stdout)
+
             for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
                 with self.subTest(group=group, color=color, no_color=no_color):
                     result = self.make(
@@ -749,23 +843,31 @@ exit 0
                     )
 
                     self.assertEqual(result.returncode, 0, result.stdout)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
                     entries = {}
                     name = None
+
                     for line in plain.splitlines():
                         match = re.fullmatch(r"    ([a-zA-Z0-9-]+)((?: \[(?:DESTRUCTIVE|OVERWRITE|HOST)\])*)", line)
+
                         if match:
                             name = match.group(1)
+
                             self.assertNotIn(name, entries)
+
                             entries[name] = match.group(2).strip()
                         elif name and line.startswith("      "):
                             entries[name] = (entries[name] + " " + line.strip()).strip()
                         else:
                             name = None
+
                     self.assertTrue(entries)
                     self.assertEqual(entries, default_entries)
+
                     for name, description in entries.items():
                         self.assertEqual(description, expected[name], name)
+
                     if group == "all":
                         self.assertEqual(entries, expected)
                         self.assertIn(
@@ -773,8 +875,10 @@ exit 0
                             "      Kill running containers across the host and prune unused Docker resources,\n",
                             plain,
                         )
+
                     self.assertTrue(all(len(line) <= 80 for line in plain.splitlines()), plain)
                     self.assertTrue(plain.endswith("\n[OK] Command help\n"))
+
                     if color == "always" and not no_color:
                         self.assertIn("\033[31m[DESTRUCTIVE]\033[0m", result.stdout)
                         if group == "docker":
@@ -791,18 +895,23 @@ exit 0
             capture_output=True, text=True, check=True,
         )
         grouped = self.make("help", "GROUP=docker", "HELP_COMPACT=1", OUTPUT_RUN_GROUPED="1")
+
         self.assertEqual(grouped.returncode, 0, grouped.stderr)
         self.assertEqual(grouped.stdout, direct.stdout.rstrip("\n") + "\n")
         self.assertEqual(direct.stderr, "")
 
         invalid = self.make("help", "HELP_COMPACT=invalid")
+
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn("HELP_COMPACT must be 0 or 1", invalid.stderr)
 
         makefile = self.root / "scripts/make/targets/reports.mk"
         original = "Generate a PHPLOC JSON report"
+
         makefile.write_text(makefile.read_text().replace(original, "Report " + "x" * 120 + " finished"))
+
         result = self.make("help", "GROUP=reports", "HELP_COMPACT=1")
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("      " + "x" * 120 + "\n", result.stdout)
 
@@ -811,6 +920,7 @@ exit 0
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,]+),DESTRUCTIVE(?:,|\))",
             make_source_text(), re.M,
         )
+
         for compact in ("0", "1"):
             for color, no_color in (("never", ""), ("always", ""), ("always", "1")):
                 with self.subTest(compact=compact, color=color, no_color=no_color):
@@ -819,24 +929,33 @@ exit 0
                     )
 
                     self.assertEqual(result.returncode, 0, result.stdout)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+
                     self.assertNotIn("  Destructive commands\n", plain)
+
                     sections = re.split(r"(?m)^  .* \[GROUP=([a-z]+)\]\n", plain)
                     by_group = dict(zip(sections[1::2], sections[2::2], strict=True))
+
                     for name, group, execution in registrations:
                         section = by_group[group]
                         matches = re.findall(rf"(?m)^    {name} +\[DESTRUCTIVE\]([^\n]*)", section)
+
                         self.assertEqual(len(matches), 1, name)
                         self.assertEqual(matches[0].lstrip().startswith("[HOST]"), execution == "host", name)
+
                     self.assertTrue(plain.endswith("\n[OK] Command help\n"))
                     self.assertNotIn("\n\n[OK] Command help\n", plain)
+
                     if color == "always" and not no_color:
                         for name, _, execution in registrations:
                             line = next(
                                 line for line in result.stdout.splitlines()
                                 if f"\033[32m{name}" in line
                             )
+
                             self.assertIn("\033[31m[DESTRUCTIVE]", line)
+
                             if execution == "host":
                                 self.assertIn("\033[34m[HOST]\033[0m", line)
                     else:
@@ -864,6 +983,7 @@ exit 0
                 result = self.make("help", *arguments)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 for name, description in descriptions.items():
                     self.assertEqual(help_entries(result.stdout)[name], f"[DESTRUCTIVE] [HOST] {description}")
 
@@ -872,6 +992,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[DESTRUCTIVE] [HOST] {description}\n", completion.stdout)
 
@@ -887,6 +1008,7 @@ exit 0
                 result = self.make("help", *arguments)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 for name, description in descriptions.items():
                     self.assertEqual(help_entries(result.stdout)[name], description)
 
@@ -895,6 +1017,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
@@ -917,14 +1040,17 @@ exit 0
                     result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     for name, description in descriptions.items():
                         if compact == "1":
                             match = re.search(
                                 rf"(?m)^    {name} \[HOST\]\n((?:      .+\n)+)",
                                 result.stdout,
                             )
+
                             self.assertIsNotNone(match)
                             assert match is not None
+
                             self.assertEqual(" ".join(line.strip() for line in match.group(1).splitlines()), description)
                         else:
                             self.assertEqual(help_entries(result.stdout)[name], f"[HOST] {description}")
@@ -934,6 +1060,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[HOST] {description}\n", completion.stdout)
 
@@ -949,6 +1076,7 @@ exit 0
                     result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     for name, description in descriptions.items():
                         if compact == "1":
                             self.assertIn(f"    {name} [OVERWRITE]\n      {description}\n", result.stdout)
@@ -960,6 +1088,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[OVERWRITE] {description}\n", completion.stdout)
 
@@ -975,6 +1104,7 @@ exit 0
                     result = self.make("help", *arguments, f"HELP_COMPACT={compact}")
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     for name, description in descriptions.items():
                         if compact == "1":
                             self.assertIn(f"    {name} [DESTRUCTIVE]\n      {description}\n", result.stdout)
@@ -986,6 +1116,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[DESTRUCTIVE] {description}\n", completion.stdout)
 
@@ -994,6 +1125,7 @@ exit 0
             r"^\$\(call REGISTER_TARGET,([^,]+),([^,]+),([^,)]+)",
             make_source_text(), re.M,
         )
+
         visible = {name: (group, execution) for name, group, execution in registrations if group != "hidden"}
 
         for group in ("all", "lifecycle", "setup", "information", "tests",
@@ -1004,7 +1136,9 @@ exit 0
 
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stderr.count("[RUN]"), 1)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+
                     self.assertIn(
                         "  Run from the repository root.\n"
                         "  On the Docker host, non-[HOST] commands are forwarded to the PHP container.\n"
@@ -1012,6 +1146,7 @@ exit 0
                         plain,
                     )
                     self.assertIn("  [HOST] marks commands that must run on the Docker host.\n", plain)
+
                     entries = {
                         match.group(1): match.group(2)
                         for line in plain.splitlines()
@@ -1019,15 +1154,20 @@ exit 0
                     }
                     expected = {name for name, (category, _) in visible.items()
                                 if group == "all" or category == group}
+
                     self.assertEqual(set(entries), expected)
+
                     for name, description in entries.items():
                         self.assertEqual("[HOST] " in description, visible[name][1] == "host", name)
+
                     if color == "always" and not no_color:
                         colored_entries = [line for line in result.stdout.splitlines()
                                            if "[HOST]" in line and line.startswith("    ")]
+
                         self.assertEqual(len(colored_entries), sum(
                             visible[name][1] == "host" for name in entries
                         ))
+
                         for line in colored_entries:
                             self.assertIn("\033[34m[HOST]\033[0m ", line)
                     else:
@@ -1038,21 +1178,27 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         entries = dict(line.split("\t", 1) for line in completion.stdout.splitlines())
+
         self.assertEqual(set(entries), set(visible))
+
         for name, description in entries.items():
             self.assertEqual("[HOST] " in description, visible[name][1] == "host", name)
 
     def test_full_help_omits_empty_sections(self):
         for target in (self.root / "scripts/make/targets").glob("*.mk"):
             target.write_text(target.read_text().replace(",DESTRUCTIVE", ","))
+
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("  Destructive commands\n", result.stdout)
 
         target = self.root / "scripts/make/targets/information.mk"
+
         target.write_text(target.read_text().replace(",information,wrapped", ",information,wrapped,DESTRUCTIVE"))
+
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1105,12 +1251,15 @@ exit 0
                     re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M),
                     list(expected),
                 )
+
                 if group == "quality":
                     full = self.make("help")
 
                     self.assertEqual(full.returncode, 0, full.stderr)
+
                     section = full.stdout.split("Linting and static analysis [GROUP=quality]\n", 1)[1]
                     section = section.split("\n  Dependency, security and license checks", 1)[0]
+
                     self.assertEqual(
                         re.findall(r"^    ([a-zA-Z0-9-]+) +", section, re.M),
                         list(expected),
@@ -1120,12 +1269,14 @@ exit 0
         original = makefile.read_text()
         phpcs = "$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)"
         phplint = "$(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)"
+
         makefile.write_text(
             original.replace(phpcs, "TEMP_REGISTRATION").replace(phplint, phpcs)
             .replace("TEMP_REGISTRATION", phplint)
         )
 
         result = self.make("help", "GROUP=quality")
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(result.stdout.index("    phpcs "), result.stdout.index("    phplint "))
 
@@ -1134,13 +1285,16 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         targets = [line.split("\t", 1)[0] for line in completion.stdout.splitlines()]
+
         self.assertEqual(targets, sorted(targets))
 
     def test_help_inventory_matches_makefile_registrations_and_recipes(self):
         result = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         listed = re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M)
         makefile = make_source_text()
         registered = re.findall(r"^\$\(call REGISTER_TARGET,([^,]+),", makefile, re.M)
@@ -1148,6 +1302,7 @@ exit 0
 
         self.assertCountEqual(registered, ["help", "info", *listed])
         self.assertEqual(recipes, registered)
+
         titles = (
             "Docker lifecycle and interactive sessions (host)",
             "Setup, dependencies and application maintenance",
@@ -1172,7 +1327,9 @@ exit 0
                 result = self.make("help", f"GROUP={group}", "INSIDE_DOCKER_CONTAINER=0")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 actual = re.findall(r"^    ([a-zA-Z0-9-]+) +", result.stdout, re.M)
+
                 self.assertCountEqual(actual, [name for name, category in registrations
                                               if category == group])
                 self.assertEqual(self.calls.read_text(), "")
@@ -1181,6 +1338,7 @@ exit 0
         explicit = self.make("help", "GROUP=all")
 
         self.assertEqual(default.stdout, explicit.stdout)
+
         result = self.make("help", "GROUP=invalid")
 
         self.assertNotEqual(result.returncode, 0)
@@ -1193,6 +1351,7 @@ exit 0
         self.assertIn("[FAIL] Command help (exit 64)", result.stderr)
         self.assertNotIn("Available commands", result.stdout)
         self.assertNotIn("[OK]", result.stderr)
+
         result = self.make("help", "GROUP=quality", "-n")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1203,6 +1362,7 @@ exit 0
         result = self.make("help", "GROUP=tests")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         for description in (
             "Run Infection mutation tests",
             "Run PHPUnit tests with phpdbg if available",
@@ -1226,6 +1386,7 @@ exit 0
     def test_test_and_report_risk_markers_in_help_and_completion(self):
         test_targets = ("run-tests", "run-tests-php", "run-tests-phpdbg")
         report_targets = ("phploc", "phpmetrics")
+
         for group, names, risk in (
             ("tests", test_targets, "DESTRUCTIVE"),
             ("reports", report_targets, "OVERWRITE"),
@@ -1235,8 +1396,10 @@ exit 0
                     result = self.make("help", *arguments)
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     for name in names:
                         self.assertRegex(result.stdout, rf"(?m)^    {name} +\[{risk}\] ")
+
                     if group == "tests":
                         for name in names:
                             self.assertRegex(help_entries(result.stdout)[name], r"^\[DESTRUCTIVE\] .*clear build/logs and test cache$")
@@ -1246,8 +1409,10 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name in test_targets:
             self.assertRegex(completion.stdout, rf"(?m)^{name}\t\[DESTRUCTIVE\] .*clear build/logs and test cache$")
+
         for name in report_targets:
             self.assertRegex(completion.stdout, rf"(?m)^{name}\t\[OVERWRITE\] ")
 
@@ -1256,6 +1421,7 @@ exit 0
             "[OVERWRITE] Generate a PhpMetrics HTML report; "
             "if build/logs/junit.xml is missing, run tests that clear build/logs and test cache"
         )
+
         for arguments in ((), ("GROUP=reports",)):
             with self.subTest(arguments=arguments):
                 result = self.make("help", *arguments)
@@ -1281,6 +1447,7 @@ exit 0
             "psalm-shepherd": "[DESTRUCTIVE] Analyze PHP with Psalm and submit to Shepherd; "
                               "clear application cache and overwrite build/psalm.json",
         }
+
         for group, names in (
             ("tests", ("infection",)),
             ("quality", ("psalm", "psalm-github", "psalm-shepherd")),
@@ -1290,11 +1457,14 @@ exit 0
                     result = self.make("help", *arguments)
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     for name in names:
                         self.assertEqual(help_entries(result.stdout)[name], descriptions[name])
 
             colored = self.make("help", f"GROUP={group}", COLOR="always")
+
             self.assertEqual(colored.returncode, 0, colored.stderr)
+
             for name in names:
                 self.assertRegex(
                     colored.stdout,
@@ -1306,6 +1476,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t{description}\n", completion.stdout)
 
@@ -1327,15 +1498,19 @@ exit 0
                     result = self.make("help", *arguments, f"HELP_COMPACT={compact}", COLOR=color, NO_COLOR=no_color)
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+
                     for name, description in descriptions.items():
                         if compact == "1":
                             match = re.search(
                                 rf"(?m)^    {name} \[OVERWRITE\] \[HOST\]\n((?:      .+\n)+)",
                                 plain,
                             )
+
                             self.assertIsNotNone(match)
                             assert match is not None
+
                             self.assertEqual(" ".join(line.strip() for line in match.group(1).splitlines()), description)
                         else:
                             self.assertEqual(help_entries(plain)[name], f"[OVERWRITE] [HOST] {description}")
@@ -1345,6 +1520,7 @@ exit 0
             cwd=self.root, env=dict(os.environ, COLOR="never", NO_COLOR=""),
             capture_output=True, text=True, check=True,
         )
+
         for name, description in descriptions.items():
             self.assertIn(f"{name}\t[OVERWRITE] [HOST] {description}\n", result.stdout)
 
@@ -1354,6 +1530,7 @@ exit 0
         registration = (
             "$(call REGISTER_TARGET,phpcs,quality,wrapped,,Check PHP coding standards)"
         )
+
         for replacement, error in (
             ("", "Missing help metadata: phpcs"),
             ("$(call REGISTER_TARGET,phpcs,unknown,wrapped)", "Invalid help metadata: phpcs"),
@@ -1365,6 +1542,7 @@ exit 0
         ):
             with self.subTest(replacement=replacement):
                 makefile.write_text(original.replace(registration, replacement))
+
                 result = self.make("help")
 
                 self.assertNotEqual(result.returncode, 0)
@@ -1377,6 +1555,7 @@ exit 0
         for target in ("configuration", "project-stats", "application-info", "tool-versions", "check-licenses"):
             with self.subTest(target=target):
                 (self.root / target).touch()
+
                 result = self.make(target, COLOR="always")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -1384,10 +1563,12 @@ exit 0
                     not line or line.startswith("  ")
                     for line in result.stdout.splitlines()
                 ), result.stdout)
+
                 status_lines = [
                     line for line in re.sub(r"\x1b\[[0-9;]*m", "", result.stderr).splitlines()
                     if line
                 ]
+
                 self.assertRegex(status_lines[0], r"^\[RUN\] ")
                 self.assertRegex(status_lines[-1], r"^\[OK\] ")
                 self.assertNotRegex(result.stdout, r"\[(RUN|OK|INFO|FAIL)\]")
@@ -1404,6 +1585,7 @@ exit 0
                     plain = self.unindent_make_output(
                         re.sub(r"\x1b\[[0-9;]*m", "", result.stdout),
                     )
+
                     self.assertIn("\x1b[34m", result.stdout)
                     self.assertEqual(
                         {line.strip() for line in plain.splitlines()},
@@ -1414,6 +1596,7 @@ exit 0
                     plain = self.unindent_make_output(
                         re.sub(r"\x1b\[[0-9;]*m", "", result.stdout),
                     )
+
                     self.assertIn("\x1b[", result.stdout)
                     self.assertTrue(plain.startswith("Project file statistics"))
                     self.assertRegex(plain, r"(?m)^Total\s+1\s+1$")
@@ -1458,6 +1641,7 @@ exit 0
                 )
 
                 environment.pop("NATIVE_COLOR", None)
+
                 master, slave = pty.openpty()
 
                 try:
@@ -1469,6 +1653,7 @@ exit 0
 
                     os.close(slave)
                     slave = -1
+
                     output = os.read(master, 65536).decode().replace("\r\n", "\n")
                 finally:
                     os.close(master)
@@ -1482,6 +1667,7 @@ exit 0
 
     def test_project_stats_color_respects_native_policy(self):
         self.init_stats_repository()
+
         plain = self.make("project-stats", COLOR="never")
         forced = self.make("project-stats", COLOR="always")
         disabled = self.make("project-stats", COLOR="always", NO_COLOR="1")
@@ -1491,7 +1677,9 @@ exit 0
             self.assertEqual(result.returncode, 0, result.stderr)
 
         self.assertIn("\x1b[1;34mProject file statistics\x1b[0m", forced.stdout)
+
         plain_output = self.unindent_make_output(plain.stdout)
+
         self.assertEqual(
             self.unindent_make_output(re.sub(r"\x1b\[[0-9;]*m", "", forced.stdout)),
             plain_output,
@@ -1520,6 +1708,7 @@ exit 0
 
                     os.close(slave)
                     slave = -1
+
                     terminal_output = os.read(master, 65536).decode()
                 finally:
                     os.close(master)
@@ -1553,6 +1742,7 @@ exit 0
 
     def test_project_stats_counts_tracked_working_tree_files_and_text_lines(self):
         self.init_stats_repository()
+
         (self.root / "docs").mkdir()
         (self.root / "docs/guide.MD").write_bytes(b"one\ntwo\npartial")
         (self.root / "docs/a name.md").write_bytes(b"three\n" * 1000)
@@ -1577,24 +1767,29 @@ exit 0
 
         (self.root / "docs/LockedUser.php").write_bytes(b"source\n")
         (self.root / "docs/app.js").write_bytes(b"source\n")
+
         subprocess.run(
             ["git", "add", "--", "docs", "Makefile.fixture", "LICENSE", ".example",
              "composer.lock", "config", "docker"],
             cwd=self.root, check=True, capture_output=True,
         )
+
         (self.root / "composer.lock").unlink()
         (self.root / "src/Example.php").write_bytes(b"modified\nworking tree\n")
 
         result = self.make("project-stats")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         stdout = self.unindent_make_output(result.stdout)
         lines = stdout.splitlines()
+
         self.assertEqual(lines[:3], [
             "Project file statistics", "Tracked working-tree files (excluding generated artifacts)", "",
         ])
         self.assertEqual(lines[3], "File type       Files  Text lines")
         self.assertEqual(lines[4], "--------------  -----  ----------")
+
         summary_index = lines.index("Summary")
         table = lines[4:lines.index("Project areas") - 1]
 
@@ -1616,6 +1811,7 @@ exit 0
             "    .php: 3 lines",
             "    (no extension): 1 line",
         ])
+
         rows = {}
 
         for line in table:
@@ -1623,6 +1819,7 @@ exit 0
 
             if match:
                 rows[match[1]] = tuple(int(value.replace(",", "")) for value in match.groups()[1:])
+
         self.assertIn("1,002", stdout)
         self.assertEqual(rows, {
             ".example": (1, 1),
@@ -1644,6 +1841,7 @@ exit 0
 
     def test_project_stats_pr_changes_compare_merge_base_and_exclude_generated(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+
         def git(*args):
             return subprocess.run(
                 ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
@@ -1664,16 +1862,19 @@ exit 0
         (self.root / "tests/new.php").write_text("test\n")
         (self.root / "tests/binary.dat").write_bytes(b"binary\0data")
         (self.root / "composer.lock").write_text("new\n")
+
         git("add", "-A", "--", "src/old.php", "src/delete.php", "src/moved.php", "tests", "composer.lock")
         git("commit", "-qm", "feature")
         head = git("rev-parse", "HEAD")
 
         git("switch", "--detach", original)
+
         (self.root / "src/base-only.php").write_text("base only\n")
         git("add", "src/base-only.php")
         git("commit", "-qm", "base advanced")
         base = git("rev-parse", "HEAD")
         command = ["python3", "scripts/reports/project-stats.py", "--base", base, "--head", head]
+
         result = subprocess.run(command, cwd=self.root, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1682,6 +1883,7 @@ exit 0
         self.assertRegex(result.stdout, r"(?m)^Other\s+0\s+0\s+0\s+0\s+0\s+0$")
         self.assertRegex(result.stdout, r"(?m)^Total\s+3\s+2\s+1\s+3\s+3\s+1$")
         self.assertIn("Renames count as an addition and a deletion", result.stdout)
+
         for arguments in (
             (f"BASE_SHA={base}", f"HEAD_SHA={head}"),
             (),
@@ -1706,6 +1908,7 @@ exit 0
 
         self.assertEqual(wrapper.returncode, 0, wrapper.stderr)
         self.assertEqual(wrapper.stdout, result.stdout)
+
         for arguments, expected in (
             ((f"BASE_SHA={base}",), "must be supplied together"),
             ((f"HEAD_SHA={head}",), "must be supplied together"),
@@ -1738,10 +1941,13 @@ exit 0
         self.assertNotIn("[OK]", result.stderr)
 
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, capture_output=True)
+
         result = self.make("project-stats")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         stdout = self.unindent_make_output(result.stdout)
+
         self.assertRegex(stdout, r"(?m)^Total\s+0\s+0$")
         self.assertTrue(stdout.endswith(
             "Summary\n  Included files: 0\n  File types:    0\n  Text lines:    0\n"
@@ -1749,11 +1955,15 @@ exit 0
         ))
 
         (self.root / "image.png").write_bytes(b"binary\0\n")
+
         subprocess.run(["git", "add", "--", "image.png"], cwd=self.root, check=True, capture_output=True)
+
         result = self.make("project-stats")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         stdout = self.unindent_make_output(result.stdout)
+
         self.assertTrue(stdout.endswith(
             "\n  Most files:\n    .png: 1 file\n\n  Most text lines:\n    None\n"
         ))
@@ -1771,7 +1981,9 @@ exit 0
             self.assertNotIn("[OK]", result.stderr)
 
         self.init_stats_repository()
+
         (self.root / "src").rename(self.root / "missing-src")
+
         result = self.make("project-stats")
 
         self.assertNotEqual(result.returncode, 0)
@@ -1798,7 +2010,9 @@ exit 0
         result = self.make("tool-versions")
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         stdout = self.unindent_make_output(result.stdout)
+
         for heading in (
             "Platform versions", "Project main dependencies",
             "Installed PHP development packages",
@@ -1806,6 +2020,7 @@ exit 0
             "Optional security and workflow validators on PATH",
         ):
             self.assertIn(heading, stdout)
+
         self.assertIn("example/analyzer: 1.2.3", stdout)
         self.assertIn("squizlabs/php_codesniffer: 3.4.5", stdout)
         self.assertIn("cmgmyr/phploc: 8.0.6", stdout)
@@ -1815,19 +2030,23 @@ exit 0
         self.assertNotIn("Workflow validator downloads and npx caches", stdout)
         self.assertTrue(stdout.startswith(
             "\nDevelopment environment tool inventory (current container)\n"))
+
         platform, dependencies = stdout.split("\nProject main dependencies\n", 1)
+
         self.assertIn("Node.js: native information", platform)
         self.assertIn("Python fixture version", platform)
         self.assertNotIn("native Composer version", platform)
         self.assertIn("OS: ", platform)
         self.assertIn("Architecture: ", platform)
         self.assertIn("Symfony: v8.1.11", platform)
+
         runtime = dependencies.split("\nTooling\n")[0]
 
         self.assertIn("example/runtime: 2.3.4 - Runtime dependency introduction", runtime)
         self.assertNotIn("phpunit/phpunit", runtime)
         self.assertNotIn("example/transitive", runtime)
         self.assertNotIn("native Composer version", runtime)
+
         development = dependencies.split("\n  Installed PHP development packages\n")[1]
         project, isolated = development.split(
             "    Isolated tool packages (tools/*/composer.json)\n", 1)
@@ -1845,11 +2064,14 @@ exit 0
              "Platform versions", "PHP runtime extensions and debugging",
              "Project main dependencies", "Tooling"],
         )
+
         tooling = stdout.split("\nTooling\n", 1)[1]
+
         for heading in ("Installed PHP development packages", "Python tooling",
                         "Node.js tooling", "Shell and supporting tools",
                         "Optional security and workflow validators on PATH"):
             self.assertIn(f"\n  {heading}\n", tooling)
+
         for line in stdout.splitlines():
             if line.strip() and line not in (
                 "Development environment tool inventory (current container)",
@@ -1980,6 +2202,7 @@ esac
                     self.assertIn("[RUN] Read production", result.stderr)
                     self.assertIn("[OK] Production", result.stderr)
                     self.assertNotIn("\033", result.stdout + result.stderr)
+
                     calls = self.calls.read_text()
 
                     self.assertNotIn("docker/ci-compose.yaml", calls)
@@ -2009,6 +2232,7 @@ esac
 
     def test_production_targets_preserve_query_and_inventory_failures(self):
         self.prepare_production_docker()
+
         prefix = "compose -f compose.yaml -f compose.prod.yaml"
 
         for target, failure in (
@@ -2045,6 +2269,7 @@ esac
         self.assertNotRegex(self.calls.read_text(), re.compile(r"^docker .* exec ", re.MULTILINE))
 
         (self.root / "vendor/composer/installed.json").unlink()
+
         missing = self.make(
             "tool-versions-production", "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0",
         )
@@ -2116,6 +2341,7 @@ esac
 
         thefuck.write_text("#!/bin/sh\nprintf 'The Fuck fixture version\\n' >&2\n")
         thefuck.chmod(0o755)
+
         tool = self.root / "tools/fixture"
         metadata = tool / "vendor/composer"
 
@@ -2170,6 +2396,7 @@ esac
             executable = shutil.which(name)
 
             assert executable is not None, f"{name} is required for this test"
+
             (self.root / "bin" / name).symlink_to(executable)
 
         result = subprocess.run(
@@ -2220,6 +2447,7 @@ esac
             executable = shutil.which(name)
 
             assert executable is not None, f"{name} is required for this test"
+
             (self.root / "bin" / name).symlink_to(executable)
 
         nvm = self.root / "nvm"
@@ -2273,6 +2501,7 @@ esac
             "docker-builder-platforms", "INSIDE_DOCKER_CONTAINER=0",
             "INSIDE_CONTAINER_RUNTIME=0", merged_output=True,
         )
+
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"\A\[RUN\] Inspect buildx builder platforms\n")
         self.assertIn("\n  Buildx builder\n  Current builder and first node\n", result.stdout)
@@ -2281,15 +2510,18 @@ esac
         self.assertNotIn("\nBuildx builder\n", result.stdout)
 
         jq = self.root / "bin/jq"
+
         jq.write_text('#!/bin/sh\nexec /usr/bin/jq "$@"\n')
         jq.chmod(0o755)
         (self.root / "Dockerfile").write_text("FROM fixture:latest\n")
         (self.root / "docker/example").mkdir(parents=True)
         (self.root / "docker/example/Dockerfile").write_text("FROM fixture:latest\n")
+
         result = self.make(
             "docker-image-digest", "INSIDE_DOCKER_CONTAINER=0",
             "INSIDE_CONTAINER_RUNTIME=0", "IMAGE=fixture:latest", merged_output=True,
         )
+
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"\A\[RUN\] Inspecting fixture:latest\n")
         self.assertIn("\n  Media type: application/vnd.oci.image.index.v1+json\n", result.stdout)
@@ -2333,6 +2565,7 @@ esac
 
     def test_builder_platforms_keep_first_fields_and_color_policy(self):
         self.write_builder_fixture()
+
         expected = (
             "  Buildx builder\n  Current builder and first node\n\n"
             "  Name:       fixture\n  Driver:     docker\n"
@@ -2393,6 +2626,7 @@ esac
                     COLOR="never", NO_COLOR="1", PROGRESS="never",
                     BUILDER_EXIT=str(status if command == "docker" else 0),
                 )
+
                 result = subprocess.run(
                     ["bash", "scripts/docker/docker-images.sh", "platforms"], cwd=self.root,
                     env=environment, capture_output=True, text=True, check=False,
@@ -2409,6 +2643,7 @@ esac
 
     def test_builder_platforms_make_failure_does_not_claim_success(self):
         self.write_builder_fixture()
+
         result = self.make(
             "docker-builder-platforms", "INSIDE_DOCKER_CONTAINER=0",
             "INSIDE_CONTAINER_RUNTIME=0", BUILDER_EXIT="7",
@@ -2424,10 +2659,13 @@ esac
 
         jq.write_text('#!/bin/sh\nexec /usr/bin/jq "$@"\n')
         jq.chmod(0o755)
+
         arguments = ("INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0", "IMAGE=fixture:latest")
+
         plain = self.make("docker-image-digest", *arguments, COLOR="never")
 
         self.assertEqual(plain.returncode, 0, plain.stderr)
+
         pin = "    FROM fixture:latest@sha256:fixture\n"
 
         self.assertIn(pin, plain.stdout)
@@ -2453,6 +2691,7 @@ esac
                 )
 
                 environment.pop("NATIVE_COLOR", None)
+
                 master, slave = pty.openpty()
 
                 try:
@@ -2465,6 +2704,7 @@ esac
 
                     os.close(slave)
                     slave = -1
+
                     output = os.read(master, 65536).decode().replace("\r\n", "\n")
                 finally:
                     os.close(master)
@@ -2489,7 +2729,9 @@ esac
                 )
 
                 environment.pop("NATIVE_COLOR", None)
+
                 environment.update(overrides)
+
                 result = subprocess.run(
                     ["bash", "scripts/docker/docker-images.sh", "digest"], cwd=self.root, env=environment,
                     capture_output=True, text=True, check=False,
@@ -2508,6 +2750,7 @@ esac
 
     def test_sonar_paths_are_relative_and_source_reports_remain_unchanged(self):
         originals = (self.clover.read_bytes(), self.junit.read_bytes())
+
         result = self.make("prepare-sonar-reports")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -2522,17 +2765,22 @@ esac
 
     def test_missing_reports_and_conversion_failures_do_not_claim_creation(self):
         self.junit.unlink()
+
         result = self.make("prepare-sonar-reports")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing or empty: build/logs/junit.xml", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
         self.assertFalse((self.root / "build/sonar").exists())
+
         self.junit.write_text("")
+
         result = self.make("prepare-sonar-reports")
 
         self.assertNotEqual(result.returncode, 0)
+
         self.junit.write_text("<testsuites/>")
+
         output = self.root / "build/sonar"
 
         output.mkdir()
@@ -2549,6 +2797,7 @@ case "$*" in
 esac
 """)
         sed.chmod(0o755)
+
         result = self.make("prepare-sonar-reports")
 
         self.assertNotEqual(result.returncode, 0)
@@ -2566,6 +2815,7 @@ esac
         self.assertEqual(result.returncode, 0)
         self.assertIn("Finish submitting. status: 200 OK", result.stdout)
         self.assertIn("[OK] Coveralls client completed; consult native HTTP status for upload confirmation", result.stderr)
+
         result = self.make("report-coveralls", UPLOAD_FAIL="1")
 
         self.assertNotEqual(result.returncode, 0)
@@ -2579,6 +2829,7 @@ esac
         plain = self.make("phploc", COLOR="never", PHPLOC_SAMPLE="1")
 
         self.assertEqual(plain.returncode, 0, plain.stderr)
+
         report = (self.root / "build/phploc.json").read_bytes()
 
         for color, no_color, expected in (
@@ -2608,6 +2859,7 @@ esac
                 )
 
                 environment.pop("NATIVE_COLOR", None)
+
                 master, slave = pty.openpty()
 
                 try:
@@ -2619,6 +2871,7 @@ esac
 
                     os.close(slave)
                     slave = -1
+
                     output = os.read(master, 65536).decode().replace("\r\n", "\n")
                 finally:
                     os.close(master)
@@ -2642,6 +2895,7 @@ esac
 
         awk.write_text("#!/bin/sh\necho 'formatter failure' >&2\nexit 7\n")
         awk.chmod(0o755)
+
         result = self.make("phploc", COLOR="always", PHPLOC_SAMPLE="1")
 
         self.assertNotEqual(result.returncode, 0)
@@ -2676,11 +2930,13 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.root / "build/phploc.json").is_file())
         self.assertIn("[INFO] JSON report: build/phploc.json", result.stderr)
+
         result = self.make("phploc", FAIL_COMMAND="php")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("[INFO] JSON report:", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
+
         report = self.root / "build/phploc.json"
 
         for empty in (False, True):

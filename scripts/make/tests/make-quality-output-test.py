@@ -75,7 +75,9 @@ def make_source_text():
         source,
         flags=re.M | re.S,
     )
+
     assert fragment_match is not None
+
     fragments = re.findall(r"scripts/make/targets/\S+", fragment_match.group(1))
     include = "include $(TARGET_MAKEFILES)"
     first_include = source.index(include)
@@ -87,9 +89,13 @@ def make_source_text():
         content = (ROOT / fragment).read_text().rstrip("\n")
         _, _, content = content.partition("\n")
         registration, separator, recipe = content.partition("\nelse\n")
+
         assert separator
+
         recipe, separator, _ = recipe.rpartition("\nendif")
+
         assert separator
+
         registrations.append(registration)
         recipes.append(recipe)
 
@@ -120,6 +126,7 @@ class QualityOutputTest(unittest.TestCase):
 
         nvm_directory.mkdir(parents=True)
         (nvm_directory / "nvm.sh").write_text(":")
+
         shutil.copyfile(ROOT / "Makefile", self.root / "Makefile")
         shutil.copyfile(
             ROOT / "scripts/make/targets/information.mk",
@@ -164,7 +171,9 @@ class QualityOutputTest(unittest.TestCase):
         (self.root / "scripts/ci/ci-detect-changes.sh").write_text(
             '#!/usr/bin/env bash\nprintf "markdown=true\\n" >> "$GITHUB_OUTPUT"\n'
         )
+
         docker_test = self.root / "scripts/docker/tests/docker-images-test.sh"
+
         docker_test.write_text(
             """#!/usr/bin/env bash
 source scripts/output/command-output.sh
@@ -176,6 +185,7 @@ output_status OK 'Docker image tests: 1 scenarios passed'
 """
         )
         docker_test.chmod(0o755)
+
         # Keep the real formatters in the output path while stubbing tool calls.
         fixture = """#!/usr/bin/env bash
 if [ "$(basename "$0")" = python3 ] && [[ "${1:-}" = scripts/output/native-output.py || "${1:-}" = scripts/output/phpmetrics-output.py ]]; then
@@ -246,6 +256,7 @@ done
 
         docker.write_text("#!/usr/bin/env bash\nexit 0\n")
         docker.chmod(0o755)
+
         # Bash login-shell PATH initialization is unrelated to the recipe contract.
         bash = self.root / "bin/bash"
 
@@ -257,6 +268,7 @@ done
         calls = self.root / "calls"
 
         calls.write_text("")
+
         environment = dict(
             os.environ, PATH=f"{self.root / 'bin'}:{os.environ['PATH']}",
             CALLS=str(calls), COLOR="never", NO_COLOR="", FAIL_COMMAND="",
@@ -265,6 +277,7 @@ done
         )
 
         environment.update(overrides)
+
         result = subprocess.run(
             ["bash", "scripts/make/make.sh", "--no-print-directory", "APPLICATION_CONFIG=fixture.json",
              "INSIDE_DOCKER_CONTAINER=1", target, *arguments],
@@ -278,17 +291,21 @@ done
             with self.subTest(target=target):
                 label = READABLE_LABELS.get(target, target)
                 make_label = f"{label} (make {target})"
+
                 result, calls = self.run_target(
                     target, OUTPUT_RUN_TARGET=target
                 )
+
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr.count(f"[RUN] {make_label}\n"), 1)
+
                 completion = ("Psalm analysis completed; local report: build/psalm.json; Shepherd upload success is not verified"
                               if target in ("psalm-shepherd", "psalm-github") else label)
                 completion_label = (
                     completion if target in ("psalm-shepherd", "psalm-github")
                     else make_label
                 )
+
                 self.assertEqual(result.stderr.count(f"[OK] {completion_label}\n"), 1)
                 self.assertTrue(
                     result.stderr.endswith(f"\n[OK] {completion_label}\n")
@@ -304,6 +321,7 @@ done
         result, _ = self.run_target(
             "php-parallel-lint", OUTPUT_RUN_TARGET="php-parallel-lint"
         )
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(
             result.stderr.startswith(
@@ -320,7 +338,9 @@ done
 
     def test_ci_change_selector_writes_to_caller_output_file(self):
         output = self.root / "selection"
+
         result, _ = self.run_target("ci-detect-changes", GITHUB_OUTPUT=str(output))
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(output.read_text(), "markdown=true\n")
 
@@ -328,6 +348,7 @@ done
         result, _ = self.run_target(
             "test-docker-images", OUTPUT_RUN_TARGET="test-docker-images"
         )
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(
             result.stderr.startswith(
@@ -355,7 +376,9 @@ done
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("native failure diagnostic", result.stderr)
+
                 label = READABLE_LABELS.get(target, target)
+
                 self.assertIn(f"[FAIL] {label}", result.stderr)
                 self.assertIn("  native failure diagnostic\n", result.stderr)
                 self.assertNotIn("make[1]: ***", result.stderr)
@@ -375,6 +398,7 @@ done
         _, calls = self.run_target("run-tests", "PHPDBG=")
 
         self.assertNotIn("phpdbg -qrr", calls)
+
         _, calls = self.run_target("run-tests")
 
         self.assertIn("phpdbg -qrr", calls)
@@ -448,6 +472,7 @@ done
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("\033[32m[OK]\033[0m Check PHP coding style", result.stderr)
         self.assertIn("[OK]\033[0m Skill metadata and documentation links", result.stderr)
+
         result, _ = self.run_target("ecs", COLOR="always", NO_COLOR="1")
 
         self.assertEqual(result.returncode, 0)
@@ -494,6 +519,7 @@ done
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(plain, calls)
+
                 analysis = [line for line in calls.splitlines() if "--format=github" in line
                             or "--output-format=github" in line or "--error-format=github" in line]
 
@@ -518,6 +544,7 @@ done
         self.assertIn("[FAIL] Validate composer.json", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
         self.assertNotIn("vendor/bin/ecs", calls)
+
         result, calls = self.run_target("composer-validate", "ecs", "--keep-going", FAIL_COMMAND="composer")
 
         self.assertNotEqual(result.returncode, 0)
@@ -529,6 +556,7 @@ done
             result.stderr.index("[FAIL] Validate composer.json"),
             result.stderr.index("[RUN] Check PHP coding style"),
         )
+
         result, _ = self.run_target("ecs", "composer-validate", FAIL_COMMAND="composer")
 
         self.assertNotEqual(result.returncode, 0)
@@ -564,7 +592,9 @@ done
     def test_file_collisions_do_not_suppress_wrapped_or_direct_failures(self):
         for target in ("ecs", "check-skills"):
             (self.root / target).touch()
+
             command = "php" if target == "ecs" else "python3"
+
             result, calls = self.run_target(target, FAIL_COMMAND=command)
 
             self.assertNotEqual(result.returncode, 0)
@@ -645,15 +675,18 @@ done
 
         jq.write_text("#!/bin/sh\nprintf '%s\\n' fixture-value\n")
         jq.chmod(0o755)
+
         ssl = self.root / "docker/nginx/ssl"
 
         ssl.mkdir(parents=True)
         shutil.copyfile(ROOT / "docker/nginx/ssl/create-keys.sh", ssl / "create-keys.sh")
         (ssl / "create-keys.sh").chmod(0o755)
+
         metrics = self.root / "vendor/bin/phpmetrics"
 
         metrics.write_text(fixture)
         metrics.chmod(0o755)
+
         logs = self.root / "build/logs"
 
         logs.mkdir(parents=True)
@@ -661,6 +694,7 @@ done
 
     def test_mutation_warnings_precede_completion_only_success(self):
         self.prepare_mutation_fixtures()
+
         targets = (
             ("install", "Install application dependencies", "composer"),
             ("install-tools", "Install tool dependencies", "php"),
@@ -683,6 +717,7 @@ done
                 self.assertIn("[WARN]", result.stderr)
                 self.assertTrue(result.stderr.endswith(f"\n[OK] {label}\n"), result.stderr)
                 self.assertLess(result.stderr.index("[WARN]"), result.stderr.index("native annotation"))
+
                 result, calls = self.run_target(target, FAIL_COMMAND=command)
 
                 self.assertNotEqual(result.returncode, 0)
@@ -699,6 +734,7 @@ done
         self.assertIn("[SKIP] Cache warmup skipped", result.stderr)
         self.assertIn("[SKIP] Rebuild application cache", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
+
         result, _ = self.run_target("cache-warmup", "install", "CONSOLE=")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -707,7 +743,9 @@ done
 
     def test_phpmetrics_missing_junit_runs_tests_and_stops_on_failure(self):
         self.prepare_mutation_fixtures()
+
         (self.root / "build/logs/junit.xml").unlink()
+
         result, calls = self.run_target("phpmetrics", FAIL_COMMAND="console")
 
         self.assertNotEqual(result.returncode, 0)
@@ -715,10 +753,12 @@ done
         self.assertNotIn("clover.xml not found", result.stderr)
         self.assertNotIn("vendor/bin/phpmetrics", calls)
         self.assertNotIn("[OK]", result.stderr)
+
         result, calls = self.run_target("phpmetrics")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--junit=build/logs/junit.xml --report-html=build/phpmetrics", calls)
+
         (self.root / "build/logs/junit.xml").unlink()
 
         for name in ("phpdbg", "php"):
@@ -733,12 +773,14 @@ done
 
     def test_phpmetrics_test_fallback_preserves_coverage_without_debugger(self):
         self.prepare_mutation_fixtures()
+
         record = self.root / "xdebug-record"
 
         for runner, arguments in (("phpdbg", ()), ("phpunit", ("PHPDBG=",))):
             with self.subTest(runner=runner):
                 (self.root / "build/logs/junit.xml").unlink()
                 record.write_text("")
+
                 result, calls = self.run_target(
                     "phpmetrics", "XDEBUG_MODE=debug", *arguments,
                     CHECK_FALLBACK_XDEBUG="1", XDEBUG_RECORD=str(record), CHECK_METRICS_XDEBUG="1",
@@ -747,6 +789,7 @@ done
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("build/logs/junit.xml not found", result.stderr)
                 self.assertIn("--junit=build/logs/junit.xml", calls)
+
                 records = record.read_text().splitlines()
 
                 self.assertTrue(any(line.startswith("console ") for line in records), records)
@@ -756,10 +799,12 @@ done
 
     def test_phpmetrics_color_and_xdebug_preserve_report_and_failures(self):
         self.prepare_mutation_fixtures()
+
         plain, _ = self.run_target("phpmetrics", COLOR="never", METRICS_SAMPLE="1",
                                    XDEBUG_MODE="debug", CHECK_METRICS_XDEBUG="1")
 
         self.assertEqual(plain.returncode, 0, plain.stderr)
+
         report = (self.root / "build/phpmetrics/index.html").read_bytes()
 
         for color, no_color, expected in (
@@ -793,6 +838,7 @@ done
                 )
 
                 environment.pop("NATIVE_COLOR", None)
+
                 master, slave = pty.openpty()
 
                 try:
@@ -846,19 +892,25 @@ done
             assert process.stdin is not None
             assert process.stdout is not None
             assert process.stderr is not None
+
             process.stdin.write(b"Complex")
             process.stdin.flush()
+
             # Check delivery before sending a newline or closing stdin.
             self.assertTrue(select.select([process.stdout], [], [], 5)[0], "partial output was buffered")
+
             first = os.read(process.stdout.fileno(), 4096)
 
             self.assertEqual(first, b"\x1b[1;34mComplex")
+
             process.stdin.write(b"ity\n    Average 3.57\n\x1b[32mDone\x1b[0m")
             process.stdin.close()
             process.stdin = None
+
             rest, stderr = process.communicate(timeout=5)
 
             self.assertEqual(process.returncode, 0, stderr)
+
             output = first + rest
 
             self.assertIn(b"\x1b[34m3.57\x1b[0m", output)
@@ -874,11 +926,13 @@ done
 
     def test_mutation_dry_run_and_overwrite_failure(self):
         self.prepare_mutation_fixtures()
+
         result, calls = self.run_target("--dry-run", "local-configuration")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, "")
         self.assertNotIn("[OK]", result.stderr)
+
         result, calls = self.run_target("local-configuration", FAIL_COMMAND="cp", COLOR="always")
 
         self.assertNotEqual(result.returncode, 0)
@@ -895,6 +949,7 @@ done
 
         nested.mkdir(parents=True)
         unrelated.mkdir(parents=True)
+
         result, _ = self.run_target("clear-tools")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -906,12 +961,14 @@ done
 
     def test_ci_configuration_guard_precedes_mutation(self):
         self.prepare_mutation_fixtures()
+
         result, calls = self.run_target("configure-ci", GITHUB_ACTIONS="false")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("restricted to GitHub Actions", result.stderr)
         self.assertNotIn("cp ", calls)
         self.assertNotIn("[OK]", result.stderr)
+
         result, calls = self.run_target("configure-ci", GITHUB_ACTIONS="true")
 
         self.assertEqual(result.returncode, 0, result.stderr)

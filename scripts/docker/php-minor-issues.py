@@ -62,6 +62,7 @@ def github_api(endpoint, payload=None):
         command.extend(["--method", "POST", "--input", "-"])
 
     command.append(endpoint)
+
     result = subprocess.run(
         command, input=json.dumps(payload) if payload is not None else None,
         text=True, capture_output=True, check=True, timeout=120,
@@ -77,6 +78,7 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--outcome", required=True)
+
     args = parser.parse_args()
 
     if args.outcome != "success":
@@ -94,6 +96,7 @@ def main():
 
     if build_blocked:
         log = args.log.read_text(errors="replace")
+
         build_blocked = bool(re.search(
             r"/(?:pear/temp|usr/src/php/ext)/[A-Za-z0-9_-]+/[^\n]*\b(?:fatal )?error:",
             log, re.IGNORECASE,
@@ -141,7 +144,9 @@ def main():
             "candidate, blocker and full diagnostics.\n\n"
             f"{report}\n"
         )
+
         issue = github_api(endpoint, {"title": f"PHP {version} upgrade is blocked", "body": body})
+
         matches = [issue]
 
     for issue in matches:

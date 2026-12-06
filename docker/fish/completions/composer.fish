@@ -22,7 +22,9 @@ end
 
 function __fish_composer_required_packages
     test -f composer.json; or return
+
     set -l python (__fish_anypython); or return
+
     echo "
 import itertools
 import json
@@ -36,7 +38,9 @@ end
 
 function __fish_composer_installed_packages
     test -f composer.lock; or return
+
     set -l python (__fish_anypython); or return
+
     echo "
 import json
 json_data = open('composer.lock')
@@ -53,7 +57,9 @@ end
 
 function __fish_composer_scripts
     test -f composer.json; or return
+
     set -l python (__fish_anypython); or return
+
     echo "
 import json
 json_data = open('composer.json')

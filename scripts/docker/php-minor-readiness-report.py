@@ -106,6 +106,7 @@ def reports(raw, log, outcome):
 
         if len(failures) == 1:
             name = next(iter(failures))
+
             explanation += (
                 f" PHP extension `{name}` failed to compile against the candidate PHP runtime."
             )
@@ -129,6 +130,7 @@ def reports(raw, log, outcome):
             for name, extension_errors in failures.items():
                 message = re.split(r"\b(?:fatal )?error:\s*", extension_errors[0], maxsplit=1)[-1]
                 message = html.escape(message[:200]).replace("|", "&#124;")
+
                 extension_summary += f"| `{name}` | <code>{message}</code> |\n"
 
             extension_summary += (
@@ -167,9 +169,12 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--outcome", choices=("success", "failure", "cancelled", "skipped"), required=True)
+
     args = parser.parse_args()
+
     raw = args.source.read_text() if args.source.is_file() else ""
     log = args.log.read_text(errors="replace") if args.log.is_file() else ""
+
     compact, highlighted = reports(raw, log, args.outcome)
 
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:

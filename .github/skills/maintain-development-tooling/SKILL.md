@@ -347,10 +347,15 @@ Assess these concerns against the actual code:
   lines or the next immediately uses its value. For example, `status = 0` and a
   following `for` loop need an empty line between them. Also inspect transitions
   before and after control-flow blocks and between test setup, execution, and
-  assertions. Keep related assignments or calls together when they form one
-  logical step. Record precise locations and the intended separation in the
-  review backlog, even when no structural refactor is needed. Mark already
-  readable files as reviewed without action.
+  assertions, including transitions inside each branch. A command followed by a
+  `grep` assertion needs separation; so do a closing `fi` followed by a distinct
+  assertion and an assertion followed by a separate failure guard. Apply the
+  [shared separation rule](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+  across the complete inventory, not just the cited loop. Keep related
+  assignments or calls together when they form one logical step. Record precise
+  locations and the intended separation in the review backlog, even when no
+  structural refactor is needed. Mark already readable files as reviewed without
+  action.
 * Blank lines in shell heredocs, quoted strings, and Python multiline strings
   are data, not visual spacing. Do not insert lines there or inside continued
   shell commands, pipelines, or Python expressions without verifying their

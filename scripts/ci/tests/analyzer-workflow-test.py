@@ -75,6 +75,7 @@ def run_command(step):
     match = re.search(r"^        run: (.+)$", step, re.MULTILINE)
 
     assert match is not None
+
     return match[1]
 
 
@@ -122,6 +123,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             script = root / "scripts/ci/ci-failure-diagnostics.sh"
 
             script.write_text((WORKFLOW.parents[2] / "scripts/ci/ci-failure-diagnostics.sh").read_text())
+
             docker = root / "docker"
 
             docker.write_text(
@@ -135,6 +137,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 'fi\nexit 99\n'
             )
             docker.chmod(0o755)
+
             timeout = root / "timeout"
 
             timeout.write_text(
@@ -143,6 +146,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 'if [[ "${TIMED_OUT:-0}" == 1 ]]; then exit 124; fi\nexec "$@"\n'
             )
             timeout.chmod(0o755)
+
             calls = root / "calls"
 
             def diagnose(**overrides):
@@ -167,6 +171,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                     self.assertEqual(len(result.stdout.splitlines()), 1)
                     self.assertLess(len(result.stdout), 150)
                     self.assertEqual(result.stderr, "")
+
                     commands = calls.read_text().splitlines()
 
                     self.assertEqual(commands[0],
@@ -238,10 +243,13 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         self.assertNotIn("warn-only:", review)
         self.assertNotIn("pull_request_target:", review)
         self.assertIn("          persist-credentials: false\n", review)
+
         action = re.search(r"        uses: actions/dependency-review-action@\S+.*\n", review)
 
         assert action is not None
+
         self.assertRegex(action.group(), r"@[a-f0-9]{40}")
+
         review_step = review.split("      - name: 'Dependency Review'\n", 1)[1].split(
             "\n      - ", 1,
         )[0]
@@ -272,6 +280,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             covered.add(name)
 
         visit("ci-result", set())
+
         self.assertEqual(names - covered, {"statistics"})
         self.assertEqual(dependencies("statistics"), set())
 
@@ -287,11 +296,13 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             section = job(name)
 
             self.assertNotIn("CODE_CHANGED", section)
+
             script = "ci-prerequisite-gate.sh" if name == "ci-summary" else "ci-result-gate.sh"
 
             self.assertNotIn(
                 "CODE_CHANGED", (WORKFLOW.parents[2] / "scripts/ci" / script).read_text(),
             )
+
             bindings = re.findall(
                 r"^          ([A-Z_]+): \$\{\{ needs\.([a-z][a-z-]*)\.result \}\}$",
                 section, re.MULTILINE,
@@ -326,6 +337,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             self.assertEqual(
                 self.run_gate(name, "schedule", "skipped").returncode, 0,
             )
+
             variables = re.findall(
                 r"^          ([A-Z_]+): \$\{\{ needs\.[a-z][a-z-]*\.result \}\}$",
                 job(name), re.MULTILINE,
@@ -362,27 +374,37 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 f"    if: ${{{{ github.event_name != 'schedule' && {DRAFT_GUARD} }}}}\n",
                 job(name),
             )
+
         self.assertIn(f"    if: ${{{{ !cancelled() && {DRAFT_GUARD} }}}}\n", job("ci-summary"))
         self.assertIn("    if: ${{ !cancelled() }}\n", job("ci-result"))
+
         codeql = (WORKFLOW.parent / "codeql.yml").read_text()
+
         self.assertIn(f"  pull_request:\n{PR_TYPES}", codeql)
         self.assertIn(f"    if: ${{{{ {DRAFT_GUARD[1:-1]} }}}}\n", codeql)
+
         for workflow in (CONTENT, (WORKFLOW.parent / "dependency-review.yml").read_text()):
             self.assertIn("  cancel-in-progress: true\n", workflow)
+
             block = workflow.split("      - name: Block draft pull requests\n", 1)[1].split(
                 "\n      - ", 1,
             )[0]
+
             self.assertIn(
                 "        if: ${{ github.event_name == 'pull_request' && "
                 "github.event.pull_request.draft }}\n", block,
             )
+
             command = run_command(block)
+
             result = subprocess.run(
                 ["bash", "-c", textwrap.dedent(command)],
                 text=True, capture_output=True, check=False,
             )
+
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("::error::", result.stdout)
+
         for name in ("lint-configuration", "docker-image-verify-pins",
                      "lightweight-analyzers", "static-analyzers", "test", "docker-build"):
             self.assertRegex(job(name), r"    needs:(?: changes\n|\n      - changes\n)")
@@ -413,7 +435,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         image = re.search(r"^FROM (mariadb:\S+)$", dockerfile.read_text(), re.MULTILINE)
 
         assert image is not None
+
         self.assertRegex(image.group(1), r"^mariadb:\d+\.\d+\.\d+@sha256:[a-f0-9]{64}$")
+
         section = job("test")
 
         self.assertIn(f"        image: {image.group(1)}\n", section)
@@ -432,6 +456,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             needs = re.search(r"^    needs:\n((?:      - .+\n)+)", section, re.MULTILINE)
 
             assert needs is not None
+
             self.assertEqual(needs.group(1), "      - changes\n")
             self.assertIn(
                 "    if: ${{ github.event_name != 'schedule' && "
@@ -443,6 +468,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         condition = re.search(r"^    if: \$\{\{ (.+) \}\}$", section, re.MULTILINE)
 
         assert condition is not None
+
         self.assertEqual(
             condition.group(1),
             "!cancelled() && github.event_name != 'schedule' && "
@@ -484,12 +510,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         self.assertEqual(section.count("          ignore-unfixed: true\n"), 2)
         self.assertNotIn("docker/build-push-action@", section)
         self.assertNotIn("continue-on-error", without_overview(section))
+
         download = re.search(
             r"^      - name: Download Docker image for scanning\n(.*?)(?=^      - )",
             section, re.MULTILINE | re.DOTALL,
         )
 
         assert download is not None
+
         self.assertNotIn("        if:", download.group(1))
         self.assertIn(
             "        if: ${{ !cancelled() && steps.image.outcome == 'success' && "
@@ -507,9 +535,11 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         section = job("report")
 
         self.assertEqual(dependencies("report"), {"ci-summary", "test"})
+
         condition = re.search(r"^    if: \$\{\{ (.+) \}\}$", section, re.MULTILINE)
 
         assert condition is not None
+
         self.assertEqual(
             condition.group(1),
             "!cancelled() && needs.ci-summary.result == 'success' && "
@@ -542,6 +572,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                                     ).replace("&&", "and").replace("||", "or")
                                     # Only the asserted expression and fixed values reach eval.
                                     result = eval(expression, {"__builtins__": {}})
+
                                     expected = not cancelled and successful and (
                                         event == "pull_request"
                                         or (event == "push" and ref == "refs/heads/master")
@@ -576,6 +607,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
             assert step is not None
+
             self.assertNotIn("continue-on-error", step.group(1))
 
             if token == "COVERALLS_REPO_TOKEN":
@@ -619,11 +651,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
             assert step is not None
+
             condition = re.search(r"^        if: \$\{\{ (.+) \}\}$",
                                   step.group(1), re.MULTILINE)
 
             assert condition is not None
+
             self.assertEqual(condition.group(1), expected)
+
             conditions[name] = condition.group(1)
 
         for coveralls_token in ("", "coveralls-fixture"):
@@ -682,6 +717,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         )
 
         assert selection is not None
+
         self.assertIn("        id: reporting\n", selection.group(1))
 
         for token in ("COVERALLS_REPO_TOKEN", "SONAR_TOKEN"):
@@ -696,6 +732,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as directory:
                     output = Path(directory) / "output"
                     summary = Path(directory) / "summary"
+
                     result = subprocess.run(
                         ["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", script],
                         env={**os.environ, "COVERALLS_REPO_TOKEN": coveralls,
@@ -705,6 +742,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                     )
 
                     self.assertEqual(result.returncode, 0, result.stderr)
+
                     enabled = bool(coveralls or sonar)
 
                     self.assertEqual(
@@ -721,6 +759,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                     self.assertEqual(result.stdout + result.stderr, "")
 
         self.assertLess(section.index("Checkout tested source"), selection.start())
+
         checkout = section.split("      - name: Checkout tested source\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertNotIn("        if:", checkout)
@@ -734,6 +773,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
             assert step is not None
+
             self.assertIn(
                 "        if: ${{ steps.reporting.outputs.enabled == 'true' }}\n",
                 step.group(1),
@@ -751,12 +791,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "          COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}\n",
             section,
         )
+
         cleanup = re.search(
             r"^      - name: Stop PHP development container\n"
             r"        if: \$\{\{ (.+) \}\}$", section, re.MULTILINE,
         )
 
         assert cleanup is not None
+
         self.assertEqual(
             cleanup.group(1), "always() && steps.bootstrap.outcome != 'skipped'",
         )
@@ -779,18 +821,21 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "exec -T php composer install --working-dir=tools/06_php-coveralls "
             "--no-progress --optimize-autoloader\n", section,
         )
+
         upload = re.search(
             r"^      - name: Report results to Coveralls[^\n]*\n"
             r"(.*?)(?=^      - |\Z)", section, re.MULTILINE | re.DOTALL,
         )
 
         assert upload is not None
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             docker = root / "docker"
 
             docker.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n')
             docker.chmod(0o755)
+
             result = subprocess.run(
                 ["bash", "-c", run_command(upload[1])],
                 env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
@@ -798,6 +843,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         command = ["docker", *result.stdout.splitlines()]
 
         self.assertEqual(
@@ -805,6 +851,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             ["docker", "compose", "-f", "compose.yaml", "-f",
              "docker/ci-compose.yaml", "exec", "-T", "--env"],
         )
+
         forwarded = command[8:-4]
 
         self.assertEqual(forwarded[::2], ["--env"] * 7)
@@ -885,6 +932,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             with self.subTest(gate=gate, event=event):
                 with tempfile.TemporaryDirectory() as directory:
                     summary = Path(directory) / "summary.md"
+
                     result = self.run_gate(
                         gate, event, GITHUB_STEP_SUMMARY=str(summary), **overrides,
                     )
@@ -931,6 +979,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as directory:
                     prerequisite = Path(directory) / "prerequisite.md"
                     final = Path(directory) / "final.md"
+
                     prerequisite_result = self.run_gate(
                         "ci-summary", event, GITHUB_STEP_SUMMARY=str(prerequisite), **overrides,
                     )
@@ -940,6 +989,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
                     self.assertEqual(prerequisite_result.returncode == 0, valid)
                     self.assertEqual(final_result.returncode == 0, valid)
+
                     prerequisite_text = prerequisite.read_text()
                     final_text = final.read_text()
 
@@ -968,9 +1018,11 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             with self.subTest(event=event, first=first, overrides=overrides):
                 with tempfile.TemporaryDirectory() as directory:
                     summary = Path(directory) / "summary.md"
+
                     result = self.run_gate("ci-result", event, GITHUB_STEP_SUMMARY=str(summary), **overrides)
 
                     self.assertNotEqual(result.returncode, 0)
+
                     rows = re.findall(r"^\| ([^|\n]+) \|.*$", summary.read_text(), re.MULTILINE)[2:]
 
                     self.assertEqual(rows[0], first)
@@ -982,11 +1034,13 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def test_final_summary_keeps_expected_skips_out_of_attention(self):
         with tempfile.TemporaryDirectory() as directory:
             summary = Path(directory) / "summary.md"
+
             result = self.documentation_gate(
                 "ci-result", GITHUB_STEP_SUMMARY=str(summary),
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
+
             rows = re.findall(r"^\| ([^|\n]+) \|.*$", summary.read_text(), re.MULTILINE)[2:]
 
             self.assertEqual(rows[0], "Change detection")
@@ -1080,12 +1134,15 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         script = re.search(r"^        run: bash (scripts/ci/ci-[\w-]+\.sh)$", section, re.MULTILINE)
 
         assert script is not None, f"Missing gate script for {name}"
+
         variables = re.findall(r"^          ([A-Z_]+):", section, re.MULTILINE)
+
         # Derive the inputs from the job so the fixture follows new gate bindings.
         environment = dict(os.environ, **dict.fromkeys(variables, "success"))
 
         environment.update(EVENT_NAME=event,
                            DOCUMENTATION_CHANGED="true", REF="refs/heads/master")
+
         flags = re.findall(
             r"^          (\w+): \$\{\{ needs\.changes\.outputs\.\w+ \}\}$",
             section, re.MULTILINE,
@@ -1124,10 +1181,12 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 self.assertEqual(CONTENT.count(f"run: bash scripts/make/make.sh {target}\n"), 1)
 
         self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh phploc", section)
+
         phploc = section.split("      - name: Run PHPLoc\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("        shell: bash\n", phploc)
         self.assertNotIn("continue-on-error", phploc)
+
         summary = section.split("      - name: Publish PHPLoc statistics\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("continue-on-error: true", summary)
@@ -1142,6 +1201,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
     def test_statistics_job_is_informational_and_runs_on_non_scheduled_events(self):
         section = job("statistics")
+
         self.assertIn(f"    if: ${{{{ github.event_name != 'schedule' && {DRAFT_GUARD} }}}}\n", section)
         self.assertIn("      - *checkout_full_history_step\n", section)
 
@@ -1182,6 +1242,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             self.assertIn("bash scripts/ci/ci-statistics-summary.sh run ", content)
 
         self.assertIn("      - *stop_php_step\n", section)
+
         pr_step = section.split("      - name: Summarize PR changes by area\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("github.event_name == 'pull_request'", pr_step)
@@ -1194,6 +1255,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         command_match = re.search(r"^        run: (.+)$", step, re.MULTILINE)
 
         assert command_match is not None
+
         command = command_match.group(1)
 
         with tempfile.TemporaryDirectory() as directory:
@@ -1202,6 +1264,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             (root / "scripts/make").mkdir(parents=True)
             (root / "scripts/make/make.sh").write_text("echo metric; echo diagnostic >&2; exit 7\n")
             copy_workflow_steps(root)
+
             result = subprocess.run(
                 ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", command],
                 cwd=root, env={**os.environ, "RUNNER_TEMP": str(root)},
@@ -1230,6 +1293,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         step = section.split("      - name: Create PhpMetrics report\n", 1)[1].split("\n      - ", 1)[0]
 
         self.assertIn("        shell: bash\n", step)
+
         command = run_command(step)
 
         with tempfile.TemporaryDirectory() as directory:
@@ -1238,10 +1302,12 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             (root / "scripts/make").mkdir(parents=True)
             (root / "scripts/make/make.sh").write_text("echo metrics; exit 7\n")
             copy_workflow_steps(root)
+
             docker = root / "docker"
 
             docker.write_text("#!/usr/bin/env bash\nexit 0\n")
             docker.chmod(0o755)
+
             result = subprocess.run(
                 ["bash", "-eo", "pipefail", "-c", command], cwd=root,
                 env={**os.environ, "RUNNER_TEMP": str(root), "PATH": f"{root}:{os.environ['PATH']}"},
@@ -1273,14 +1339,17 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
             assert step_match is not None
+
             step = step_match.group(1)
 
             self.assertIn(command, step)
+
             condition_match = re.search(
                 r"^        if: \$\{\{ (.+) \}\}$", step, re.MULTILINE,
             )
 
             assert condition_match is not None
+
             condition = condition_match.group(1)
 
             self.assertEqual(
@@ -1334,19 +1403,23 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             ("PHP Insights", "phpinsights"),
         ])
         self.assertNotIn("            command:", section)
+
         step_match = re.search(
             r"^      - name: Run static analyzer[^\n]*\n(.*?)(?=^      - |\Z)",
             section, re.MULTILINE | re.DOTALL,
         )
 
         assert step_match is not None
+
         step = step_match.group(1)
 
         self.assertIn("          ANALYZER_TARGET: ${{ matrix.analyzer.target }}\n", step)
         self.assertIn("        shell: bash\n", step)
+
         command = re.search(r"^        run: (.+)$", step, re.MULTILINE)
 
         assert command is not None
+
         command = command.group(1)
 
         self.assertEqual(command, "bash scripts/ci/ci-run-analyzer.sh")
@@ -1398,7 +1471,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("phpinsights-output.txt", result.stderr)
+
             (root / "scripts/make/make.sh").unlink()
+
             result = subprocess.run(
                 ["bash", "-eo", "pipefail", "-c", command], cwd=root,
                 env=dict(os.environ, ANALYZER_TARGET="phpinsights", RUNNER_TEMP=str(root)),
@@ -1443,6 +1518,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "CONFIGURATION_CHANGED", "SECURITY_CHANGED", "IMAGES_CHANGED", "PHP_CHANGED",
             "TESTS_CHANGED", "DOCKER_CHANGED", "WORKFLOWS_CHANGED",
         ), "false"))
+
         environment.update(overrides)
 
         return self.run_gate(name, **environment)
@@ -1450,6 +1526,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def test_documentation_pr_accepts_only_expected_skips(self):
         for name in ("ci-summary", "ci-result"):
             self.assertEqual(self.documentation_gate(name).returncode, 0)
+
             variables = re.findall(r"^          ([A-Z_]+):", job(name), re.MULTILINE)
 
             for variable in variables:
@@ -1517,6 +1594,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
         for name in ("ci-summary", "ci-result"):
             self.assertIn("      - changes\n", job(name))
+
         self.assertIn(f"    if: ${{{{ !cancelled() && {DRAFT_GUARD} }}}}\n", job("ci-summary"))
         self.assertIn("    if: ${{ !cancelled() }}\n", job("ci-result"))
 
@@ -1590,6 +1668,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             for flag, results in mapping.items():
                 for event in ("pull_request", "push", "merge_group", "workflow_dispatch"):
                     environment = dict.fromkeys(results, "skipped")
+
                     environment[flag] = "false"
 
                     if flag == "TESTS_CHANGED":
@@ -1659,6 +1738,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         )
         self.assertNotIn("continue-on-error", blocking_checks)
         self.assertNotIn("|| true", blocking_checks)
+
         conditions = re.findall(r"^        if: \$\{\{ (.+) \}\}$", without_overview(section), re.MULTILINE)
 
         self.assertEqual(len(conditions), 9)
@@ -1673,6 +1753,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             output_match = re.search(r"needs.changes.outputs.(\w+)", condition)
 
             assert output_match is not None
+
             output = output_match.group(1)
 
             self.assertEqual(
@@ -1722,6 +1803,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             )
 
             assert condition_match is not None
+
             condition = condition_match.group(1)
             expected = "!cancelled() && steps.bootstrap.outcome == 'success'"
 
@@ -1771,6 +1853,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             script = root / "scripts/ci/ci-validate-compose.sh"
 
             script.write_text((WORKFLOW.parents[2] / "scripts/ci/ci-validate-compose.sh").read_text())
+
             docker = root / "docker"
 
             docker.write_text(
@@ -1782,6 +1865,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 '  shift 8\n  exec "$@"\nfi\n'
             )
             docker.chmod(0o755)
+
             calls = root / "calls"
             expected = [
                 "compose config --quiet",
@@ -1791,6 +1875,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                 "compose -f compose.yaml -f docker/ci-compose.yaml exec -T php "
                 "python3 -m json.tool .devcontainer/devcontainer.json /dev/null",
             ]
+
             def validate(fail_at=0):
                 calls.unlink(missing_ok=True)
 
@@ -1800,6 +1885,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                          "CALLS": str(calls), "FAIL_AT": str(fail_at)},
                     text=True, capture_output=True, check=False, timeout=10,
                 )
+
             target = root / ".devcontainer/devcontainer.json"
 
             target.parent.mkdir()
@@ -1811,6 +1897,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             ):
                 with self.subTest(content=content):
                     target.write_text(content)
+
                     result = validate()
 
                     self.assertEqual(result.returncode == 0, valid, result.stderr)
@@ -1826,6 +1913,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                     self.assertEqual(calls.read_text().splitlines(), expected[:fail_at])
 
             target.unlink()
+
             result = validate()
 
             self.assertNotEqual(result.returncode, 0)
@@ -1879,9 +1967,11 @@ class TestReportProcessingTest(unittest.TestCase):
             )
 
             assert step_match is not None
+
             step = step_match.group(1)
 
             self.assertIn(f"        if: {condition}{suffix}\n", step)
+
             command = (
                 "docker compose -f compose.yaml -f docker/ci-compose.yaml "
                 f"exec -T php python3 scripts/ci/ci-test-reports.py {operation}"
@@ -1889,6 +1979,7 @@ class TestReportProcessingTest(unittest.TestCase):
 
             if operation == "validate-junit":
                 self.assertIn("run: bash scripts/ci/ci-workflow-steps.sh metrics", step)
+
                 script = re.sub(
                     r"\\\n[ \t]*", "",
                     (WORKFLOW.parents[2] / "scripts/ci/ci-workflow-steps.sh").read_text(),
@@ -1898,6 +1989,7 @@ class TestReportProcessingTest(unittest.TestCase):
                 self.assertLess(script.index(command), script.index("bash scripts/make/make.sh phpmetrics"))
             else:
                 self.assertIn(command, step)
+
             self.assertEqual("continue-on-error: true" in step, operation == "summary")
 
             if operation == "summary":
@@ -1942,6 +2034,7 @@ class TestReportProcessingTest(unittest.TestCase):
                 path.write_text("")
 
         (self.root / "build/logs/clover.xml").unlink()
+
         result = self.run_report("verify")
 
         self.assertNotEqual(result.returncode, 0)
@@ -1991,6 +2084,7 @@ class TestReportProcessingTest(unittest.TestCase):
             for content in contents:
                 with self.subTest(path=path, content=content):
                     self.write(path, content)
+
                     result = self.run_report("verify")
 
                     self.assertNotEqual(result.returncode, 0)
@@ -2015,6 +2109,7 @@ class TestReportProcessingTest(unittest.TestCase):
 
                     self.write("build/logs/clover.xml",
                                f"<coverage><project>{metrics}</project></coverage>")
+
                     result = self.run_report("verify")
 
                     self.assertNotEqual(result.returncode, 0)
@@ -2022,6 +2117,7 @@ class TestReportProcessingTest(unittest.TestCase):
 
         self.write("build/logs/clover.xml", '<coverage><project><metrics statements="2" '
                    'coveredstatements="3"/></project></coverage>')
+
         result = self.run_report("verify")
 
         self.assertNotEqual(result.returncode, 0)
@@ -2036,6 +2132,7 @@ class TestReportProcessingTest(unittest.TestCase):
                 self.write("build/logs/clover.xml", "<coverage><project>"
                            f'<metrics statements="{total}" coveredstatements="{covered}"/>'
                            "</project></coverage>")
+
                 result = self.run_report("verify")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -2045,6 +2142,7 @@ class TestReportProcessingTest(unittest.TestCase):
         self.write("build/logs/junit.xml", "<testsuites>")
         self.write("build/logs/clover.xml", "<coverage/>")
         self.write("build/report/index.html", "")
+
         result = self.run_report("verify")
 
         self.assertNotEqual(result.returncode, 0)
@@ -2064,6 +2162,7 @@ class TestReportProcessingTest(unittest.TestCase):
         ):
             with self.subTest(junit=junit):
                 self.write("build/logs/junit.xml", junit)
+
                 result = self.run_report("summary")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -2073,6 +2172,7 @@ class TestReportProcessingTest(unittest.TestCase):
         for metrics in ("", '<metrics statements="0" coveredstatements="0"/>'):
             with self.subTest(metrics=metrics):
                 self.write("build/logs/clover.xml", f"<coverage><project>{metrics}</project></coverage>")
+
                 result = self.run_report("summary")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -2086,13 +2186,16 @@ class TestReportProcessingTest(unittest.TestCase):
         ):
             with self.subTest(path=path, content=content):
                 self.write(path, content)
+
                 result = self.run_report("summary")
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("::error::", result.stderr)
+
                 self.write("build/logs/junit.xml", "<testsuites><testsuite/></testsuites>")
 
         (self.root / "build/logs/clover.xml").unlink()
+
         self.assertNotEqual(self.run_report("summary").returncode, 0)
         self.assertNotEqual(self.run_report("unknown").returncode, 0)
 
@@ -2133,6 +2236,7 @@ class ChangeDetectionTest(unittest.TestCase):
         )
 
         self.detect()
+
         self.assertNotIn("code", dict(outputs))
         self.assertEqual(dict(outputs), {key: key for key in self.outputs})
 
@@ -2151,9 +2255,12 @@ class ChangeDetectionTest(unittest.TestCase):
         self.git("init", "--quiet")
         self.git("config", "user.name", "CI fixture")
         self.git("config", "user.email", "fixture@example.invalid")
+
         (self.root / "README.md").write_text("Original documentation\n")
         (self.root / "source.php").write_text("<?php\n")
+
         self.commit()
+
         self.base = self.git("rev-parse", "HEAD")
 
     def commit(self):
@@ -2165,6 +2272,7 @@ class ChangeDetectionTest(unittest.TestCase):
         output = self.root / ".git/detection-output"
 
         output.unlink(missing_ok=True)
+
         environment = dict(
             os.environ, EVENT_NAME=event, BASE_SHA=self.base if base is None else base,
             HEAD_SHA=self.git("rev-parse", "HEAD") if head is None else head,
@@ -2172,7 +2280,9 @@ class ChangeDetectionTest(unittest.TestCase):
             **dict(dict(COLOR="never", NO_COLOR="", GITHUB_ACTIONS="false",
                         GITHUB_STEP_SUMMARY=""), **overrides),
         )
+
         environment = {key: value for key, value in environment.items() if value is not None}
+
         result = subprocess.run(
             ["bash", str(WORKFLOW.parents[2] / "scripts/ci/ci-detect-changes.sh")],
             cwd=self.root, capture_output=True,
@@ -2181,17 +2291,20 @@ class ChangeDetectionTest(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         lines = output.read_text().splitlines()
         self.outputs = dict(line.split("=", 1) for line in lines)
 
         self.assertEqual(len(lines), len(self.outputs), "Duplicate detector outputs")
         self.assertTrue(set(self.outputs.values()) <= {"true", "false"})
         self.assertNotIn("code", self.outputs)
+
         plain_stdout = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
 
         self.assertIn("CI validation preview (not results or changed-file categories):", plain_stdout)
         self.assertIn("Enabled means eligible to run; event rules and prerequisites still apply.", result.stdout)
         self.assertIn("Numbers refer to the reasons below.", result.stdout)
+
         selection = re.findall(
             r"^  (enabled|not enabled)\s+\[(\d+)\] (.+?) \((\w+)\)$",
             plain_stdout, re.MULTILINE,
@@ -2202,11 +2315,14 @@ class ChangeDetectionTest(unittest.TestCase):
             [(self.labels[name], name, "enabled" if value == "true" else "not enabled")
              for name, value in self.outputs.items()],
         )
+
         reasons = dict(re.findall(r"^  \[(\d+)\] (.+)$", plain_stdout, re.MULTILINE))
 
         self.assertEqual(set(reasons), {reference for _, reference, _, _ in selection})
+
         self.reasons = {name: reasons[reference] for _, reference, _, name in selection}
         self.references = {name: reference for _, reference, _, name in selection}
+
         jobs_section = plain_stdout.split("\nCore CI jobs\n", 1)[1]
         groups = re.findall(
             r"^  (eligible|conditional|not enabled)\n((?:    - .+\n)+)",
@@ -2214,6 +2330,7 @@ class ChangeDetectionTest(unittest.TestCase):
         )
 
         self.assertEqual([state for state, _ in groups], ["eligible", "conditional", "not enabled"])
+
         job_rows = [
             (state, label, name)
             for state, section in groups
@@ -2222,6 +2339,7 @@ class ChangeDetectionTest(unittest.TestCase):
         self.jobs = {name: state for state, _, name in job_rows}
 
         self.assertEqual(len(job_rows), len(self.jobs))
+
         workflow_ids = re.findall(
             r"^  ([a-z][a-z-]+):$", CONTENT.split("\njobs:\n", 1)[1], re.MULTILINE,
         )
@@ -2262,6 +2380,7 @@ class ChangeDetectionTest(unittest.TestCase):
 
         for job_id in ("changes", "gitleaks"):
             self.assertIn("github.event_name != 'schedule'", job(job_id))
+
         self.assertIn(f"if: ${{{{ !cancelled() && {DRAFT_GUARD} }}}}", job("ci-summary"))
         self.assertIn("if: ${{ !cancelled() }}", job("ci-result"))
 
@@ -2274,12 +2393,15 @@ class ChangeDetectionTest(unittest.TestCase):
             COLOR="never", NO_COLOR="", GITHUB_ACTIONS="false",
             GITHUB_STEP_SUMMARY="", CI_JOB_PREVIEW_INDENT="  ",
         )
+
         result = subprocess.run(
             ["bash", str(WORKFLOW.parents[2] / "scripts/ci/ci-detect-changes.sh")],
             cwd=self.root, capture_output=True, text=True, check=False,
             timeout=10, env=environment,
         )
+
         self.assertEqual(result.returncode, 0, result.stderr)
+
         prefix, section = baseline.split("\nCore CI jobs\n", 1)
         expected = section.replace(
             "Eligibility assumes core CI starts; dependencies and cancellation still apply.\n"
@@ -2288,11 +2410,13 @@ class ChangeDetectionTest(unittest.TestCase):
             "  Conditional jobs depend on results or event details unavailable here.\n",
             1,
         )
+
         self.assertEqual(result.stdout, f"{prefix}\nCore CI jobs\n{expected}")
 
     def test_job_preview_for_changed_files_and_event_types(self):
         (self.root / "README.md").write_text("Updated documentation\n")
         self.commit()
+
         result = self.detect()
 
         self.assertEqual(self.jobs["lint-documentation"], "eligible")
@@ -2304,9 +2428,12 @@ class ChangeDetectionTest(unittest.TestCase):
         self.assertRegex(result.stdout, r"\n  conditional\n(?:    - .+\n)+")
         self.assertRegex(result.stdout, r"\n  not enabled\n(?:    - .+\n)+")
         self.assertIn("Configuration and documentation steps depend on their category flags.", result.stdout)
+
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         summary = self.root / ".git/summary"
+
         result = self.detect(GITHUB_STEP_SUMMARY=str(summary))
 
         self.assertEqual(self.jobs["docker-build"], "eligible")
@@ -2316,13 +2443,21 @@ class ChangeDetectionTest(unittest.TestCase):
         self.assertIn("Static analyzers: Psalm, PHPStan, PHP Insights.", result.stdout)
         self.assertIn("External reporting requires eligible events, successful tests and gates; uploads require tokens.", result.stdout)
         self.assertIn("| External reporting (`report`) | conditional |", summary.read_text())
+
         self.detect(event="push")
+
         self.assertEqual(self.jobs["report"], "conditional")
+
         self.detect(event="merge_group")
+
         self.assertEqual(self.jobs["report"], "not enabled")
+
         self.detect(event="workflow_dispatch")
+
         self.assertEqual(self.jobs["report"], "not enabled")
+
         self.detect(event="schedule")
+
         self.assertEqual(self.jobs["changes"], "not enabled")
         self.assertEqual(self.jobs["security-check"], "eligible")
         self.assertEqual(self.jobs["docker-image-check-updates"], "eligible")
@@ -2358,12 +2493,15 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_actions_defaults_to_color_and_writes_ansi_free_summary(self):
         (self.root / "README.md").write_text("Updated documentation\n")
         self.commit()
+
         summary = self.root / ".git/summary"
+
         result = self.detect(
             COLOR=None, GITHUB_ACTIONS="true", GITHUB_STEP_SUMMARY=str(summary),
         )
 
         self.assertIn("\x1b[32m", result.stdout)
+
         content = summary.read_text()
 
         self.assertNotIn("\x1b", content)
@@ -2399,6 +2537,7 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_selection_diagnostics_show_selected_and_unselected_categories(self):
         (self.root / "README.md").write_text("Updated documentation\n")
         self.commit()
+
         result = self.detect()
 
         self.assertIn("\nChanged files\n  - README.md\n\nCI validation preview", result.stdout)
@@ -2414,6 +2553,7 @@ class ChangeDetectionTest(unittest.TestCase):
         (self.root / "-notes.md").write_text("Notes\n")
         (self.root / "file name.md").write_text("Notes\n")
         self.commit()
+
         result = self.detect()
 
         self.assertIn("Changed files\n  - -notes.md\n  - file name.md\n", result.stdout)
@@ -2437,6 +2577,7 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_reasons_cover_shared_unknown_and_configuration_inputs(self):
         (self.root / "Dockerfile").write_text("Fixture\n")
         self.commit()
+
         result = self.detect()
 
         self.assertEqual(self.reasons["docker"], "Shared input: Dockerfile; full validation")
@@ -2445,9 +2586,11 @@ class ChangeDetectionTest(unittest.TestCase):
             self.reasons["configuration"],
             "Enabled configuration categories: runtime, composer, yaml, compose, tooling",
         )
+
         self.git("checkout", "--quiet", "-b", "unknown-reason", self.base)
         (self.root / "unclassified.new-format").write_text("Fixture\n")
         self.commit()
+
         result = self.detect()
 
         self.assertEqual(
@@ -2457,10 +2600,13 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_summary_escapes_changed_filenames(self):
         (self.root / "a|<b>&_notes.md").write_text("Fixture\n")
         self.commit()
+
         summary = self.root / ".git/summary"
+
         result = self.detect(GITHUB_STEP_SUMMARY=str(summary))
 
         self.assertIn("Changed file: a|<b>&_notes.md (example)", result.stdout)
+
         content = summary.read_text()
 
         self.assertIn("Changed file: a&#124;&lt;b&gt;&amp;&#95;notes.md (example)", content)
@@ -2469,6 +2615,7 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_deleted_file_reason_is_explained(self):
         (self.root / "source.php").unlink()
         self.commit()
+
         result = self.detect()
 
         self.assertIn("Deleted or renamed files may affect documentation links", result.stdout)
@@ -2477,12 +2624,15 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_deleted_file_comparison_failure_explains_documentation_fallback(self):
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         git = shutil.which("git")
 
         assert git is not None
+
         bin_path = self.root / "bin"
 
         bin_path.mkdir()
+
         mock = bin_path / "git"
 
         mock.write_text(
@@ -2493,6 +2643,7 @@ class ChangeDetectionTest(unittest.TestCase):
             f"exec {shlex.quote(git)} \"$@\"\n"
         )
         mock.chmod(0o755)
+
         result = self.detect(PATH=f"{bin_path}:{os.environ['PATH']}")
 
         self.assertIn("Deleted-file comparison failed; documentation checks retained", result.stdout)
@@ -2503,6 +2654,7 @@ class ChangeDetectionTest(unittest.TestCase):
         (self.root / "README.md").write_text("Updated documentation\n")
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         result = self.detect()
 
         self.assertIn("Changed file: README.md (example)", result.stdout)
@@ -2610,6 +2762,7 @@ class ChangeDetectionTest(unittest.TestCase):
         for number, (path, expected) in enumerate(cases.items()):
             with self.subTest(path=path):
                 self.git("checkout", "--quiet", "-b", f"path-{number}", self.base)
+
                 target = self.root / path
 
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -2624,6 +2777,7 @@ class ChangeDetectionTest(unittest.TestCase):
 
                 for event in ("pull_request", "push", "merge_group"):
                     self.detect(event)
+
                     selected = {key for key, value in self.outputs.items()
                                 if value == "true"}
 
@@ -2641,24 +2795,31 @@ class ChangeDetectionTest(unittest.TestCase):
         )):
             with self.subTest(path=path):
                 self.git("checkout", "--quiet", "-b", f"shared-{number}", self.base)
+
                 target = self.root / path
 
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text("Fixture\n")
                 self.commit()
+
                 self.detect()
+
                 self.assertTrue(all(value == "true" for value in self.outputs.values()))
 
     def test_mixed_changes_union_checks_and_renames_keep_old_path_impact(self):
         (self.root / "ecs.php").write_text("Fixture\n")
         (self.root / "README.md").write_text("Updated documentation\n")
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "true")
         self.assertEqual(self.outputs["tests"], "false")
         self.assert_documentation(True, True)
+
         (self.root / "source.php").rename(self.root / "archived.md")
         self.commit()
+
         self.detect()
 
         for key in ("php", "tests", "docker"):
@@ -2669,7 +2830,9 @@ class ChangeDetectionTest(unittest.TestCase):
     def test_markdown_only_edit_skips_application_checks(self):
         (self.root / "README.md").write_text("Updated documentation\n")
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "false")
         self.assertEqual(self.outputs["tests"], "false")
         self.assertEqual(self.outputs["docker"], "false")
@@ -2682,6 +2845,7 @@ class ChangeDetectionTest(unittest.TestCase):
         for event in ("pull_request", "push", "merge_group"):
             with self.subTest(event=event):
                 self.detect(event)
+
                 self.assertEqual(self.outputs["php"], "true")
                 self.assertEqual(self.outputs["tests"], "true")
                 self.assert_documentation(False, False)
@@ -2702,30 +2866,44 @@ class ChangeDetectionTest(unittest.TestCase):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text("Fixture\n")
                 self.commit()
+
                 self.detect()
+
                 self.assert_documentation(markdown, True)
 
         self.git("checkout", "--quiet", "-b", "deleted-target", self.base)
+
         (self.root / "source.php").unlink()
         self.commit()
+
         self.detect()
+
         self.assert_documentation(False, True)
 
     def test_manual_unknown_empty_and_quoted_diffs_keep_documentation(self):
         self.detect()
+
         self.assert_documentation(True, True)
         self.assertTrue(all(value == "true" for value in self.outputs.values()))
+
         self.detect(base="missing-commit")
+
         self.assert_documentation(True, True)
         self.assertTrue(all(value == "true" for value in self.outputs.values()))
+
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         self.detect(event="workflow_dispatch")
+
         self.assert_documentation(True, True)
         self.assertTrue(all(value == "true" for value in self.outputs.values()))
+
         (self.root / "unusual\nname.md").write_text("Documentation\n")
         self.commit()
+
         self.detect()
+
         self.assert_documentation(True, True)
         self.assertTrue(all(value == "true" for value in self.outputs.values()))
 
@@ -2737,19 +2915,26 @@ class ChangeDetectionTest(unittest.TestCase):
             for base, head in (("", None), (None, ""), ("", "")):
                 with self.subTest(event=event, base=base, head=head):
                     self.detect(event=event, base=base, head=head)
+
                     self.assertTrue(all(value == "true" for value in self.outputs.values()))
 
     def test_push_uses_two_dot_comparison_not_pr_merge_base(self):
         (self.root / "README.md").write_text("Previous documentation\n")
         self.commit()
+
         previous = self.git("rev-parse", "HEAD")
 
         self.git("checkout", "--quiet", "-b", "divergent", self.base)
+
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         self.detect(event="push", base=previous)
+
         self.assert_documentation(True, True)
+
         self.detect(event="pull_request", base=previous)
+
         self.assert_documentation(False, False)
 
     def test_large_mixed_diff_cannot_lose_markdown_under_pipefail(self):
@@ -2759,7 +2944,9 @@ class ChangeDetectionTest(unittest.TestCase):
             (self.root / f"source-{number:04d}-with-a-long-name.php").write_text("<?php\n")
 
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "true")
         self.assert_documentation(True, True)
 
@@ -2767,19 +2954,26 @@ class ChangeDetectionTest(unittest.TestCase):
         (self.root / "README.md").rename(self.root / "GUIDE.md")
         (self.root / "NEW.md").write_text("New documentation\n")
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "false")
         self.assert_documentation(True, True)
+
         (self.root / "GUIDE.md").unlink()
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "false")
         self.assert_documentation(True, True)
 
     def test_code_renamed_to_markdown_still_runs_code(self):
         (self.root / "source.php").rename(self.root / "source.md")
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "true")
         self.assert_documentation(True, True)
 
@@ -2787,22 +2981,28 @@ class ChangeDetectionTest(unittest.TestCase):
         (self.root / "README.md").write_text("Updated documentation\n")
         (self.root / "source.php").write_text("<?php echo 1;\n")
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "true")
 
     def test_empty_diff_runs_code(self):
         self.detect()
+
         self.assertTrue(all(value == "true" for value in self.outputs.values()))
 
     def test_code_deletion_runs_code(self):
         (self.root / "source.php").unlink()
         self.commit()
+
         self.detect()
+
         self.assertEqual(self.outputs["php"], "true")
 
     def test_quoted_filename_fails_safe(self):
         (self.root / "unusual\nname.md").write_text("Documentation\n")
         self.commit()
+
         result = self.detect()
 
         self.assertIn('  - "unusual\\nname.md"\n', result.stdout)
@@ -2823,6 +3023,7 @@ class ChangeDetectionTest(unittest.TestCase):
         for event in ("push", "merge_group", "workflow_dispatch"):
             with self.subTest(event=event):
                 self.detect(event)
+
                 self.assertEqual(self.outputs["php"],
                                  "true" if event == "workflow_dispatch" else "false")
 

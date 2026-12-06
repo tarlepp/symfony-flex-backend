@@ -113,6 +113,7 @@ class WorkflowOutputTest(unittest.TestCase):
 
         for workflow in (ROOT / ".github/workflows").glob("*.yml"):
             shutil.copyfile(workflow, self.root / ".github/workflows" / workflow.name)
+
         # Stand-ins let each nested suite fail without running unrelated tests.
         for path, variable in (
             ("scripts/ci/tests/composer-cache-test.py", "CACHE_TEST_EXIT"),
@@ -132,10 +133,12 @@ class WorkflowOutputTest(unittest.TestCase):
                 "class Example(unittest.TestCase):\n"
                 "    def test_example(self): pass\n"
             )
+
         (self.root / ".github/actions/example/action.yml").write_text(
             "name: fixture\nruns:\n  using: composite\n  steps:\n"
             "    - name: Fixture shell\n      shell: bash\n      run: echo fixture\n"
         )
+
         fixture = """#!/usr/bin/env bash
 name=$(basename "$0")
 printf '%s %s\\n' "$name" "$*" >> "$CALLS"
@@ -221,10 +224,12 @@ esac
 
         environment.pop("RUST_LOG", None)
         environment.update(overrides)
+
         result = subprocess.run(
             ["bash", "scripts/checks/lint-workflows.sh"], cwd=self.root, env=environment,
             text=True, capture_output=True, check=False,
         )
+
         calls = self.root / "calls"
 
         return result, calls.read_text() if calls.exists() else ""
@@ -262,6 +267,7 @@ esac
         self.assertEqual(calls.count("sha256sum --check --quiet"), 4)
         self.assertIn("zizmor --no-progress --offline --min-severity low", calls)
         self.assertIn("RUST_LOG=warn", calls)
+
         script_call = next(line for line in calls.splitlines()
                            if "shellcheck -- scripts/" in line)
 
@@ -271,6 +277,7 @@ esac
         self.assertNotIn("\033", result.stderr)
         self.assertIn("shellcheck --shell bash -", calls)
         self.assertIn("echo fixture", calls)
+
         groups = (
             "1/5 - Validate CI gate contracts",
             "2/5 - Prepare pinned workflow validators",
@@ -282,10 +289,13 @@ esac
 
         for heading in groups:
             marker = f"[RUN] {heading}\n"
+
             self.assertEqual(result.stderr.count(marker), 1)
+
             positions.append(result.stderr.index(marker))
 
         self.assertEqual(positions, sorted(positions))
+
         gate_start = result.stderr.index("[RUN] CI gate regressions (offline)\n")
         gate_end = result.stderr.index("[OK] CI gate regressions (offline)\n")
 
@@ -300,6 +310,7 @@ esac
             "[RUN] 2/5 - Prepare pinned workflow validators\n",
             result.stderr,
         )
+
         for stage in (
             "1/5 - Validate CI gate contracts",
             "2/5 - Prepare pinned workflow validators",
@@ -308,6 +319,7 @@ esac
             "5/5 - Validate tooling scripts",
         ):
             self.assertIn(f"[OK] {stage}\n", result.stderr)
+
         self.assertRegex(
             result.stderr,
             r"\n    Ran 23 tests in [^\n]+\n  \[OK\] CI gate regressions \(offline\)\n",
@@ -316,6 +328,7 @@ esac
         self.assertNotIn("\n  OK\n", result.stderr)
         self.assertIn("\n    WARN: fixture warning remains visible\n", result.stderr)
         self.assertIn("\n    No findings to report.", "\n" + result.stdout)
+
         for label in (
             "Composite action shell regressions (offline)",
             "Composer cache mount regressions (offline)",
@@ -331,6 +344,7 @@ esac
                 rf"\[RUN\] {re.escape(label)}\n    \.\n    Ran 1 test in [^\n]+\n"
                 rf"  \[OK\] {re.escape(label)}\n",
             )
+
         self.assertIn(
             "\n    .github/actions/example/action.yml: step 1 (Fixture shell)\n",
             result.stdout + result.stderr,
@@ -353,6 +367,7 @@ esac
             "print('fixture gate diagnostic', file=sys.stderr)\n"
             "sys.exit(7)\n",
         )
+
         result, calls = self.run_script(PRESERVE_GATE_SUITE="1")
 
         self.assertEqual(result.returncode, 7, result.stderr)
@@ -397,6 +412,7 @@ esac
                     for line in result.stderr.splitlines()
                 ))
                 self.assertNotIn("\n  OK\n", result.stderr)
+
                 if argument == "skip":
                     self.assertIn("skipped=1", result.stderr)
 
@@ -467,8 +483,10 @@ esac
             if "shellcheck -- " in line
         ]
         self.assertTrue(shellcheck_calls, calls)
+
         shellcheck_call = shellcheck_calls[-1]
         checked_scripts = shellcheck_call[shellcheck_call.index("--") + 1:]
+
         self.assertTrue(set(scripts).issubset(checked_scripts))
 
     def test_shell_discovery_handles_tracked_new_deleted_and_ignored_files(self):
@@ -486,6 +504,7 @@ esac
         (self.root / ".gitignore").write_text("vendor/\n")
         (self.root / "vendor").mkdir()
         (self.root / "vendor/ignored.sh").write_text("invalid shell\n")
+
         result, calls = self.run_script(FAIL_SHELLCHECK_SCRIPT="new script.sh")
 
         self.assertEqual(result.returncode, 7, result.stderr)
@@ -500,6 +519,7 @@ esac
 
         git.write_text("#!/bin/sh\necho 'fixture git failure' >&2\nexit 9\n")
         git.chmod(0o755)
+
         result, _ = self.run_script()
 
         self.assertEqual(result.returncode, 9, result.stderr)
@@ -522,6 +542,7 @@ esac
 
         self.assertEqual(cold.returncode, 0, cold.stderr)
         self.assertEqual(cold_calls.count("curl "), 4)
+
         warm, warm_calls = self.run_script()
 
         self.assertEqual(warm.returncode, 0, warm.stderr)
@@ -529,6 +550,7 @@ esac
         self.assertEqual(warm_calls.count("sha256sum --check --quiet"), 4)
         self.assertEqual(warm_calls.count("tar "), 3)
         self.assertIn("action-validator .github/actions/example/action.yml", warm_calls)
+
         cached = list(self.root.glob("build/cache/workflow-validators/linux-amd64/*"))
 
         self.assertEqual(len(cached), 4)
@@ -538,6 +560,7 @@ esac
         result, calls = self.run_script()
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         downloads = [shlex.split(line) for line in calls.splitlines()
                      if line.startswith("curl ")]
 
@@ -559,6 +582,7 @@ esac
         temporary = self.root / "downloads"
 
         temporary.mkdir()
+
         result, calls = self.run_script(CURL_TIMEOUT="1", TMPDIR=str(temporary))
 
         self.assertEqual(result.returncode, 28, result.stderr)
@@ -593,6 +617,7 @@ esac
         first, _ = self.run_script()
 
         self.assertEqual(first.returncode, 0, first.stderr)
+
         arm, arm_calls = self.run_script(FIXTURE_ARCH="aarch64")
 
         self.assertEqual(arm.returncode, 0, arm.stderr)
@@ -600,12 +625,14 @@ esac
         self.assertEqual(len(list(self.root.glob(
             "build/cache/workflow-validators/linux-arm64/*",
         ))), 4)
+
         pins = json.loads(self.pins_file.read_text())
         original = pins["ACTIONLINT"]["sha256"]["amd64"]
         changed_checksum = ("0" if original[0] != "0" else "1") + original[1:]
 
         pins["ACTIONLINT"]["sha256"]["amd64"] = changed_checksum
         self.pins_file.write_text(json.dumps(pins))
+
         changed, changed_calls = self.run_script()
 
         self.assertEqual(changed.returncode, 0, changed.stderr)
@@ -625,6 +652,7 @@ esac
                 result, calls = self.run_script(FIXTURE_ARCH=machine)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 artifacts = {
                     "ACTIONLINT": f"actionlint_{FIXTURE_TAGS['ACTIONLINT'][1:]}_linux_{arch}.tar.gz",
                     "SHELLCHECK": f"shellcheck-{FIXTURE_TAGS['SHELLCHECK']}.linux.{shell_arch}.tar.gz",
@@ -656,6 +684,7 @@ esac
             ROOT / "scripts/checks/check-action-updates.sh",
             self.root / "scripts/checks/check-action-updates.sh",
         )
+
         downloads = {}
         refs = {}
         releases = []
@@ -670,7 +699,9 @@ esac
                     repository=f"fixture/{tool.lower()}", tag=tag,
                     commit=f"{index * 10 + revision:040x}",
                 )
+
                 remote = f"https://github.com/{pin['repository']}.git"
+
                 refs[remote] = refs.get(remote, "") + f"{pin['commit']}\trefs/tags/{tag}\n"
 
                 for arch, shell_arch, target in (
@@ -700,10 +731,12 @@ esac
                             info = tarfile.TarInfo(member)
                             info.mode = 0o755
                             info.size = len(binary)
+
                             archive.addfile(info, io.BytesIO(binary))
 
                     data = payload.getvalue()
                     pin["sha256"][arch] = hashlib.sha256(data).hexdigest()
+
                     asset = self.root / "releases" / tool / tag / arch
 
                     asset.parent.mkdir(parents=True, exist_ok=True)
@@ -716,7 +749,9 @@ esac
 
         (self.root / "downloads.json").write_text(json.dumps(downloads))
         (self.root / "refs.json").write_text(json.dumps(refs))
+
         curl = self.root / "bin/curl"
+
         curl.write_text(
             "#!/usr/bin/env python3\n"
             "import json, pathlib, shutil, sys\n"
@@ -729,7 +764,9 @@ esac
             "    calls.write('curl ' + url + '\\n')\n"
             "shutil.copyfile(assets[url], arguments[-1])\n"
         )
+
         git = self.root / "bin/upstream-git"
+
         git.write_text(
             "#!/usr/bin/env python3\n"
             "import json, pathlib, sys\n"
@@ -739,6 +776,7 @@ esac
             "refs = json.loads((root / 'refs.json').read_text())\n"
             "sys.stdout.write(refs[sys.argv[3]])\n"
         )
+
         curl.chmod(0o755)
         git.chmod(0o755)
         self.pins_file.write_text(json.dumps(releases[0]))
@@ -761,6 +799,7 @@ esac
 
     def test_metadata_only_release_updates_discovery_execution_and_verified_cache(self):
         previous, updated = self.prepare_release_fixture()
+
         discovery = self.run_release_discovery()
 
         self.assertEqual(discovery.returncode, 1, discovery.stdout + discovery.stderr)
@@ -781,17 +820,21 @@ esac
             self.assertIn(f"release {tool} {pin['tag']} amd64\n", cold_calls)
 
         subprocess.run(["git", "add", "scripts"], cwd=self.root, check=True)
+
         scripts_before = {
             path: path.read_bytes() for path in (self.root / "scripts").rglob("*")
             if path.suffix in (".sh", ".py")
         }
+
         self.pins_file.write_text(json.dumps(updated))
+
         inventory = self.run_release_discovery("--current-pins-md")
         discovery = self.run_release_discovery()
 
         self.assertEqual(inventory.returncode, 0, inventory.stderr)
         self.assertEqual(discovery.returncode, 0, discovery.stdout + discovery.stderr)
         self.assertNotIn("UPDATE AVAILABLE", discovery.stdout)
+
         labels = {
             "ACTIONLINT": "actionlint", "SHELLCHECK": "ShellCheck",
             "VALIDATOR": "action-validator", "ZIZMOR": "zizmor",
@@ -821,10 +864,12 @@ esac
                             result.stderr,
                         )
                         self.assertNotIn(f"release {tool} {previous[tool]['tag']}", calls)
+
                         cached = (
                             self.root / f"build/cache/workflow-validators/linux-{arch}"
                             / pin["sha256"][arch]
                         )
+
                         self.assertEqual(hashlib.sha256(cached.read_bytes()).hexdigest(),
                                          pin["sha256"][arch])
 
@@ -835,6 +880,7 @@ esac
             ["git", "diff", "--name-only"], cwd=self.root,
             text=True, capture_output=True, check=True,
         )
+
         self.assertEqual(changed.stdout, "scripts/checks/workflow-validators.json\n")
         self.assertEqual(scripts_before, {
             path: path.read_bytes() for path in (self.root / "scripts").rglob("*")
@@ -843,9 +889,12 @@ esac
 
     def test_metadata_update_rejects_wrong_release_and_corrupt_cache_with_real_checksums(self):
         previous, updated = self.prepare_release_fixture()
+
         pins = json.loads(json.dumps(updated))
+
         pins["ACTIONLINT"]["sha256"]["amd64"] = previous["ACTIONLINT"]["sha256"]["amd64"]
         self.pins_file.write_text(json.dumps(pins))
+
         rejected, calls = self.run_script()
 
         self.assertNotEqual(rejected.returncode, 0)
@@ -856,14 +905,18 @@ esac
         self.assertEqual(list(self.root.glob("build/cache/workflow-validators/**/*")), [])
 
         self.pins_file.write_text(json.dumps(updated))
+
         accepted, _ = self.run_script()
 
         self.assertEqual(accepted.returncode, 0, accepted.stderr)
+
         cached = (
             self.root / "build/cache/workflow-validators/linux-amd64"
             / updated["ACTIONLINT"]["sha256"]["amd64"]
         )
+
         cached.write_bytes(b"corrupted cached release")
+
         rejected, calls = self.run_script()
 
         self.assertNotEqual(rejected.returncode, 0)
@@ -873,9 +926,13 @@ esac
 
     def test_metadata_update_keeps_tag_commit_and_manifest_failures_explicit(self):
         _, updated = self.prepare_release_fixture()
+
         wrong_commit = json.loads(json.dumps(updated))
+
         wrong_commit["ACTIONLINT"]["commit"] = "f" * 40
+
         malformed = json.loads(json.dumps(updated))
+
         del malformed["ZIZMOR"]["sha256"]["arm64"]
 
         for pins, diagnostic in (
@@ -884,6 +941,7 @@ esac
         ):
             with self.subTest(diagnostic=diagnostic):
                 self.pins_file.write_text(json.dumps(pins))
+
                 discovery = self.run_release_discovery()
 
                 self.assertEqual(discovery.returncode, 2, discovery.stdout + discovery.stderr)
@@ -899,7 +957,9 @@ esac
     def test_invalid_manifest_fails_before_downloads(self):
         original = self.pins_file.read_text()
         extra = json.loads(original)
+
         extra["EXTRA"] = extra["ACTIONLINT"]
+
         cases = [
             ("{invalid", "Invalid workflow tool pins"),
             (json.dumps(extra), "Unexpected workflow validator pins: EXTRA"),
@@ -907,12 +967,14 @@ esac
 
         for tool in FIXTURE_TAGS:
             missing = json.loads(original)
+
             del missing[tool]
             cases.append((json.dumps(missing), f"Missing workflow validator pins: {tool}"))
 
         for content, diagnostic in cases:
             with self.subTest(diagnostic=diagnostic):
                 self.pins_file.write_text(content)
+
                 result, calls = self.run_script()
 
                 self.assertNotEqual(result.returncode, 0)
@@ -921,6 +983,7 @@ esac
                 self.assertNotIn("sha256sum ", calls)
 
         self.pins_file.unlink()
+
         result, calls = self.run_script()
 
         self.assertNotEqual(result.returncode, 0)
@@ -1002,6 +1065,7 @@ esac
 
     def test_invalid_composite_metadata_blocks_shell_validation(self):
         (self.root / ".github/actions/example/action.yml").write_text("runs: [")
+
         result, _ = self.run_script(REAL_GATE_SUITE="1")
 
         self.assertNotEqual(result.returncode, 0)

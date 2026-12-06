@@ -157,9 +157,12 @@ class ToolUpdatesTest(unittest.TestCase):
                 COLOR="always" if color else "never",
                 PATH=f"{root}:{os.environ['PATH']}",
             )
+
             command = ["bash", str(CHECKER), mode]
+
             if compact:
                 environment["OUTPUT_COMPACT_TOP_LEVEL"] = "1"
+
             if wrapped:
                 output_wrapper = CHECKER.parents[1] / "output" / "action-update-output.sh"
                 command = ["bash", str(output_wrapper), *command]
@@ -259,6 +262,7 @@ class ToolUpdatesTest(unittest.TestCase):
         self.assertIn("Cannot discover Workflow files", result.stderr)
         self.assertIn("Cannot discover Actions files", result.stderr)
         self.assertIn("example/tool", result.stdout)
+
         result = self.run_checker(
             f"{SHA}\trefs/tags/v1.0.0", missing_directory="workflows", find_status=7,
         )
@@ -449,6 +453,7 @@ class ToolUpdatesTest(unittest.TestCase):
                 result = self.run_checker(
                     refs, git_status=status, pin=pin, wrapped=True, compact=True, merged=True,
                 )
+
                 self.assertEqual(result.returncode, 0, result.stdout)
                 self.assertIn(f"\n{outcome}", result.stdout)
                 self.assertNotIn(f"\n\n{outcome}", result.stdout)
@@ -477,6 +482,7 @@ class ToolUpdatesTest(unittest.TestCase):
             "example/tool (GitHub lookup timed out after 20s",
             result.stderr,
         )
+
         result = self.run_checker(
             f"{SHA}\trefs/tags/v1.0.0", mode="", action=True,
             sha_failure=True, sha_failure_status=124,
@@ -698,6 +704,7 @@ class ToolUpdatesTest(unittest.TestCase):
                 self.assertIn("workflows/check.yml:2", result.stdout)
                 self.assertIn("Updates available:       1", result.stdout)
                 self.assertNotIn("[OK] example/action", result.stdout)
+
                 wrapped = self.run_checker(
                     f"{SHA}\trefs/tags/v1.0.0", mode="", action=True,
                     action_refs=refs, wrapped=True,

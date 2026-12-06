@@ -483,7 +483,9 @@ verify_pin_parity 'matching tag digest' \
 grep -Fxq '[OK] All Dockerfiles use valid multi-platform image pins' "$WORK/output"
 PROGRESS=always IMAGE=unmatched:fixture make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-digest > "$WORK/output" 2>&1
+
 grep -q -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/output"
+
 if grep -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/output" | grep -q '^$'; then
     printf 'FAIL: image digest has blank padding before its main outcome\n'
     exit 1
@@ -492,6 +494,7 @@ fi
 OUTPUT_RUN_GROUPED=1 verify_pin_parity 'grouped pin verification status' \
     'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 0 \
     'Tag digest matches'
+
 if [ "$(head -n 1 "$WORK/output")" != '  Verifying external image pins in 3 Dockerfiles:' ]; then
     printf 'FAIL: grouped pin verification introduction was not indented\n'
     cat "$WORK/output"
@@ -506,6 +509,7 @@ FROM base AS final
 EOF
 TEST_VERIFY_TAG_DIGEST='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
     make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 docker-image-verify-pins > "$WORK/output" 2>&1
+
 grep -Fxq '[RUN] Repository Dockerfile pins (live registry verification)' "$WORK/output"
 grep -Fxq '  Verifying external image pins in 3 Dockerfiles:' "$WORK/output"
 grep -Fxq '  ./Dockerfile' "$WORK/output"
@@ -516,25 +520,32 @@ grep -Fxq '      [OK] Multi-platform: linux/amd64 linux/arm64/v8' "$WORK/output"
 grep -Fxq '  Summary' "$WORK/output"
 grep -Fxq '    Multi-platform base images:' "$WORK/output"
 grep -Fxq '[OK] Repository Dockerfile pins (live registry verification)' "$WORK/output"
+
 if grep -Fq '[OK] All Dockerfiles use valid multi-platform image pins' "$WORK/output"; then
     printf 'FAIL: Make output contains a duplicate success outcome\n'
     exit 1
 fi
+
 if grep -Fq '[RUN] Verifying' "$WORK/output"; then
     printf 'FAIL: unexpected nested verification run status\n'
     exit 1
 fi
+
 [[ $(< "$WORK/output") == *$'      [OK] Multi-platform: linux/amd64 linux/arm64/v8\n\n    line 2:'* ]]
+
 OUTPUT_RUN_GROUPED=1 OUTPUT_RUN_TARGET=docker-image-verify-pins \
     make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 docker-image-verify-pins > "$WORK/output" 2>&1
+
 grep -Fxq '  Verifying external image pins in 3 Dockerfiles:' "$WORK/output"
 grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fxq '    line 2: other:fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' "$WORK/output"
 grep -Fxq '      [OK] Tag digest matches' "$WORK/output"
 grep -Fxq '      ./docker/nginx/Dockerfile    OK' "$WORK/output"
 grep -Fxq '      ./docker/mariadb/Dockerfile  OK' "$WORK/output"
+
 OUTPUT_RUN_GROUPED=1 OUTPUT_RUN_TARGET=docker-image-verify-pins OUTPUT_RUN_TARGET_ACTIVE=1 \
     make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 docker-image-verify-pins > "$WORK/output" 2>&1
+
 grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fxq '    line 2: other:fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' "$WORK/output"
 
@@ -569,6 +580,7 @@ esac
 EOF
 chmod +x "$WORK/bin/make"
 bash "$WORK/scripts/make/pre-pr-checks.sh" > "$WORK/output" 2>&1
+
 grep -Fxq '[RUN] Repository Dockerfile pins (live registry verification) (make docker-image-verify-pins)' "$WORK/output"
 grep -Fxq '  Verifying external image pins in 3 Dockerfiles:' "$WORK/output"
 grep -Fxq '  ./Dockerfile' "$WORK/output"
@@ -579,23 +591,29 @@ grep -Fxq '      [OK] Tag digest matches' "$WORK/output"
 grep -Fxq '  Summary' "$WORK/output"
 grep -Fxq '      ./docker/nginx/Dockerfile    OK' "$WORK/output"
 grep -Fxq '[OK] Repository Dockerfile pins (live registry verification) (make docker-image-verify-pins)' "$WORK/output"
+
 if grep -Fq '[OK] All Dockerfiles use valid multi-platform image pins' "$WORK/output"; then
     printf 'FAIL: pre-PR verification contains a duplicate success outcome\n'
     exit 1
 fi
+
 status=0
 TEST_VERIFY_TAG_DIGEST='sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' \
     bash "$WORK/scripts/make/pre-pr-checks.sh" > "$WORK/output" 2>&1 || status=$?
+
 [ "$status" -ne 0 ]
 grep -Fq '      [FAIL] Tag digest mismatch:' "$WORK/output"
 grep -q '^::error file=Dockerfile,line=2,title=Tag and digest do not match::' "$WORK/output"
 grep -Fq '[FAIL] Repository Dockerfile pins (live registry verification)' "$WORK/output"
+
 if grep -Eq '^\[FAIL\] [0-9]+ check\(s\) failed, see doc/DOCKER_MULTI_PLATFORM\.md$' "$WORK/output"; then
     printf 'FAIL: pre-PR verification contains a duplicate failure outcome\n'
     exit 1
 fi
+
 printf 'FROM test:fixture\n' > "$WORK/Dockerfile"
 bash "$WORK/scripts/make/pre-pr-checks.sh" > "$WORK/output" 2>&1
+
 grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fq '      [WARN] Not pinned with digest' "$WORK/output"
 grep -q '^::warning file=Dockerfile,line=1,title=Base image not pinned::' "$WORK/output"
@@ -611,10 +629,13 @@ unset REAL_MAKE
 
 COLOR=always NO_COLOR='' make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-verify-pins > "$WORK/stdout" 2> "$WORK/stderr"
+
 grep -Fq $'      \033[32m[OK]\033[0m Tag digest matches' "$WORK/stdout"
 grep -Fq $'\033[34m[RUN]\033[0m Repository Dockerfile pins' "$WORK/stderr"
+
 COLOR=always NO_COLOR=1 make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-verify-pins > "$WORK/stdout" 2> "$WORK/stderr"
+
 if grep -q $'\033' "$WORK/stdout" "$WORK/stderr"; then
     printf 'FAIL: NO_COLOR did not suppress verification colors\n'
     exit 1
@@ -624,30 +645,37 @@ status=0
 TEST_VERIFY_TAG_DIGEST='sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' \
     make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-verify-pins > "$WORK/output" 2>&1 || status=$?
+
 [ "$status" -ne 0 ]
 grep -Fq '      [FAIL] Tag digest mismatch:' "$WORK/output"
 grep -Fq '::error file=Dockerfile,line=2,title=Tag and digest do not match::' "$WORK/output"
 grep -Fq '[FAIL] Repository Dockerfile pins (live registry verification)' "$WORK/output"
+
 if grep -Eq '^\[FAIL\] [0-9]+ check\(s\) failed, see doc/DOCKER_MULTI_PLATFORM\.md$' "$WORK/output"; then
     printf 'FAIL: Make output contains a duplicate failure outcome\n'
     exit 1
 fi
+
 if [ "$(grep -c '^\[FAIL\] ' "$WORK/output")" -ne 1 ]; then
     printf 'FAIL: Make output must contain one top-level failure outcome\n'
     cat "$WORK/output"
     exit 1
 fi
+
 printf 'FROM test:fixture\n' > "$WORK/Dockerfile"
 make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-verify-pins > "$WORK/output" 2>&1
+
 grep -Fq '      [WARN] Not pinned with digest' "$WORK/output"
 grep -Fq '[WARN] Base image checks completed with 1 warning(s)' "$WORK/output"
 grep -Fq '::warning file=Dockerfile,line=1,title=Base image not pinned::' "$WORK/output"
+
 write_base_dockerfiles 'test:fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
 verify_pin_parity 'mismatched tag digest fails verification' \
     'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' 1 \
     'Tag digest mismatch: tag resolves to sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
 grep -Eq '^\[FAIL\] [0-9]+ check\(s\) failed, see doc/DOCKER_MULTI_PLATFORM\.md$' "$WORK/output"
 grep -Fq '::error file=Dockerfile,line=1,title=Tag and digest do not match::' "$WORK/output"
 
@@ -664,6 +692,7 @@ printf 'FROM test@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 verify_pin_parity 'digest-only reference warns that parity cannot be checked' \
     'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 0 \
     'Cannot verify tag/digest parity: reference has no explicit tag'
+
 grep -Fq '::warning file=Dockerfile,line=1' "$WORK/output"
 grep -Fq 'OK (with warnings)' "$WORK/output"
 
@@ -692,10 +721,12 @@ EOF
 verify_pin_parity 'multiline external COPY pin and local stage exclusions' \
     'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 0 \
     'Tag digest matches'
+
 grep -Fq 'line 7: test:fixture@sha256:' "$WORK/output"
 # shellcheck disable=SC2016 # Literal backticks delimit Markdown code.
 grep -Fq '| `Dockerfile` | 7 | `test:fixture@sha256:' "$GITHUB_STEP_SUMMARY"
 [ "$(grep -c 'Tag digest matches' "$WORK/output")" -eq 1 ]
+
 if grep -q '\[WARN\]\|ignored/tool\|line [2345]:' "$WORK/output"; then
     printf 'FAIL: verification included a local stage, scratch or a continued RUN\n'
     exit 1
@@ -704,6 +735,7 @@ fi
 verify_pin_parity 'external COPY tag mismatch fails with instruction location' \
     'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' 1 \
     'Tag digest mismatch'
+
 grep -Fq '::error file=Dockerfile,line=7,title=Tag and digest do not match::' "$WORK/output"
 grep -Fq ':x: Multi-platform:' "$GITHUB_STEP_SUMMARY"
 
@@ -743,6 +775,7 @@ printf 'FROM scratch\nCOPY --from=test:fixture /bin/tool /bin/tool\n' > "$WORK/D
 verify_pin_parity 'unpinned external COPY warns without failing' \
     'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 0 \
     'Not pinned with digest'
+
 grep -Fq '::warning file=Dockerfile,line=2' "$WORK/output"
 grep -Fq 'OK (with warnings)' "$WORK/output"
 
@@ -833,11 +866,13 @@ check_updates() {
 
 check_updates 'stable major upgrade, excluding variants and prereleases' 'test:1.9.9@sha256:aaaa' 1 \
     '[WARN] test:1.9.9 -> test:2.0.0'
+
 grep -Fxq '  IMAGE input (no matching Dockerfile)' "$WORK/output"
 grep -Eq '^    \[WARN\] test:1\.9\.9 -> test:2\.0\.0$' "$WORK/output"
 grep -Eq '^      Multi-platform pin: test:2\.0\.0@sha256:' "$WORK/output"
 grep -Fq 'Multi-platform pin: test:2.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' "$WORK/output"
 grep -Fq 'Platforms: linux/amd64 linux/arm64/v8' "$WORK/output"
+
 if grep -q $'\033' "$WORK/output"; then
     printf 'FAIL: NO_COLOR output contains ANSI escapes\n'
     exit 1
@@ -847,6 +882,7 @@ check_updates 'advisory updates succeed with warning annotation and summary' 'te
     '[WARN] 1 image(s)' --advisory
 OUTPUT_RUN_GROUPED=1 check_updates 'grouped version check status' 'test:2.0.0' 0 \
     '[OK] test:2.0.0: no newer stable version'
+
 if [ "$(head -n 2 "$WORK/output")" != $'\n[RUN] Docker image version checks' ]; then
     printf 'FAIL: grouped version check status did not start after a blank line\n'
     cat "$WORK/output"
@@ -856,6 +892,7 @@ fi
 GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY="$WORK/advisory-summary" \
     check_updates 'hosted advisory warning is visible' 'test:1.9.9' 0 \
     '::warning file=' --advisory
+
 grep -Fq 'Updates are advisory' "$WORK/advisory-summary"
 
 check_updates 'invalid advisory option fails' 'test:1.9.9' 64 \
@@ -865,11 +902,13 @@ check_updates 'duplicate advisory option fails' 'test:1.9.9' 64 \
     'accepts only the optional --advisory flag' --advisory --advisory
 
 COLOR=always NO_COLOR='' check_updates 'updates use yellow' 'test:1.9.9' 1 $'\033[33m[WARN]\033[0m'
+
 grep -Fq $'\033[33m[WARN]\033[0m 1 image(s)' "$WORK/output"
 
 COLOR=always NO_COLOR='' check_updates 'up-to-date images use green' 'test:2.0.0' 0 $'\033[32m[OK]\033[0m'
 
 check_updates 'up-to-date image' 'test:2.0.0' 0 '[OK] test:2.0.0: no newer stable version'
+
 if grep -q 'Multi-platform pin:' "$WORK/output"; then
     printf 'FAIL: up-to-date image printed an update pin\n'
     exit 1
@@ -882,9 +921,11 @@ check_updates 'local version newer than registry' 'test:9.0.0' 0 'no newer stabl
 
 check_updates 'Docker Hub prefix and v prefix' 'docker.io/test:v1.0.0' 1 \
     'docker.io/test:v1.0.0 -> docker.io/test:v5.0.0'
+
 grep -Fq '/repositories/library/test/tags/' "$TEST_REQUESTS"
 
 check_updates 'namespaced repository' 'mlocati/test:1.0.0' 1 'mlocati/test:1.0.0 -> mlocati/test:2.0.0'
+
 grep -Fq '/repositories/mlocati/test/tags/' "$TEST_REQUESTS"
 
 check_updates 'unversioned image' 'test' 0 '[SKIP]'
@@ -892,6 +933,7 @@ check_updates 'unversioned image' 'test' 0 '[SKIP]'
 check_updates 'floating version' 'test:1.9' 0 '[SKIP]'
 
 check_updates 'prerelease version' 'test:1.9.9-rc1' 0 '[SKIP]'
+
 grep -Fq '1 image version check(s) skipped' "$WORK/output"
 [ ! -s "$TEST_REQUESTS" ]
 
@@ -906,11 +948,13 @@ export TEST_TAG_MODE=pagination
 
 check_updates 'all pages, numeric sorting and exact variant' 'test:1.9.9-fpm-bookworm' 1 \
     'test:1.9.9-fpm-bookworm -> test:10.0.0-fpm-bookworm'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 2 ]
 
 export TEST_TAG_MODE=cycle
 
 check_updates 'multi-page pagination cycle' 'test:1.0.0' 1 'Repeated Docker Hub pagination URL'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 3 ]
 
 export TEST_TAG_MODE=failure
@@ -948,7 +992,9 @@ EOF
 
 check_updates 'centralized upstream stages and named tool copies' '' 1 \
     'tools/installer:1.0.0 -> tools/installer:2.0.0'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 2 ]
+
 if grep -q 'registry-1.docker.io/v2/library/php-upstream\|registry-1.docker.io/v2/library/installer-upstream' "$TEST_REQUESTS"; then
     echo 'Internal stage names must not be queried as external images.' >&2
     exit 1
@@ -968,6 +1014,7 @@ printf 'FROM test:1.0.0\n' > "$WORK/docker/mariadb/Dockerfile"
 
 check_updates 'default Dockerfile discovery, COPY tools and deduplication' '' 1 \
     'tools/installer:1.0.0 -> tools/installer:2.0.0'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 2 ]
 grep -Fq '[WARN] 2 image(s) require attention' "$WORK/output"
 awk '
@@ -996,27 +1043,35 @@ awk '
 status=0
 make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 IMAGE= \
     docker-image-check-updates > "$WORK/output" 2>&1 || status=$?
+
 [ "$status" -ne 0 ]
 grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fxq '  ./docker/mariadb/Dockerfile' "$WORK/output"
 grep -Fxq '  ./docker/nginx/Dockerfile' "$WORK/output"
 grep -Fxq '[WARN] 2 image(s) require attention: updates available' "$WORK/output"
+
 make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 IMAGE= \
     docker-image-check-updates-advisory > "$WORK/output" 2>&1
+
 grep -Fq '[WARN] 2 image(s)' "$WORK/output"
 grep -Fq '[OK] Docker image version checks (advisory)' "$WORK/output"
+
 status=0
 TEST_TAG_MODE=failure make --no-print-directory APPLICATION_CONFIG=unused \
     INSIDE_CONTAINER_RUNTIME=0 IMAGE=test:1.0.0 docker-image-check-updates-advisory \
     > "$WORK/output" 2>&1 || status=$?
+
 [ "$status" -ne 0 ]
 grep -Fq 'Could not fetch Docker Hub tags' "$WORK/output"
 grep -Fq '[FAIL] Docker image version checks (advisory)' "$WORK/output"
+
 GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY="$WORK/advisory-summary" \
     IMAGE='' bash "$SCRIPT" check-updates --advisory > "$WORK/output" 2>&1
+
 grep -Fq '::warning file=Dockerfile,title=Docker image update available::' "$WORK/output"
 grep -Fq '### Dockerfile: test:1.0.0' "$WORK/advisory-summary"
 grep -Fq 'Multi-platform pin: tools/installer:2.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' "$WORK/output"
+
 if grep -q 'SKIP\|FAIL' "$WORK/output"; then
     cat "$WORK/output"
     exit 1
@@ -1044,8 +1099,10 @@ EOF
 
 check_updates 'multiline FROM and COPY with comments and blank lines' '' 1 \
     'tools/installer:1.0.0 -> tools/installer:2.0.0'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 2 ]
 grep -Fq 'test:1.0.0 -> test:2.0.0' "$WORK/output"
+
 if grep -q 'ignored/\|SKIP\|FAIL' "$WORK/output"; then
     cat "$WORK/output"
     exit 1
@@ -1053,9 +1110,11 @@ fi
 
 check_updates 'single image retains matching Dockerfiles' 'test:1.0.0' 1 \
     'docker/mariadb/Dockerfile'
+
 grep -Fxq '  ./Dockerfile' "$WORK/output"
 grep -Fxq '  ./docker/nginx/Dockerfile' "$WORK/output"
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 1 ]
+
 if grep -q 'tools/installer' "$WORK/output"; then
     printf 'FAIL: single image filter included another image\n'
     exit 1
@@ -1067,8 +1126,10 @@ for failure in digest manifest; do
     export TEST_DOCKER_FAILURE="$failure"
 
     COLOR=always NO_COLOR='' check_updates "update ${failure} lookup failure" 'test:1.0.0' 1 '[FAIL]'
+
     grep -Fq $'\033[31m[FAIL]\033[0m' "$WORK/output"
     grep -Fq '1 image check(s) failed; 1 image update(s) available' "$WORK/output"
+
     if grep -q 'Multi-platform pin:' "$WORK/output"; then
         printf 'FAIL: failed update printed a pin reference\n'
         exit 1
@@ -1085,6 +1146,7 @@ for target in digest manifest; do
 
     check_updates "${target} transient rate limit recovers" 'test:1.0.0' 1 \
         'Multi-platform pin: test:2.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
     [ "$(cat "$TEST_ATTEMPTS")" -eq 3 ]
     grep -Fq 'RETRY Registry request failed' "$WORK/output"
     grep -Fq "Run 'docker login docker.io'" "$WORK/output"
@@ -1102,9 +1164,11 @@ for target in digest manifest; do
 
     check_updates "${target} persistent rate limit fails" 'test:1.0.0' 1 \
         "docker login docker.io"
+
     [ "$(cat "$TEST_ATTEMPTS")" -eq 3 ]
     [ "$(wc -l < "$TEST_RETRY_DELAYS")" -eq 6 ]
     grep -Fq '429 Too Many Requests' "$WORK/output"
+
     if grep -q 'Multi-platform pin:' "$WORK/output"; then
         printf 'FAIL: rate-limited lookup printed a pin\n'
         exit 1
@@ -1116,6 +1180,7 @@ for target in digest manifest; do
 
     check_updates "${target} permanent error is not retried" 'test:1.0.0' 1 \
         '404 Not Found'
+
     [ "$(cat "$TEST_ATTEMPTS")" -eq 1 ]
     [ ! -s "$TEST_RETRY_DELAYS" ]
 
@@ -1134,7 +1199,9 @@ printf '%s\n' "$empty_index_manifest" > "$TEST_MANIFEST"
 
 check_updates 'empty candidate index is skipped' 'test:1.0.0' 0 \
     '[WARN] test:2.0.0: index contains no runnable platforms; update skipped'
+
 grep -Fq '[SKIP] 1 image version check(s) skipped' "$WORK/output"
+
 if grep -Eq '\[FAIL\]|Multi-platform pin:|test:1.0.0 -> test:2.0.0' "$WORK/output"; then
     printf 'FAIL: empty candidate index was reported as a failure or valid update\n'
     exit 1
@@ -1144,7 +1211,9 @@ fi
 GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY="$WORK/advisory-summary" \
     check_updates 'advisory empty candidate index is skipped' 'test:1.0.0' 0 \
     'index contains no runnable platforms; update skipped' --advisory
+
 grep -Fq '0 update(s), 0 failed check(s), 1 skipped check(s)' "$WORK/advisory-summary"
+
 if grep -Eq '\[FAIL\]|::warning|Multi-platform pin:' "$WORK/output"; then
     printf 'FAIL: empty candidate produced a failure, update annotation, or pin\n'
     exit 1
@@ -1159,9 +1228,11 @@ write_scratch_auxiliary_dockerfiles
 GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY="$WORK/advisory-summary" \
     check_updates 'advisory combines empty candidate with a valid update' '' 0 \
     'test:2.0.0: index contains no runnable platforms; update skipped' --advisory
+
 grep -Fq 'tools/installer:1.0.0 -> tools/installer:2.0.0' "$WORK/output"
 grep -Fq '1 update(s), 0 failed check(s), 1 skipped check(s)' "$WORK/advisory-summary"
 grep -Fq '::warning file=Dockerfile' "$WORK/output"
+
 if grep -Fq '[FAIL]' "$WORK/output"; then
     printf 'FAIL: empty candidate failed an advisory check with a valid update\n'
     exit 1
@@ -1213,12 +1284,14 @@ check_updates 'lookup errors do not prevent remaining checks' '' 1 \
 
 check_updates 'advisory mixed updates and errors still fail' '' 1 \
     'image check(s) failed' --advisory
+
 grep -Fq 'supports Docker Hub only' "$WORK/output"
 
 write_tags 1.0.0
 printf 'FROM test:1.0.0\n' > "$WORK/Dockerfile"
 
 check_updates 'all Dockerfiles up to date exit successfully' '' 0 'no newer stable version'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 1 ]
 
 for file in Dockerfile docker/nginx/Dockerfile docker/mariadb/Dockerfile; do
@@ -1255,6 +1328,7 @@ update_pins() {
 write_base_dockerfiles "$old_pin"
 
 update_pins 'minor/patch updates preserve major and deduplicate lookups' 0 '3 Dockerfile(s) changed'
+
 [ "$(wc -l < "$TEST_REQUESTS")" -eq 1 ]
 
 for file in Dockerfile docker/nginx/Dockerfile docker/mariadb/Dockerfile; do
@@ -1269,6 +1343,7 @@ write_tags 8.5.12-fpm-bookworm 8.5.13-fpm-bookworm 8.6.1-fpm-bookworm 9.0.0-fpm-
 printf 'FROM php:8.5.12-fpm-bookworm@%s AS php-upstream\n' "${old_pin##*@}" > Dockerfile
 
 update_pins 'PHP patch is selected even when newer minor and major lines are available' 0 '1 Dockerfile(s) changed'
+
 grep -Fxq "FROM php:8.5.13-fpm-bookworm@${new_pin##*@} AS php-upstream" Dockerfile
 
 write_scratch_auxiliary_dockerfiles
@@ -1276,18 +1351,21 @@ write_tags 1.0.0 2.0.0
 printf 'FROM %s\n' "$old_pin" > Dockerfile
 
 update_pins 'same-tag digest drift is refreshed without major upgrade' 0 'Dockerfile(s) changed'
+
 grep -Fxq "FROM test:1.0.0@${new_pin##*@}" Dockerfile
 
 write_tags v1.0.0-bookworm v1.2.0-bookworm v2.0.0-bookworm v1.9.0-alpine
 printf 'FROM test:v1.0.0-bookworm@%s\n' "${old_pin##*@}" > Dockerfile
 
 update_pins 'version prefix and exact variant are preserved' 0 'Dockerfile(s) changed'
+
 grep -Fxq "FROM test:v1.2.0-bookworm@${new_pin##*@}" Dockerfile
 
 write_scratch_auxiliary_dockerfiles
 printf 'FROM test:stable@%s\n' "${old_pin##*@}" > Dockerfile
 
 update_pins 'floating tag receives only a digest refresh' 0 'Dockerfile(s) changed'
+
 [ ! -s "$TEST_REQUESTS" ]
 grep -Fxq "FROM test:stable@${new_pin##*@}" Dockerfile
 
@@ -1309,6 +1387,7 @@ RUN echo $old_pin
 EOF
 
 update_pins 'continued FROM and COPY edits preserve comments and other instructions' 0 '1 Dockerfile(s) changed'
+
 grep -Fxq "    $new_pin AS base" Dockerfile
 grep -Fxq "    --from=$new_pin \\" Dockerfile
 grep -Fxq "# FROM $old_pin" Dockerfile
@@ -1322,6 +1401,7 @@ printf 'FROM ghcr.io/owner/test:1.0.0@%s\n' "${old_pin##*@}" > docker/nginx/Dock
 before="$(sha256sum Dockerfile docker/nginx/Dockerfile)"
 
 update_pins 'a later registry error prevents all file edits' 1 'supports Docker Hub only'
+
 [ "$before" = "$(sha256sum Dockerfile docker/nginx/Dockerfile)" ]
 
 printf 'FROM scratch\n' > docker/nginx/Dockerfile
@@ -1337,17 +1417,20 @@ export TEST_CURRENT_MANIFEST='{
 before="$(sha256sum Dockerfile)"
 
 update_pins 'loss of an existing platform blocks updates' 1 'update would remove platform linux/s390x'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 unset TEST_CURRENT_MANIFEST
 export TEST_CURRENT_MANIFEST="$empty_index_manifest"
 
 update_pins 'an empty current index cannot silently lose platform guarantees' 1 'current pin has no runnable platforms'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 export TEST_CURRENT_MANIFEST='invalid-json'
 
 update_pins 'malformed current manifest does not edit files' 1 'Could not inspect current platforms'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 unset TEST_CURRENT_MANIFEST
@@ -1356,6 +1439,7 @@ for failure in digest manifest; do
     export TEST_DOCKER_FAILURE="$failure"
 
     update_pins "failed ${failure} resolution does not edit files" 1 '[FAIL]'
+
     [ "$before" = "$(sha256sum Dockerfile)" ]
 done
 
@@ -1363,28 +1447,33 @@ unset TEST_DOCKER_FAILURE
 export TEST_TAG_MODE=failure
 
 update_pins 'failed tag discovery does not edit files' 1 'Could not fetch Docker Hub tags'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 export TEST_TAG_MODE=invalid
 
 update_pins 'malformed tag discovery does not edit files' 1 'Invalid Docker Hub tag response'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 export TEST_TAG_MODE=''
 export TEST_DIGEST=invalid
 
 update_pins 'invalid update digest does not edit files' 1 'Invalid index digest'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 unset TEST_DIGEST
 printf '%s\n' "$single_platform_manifest" > "$TEST_MANIFEST"
 
 update_pins 'single-platform candidate is rejected without editing files' 1 'single platform manifest'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 printf '%s\n' "$empty_index_manifest" > "$TEST_MANIFEST"
 
 update_pins 'empty candidate index is rejected without editing files' 1 'fewer than two distinct runnable platforms (none)'
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 
 update_pins 'unknown mutation option is rejected' 64 'accepts neither options nor IMAGE' --unknown
@@ -1394,6 +1483,7 @@ IMAGE=test:1.0.0 update_pins 'IMAGE is not accepted for bulk mutation' 64 'accep
 printf 'FROM test:1.0.0\n' > Dockerfile
 
 update_pins 'unpinned images are not automatically pinned' 1 'No tagged digest pins found'
+
 grep -Fxq 'FROM test:1.0.0' Dockerfile
 
 start_group 'Major reporting stays separate from automatic pin updates'
@@ -1402,6 +1492,7 @@ write_tags 1.0.0 1.10.0 2.0.0
 printf 'FROM %s\n' "$old_pin" > Dockerfile
 
 update_pins 'automatic update selects minor when a newer major exists' 0 '1 Dockerfile(s) changed'
+
 grep -Fxq "FROM $new_pin" Dockerfile
 
 before="$(sha256sum Dockerfile)"
@@ -1409,11 +1500,13 @@ before="$(sha256sum Dockerfile)"
 
 COLOR=always NO_COLOR='' check_updates 'advisory reports major after minor update without changing files' '' 0 \
     'test:1.10.0 -> test:2.0.0' --advisory
+
 [ "$before" = "$(sha256sum Dockerfile)" ]
 grep -Fq 'test:1.10.0 -> test:2.0.0' "$GITHUB_STEP_SUMMARY"
 grep -Fq 'Multi-platform pin: test:2.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' "$GITHUB_STEP_SUMMARY"
 grep -Fq 'Platforms: linux/amd64 linux/arm64/v8' "$GITHUB_STEP_SUMMARY"
 grep -Fq 'Major upgrades require manual review' "$GITHUB_STEP_SUMMARY"
+
 if grep -q $'\033' "$GITHUB_STEP_SUMMARY"; then
     printf 'FAIL: advisory summary contains ANSI escapes\n'
     exit 1
@@ -1423,17 +1516,20 @@ fi
 
 check_updates 'advisory current summary is explicit' 'test:2.0.0' 0 \
     'no newer stable version' --advisory
+
 grep -Fq '0 update(s), 0 failed check(s), 0 skipped check(s)' "$GITHUB_STEP_SUMMARY"
 
 : > "$GITHUB_STEP_SUMMARY"
 
 check_updates 'advisory skipped summary is explicit' 'test:stable' 0 '[SKIP]' --advisory
+
 grep -Fq '0 update(s), 0 failed check(s), 1 skipped check(s)' "$GITHUB_STEP_SUMMARY"
 
 : > "$GITHUB_STEP_SUMMARY"
 
 TEST_TAG_MODE=failure check_updates 'advisory lookup failures appear in summary and fail' 'test:1.10.0' 1 \
     'Could not fetch Docker Hub tags' --advisory
+
 grep -Fq '0 update(s), 1 failed check(s), 0 skipped check(s)' "$GITHUB_STEP_SUMMARY"
 grep -Fq 'Could not fetch Docker Hub tags' "$GITHUB_STEP_SUMMARY"
 [ "$before" = "$(sha256sum Dockerfile)" ]

@@ -57,6 +57,7 @@ for suite in \
         OUTPUT_TEST_INDENT='    ' output_run "$suite_name regression suite" \
         python3 scripts/tests/run-workflow-tests.py "$suite"
 done
+
 output_run 'Host and CI forwarding regression suite' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/output/native-output.py --indent \

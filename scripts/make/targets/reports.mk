@@ -44,12 +44,14 @@ phpmetrics: ## Generate a PhpMetrics HTML report; if build/logs/junit.xml is mis
 	@mkdir -p build/phpmetrics
 
 	$(call MUTATION_WARNING,Writing the HTML report to build/phpmetrics; existing report files may be replaced)
+
 	@if [ ! -f build/logs/junit.xml ] ; then \
 		bash scripts/output/command-output.sh --status WARN "build/logs/junit.xml not found; running application tests to generate it" ; \
 		$(MAKE) -s run-tests XDEBUG_MODE=coverage || exit $$?; \
 	fi;
 
 	@test -f build/logs/junit.xml || { bash scripts/output/command-output.sh --status FAIL "Required report build/logs/junit.xml was not generated"; exit 1; }
+
 	@XDEBUG_MODE=off php ./vendor/bin/phpmetrics --version
 
 	@if [ "$(NATIVE_COLOR)" = always ] && [ -z "$$NO_COLOR" ]; then \

@@ -46,9 +46,11 @@ class EntrypointTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
 
         (self.root / "bin").mkdir()
+
         self.bashrc = self.root / "bashrc"
 
         self.bashrc.write_text("existing shell configuration\n")
+
         self.calls = self.root / "calls"
 
         # Rewrite absolute runtime paths only in isolated copies, never the originals.
@@ -106,21 +108,25 @@ esac
         awk = shutil.which("awk")
 
         assert awk is not None, "awk is required for this test"
+
         (self.root / "bin/awk").symlink_to(awk)
 
     def run_entrypoint(self, script, *arguments, **overrides):
         """Return the exit status, output streams, call log, and original PID."""
         self.calls.write_text("")
+
         environment = dict(os.environ, PATH=str(self.root / "bin"), CALLS=str(self.calls))
 
         for name in ("DOCKER_IP", "XDEBUG_SESSION", "COMPOSER_MEMORY_LIMIT", "FAIL_CALL", "PAYLOAD_EXIT"):
             environment.pop(name, None)
 
         environment.update(overrides)
+
         process = subprocess.Popen(
             ["/bin/bash", script, *arguments], cwd=self.root, env=environment,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
+
         stdout, stderr = process.communicate(timeout=10)
 
         return process.returncode, stdout, stderr, self.calls.read_text().splitlines(), process.pid
@@ -195,6 +201,7 @@ esac
 
                 with self.subTest(script=script, call=call):
                     failure = call.replace(" <", " ").replace(">", "")
+
                     status, _, stderr, calls, _ = self.run_entrypoint(
                         script, "php-fpm", FAIL_CALL=failure,
                     )
@@ -235,6 +242,7 @@ class LifecycleOutputTest(unittest.TestCase):
             self.root / "scripts/output/command-progress.py",
         )
         (self.root / "Dockerfile").write_text("FROM scratch AS production\n")
+
         docker = self.root / "bin/docker"
 
         docker.write_text("""#!/usr/bin/env bash
@@ -279,6 +287,7 @@ if [ -n "${FAIL_MATCH:-}" ] && [[ "$*" == *"$FAIL_MATCH"* ]]; then exit 7; fi
 exit "${DOCKER_EXIT:-0}"
 """)
         docker.chmod(0o755)
+
         self.calls = self.root / "calls"
 
     def environment(self, **overrides):
@@ -301,6 +310,7 @@ exit "${DOCKER_EXIT:-0}"
     def run_command(self, command, answer=None, **overrides):
         """Capture both streams and the call log, using a TTY for prompt answers."""
         self.calls.write_text("")
+
         environment = self.environment(**overrides)
         master = slave = None
 
@@ -327,7 +337,9 @@ exit "${DOCKER_EXIT:-0}"
     def run_with_stdout_terminal(self, command, **overrides):
         """Give only stdout a terminal so automatic color can be tested independently."""
         self.calls.write_text("")
+
         environment = self.environment(COLOR="auto", **overrides)
+
         master, slave = pty.openpty()
 
         try:
@@ -338,6 +350,7 @@ exit "${DOCKER_EXIT:-0}"
 
             os.close(slave)
             _, stderr = process.communicate(timeout=15)
+
             stdout = os.read(master, 4096).decode()
         finally:
             os.close(master)
@@ -362,10 +375,12 @@ exit "${DOCKER_EXIT:-0}"
             ("always", "1", "never"), ("auto", "", "never"),
         ):
             color_calls.write_text("")
+
             result, _ = self.make("daemon", COLOR=color, NO_COLOR=no_color,
                                   COLOR_CALLS=str(color_calls))
 
             self.assertEqual(result.returncode, 0, result.stderr)
+
             values = color_calls.read_text().splitlines()
 
             self.assertTrue(values)
@@ -380,6 +395,7 @@ exit "${DOCKER_EXIT:-0}"
             (("COLOR=always", "NO_COLOR="), {"COLOR": "never", "NO_COLOR": "1"}, "always"),
         ):
             color_calls.write_text("")
+
             result, _ = self.make(
                 "daemon", *arguments, COLOR_CALLS=str(color_calls), **environment,
             )
@@ -391,6 +407,7 @@ exit "${DOCKER_EXIT:-0}"
         color_calls = self.root / "color-calls"
 
         color_calls.write_text("")
+
         result, _ = self.run_with_stdout_terminal(
             ["bash", "scripts/make/make.sh", "APPLICATION_CONFIG=fixture.json",
              "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0", "daemon"],
@@ -401,6 +418,7 @@ exit "${DOCKER_EXIT:-0}"
         self.assertEqual(set(color_calls.read_text().splitlines()), {"always"})
 
         color_calls.write_text("")
+
         master, slave = pty.openpty()
 
         try:
@@ -593,16 +611,19 @@ exit "${DOCKER_EXIT:-0}"
             self.assertEqual(result.returncode, 0)
             self.assertIn("[SKIP]", result.stderr)
             self.assertNotIn("[OK]", result.stderr)
+
             result, calls = self.make(target, RESOURCES="id-one\nid-two\n")
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"{operation} id-one id-two\n", calls)
             self.assertIn("unrelated projects", result.stderr)
             self.assertEqual(result.stderr.count("[OK]"), 1)
+
             result, _ = self.make(target, FAIL_QUERY="7")
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Could not list", result.stderr)
+
             result, _ = self.make(target, RESOURCES="id-one\n", DOCKER_EXIT="7")
 
             self.assertNotEqual(result.returncode, 0)
@@ -614,10 +635,12 @@ exit "${DOCKER_EXIT:-0}"
         self.assertEqual(result.returncode, 0)
         self.assertIn("[SKIP]", result.stderr)
         self.assertEqual(calls, "")
+
         result, calls = self.run_command(["bash", "scripts/docker/docker-maintenance.sh", "prune"], answer="y\n")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("system prune --all --volumes --force", calls)
+
         result, calls = self.run_command(
             ["bash", "scripts/docker/docker-maintenance.sh", "prune"],
             answer="y\n", RESOURCES="id-one\n", DOCKER_EXIT="7",
@@ -695,6 +718,7 @@ exit "${DOCKER_EXIT:-0}"
         self.assertIn("--load", calls)
         self.assertIn("runtime was not verified", result.stderr)
         self.assertLess(result.stderr.index("native Docker diagnostic"), result.stderr.index("[OK]"))
+
         result, _ = self.make(
             "docker-build-platform", "PLATFORM=linux/amd64", "TAG=fixture:local", DOCKER_EXIT="7",
         )
@@ -702,6 +726,7 @@ exit "${DOCKER_EXIT:-0}"
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("[FAIL]", result.stderr)
         self.assertNotIn("[OK]", result.stderr)
+
         result, _ = self.make("docker-builder-platforms", DOCKER_EXIT="7")
 
         self.assertNotEqual(result.returncode, 0)
@@ -761,39 +786,50 @@ exit "${DOCKER_EXIT:-0}"
                 f"buildx build --progress plain --pull --load --target {variant} {options}"
                 f"--tag symfony-flex-backend:pre-pr-{variant} .\n"
             )
+
             for grouped, failure in (("0", "0"), ("1", "0"), ("1", "7")):
                 with self.subTest(target=target, grouped=grouped, failure=failure):
                     result, calls = self.make(
                         target, OUTPUT_RUN_GROUPED=grouped, OUTPUT_RUN_TARGET=target,
                         DOCKER_EXIT=failure,
                     )
+
                     self.assertEqual(calls, command)
                     self.assertEqual(result.returncode == 0, failure == "0", result.stderr)
                     self.assertEqual(result.stdout, "  native progress\n")
                     self.assertIn("  #1 [internal] load build definition\n  #1 DONE 0.1s\n", result.stderr)
                     self.assertIn("  native Docker diagnostic\n", result.stderr)
                     self.assertIn(f"[RUN] {label} (make {target})", result.stderr)
+
                     status = "[OK]" if failure == "0" else "[FAIL]"
+
                     self.assertIn(f"{status} {label} (make {target})", result.stderr)
+
                     if failure != "0":
                         self.assertNotIn("[OK]", result.stderr)
 
             result, calls = self.make(target, "-n")
+
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(calls, "")
 
             self.calls.write_text("")
+
             environment = self.environment(
                 COLOR="always", OUTPUT_RUN_GROUPED="1", OUTPUT_RUN_TARGET=target,
             )
+
             result = subprocess.run(
                 ["bash", "scripts/make/make.sh", "APPLICATION_CONFIG=fixture.json",
                  "INSIDE_DOCKER_CONTAINER=0", "INSIDE_CONTAINER_RUNTIME=0", target],
                 cwd=self.root, env=environment, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True, check=False, timeout=15,
             )
+
             self.assertEqual(result.returncode, 0, result.stdout)
+
             output = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+
             self.assertTrue(output.startswith(f"[RUN] {label} (make {target})\n"), output)
             self.assertIn("  native progress\n", output)
             self.assertIn("  #1 [internal] load build definition\n", output)
@@ -842,10 +878,12 @@ exit "${DOCKER_EXIT:-0}"
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PHP Compose service is absent", result.stderr)
+
         result, calls = self.make("daemon", SERVICE_STATUS="php|exited|\nnginx|exited|")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("compose up --detach", calls)
+
         result, calls = self.make("start", SERVICE_STATUS="adminer|running|")
 
         self.assertNotEqual(result.returncode, 0)
@@ -871,6 +909,7 @@ exit "${DOCKER_EXIT:-0}"
                 self.assertNotIn("logs --follow", calls)
 
         (self.root / "bin/docker").unlink()
+
         environment_path = self.root / "only-bash"
 
         environment_path.mkdir()
@@ -879,6 +918,7 @@ exit "${DOCKER_EXIT:-0}"
             executable = shutil.which(tool)
 
             assert executable is not None, f"{tool} is required for this test"
+
             (environment_path / tool).symlink_to(executable)
 
         result, _ = self.run_command(
@@ -892,10 +932,12 @@ exit "${DOCKER_EXIT:-0}"
 
     def test_help_and_dry_run_do_not_probe_docker(self):
         shutil.copyfile(ROOT / "scripts/make/make-help.sh", self.root / "scripts/make/make-help.sh")
+
         result, calls = self.make("help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, "")
+
         result, calls = self.make("--dry-run", "bash", "daemon")
 
         self.assertEqual(result.returncode, 0, result.stderr)

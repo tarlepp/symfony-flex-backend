@@ -47,6 +47,7 @@ elif [ -n "$APP_CLIENT_ID" ] || [ -n "$APP_PRIVATE_KEY" ]; then
     else
         echo '::error::Configure both DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or neither.'
     fi
+
     exit 1
 elif [ -n "$UPDATE_TOKEN" ]; then
     if [ "$mode" = php-minor ]; then
@@ -59,6 +60,7 @@ elif [ "$mode" = php-minor ]; then
 else
     label='Docker image'
     permissions='Contents, Pull requests and Workflows'
+
     if [ "$mode" = cve-fix ]; then
         label='CVE remediation'
         permissions='Contents and Pull requests'
@@ -66,6 +68,7 @@ else
         label='Composer update'
         permissions='Contents and Pull requests'
     fi
+
     message="No $label PR: configure DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or DOCKER_IMAGE_UPDATE_TOKEN. Grant $permissions read/write permissions. GITHUB_TOKEN cannot push workflow changes or trigger PR CI. See doc/GITHUB_WORKFLOWS.md for setup."
     echo "::error::$message"
     echo "$message" >> "$GITHUB_STEP_SUMMARY"

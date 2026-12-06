@@ -47,7 +47,7 @@ using a comment-only block. For example:
 # Usage:
 #   From the repository root on the Docker host:
 #     make lint-workflows
-#   Direct invocation inside the PHP development container:
+#   For exact script-status diagnostics from the same root inside the container:
 #     bash scripts/checks/lint-workflows.sh
 #
 ```
@@ -76,6 +76,10 @@ git ls-files '*.sh'
 For behavior changes, use [maintain-development-tooling](../maintain-development-tooling/SKILL.md).
 Check quoting, expansions, argument boundaries, pipelines, subshells, traps and
 failure propagation; do not normalize them as cosmetic changes.
+
+Apply the [shared statement-separation rule](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+inside branches and loops as well as between complete blocks. Preserve heredocs,
+quoted commands and continuations when adding visual separation.
 
 ## Code comments [ᐞ](#table-of-contents)
 
