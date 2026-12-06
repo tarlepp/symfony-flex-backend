@@ -4,13 +4,19 @@
 # Verify the Composer cache mount from the CI PHP container.
 #
 # Usage:
-#   Run with COMPOSER_CACHE_DIR set to the mounted cache path.
+#   From the repository root on the Docker host with the CI PHP service running:
+#     GITHUB_WORKFLOW=local-ci make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
+#   From the repository root inside the PHP development container:
+#     make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
+#     COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
 #
 # Details:
 #   The path must match Composer's configured cache directory and be writable
 #   by the container user; the directory is created when necessary.
 #
 # Callers:
+#   Makefile:
+#     - `check-composer-cache` target.
 #   GitHub Actions:
 #     - `.github/actions/php-bootstrap/action.yml` runs this in the CI PHP service.
 #

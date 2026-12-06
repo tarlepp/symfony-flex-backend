@@ -138,6 +138,14 @@ Inspect the implementation and its actual callers:
 
    Preserve UID/GID and required configuration visibility; never fall back to
    host PHP, Composer, Python, or Node when the container is unavailable.
+
+   When adding a forwarded variable, update the routing fixture's environment
+   isolation and its explicit forwarding cases together. Baseline cases must
+   clear every optional name in `CONTAINER_ENVIRONMENT`, including
+   `COMPOSER_CACHE_DIR`; CI bootstrap can define these even when local shells do
+   not. Preserve strict argument assertions rather than allowing arbitrary extra
+   environment flags. The launcher regression seeds the full forwarding
+   inventory to detect omissions.
 5. Treat exit status as part of the API. Distinguish invalid arguments, missing
    prerequisites, lookup failures, discovered issues, available updates, and
    success using the owning tool's existing contract. `check-action-updates.sh`
@@ -465,6 +473,21 @@ running:
 ```bash
 make test-command-output
 ```
+
+For forwarding or environment changes, also run the affected routing and
+aggregate entrypoints with the CI Compose selector and cache variable set. From
+the repository root on the Docker host, with the CI PHP service running:
+
+```bash
+GITHUB_WORKFLOW=local-ci COMPOSER_CACHE_DIR=/home/dev/.cache/composer make test-make-routing
+GITHUB_WORKFLOW=local-ci COMPOSER_CACHE_DIR=/home/dev/.cache/composer make test-command-output
+```
+
+These regression commands do not create or validate that cache directory. The
+value exercises inherited environment handling; it must not be removed from the
+aggregate runner merely to make tests pass. Compare local and CI-context results
+after the final edit. Passing only a clean-environment invocation does not
+establish that a forwarding change works under CI bootstrap.
 
 For Makefile or `.mk` recipe and dispatcher changes, select
 `make test-command-output` for affected command, help, registration or recipe

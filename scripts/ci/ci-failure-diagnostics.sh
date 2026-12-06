@@ -4,13 +4,18 @@
 # Print bounded PHP-container diagnostics after a CI failure.
 #
 # Usage:
-#   Run on the Docker host from any directory.
+#   From the repository root on the Docker host:
+#     make ci-diagnostics
+#   Direct invocation from the repository root on the Docker host:
+#     bash scripts/ci/ci-failure-diagnostics.sh
 #
 # Details:
 #   Inspects at most five containers in the CI Compose project with per-command
 #   timeouts. No PHP containers is reported without adding a failure.
 #
 # Callers:
+#   Makefile:
+#     - `ci-diagnostics` target.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` failure cleanup steps.
 #     - `.github/workflows/action-updates.yml` failure cleanup step.

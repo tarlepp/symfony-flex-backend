@@ -424,13 +424,21 @@ generating keys or running migrations:
 
 ```bash
 make ci-start
-docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php \
-    bash scripts/ci/check-composer-cache.sh
+GITHUB_WORKFLOW=local-ci make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
 ```
 
 The check verifies configuration and write access, not GitHub cache restoration
 or warm-cache downloads. Inspect cache size and Composer download logs in a
 hosted run to verify reuse.
+
+`GITHUB_WORKFLOW=local-ci` selects the CI Compose override; it does not imply
+container execution. The check may create the cache directory but does not
+install dependencies. For direct debugging from the repository root inside the
+CI PHP container:
+
+```bash
+COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
+```
 
 Docker builds use BuildKit's GitHub Actions v2 layer cache. Only pushes to
 `master` export caches; PRs (including forks), merge groups and manual runs only

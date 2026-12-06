@@ -1075,6 +1075,7 @@ exit 0
                 "check-requirements", "check-skills", "composer-require-checker", "composer-unused",
                 "composer-validate", "lint-configuration", "lint-markdown", "lint-python",
                 "typecheck-python", "lint-workflows", "lint-composite-action-shell",
+                "lint-compose", "check-composer-cache",
                 "lint-yaml", "phplint", "php-parallel-lint",
                 "ecs", "phpcs", "phpinsights", "composer-normalize", "ecs-fix",
                 "phpstan", "phpstan-github", "psalm", "psalm-github", "psalm-shepherd",

@@ -4,13 +4,18 @@
 # Validate repository Compose variants and Dev Container JSON.
 #
 # Usage:
-#   Run on the Docker host from any directory.
+#   From the repository root on the Docker host with the CI PHP service running:
+#     make lint-compose
+#   Direct invocation from the repository root on the Docker host:
+#     bash scripts/ci/ci-validate-compose.sh
 #
 # Details:
 #   Compose configurations are checked on the host; JSON validation uses Python
 #   in the CI PHP service.
 #
 # Callers:
+#   Makefile:
+#     - `lint-compose` target.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` configuration validation job.
 #

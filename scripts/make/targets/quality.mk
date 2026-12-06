@@ -11,6 +11,8 @@ $(call REGISTER_TARGET,lint-python,quality,wrapped,,Lint Python files)
 $(call REGISTER_TARGET,typecheck-python,quality,wrapped,,Check Python types)
 $(call REGISTER_TARGET,lint-workflows,quality,direct)
 $(call REGISTER_TARGET,lint-composite-action-shell,quality,direct)
+$(call REGISTER_TARGET,lint-compose,quality,host)
+$(call REGISTER_TARGET,check-composer-cache,quality,direct)
 $(call REGISTER_TARGET,lint-yaml,quality,wrapped,,Lint Symfony YAML)
 $(call REGISTER_TARGET,phplint,quality,wrapped,,Lint PHP files)
 $(call REGISTER_TARGET,php-parallel-lint,quality,wrapped,,Lint PHP files parallel)
@@ -94,6 +96,18 @@ lint-composite-action-shell: ## Check one action's shell (ACTION_FILE=metadata S
 				exit 64; \
 			fi; \
 			exec python3 scripts/checks/check-composite-action-shell.py --shellcheck "$$SHELLCHECK" "$$ACTION_FILE"'
+
+lint-compose: ## Validate all Compose variants and Dev Container JSON using the existing CI PHP service
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	@bash scripts/output/command-output.sh "Compose variants and Dev Container JSON" \
+		$(INDENT_OUTPUT) bash scripts/ci/ci-validate-compose.sh
+endif
+
+check-composer-cache: ## Check Composer cache path and write access (COMPOSER_CACHE_DIR required)
+	@bash scripts/output/command-output.sh "Composer cache configuration and write access" \
+		$(INDENT_OUTPUT) bash scripts/ci/check-composer-cache.sh
 
 lint-yaml: ## Lint config YAML files
 	@@bin/console lint:yaml config --parse-tags $(ANSI_FLAG)

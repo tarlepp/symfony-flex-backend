@@ -46,6 +46,35 @@ OUTPUT = ROOT / "scripts/output/command-output.sh"
 
 
 class MakeLauncherTest(unittest.TestCase):
+    def test_routing_fixture_isolates_inherited_forwarding_environment(self):
+        variables = re.search(
+            r"^CONTAINER_ENVIRONMENT := \\\n(.*?)(?=\n\n)",
+            (ROOT / "Makefile").read_text(), re.MULTILINE | re.DOTALL,
+        )
+
+        assert variables is not None
+        names = variables.group(1).replace("\\", "").split()
+        self.assertIn("COMPOSER_CACHE_DIR", names)
+
+        for inherited in (False, True):
+            with self.subTest(inherited=inherited):
+                environment = self.environment.copy()
+
+                for name in names:
+                    environment.pop(name, None)
+
+                if inherited:
+                    environment.update(dict.fromkeys(names, "/fixture/inherited path; literal"))
+
+                result = subprocess.run(
+                    ["bash", str(ROOT / "scripts/make/tests/make-container-test.sh")],
+                    cwd=ROOT, env=environment, capture_output=True, text=True,
+                    check=False, timeout=60,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(result.stdout, "Make container routing tests passed.\n")
+
     def test_completion_inventory(self):
         result = subprocess.run(
             ["bash", "scripts/make/make-help.sh", "--targets"],
