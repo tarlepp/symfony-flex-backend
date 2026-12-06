@@ -93,6 +93,10 @@ exception codes independent. Use `Request::METHOD_*` constants for HTTP methods
 in request setup, client calls, and provider data. Keep non-HTTP literals and
 independent serialized contract expectations unchanged.
 
+Use `App\Enum\Role` values for known roles in test setup when their backing
+strings are not under test. Preserve literal public values and role hierarchy
+expectations when needed for independent contract checks.
+
 ## Workflow [ᐞ](#table-of-contents)
 
 <a id="workflow"></a>
