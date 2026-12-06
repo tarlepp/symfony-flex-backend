@@ -9,6 +9,7 @@ namespace App\Tests\Functional\Repository;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Rest\Interfaces\SearchTermInterface;
 use App\Tests\Utils\PhpUnitUtil;
 use InvalidArgumentException;
 use Override;
@@ -101,7 +102,7 @@ final class UserRepositoryTest extends KernelTestCase
                 ->findIds(
                     [],
                     [
-                        'or' => 'john-',
+                        SearchTermInterface::OPERAND_OR => 'john-',
                     ],
                 ),
         );
