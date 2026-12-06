@@ -3,6 +3,8 @@
 
 #
 # Usage:
+#   From the repository root on the Docker host or in the PHP development container:
+#     make test-workflow-tool-updates
 #   From the repository root inside the PHP development container:
 #     python3 scripts/checks/tests/check-workflow-tool-updates-test.py
 #
@@ -17,8 +19,10 @@
 #   wrapper, which can report updates or lookup errors without failing Make.
 #
 # Callers:
+#   Makefile:
+#     - `test-workflow-tool-updates` target.
 #   GitHub Actions:
-#     - `.github/workflows/main.yml` runs this suite directly in the
+#     - `.github/workflows/main.yml` runs this suite via Make in the
 #       `lint-configuration` job, separately from `make test-command-output`.
 
 import json

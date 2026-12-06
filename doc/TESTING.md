@@ -250,7 +250,7 @@ for color controls, multiple-goal behavior, troubleshooting, and coverage
 limits.
 
 The `Test development tooling contracts` step in [the main CI workflow](../.github/workflows/main.yml)
-also runs `check-workflow-tool-updates-test.py`, which is not part of
+also runs `make test-workflow-tool-updates`, which is not part of
 `make test-command-output`. If a change affects the Action/tool update checker,
 its output wrapper, or their fixture paths, run the [standalone regression suite](../scripts/README.md#github-actions-update-checker).
 

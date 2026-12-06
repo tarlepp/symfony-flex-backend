@@ -1085,8 +1085,16 @@ action/version key; rendering reads those results and the original source
 locations without packing fields into delimited strings. `main` coordinates
 discovery, repository checks, summary, and final exit status.
 
-Run the offline Action/tool regressions from the repository root inside the PHP
-development container (enter with `make bash` from the Docker host):
+Run the offline Action/tool regressions from the repository root on the Docker
+host with the PHP development service running, or inside that container:
+
+```bash
+make test-workflow-tool-updates
+```
+
+The target uses the existing container routing, preserves test failures, and is
+separate from `make test-command-output`. To run the suite directly inside the
+PHP development container (enter with `make bash` from the Docker host):
 
 ```bash
 python3 scripts/checks/tests/check-workflow-tool-updates-test.py
@@ -1273,7 +1281,13 @@ manifest and checks for newer stable tags, verifying current tag/commit parity
 
 ```bash
 bash scripts/checks/check-action-updates.sh --tools-only
-python3 scripts/checks/tests/check-workflow-tool-updates-test.py
+```
+
+Run the offline discovery regressions from the repository root on the Docker
+host with the PHP development service running, or inside that container:
+
+```bash
+make test-workflow-tool-updates
 ```
 
 Tool-only check exit codes are `0` for verified current pins, `1` for updates,

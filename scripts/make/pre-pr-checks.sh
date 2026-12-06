@@ -138,16 +138,6 @@ run_host_command() {
         python3 scripts/output/native-output.py --indent "$@" || exit "$?"
 }
 
-run_host_regression_suite() {
-    local label=$1
-    shift
-
-    printf '\n' >&2
-    OUTPUT_RUN_GROUPED=1 OUTPUT_RUN_GROUPED_SEPARATOR=0 output_run "$label" \
-        "${compose[@]}" exec -T php env -u OUTPUT_RUN_GROUPED \
-        python3 scripts/tests/run-workflow-tests.py "$@" || exit "$?"
-}
-
 compose=(docker compose)
 
 if [ -n "${GITHUB_WORKFLOW:-}" ]; then
@@ -169,8 +159,7 @@ fi
 
 if selected tooling; then
     run_make test-command-output
-    run_host_regression_suite 'Workflow tool update regressions' \
-        scripts/checks/tests/check-workflow-tool-updates-test.py
+    run_make test-workflow-tool-updates
     run_make lint-python
     run_make typecheck-python
 fi
