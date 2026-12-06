@@ -261,6 +261,16 @@ aligned with the implemented contract where affected. Before editing:
   for every use case, including troubleshooting and CI reproduction. Label the
   execution environment, show setup separately from subsequent commands, and
   keep fenced command blocks directly runnable without shell prompt prefixes.
+* In user-facing command tables, show complete commands such as
+  `make test-make-routing`, not bare target names. Label implementation paths
+  separately so users do not mistake suite filenames for execution instructions.
+  State whether multiple commands are alternatives or a required sequence, and
+  use a single focused command in troubleshooting examples when appropriate.
+* Distinguish focused checks from aggregates by their explicit command names.
+  When a table claims to cover an aggregate, verify it against the actual runner
+  and include every constituent suite's supported focused command. Explain
+  failures and coverage limits without implying that a focused pass verifies the
+  aggregate or hosted CI.
 
 For every task that adds, modifies, removes, or renames repository content,
 inspect the [skills index](README.md) and relevant skill guidance for the affected
