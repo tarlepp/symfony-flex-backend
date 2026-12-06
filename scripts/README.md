@@ -1085,19 +1085,11 @@ is plain by default.
 
 File: `scripts/checks/check-skills.py`
 
-From the repository root on the Docker host or inside the PHP development
-container, use the Make target:
+From the repository root on the Docker host with the PHP development service
+running, or inside that container, use the Make target:
 
 ```bash
 make check-skills
-```
-
-To run the script directly, open a container shell with `make bash` or
-`make fish` from the host, or use an IDE Dev Container terminal. From the
-repository root inside the container:
-
-```bash
-python3 scripts/checks/check-skills.py
 ```
 
 Python automatically uses `/home/dev/.venv` in the container. See [Python tooling](../.devcontainer/README.md#python-tooling)
@@ -1116,7 +1108,7 @@ skill metadata and index coverage.
 File: `scripts/checks/check-action-updates.sh`
 
 From the repository root on the Docker host with the PHP development service
-running, or inside that container:
+running, or inside that container, choose the relevant command:
 
 ```bash
 make check-action-updates
@@ -1131,15 +1123,10 @@ checks only workflow tools. Both fail on every nonzero checker exit. Make
 translates recipe failures to its own nonzero status.
 
 `show-action-pins` preserves Markdown stdout without upstream lookups, with
-statuses on stderr. To inspect exact checker exit codes, run directly from the
-repository root inside the PHP development container:
+statuses on stderr. Read checker diagnostics to distinguish updates from
+discovery or lookup failures; Make does not preserve the exact checker code.
 
-```bash
-bash scripts/checks/check-action-updates.sh
-bash scripts/checks/check-action-updates.sh --tools-only
-```
-
-Exit codes:
+Underlying checker exit codes (not Make exit codes):
 
 * `0` = no discovery issues and no updates found
 * `1` = updates available
@@ -1393,12 +1380,9 @@ Both inputs are required and name container paths. `ACTION_FILE` selects one
 metadata file; `SHELLCHECK` names one executable without flags. Quote paths
 containing spaces. Missing inputs, metadata errors, launch errors and shell
 findings fail Make. This command neither downloads a tool nor replaces metadata
-validation or the aggregate's pinned ShellCheck. Direct invocation inside the
-PHP container from the repository root supports multiple metadata paths:
-
-```bash
-python3 scripts/checks/check-composite-action-shell.py --shellcheck /usr/bin/shellcheck .github/actions/php-bootstrap/action.yml
-```
+validation or the aggregate's pinned ShellCheck. To check several metadata files,
+run this target separately for each `ACTION_FILE`, or use `make lint-workflows`
+to validate all local actions.
 
 The development image installs pinned PyYAML in `/home/dev/.venv`; existing
 development containers need rebuilding to acquire it. Run the existing
@@ -1428,11 +1412,7 @@ Stdout preserves six TSV columns: tool key, tag, repository, commit, AMD64
 checksum and ARM64 checksum. Statuses and errors go to stderr. The default
 manifest is `scripts/checks/workflow-validators.json`; an explicit empty or
 invalid path fails without partial inventory. No upstream lookup or download
-occurs. For direct debugging inside the PHP container from the repository root:
-
-```bash
-python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json
-```
+occurs.
 
 Offline metadata-only upgrade scenarios in
 `scripts/checks/tests/lint-workflows-output-test.py` generate two synthetic

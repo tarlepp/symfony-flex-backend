@@ -81,13 +81,13 @@ python3 --version
 python3 -c 'import sys; print(sys.executable); print(sys.prefix)'
 ```
 
-The interpreter and prefix should point to `/home/dev/.venv`. Use
-`make check-skills` for normal checker runs, including noninteractive runs from
-the Docker host. For implementation-level checker diagnostics, run from the
-repository root inside the PHP development container:
+The interpreter and prefix should point to `/home/dev/.venv`.
+
+Run the checker from the repository root inside the PHP development container,
+or on the Docker host with that service running:
 
 ```bash
-python3 scripts/checks/check-skills.py
+make check-skills
 ```
 
 For third-party packages, run `python -m pip install <package>` inside the
