@@ -502,6 +502,10 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatAddLeftJoinWorksAsExpected
+     * - testThatAddLeftJoinAddsJoinJustOnce
+     *
      * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
      * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
      */
@@ -529,6 +533,10 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatAddInnerJoinWorksAsExpected
+     * - testThatAddInnerJoinAddsJoinJustOnce
+     *
      * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
      * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
      */

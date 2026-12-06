@@ -104,6 +104,10 @@ final class LoggedInUserValueResolverTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatResolveReturnsExpectedUserObject
+     * - testThatIntegrationWithArgumentResolverReturnsExpectedUser
+     *
      * @return Generator<int, array{0: string}>
      */
     public static function dataProviderValidUsers(): Generator

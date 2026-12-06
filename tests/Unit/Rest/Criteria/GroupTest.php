@@ -158,7 +158,7 @@ final class GroupTest extends TestCase
     /**
      * @param array<array-key, mixed> $criteria Invalid raw filters or groups to validate.
      */
-    #[DataProvider('dataProviderInvalidCriteria')]
+    #[DataProvider('dataProviderTestThatInvalidCriteriaAreRejected')]
     public function testThatInvalidCriteriaAreRejected(array $criteria, bool $filters, string $message): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -174,7 +174,7 @@ final class GroupTest extends TestCase
     /**
      * @return Generator<string, array{array<array-key, mixed>, bool, string}>
      */
-    public static function dataProviderInvalidCriteria(): Generator
+    public static function dataProviderTestThatInvalidCriteriaAreRejected(): Generator
     {
         $groupMessage = 'Criteria groups must contain comparison arrays or nested groups.';
         $filterGroupMessage = 'Criteria AND/OR groups must be arrays.';

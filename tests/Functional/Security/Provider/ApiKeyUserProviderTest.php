@@ -30,7 +30,7 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetApiKeyReturnsExpected')]
+    #[DataProvider('dataProviderApiKeyTokenRolePrefixes')]
     #[TestDox('Test that `getApiKeyForToken` method returns expected when using `$shortRole` as token base.')]
     public function testThatGetApiKeyReturnsExpected(string $shortRole): void
     {
@@ -45,7 +45,7 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatGetApiKeyReturnsExpected')]
+    #[DataProvider('dataProviderApiKeyTokenRolePrefixes')]
     #[TestDox('Test that `getApiKeyForToken` method returns null when using `$shortRole` as an invalid token base.')]
     public function testThatGetApiKeyReturnsNullForInvalidToken(string $shortRole): void
     {
@@ -139,11 +139,15 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatGetApiKeyReturnsExpected
+     * - testThatGetApiKeyReturnsNullForInvalidToken
+     *
      * @throws Throwable
      *
      * @return array<int, array{0: string}>
      */
-    public static function dataProviderTestThatGetApiKeyReturnsExpected(): array
+    public static function dataProviderApiKeyTokenRolePrefixes(): array
     {
         [, $rolesService] = self::getServices();
 

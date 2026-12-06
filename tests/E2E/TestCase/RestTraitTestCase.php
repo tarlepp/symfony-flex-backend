@@ -189,7 +189,7 @@ abstract class RestTraitTestCase extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatRootRouteWithIdDoesNotAllowInvalidUser')]
+    #[DataProvider('dataProviderTestThatUuidRouteWithIdDoesNotAllowInvalidUser')]
     #[TestDox('Test that `$m /$uuid` request returns `401` or `403` when using invalid user `$u` + `$p`')]
     public function testThatUuidRouteWithIdDoesNotAllowInvalidUser(
         ?string $uuid = null,
@@ -402,7 +402,7 @@ abstract class RestTraitTestCase extends WebTestCase
     /**
      * @return Generator<int, array<int, string|null>>
      */
-    public static function dataProviderTestThatRootRouteWithIdDoesNotAllowInvalidUser(): Generator
+    public static function dataProviderTestThatUuidRouteWithIdDoesNotAllowInvalidUser(): Generator
     {
         $methods = [
             [Request::METHOD_DELETE],

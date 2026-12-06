@@ -60,7 +60,7 @@ final class UserControllerTest extends WebTestCase
         self::assertJsonStringEqualsJsonString('{"count":6}', $content, "Response:\n" . (string)$response);
     }
 
-    #[DataProvider('dataProviderValidApiKeyUsers')]
+    #[DataProvider('dataProviderTestThatCountActionReturnsExpectedForApiKeyUser')]
     #[TestDox(
         'Test that `GET /v1/user/count` request returns expected response when using API key token for `$r` role',
     )]
@@ -99,7 +99,7 @@ final class UserControllerTest extends WebTestCase
         );
     }
 
-    #[DataProvider('dataProviderInvalidApiKeyUsers')]
+    #[DataProvider('dataProviderTestThatCountActionReturns403ForInvalidApiKeyUser')]
     #[TestDox('Test that `GET /v1/user/count` request returns `403` when using API key token for `$role` role')]
     public function testThatCountActionReturns403ForInvalidApiKeyUser(string $role): void
     {
@@ -144,7 +144,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderMalformedCriteriaRequests')]
+    #[DataProvider('dataProviderTestThatMalformedCriteriaReturns400')]
     public function testThatMalformedCriteriaReturns400(string $path, string $where, string $message): void
     {
         $client = $this->getTestClient('john-admin', 'password-admin');
@@ -235,6 +235,11 @@ final class UserControllerTest extends WebTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatCountActionReturnsExpected
+     * - testThatFindActionReturnsExpected
+     * - testThatIdsActionReturnExpected
+     *
      * @return Generator<int, array{0: string, 1: string}>
      */
     public static function dataProviderValidUsers(): Generator
@@ -255,7 +260,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @return Generator<int, array{0: string}>
      */
-    public static function dataProviderValidApiKeyUsers(): Generator
+    public static function dataProviderTestThatCountActionReturnsExpectedForApiKeyUser(): Generator
     {
         yield ['admin'];
 
@@ -267,7 +272,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @return Generator<string, array{string, string, string}>
      */
-    public static function dataProviderMalformedCriteriaRequests(): Generator
+    public static function dataProviderTestThatMalformedCriteriaReturns400(): Generator
     {
         yield 'find scalar group' => ['', '{"and":"invalid"}', 'Criteria AND/OR groups must be arrays.'];
 
@@ -285,6 +290,11 @@ final class UserControllerTest extends WebTestCase
     }
 
     /**
+     * Shared by:
+     * - testThatCountActionReturns403ForInvalidUser
+     * - testThatFindActionReturns403ForInvalidUser
+     * - testThatIdsActionReturns403ForInvalidUser
+     *
      * @return Generator<int, array{0: string, 1: string}>
      */
     public static function dataProviderInvalidUsers(): Generator
@@ -309,7 +319,7 @@ final class UserControllerTest extends WebTestCase
     /**
      * @return Generator<int, array{0: string}>
      */
-    public static function dataProviderInvalidApiKeyUsers(): Generator
+    public static function dataProviderTestThatCountActionReturns403ForInvalidApiKeyUser(): Generator
     {
         yield ['logged'];
 
