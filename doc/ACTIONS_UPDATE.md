@@ -282,7 +282,8 @@ make check-action-updates
 make check-action-updates-strict
 ```
 
-If you are already inside the dev container:
+For implementation diagnostics that need the exact checker exit status, run
+directly from the repository root inside the PHP development container:
 
 ```bash
 bash scripts/checks/check-action-updates.sh
