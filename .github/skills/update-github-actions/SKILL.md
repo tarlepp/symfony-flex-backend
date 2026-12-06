@@ -35,7 +35,8 @@ Read the [Actions update guide](../../../doc/ACTIONS_UPDATE.md) for command deta
 
 Use the existing `scripts/checks/check-action-updates.sh`; it reports findings
 but does not edit files. From the repository root on the Docker host with the PHP
-development service running, or inside that container, run:
+development service running, or inside that container, choose the relevant
+command:
 
 ```bash
 make show-action-pins
@@ -47,13 +48,9 @@ make check-action-updates-strict
 The first target preserves Markdown stdout without network lookups. The existing
 `check-action-updates` target remains informational for checker exits 1 and 2;
 both strict check targets fail on any nonzero checker exit. Make translates
-recipe failures to its own nonzero status. For the exact checker exit code, run
-directly inside the PHP development container from the repository root:
-
-```bash
-bash scripts/checks/check-action-updates.sh
-bash scripts/checks/check-action-updates.sh --tools-only
-```
+recipe failures to its own nonzero status. Read the checker diagnostics to
+distinguish updates from incomplete checks; Make's exit status does not preserve
+the exact checker code.
 
 The inventory mode needs no upstream lookup. The check mode needs network access
 to GitHub through `git ls-remote` and uses `timeout`. It scans top-level
@@ -68,7 +65,8 @@ tag/commit parity, excludes prerelease tags, and fails upstream lookup errors;
 the Action-specific limitations below do not describe that stricter mode. Verify
 release-asset checksums separately for every platform.
 
-Read warnings and individual lookup results, not only the exit code:
+Read warnings and individual lookup results, not only Make's exit code. The
+underlying checker uses these codes; they are not Make exit codes:
 
 * `0` means all discovered pins match their latest candidate versions/commits
   and no discovery or lookup failures were recorded. Older Action tags are not
