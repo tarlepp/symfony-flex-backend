@@ -56,7 +56,7 @@ replacement for their actual event filters and conditions:
   fresh Composer/image discovery and bounded package-only remediation PRs; final
   verification remains with normal PR CI. Keep supported scopes and blockers
   aligned with the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation).
-* `.github/workflows/action-updates.yml`: weekly/manual Action and workflow-tool
+* `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.
 * `.github/workflows/composer-updates.yml`: weekly/manual same-major application
