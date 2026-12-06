@@ -188,7 +188,8 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \
     check-dependencies-minor check-dependencies-patch check-licenses update update-tools \
     install-tools local-configuration composer-normalize composer-require-checker composer-unused \
-    phploc check-security check-action-updates project-stats configure-ci; do
+    phploc check-security check-action-updates show-action-pins check-workflow-tool-updates \
+    check-action-updates-strict project-stats configure-ci; do
     : > "$DOCKER_CALLS"
 
     if [ "$target" = tool-versions ]; then

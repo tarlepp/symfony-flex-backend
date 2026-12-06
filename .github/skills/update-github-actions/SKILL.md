@@ -34,8 +34,21 @@ Read the [Actions update guide](../../../doc/ACTIONS_UPDATE.md) for command deta
 <a id="inspecting-current-pins"></a>
 
 Use the existing `scripts/checks/check-action-updates.sh`; it reports findings
-but does not edit files. From the host, `make check-action-updates` delegates to
-the PHP development container. Inside that container, run:
+but does not edit files. From the repository root on the Docker host with the PHP
+development service running, or inside that container, run:
+
+```bash
+make show-action-pins
+make check-action-updates
+make check-workflow-tool-updates
+make check-action-updates-strict
+```
+
+The first target preserves Markdown stdout without network lookups. The existing
+`check-action-updates` target remains informational for checker exits 1 and 2;
+both strict check targets fail on any nonzero checker exit. Make translates
+recipe failures to its own nonzero status. For the exact checker exit code, run
+directly inside the PHP development container from the repository root:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --current-pins-md

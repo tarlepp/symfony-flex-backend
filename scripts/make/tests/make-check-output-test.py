@@ -36,6 +36,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("show-action-pins", "Current Action and workflow-tool pins",
+     "./scripts/checks/check-action-updates.sh --current-pins-md"),
+    ("check-workflow-tool-updates", "Workflow tool updates (strict)",
+     "./scripts/checks/check-action-updates.sh --tools-only"),
+    ("check-action-updates-strict", "Action and workflow-tool updates (strict)",
+     "./scripts/checks/check-action-updates.sh"),
     ("check-skills", "Skill metadata and documentation links", "python3 scripts/checks/check-skills.py"),
     ("lint-workflows", "GitHub workflows and local action metadata", "bash scripts/checks/lint-workflows.sh"),
     ("check-requirements", "Application runtime requirements", "php ./vendor/bin/requirements-checker"),
@@ -174,6 +180,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             "bin/python3", "bin/php", "bin/console", "scripts/checks/lint-workflows.sh",
             "scripts/make/tests/make-container-test.sh", "scripts/make/tests/pre-pr-checks-test.sh",
             "scripts/docker/docker-images.sh",
+            "scripts/checks/check-action-updates.sh",
         ):
             file = self.root / name
 
@@ -249,10 +256,10 @@ class MakeCheckOutputTest(unittest.TestCase):
                     result, calls = self.run_check(target, status)
 
                     self.assertIn("[RUN] " + label, result.stderr)
-                    indent = "" if target == "docker-image-verify-pins" else "  "
+                    indent = "" if target in ("docker-image-verify-pins", "show-action-pins") else "  "
                     self.assertEqual(result.stdout, f"{indent}fixture stdout\n")
                     self.assertIn("fixture diagnostic", result.stderr)
-                    arguments = command.split(" ", 1)[1]
+                    arguments = command.partition(" ")[2] or command.removeprefix("./")
 
                     self.assertTrue(calls.strip().endswith(arguments), calls)
                     self.assertEqual(len(calls.splitlines()), 1)

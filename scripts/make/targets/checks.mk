@@ -1,6 +1,9 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Dependency, security and license checks
 $(call REGISTER_TARGET,check-action-updates,checks,direct)
+$(call REGISTER_TARGET,show-action-pins,checks,direct)
+$(call REGISTER_TARGET,check-workflow-tool-updates,checks,direct)
+$(call REGISTER_TARGET,check-action-updates-strict,checks,direct)
 $(call REGISTER_TARGET,check-dependencies-latest,checks,direct)
 $(call REGISTER_TARGET,check-dependencies-minor,checks,direct)
 $(call REGISTER_TARGET,check-dependencies-patch,checks,direct)
@@ -13,6 +16,18 @@ else
 
 check-action-updates: ## Check pinned GitHub Actions and available updates
 	@bash scripts/output/command-output.sh --progress "GitHub Action pins and available updates" bash scripts/output/action-update-output.sh ./scripts/checks/check-action-updates.sh
+
+show-action-pins: ## Print current Action and workflow-tool pins as Markdown without network lookups
+	@bash scripts/output/command-output.sh "Current Action and workflow-tool pins" \
+		./scripts/checks/check-action-updates.sh --current-pins-md
+
+check-workflow-tool-updates: ## Check workflow tools only; fail on updates or lookup errors
+	@bash scripts/output/command-output.sh "Workflow tool updates (strict)" \
+		$(INDENT_OUTPUT) env ACTION_OUTPUT_WRAPPED=1 ./scripts/checks/check-action-updates.sh --tools-only
+
+check-action-updates-strict: ## Check Actions and workflow tools; fail on updates or lookup errors
+	@bash scripts/output/command-output.sh "Action and workflow-tool updates (strict)" \
+		$(INDENT_OUTPUT) env ACTION_OUTPUT_WRAPPED=1 ./scripts/checks/check-action-updates.sh
 
 check-dependencies-latest: ## Check vendor dependencies for latest updates
 	@bash scripts/output/command-output.sh "Vendor dependency update check (latest)" \

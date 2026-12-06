@@ -580,6 +580,9 @@ pre-pr-checks               # [OVERWRITE] Run checks selected for the PR commit
 pre-pr-checks-all           # [OVERWRITE] Run all local core PR checks; may
                             # overwrite reports; builds images overwriting local pre-PR tags
 check-action-updates        # Check pinned GitHub Actions and available updates
+show-action-pins            # Print current Action and workflow-tool pins as Markdown offline
+check-workflow-tool-updates # Check workflow tools only; fail on updates or lookup errors
+check-action-updates-strict # Check Actions and workflow tools; fail on updates or lookup errors
 check-skills                # Validate skills and Markdown links inside Docker
 check-requirements          # Check application runtime requirements
 ci-start                    # Start development command container (CI host)
@@ -761,7 +764,14 @@ the host or inside the PHP container:
 
 ```bash
 make check-action-updates
+make check-action-updates-strict
+make check-workflow-tool-updates
 ```
+
+The existing target is informational for checker exits 1 and 2. The two new
+check targets fail on updates, discovery/lookup errors, and all other nonzero
+checker exits. Make translates recipe failures to its own nonzero status. These
+read-only checks require GitHub network access; they never apply updates.
 
 `make lint-workflows` runs actionlint (with ShellCheck), repository-wide `*.sh`
 lint, action-validator and zizmor. It includes entrypoints, sourced helpers and
@@ -777,21 +787,23 @@ run: echo "$VALUE" >> "$GITHUB_ENV" # zizmor: ignore[github-env] reason
 Rule-wide changes belong in `.github/zizmor.yml`; see [`scripts/README.md`](../scripts/README.md)
 for the full validator behavior.
 
-To print current GitHub Action pins as Markdown, first open a container shell
-from the host:
+Print current Action and workflow-tool pins as Markdown from the repository root
+on the Docker host with development services running, or inside the PHP container:
 
 ```bash
-make bash
+make show-action-pins
 ```
 
-Then run inside the container, from `/app`:
+This inventory needs no upstream lookup and preserves Markdown stdout for
+redirection; statuses go to stderr. For direct debugging, run inside the PHP
+development container from the repository root:
 
 ```bash
 bash scripts/checks/check-action-updates.sh --current-pins-md
 ```
 
-To rebuild and start development, use a **host terminal**, not the container
-shell above. Stop the running stack first (`make daemon-build` requires it):
+To rebuild and start development, use a **host terminal**. Stop the running stack
+first (`make daemon-build` requires it):
 
 ```bash
 make stop

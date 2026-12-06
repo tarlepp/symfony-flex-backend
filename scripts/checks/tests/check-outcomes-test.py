@@ -226,7 +226,12 @@ class CheckOutcomesTest(unittest.TestCase):
 
             checker = root / "scripts/checks/check-action-updates.sh"
 
-            checker.write_text('#!/bin/bash\nexit "$CHECKER_STATUS"\n')
+            checker.write_text(
+                '#!/bin/bash\n'
+                'printf "| Pin | Commit |\\n| --- | --- |\\n| fixture | abc |\\n"\n'
+                'printf "%s\\n" "$*" > arguments\n'
+                'exit "$CHECKER_STATUS"\n'
+            )
             checker.chmod(0o755)
 
             for status, label in ((0, "OK"), (1, "WARN"), (2, "FAIL"), (7, "FAIL")):
@@ -247,6 +252,34 @@ class CheckOutcomesTest(unittest.TestCase):
 
                     if status in (1, 2):
                         self.assertIn("informational Make target remains successful", result.stderr)
+
+            for target, arguments in (
+                ("show-action-pins", "--current-pins-md"),
+                ("check-workflow-tool-updates", "--tools-only"),
+                ("check-action-updates-strict", ""),
+            ):
+                for status in (0, 1, 2, 7, 64, 130, 143):
+                    with self.subTest(target=target, status=status):
+                        result = subprocess.run(
+                            ["make", "--no-print-directory", "INSIDE_DOCKER_CONTAINER=1",
+                             "APPLICATION_CONFIG=fixture", target],
+                            cwd=root,
+                            env=dict(os.environ, CHECKER_STATUS=str(status), COLOR="never"),
+                            text=True, capture_output=True, check=False,
+                        )
+
+                        self.assertEqual(result.returncode, 0 if status == 0 else 2, result.stderr)
+                        self.assertEqual((root / "arguments").read_text(), arguments + "\n")
+                        self.assertEqual(result.stderr.count("[RUN]"), 1)
+                        self.assertNotIn("informational", result.stderr)
+
+                        if target == "show-action-pins":
+                            self.assertEqual(
+                                result.stdout, "| Pin | Commit |\n| --- | --- |\n| fixture | abc |\n",
+                            )
+
+                        if status:
+                            self.assertNotIn("[OK]", result.stderr)
 
     def test_makefile_has_no_legacy_status_helpers(self):
         makefile = (ROOT / "Makefile").read_text()

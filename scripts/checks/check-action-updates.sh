@@ -6,6 +6,9 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make check-action-updates
+#     make show-action-pins
+#     make check-workflow-tool-updates
+#     make check-action-updates-strict
 #   Direct invocation from the repository root inside the container:
 #     ./scripts/checks/check-action-updates.sh
 #     ./scripts/checks/check-action-updates.sh --current-pins-md
@@ -32,6 +35,9 @@
 # Callers:
 #   Makefile:
 #     - `check-action-updates` target, through `action-update-output.sh`.
+#     - `show-action-pins` target prints the local Markdown inventory.
+#     - `check-workflow-tool-updates` target checks only tool pins with strict outcomes.
+#     - `check-action-updates-strict` target preserves failing checker outcomes.
 #   GitHub Actions:
 #     - `.github/workflows/action-updates.yml` via `scripts/ci/ci-action-update-status.sh`.
 #
