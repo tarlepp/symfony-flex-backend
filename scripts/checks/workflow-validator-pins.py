@@ -3,6 +3,9 @@
 
 #
 # Usage:
+#   From the repository root on the Docker host or in the PHP development container:
+#     make show-workflow-tool-pins
+#     make show-workflow-tool-pins TOOL_PINS_FILE=scripts/checks/workflow-validators.json
 #   From the repository root inside the PHP development container:
 #     python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json
 #
@@ -13,6 +16,8 @@
 #   be present; unknown validator keys are rejected.
 #
 # Callers:
+#   Makefile:
+#     - `show-workflow-tool-pins` target prints validated TSV.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads execution pins.
 #     - `scripts/checks/check-action-updates.sh` inventories release pins.

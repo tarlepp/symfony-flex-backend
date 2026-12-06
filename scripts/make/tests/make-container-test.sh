@@ -188,7 +188,8 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \
     check-dependencies-minor check-dependencies-patch check-licenses update update-tools \
     install-tools local-configuration composer-normalize composer-require-checker composer-unused \
-    phploc check-security check-action-updates show-action-pins check-workflow-tool-updates \
+    phploc check-security check-action-updates show-action-pins show-workflow-tool-pins \
+    lint-composite-action-shell check-workflow-tool-updates \
     check-action-updates-strict project-stats configure-ci; do
     : > "$DOCKER_CALLS"
 
@@ -214,6 +215,23 @@ host_make test-composite-action-shell SHELLCHECK='/app/tools/shell check; litera
 grep -Eq 'compose exec -T .*--env SHELLCHECK .*php bash scripts/make/make.sh test-composite-action-shell$' "$DOCKER_CALLS"
 if grep -q 'shell check; literal' "$DOCKER_CALLS"; then
     echo "ShellCheck paths must not be interpolated into Docker arguments." >&2
+    exit 1
+fi
+
+# Diagnostic paths are forwarded by name without shell interpolation.
+: > "$DOCKER_CALLS"
+host_make lint-composite-action-shell ACTION_FILE='/app/action file; literal.yml' SHELLCHECK='/usr/bin/shellcheck'
+grep -Eq 'compose exec -T .*--env SHELLCHECK --env ACTION_FILE .*php bash scripts/make/make.sh lint-composite-action-shell$' "$DOCKER_CALLS"
+if grep -q 'action file; literal' "$DOCKER_CALLS"; then
+    echo "Action paths must not be interpolated into Docker arguments." >&2
+    exit 1
+fi
+
+: > "$DOCKER_CALLS"
+host_make show-workflow-tool-pins TOOL_PINS_FILE='/app/pin file; literal.json'
+grep -Eq 'compose exec -T .*--env TOOL_PINS_FILE .*php bash scripts/make/make.sh show-workflow-tool-pins$' "$DOCKER_CALLS"
+if grep -q 'pin file; literal' "$DOCKER_CALLS"; then
+    echo "Inventory paths must not be interpolated into Docker arguments." >&2
     exit 1
 fi
 

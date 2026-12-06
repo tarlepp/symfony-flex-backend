@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make lint-composite-action-shell ACTION_FILE=.github/actions/php-bootstrap/action.yml SHELLCHECK=/usr/bin/shellcheck
 #   Direct invocation from the repository root inside the container, with
 #   ShellCheck on PATH:
 #     python3 scripts/checks/check-composite-action-shell.py --shellcheck "$(command -v shellcheck)" .github/actions/php-bootstrap/action.yml
@@ -25,6 +26,7 @@
 #     - `scripts/checks/lint-workflows.sh` invokes it after metadata validation.
 #     - `scripts/checks/tests/composite-action-shell-test.py` checks fixtures.
 #   Makefile:
+#     - `lint-composite-action-shell` checks one explicitly selected action.
 #     - `lint-workflows` runs the validator in the PHP development container.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` (`lint-workflows` job, via Make).

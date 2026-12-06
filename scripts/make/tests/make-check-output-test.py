@@ -36,6 +36,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKS = (
+    ("show-workflow-tool-pins", "Workflow-tool pin inventory",
+     "python3 scripts/checks/workflow-validator-pins.py scripts/checks/workflow-validators.json"),
+    ("lint-composite-action-shell", "Composite action shell validation",
+     "python3 scripts/checks/check-composite-action-shell.py --shellcheck /usr/bin/shellcheck .github/actions/php-bootstrap/action.yml"),
     ("show-action-pins", "Current Action and workflow-tool pins",
      "./scripts/checks/check-action-updates.sh --current-pins-md"),
     ("check-workflow-tool-updates", "Workflow tool updates (strict)",
@@ -158,6 +162,8 @@ class MakeCheckOutputTest(unittest.TestCase):
             "if [[ \"${1:-}\" == scripts/checks/tests/composite-action-shell-test.py && $# != 2 ]]; then\n"
             "  echo 'ShellCheck selection must be one argument' >&2; exit 8\n"
             "fi\n"
+            "if [[ \"${1:-}\" == scripts/checks/workflow-validator-pins.py && $# != 2 ]]; then exit 8; fi\n"
+            "if [[ \"${1:-}\" == scripts/checks/check-composite-action-shell.py && $# != 4 ]]; then exit 8; fi\n"
             "if [[ \"${CHECK_FIXTURE_ENV:-0}\" = 1 && ( -v NATIVE_COLOR || -v OUTPUT_RUN_GROUPED || -v OUTPUT_RUN_TARGET || -v OUTPUT_RUN_TARGET_ACTIVE ) ]]; then\n"
             "  echo 'Focused suite inherited fixture output state' >&2; exit 8\n"
             "fi\n"
@@ -204,6 +210,8 @@ class MakeCheckOutputTest(unittest.TestCase):
             OUTPUT_RUN_TARGET=run_target,
             OUTPUT_RUN_TARGET_ACTIVE="",
             OUTPUT_RUN_GROUPED=grouped,
+            ACTION_FILE=".github/actions/php-bootstrap/action.yml",
+            SHELLCHECK="/usr/bin/shellcheck" if target == "lint-composite-action-shell" else "shellcheck",
         )
 
         if target in (
@@ -249,6 +257,55 @@ class MakeCheckOutputTest(unittest.TestCase):
         ))
         self.assertEqual(len(calls.read_text().splitlines()), 1)
 
+    def test_diagnostic_paths_are_literal_arguments(self):
+        calls = self.root / "calls"
+        action = self.root / "action file; literal.yml"
+        executable = self.root / "shell check; literal"
+        pins = self.root / "pin file; literal.json"
+
+        for target, overrides, expected in (
+            ("lint-composite-action-shell",
+             (f"ACTION_FILE={action}", f"SHELLCHECK={executable}"),
+             f"scripts/checks/check-composite-action-shell.py --shellcheck {executable} {action}"),
+            ("show-workflow-tool-pins", (f"TOOL_PINS_FILE={pins}",),
+             f"scripts/checks/workflow-validator-pins.py {pins}"),
+        ):
+            with self.subTest(target=target):
+                calls.write_text("")
+                result = subprocess.run(
+                    ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
+                     "INSIDE_DOCKER_CONTAINER=1", target, *overrides],
+                    cwd=self.root,
+                    env={**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}",
+                         "CALLS": str(calls), "FIXTURE_STATUS": "0"},
+                    text=True, capture_output=True, check=False,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(calls.read_text().strip().endswith(expected), calls.read_text())
+                self.assertEqual(len(calls.read_text().splitlines()), 1)
+
+    def test_composite_lint_requires_explicit_inputs(self):
+        calls = self.root / "calls"
+
+        for action, executable in (("", ""), ("action.yml", ""), ("", "shellcheck")):
+            with self.subTest(action=action, executable=executable):
+                calls.write_text("")
+                result = subprocess.run(
+                    ["make", "--no-print-directory", "APPLICATION_CONFIG=unused",
+                     "INSIDE_DOCKER_CONTAINER=1", "lint-composite-action-shell",
+                     f"ACTION_FILE={action}", f"SHELLCHECK={executable}"],
+                    cwd=self.root,
+                    env={**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}",
+                         "CALLS": str(calls), "FIXTURE_STATUS": "0"},
+                    text=True, capture_output=True, check=False,
+                )
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ACTION_FILE and SHELLCHECK are required", result.stderr)
+                self.assertIn("(exit 64)", result.stderr)
+                self.assertEqual(calls.read_text(), "")
+
     def test_checks_preserve_commands_streams_and_failure_status(self):
         for target, label, command in CHECKS:
             for status in (0, 1, 2, 7, 127):
@@ -256,7 +313,9 @@ class MakeCheckOutputTest(unittest.TestCase):
                     result, calls = self.run_check(target, status)
 
                     self.assertIn("[RUN] " + label, result.stderr)
-                    indent = "" if target in ("docker-image-verify-pins", "show-action-pins") else "  "
+                    indent = "" if target in (
+                        "docker-image-verify-pins", "show-action-pins", "show-workflow-tool-pins",
+                    ) else "  "
                     self.assertEqual(result.stdout, f"{indent}fixture stdout\n")
                     self.assertIn("fixture diagnostic", result.stderr)
                     arguments = command.partition(" ")[2] or command.removeprefix("./")
