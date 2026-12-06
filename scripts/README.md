@@ -989,6 +989,36 @@ same host directory:
 bash scripts/make/make.sh test-command-output
 ```
 
+For approved PHP patch synchronization, the user entrypoint is
+`make sync-composer-php`, backed by `scripts/sync-composer-php.sh`. From the
+repository root on the Docker host with PHP development running, or inside that
+container:
+
+```bash
+make sync-composer-php OLD_DOCKERFILE=/app/old-Dockerfile
+```
+
+Provide an old Dockerfile saved at a path readable inside the container; the
+current repository `Dockerfile` is the proposed pin. No default source or Git
+revision is inferred. The `OVERWRITE` target may update PHP requirements and
+platform values in root/tool manifests and refresh lock metadata without
+installing packages. Plugins and scripts are disabled. Package versions and
+source/dist references must remain unchanged; partial changes may remain after a
+failure. Review the full diff before committing. The helper accepts only
+same-major/minor patch synchronization through this target and verifies baseline
+drift when the tag is unchanged. It does not update the Dockerfile, stage files,
+or expose internal next-minor preparation.
+
+For direct debugging, run `make bash` from the repository root on the Docker
+host, then from the repository root inside the PHP development container:
+
+```bash
+bash scripts/sync-composer-php.sh < /app/old-Dockerfile
+```
+
+Both invocations can modify manifests and lockfiles; use isolated fixtures for
+validation rather than running synchronization against unrelated local work.
+
 ### Project stats script [ᐞ](#table-of-contents)
 
 <a id="project-stats-script"></a>

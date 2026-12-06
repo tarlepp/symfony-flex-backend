@@ -4,7 +4,11 @@
 # Synchronize Composer's PHP platform requirement with the pinned PHP image.
 #
 # Usage:
-#   From the repository root on the Docker host, for patch synchronization:
+#   From the repository root on the Docker host with PHP development running,
+#   or inside that container, for patch synchronization:
+#     make sync-composer-php OLD_DOCKERFILE=/app/old-Dockerfile
+#   The explicit source path must be readable inside the PHP container.
+#   For direct CI maintenance diagnostics from the repository root on the host:
 #     git show HEAD:Dockerfile |
 #       docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
 #         -e COMPOSER_HOME=/tmp/composer php bash scripts/sync-composer-php.sh
@@ -21,11 +25,15 @@
 #   is unchanged; --next-minor accepts only the immediately following minor in
 #   the same major. Updates verify locked package versions and source/dist
 #   references remain unchanged.
+#   Patch changes may overwrite manifests and lockfiles without installing
+#   packages. Failure can leave partial changes; inspect the complete diff.
 #
 # Requirements:
 #   Bash, Composer, jq, and valid Composer manifests and lockfiles.
 #
 # Callers:
+#   Makefile:
+#     - `sync-composer-php` target runs patch mode.
 #   Scripts:
 #     - `scripts/docker/docker-images.sh` runs --next-minor in the candidate
 #       image when preparing PHP minor readiness.
