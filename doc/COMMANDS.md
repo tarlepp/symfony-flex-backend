@@ -309,6 +309,26 @@ Each target runs only its named offline suite, preserves failure status, and
 clears inherited native-color and grouped-output state for isolated fixtures.
 The aggregate `make test-command-output` continues to run all ten suites.
 
+Run the focused checker suites from the same directory and container setup:
+
+```bash
+make test-check-outcomes
+make test-workflow-output
+make test-composer-updates
+make test-composite-action-shell
+```
+
+The composite-shell suite uses `shellcheck` from the PHP container's `PATH`.
+Select another executable with `SHELLCHECK`, interpreted inside that container:
+
+```bash
+make test-composite-action-shell SHELLCHECK=/usr/bin/shellcheck
+```
+
+Missing executables and test failures fail Make. `make lint-workflows` continues
+to select its pinned ShellCheck and run its existing suites; these focused
+targets do not change either aggregate's coverage.
+
 Run the standalone Action/tool update regressions from the repository root on
 the Docker host with development services running, or inside the PHP development
 container:
@@ -656,6 +676,10 @@ test-make-quality-output     # Test Make quality and maintenance command output 
 test-make-lifecycle-output   # Test Make lifecycle and Docker entrypoint output offline
 test-make-information-output # Test Make help, information and report output offline
 test-pre-pr-checks           # Test pre-PR check selection and routing offline
+test-check-outcomes          # Test informational and blocking checker outcomes offline
+test-workflow-output         # Test workflow validator output and caching offline
+test-composer-updates        # Test Composer update automation offline
+test-composite-action-shell  # Test composite action shell validation (SHELLCHECK=executable)
 tool-versions               # Display installed runtimes and development tool versions
 typecheck-python            # Check Python types with Pyright
 update                      # Update Composer dependencies

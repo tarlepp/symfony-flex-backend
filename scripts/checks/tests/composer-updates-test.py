@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make lint-workflows
+#     make test-composer-updates
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/checks/tests/composer-updates-test.py
 #
@@ -13,6 +14,8 @@
 #   A local Composer repository test exercises the real solver without network.
 #
 # Callers:
+#   Makefile:
+#     - `test-composer-updates` target.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.

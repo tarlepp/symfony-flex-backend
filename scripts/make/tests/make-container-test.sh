@@ -180,6 +180,7 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     test-workflow-tool-updates \
     test-command-output-core test-make-launcher test-make-check-output test-make-quality-output \
     test-make-lifecycle-output test-make-information-output test-pre-pr-checks \
+    test-check-outcomes test-workflow-output test-composer-updates test-composite-action-shell \
     configuration generate-jwt-keys run-tests-php run-tests-phpdbg infection phpmetrics phpcs \
     ecs ecs-fix phpinsights phplint php-parallel-lint psalm psalm-shepherd psalm-github \
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \
@@ -203,6 +204,15 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
         grep -Eq "compose exec -T --env COLOR --env NO_COLOR --env NATIVE_COLOR --env PROGRESS --env OUTPUT_PROGRESS_SHARED +php bash scripts/make/make.sh $target$" "$DOCKER_CALLS"
     fi
 done
+
+# ShellCheck selection is forwarded by name, never embedded in shell source.
+: > "$DOCKER_CALLS"
+host_make test-composite-action-shell SHELLCHECK='/app/tools/shell check; literal'
+grep -Eq 'compose exec -T .*--env SHELLCHECK .*php bash scripts/make/make.sh test-composite-action-shell$' "$DOCKER_CALLS"
+if grep -q 'shell check; literal' "$DOCKER_CALLS"; then
+    echo "ShellCheck paths must not be interpolated into Docker arguments." >&2
+    exit 1
+fi
 
 # GitHub output paths are forwarded by name without exposing their values.
 : > "$DOCKER_CALLS"

@@ -5,6 +5,7 @@
 # Usage:
 #   From the repository root on the Docker host or in the PHP development container:
 #     make test-command-output
+#     make test-check-outcomes
 #   To run only this suite from the repository root inside the container:
 #     python3 scripts/checks/tests/check-outcomes-test.py
 #
@@ -16,6 +17,7 @@
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
 #   Makefile:
+#     - `test-check-outcomes` target.
 #     - `test-command-output` runs the aggregate suite.
 #   GitHub Actions:
 #     - `.github/workflows/main.yml` (`lint-configuration` job, via Make).

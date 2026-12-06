@@ -5,6 +5,8 @@
 # Usage:
 #   From the repository root on the Docker host or in the development container:
 #     make lint-workflows
+#     make test-composite-action-shell
+#     make test-composite-action-shell SHELLCHECK=/usr/bin/shellcheck
 #   To run only this suite from the repository root inside the container, with
 #   ShellCheck on PATH:
 #     python3 scripts/checks/tests/composite-action-shell-test.py "$(command -v shellcheck)"
@@ -18,6 +20,8 @@
 #   verify that shell findings fail validation without executing the step bodies.
 #
 # Callers:
+#   Makefile:
+#     - `test-composite-action-shell` passes the selected container executable.
 #   Scripts:
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py` and passes the pinned ShellCheck.
