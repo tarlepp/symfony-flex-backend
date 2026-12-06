@@ -516,20 +516,6 @@ It omits GitHub-hosted checks, including Dependency Review, the Symfony Security
 Checker action, Gitleaks, Trivy scans/SARIF uploads, and optional external
 reporting. Scheduled and informational jobs are also excluded.
 
-For a direct Ruff invocation, run inside the PHP development container from the
-repository root:
-
-```bash
-ruff check .
-```
-
-For a direct Pyright report, run inside the PHP development container from the
-repository root:
-
-```bash
-bash -c 'source "$HOME/.nvm/nvm.sh" && pyright'
-```
-
 Pyright is a blocking CI check for selected Python tooling changes. Fix any
 diagnostics reported by `make typecheck-python` before merging.
 
