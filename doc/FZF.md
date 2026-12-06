@@ -88,28 +88,22 @@ supports fuzzy path completion, for example typing `vim **` and pressing `Tab`.
 
 <a id="make-target-selection"></a>
 
-After rebuilding the development image, open a one-off Bash shell from the
-repository root on the Docker host. This mounts your checkout without replacing
-the running PHP service or running the application entrypoint:
+With the PHP development service already running, open a Bash shell from the
+repository root on the Docker host. This enters the existing container without
+recreating services or running application initialization:
 
 ```bash
-docker compose run --rm --no-deps --entrypoint bash php \
-    --rcfile /app/scripts/make/bashrc.sh -i
+make bash
 ```
 
 In the shell at `/app`, type `make ec` and pause without pressing Tab. The Bash
 line editor (`ble.sh`) shows `ecs` and `ecs-fix`. Nothing runs until you submit
-the command. Once the PHP service has been recreated with the new image, the
-same feature is available through `make bash`. Fish uses Tab completion.
+the command. The development image must include `ble.sh` for live suggestions.
+Fish uses Tab completion.
 
 To browse registered targets by name, description, or risk marker, run
 `make-pick` from `/app` in Bash or Fish. **Enter** runs the selected target;
-**Esc** cancels. To use standard Readline instead of `ble.sh`, run the following
-inside the PHP development container:
-
-```bash
-SYMFONY_BASH_LIVE_COMPLETION=0 bash --rcfile /app/scripts/make/bashrc.sh -i
-```
+**Esc** cancels.
 
 ## Usage examples [ᐞ](#table-of-contents)
 
