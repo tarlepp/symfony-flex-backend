@@ -38,6 +38,7 @@ class WorkflowStepsTest(unittest.TestCase):
     def setUp(self):
         """Create isolated scripts and command stubs around real CI entrypoints."""
         self.temporary = tempfile.TemporaryDirectory(prefix="ci-workflow-steps-")
+
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
@@ -55,6 +56,7 @@ class WorkflowStepsTest(unittest.TestCase):
             'elif [[ "$KIND" == docker ]]; then exit "${DOCKER_EXIT:-0}"\n'
             'else exit "${SUMMARY_EXIT:-0}"; fi\n'
         )
+
         for relative, kind in (
             ("scripts/make/make.sh", "make"),
             ("scripts/ci/ci-statistics-summary.sh", "summary"),
@@ -79,6 +81,7 @@ class WorkflowStepsTest(unittest.TestCase):
         step = next(item for item in WORKFLOW["jobs"][job]["steps"] if item.get("name") == name)
 
         self.calls.write_bytes(b"")
+
         return subprocess.run(
             ["bash", "-euo", "pipefail", "-c", step["run"]], cwd=self.root,
             env={**self.environment, **overrides}, text=True, capture_output=True, check=False,
@@ -103,6 +106,7 @@ class WorkflowStepsTest(unittest.TestCase):
                     "lint-configuration", "Check development tooling",
                     FAIL_TARGET=failure,
                 )
+
                 calls = self.commands()
 
                 self.assertEqual(result.returncode, 7 if failure else 0, result.stderr)
@@ -181,6 +185,7 @@ class WorkflowStepsTest(unittest.TestCase):
 
             self.assertLess(checkout, guard)
             self.assertFalse(steps[checkout]["with"]["persist-credentials"])
+
             result = subprocess.run(
                 ["bash", "-c", steps[guard]["run"]], cwd=self.root,
                 env=self.environment, text=True, capture_output=True, check=False,

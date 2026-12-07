@@ -111,16 +111,19 @@ class CompositeShellTest(unittest.TestCase):
         for content in ("runs: [", "runs: {}", "null"):
             with self.subTest(content=content):
                 action.write_text(content)
+
                 result = self.run_checker(action)
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(f"::error file={action}::", result.stderr)
 
         action.unlink()
+
         self.assertNotEqual(self.run_checker(action).returncode, 0)
 
     def test_shellcheck_launch_failure_is_not_success(self):
         self.check([{"shell": "bash", "run": "true"}])
+
         result = self.run_checker(self.root / "action.yml",
                                   shellcheck=str(self.root / "missing-shellcheck"))
 
@@ -134,10 +137,12 @@ class CompositeShellTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(marker.exists())
+
         invalid = self.root / "second action.yaml"
 
         invalid.write_text("runs:\n  using: composite\n  steps:\n"
                            "    - shell: sh\n      run: echo $undefined\n")
+
         result = self.run_checker(self.root / "action.yml", invalid)
 
         self.assertNotEqual(result.returncode, 0)

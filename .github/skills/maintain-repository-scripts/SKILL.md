@@ -105,6 +105,16 @@ Separate meaningful setup, validation, execution, assertion and reporting phases
 with blank lines, keeping closely related statements together. Do not introduce
 a formatter, quote style or structural refactor solely to make files identical.
 
+Apply this separation inside branches and loops as well as between top-level
+steps. Leave a blank line between a command and assertions about its result,
+after a completed control-flow block before the next distinct command or
+assertion, and before a separate guard. For example, a test invocation, its
+`grep` assertion, and a subsequent failure guard are separate steps even when
+each is only one statement. Keep consecutive assertions about the same result
+and assignments forming one setup together. Review whole functions and test
+scenarios, not only the reported example; preserve literal and continued-command
+boundaries.
+
 Preserve interpreter declarations, language directives, source-only behavior,
 observable docstrings, executable modes and literal data. Strings, regular
 expressions, heredocs and fixture whitespace are not formatting targets. For
@@ -129,10 +139,11 @@ the normal comment-text position. Use only applicable sections, such as
 force every script into an identical list of headings.
 
 Follow the [shared command guidance](../shared-guidance.md#updating-documentation):
-show existing Make targets first, then supported direct invocations. Identify
-the working directory and host/container context. List meaningful modes as
-separate commands and preserve argument boundaries. Do not present an import-only
-or source-only helper as a standalone executable.
+show existing Make targets first, then direct invocations with a distinct
+diagnostic or integration purpose. Identify the working directory and
+host/container context. List meaningful modes as separate commands and preserve
+argument boundaries. Do not present an import-only or source-only helper as a
+standalone executable.
 
 Keep headers factual and specific. Describe non-obvious defaults, limitations
 and safety boundaries without repeating the implementation or copying a manual.

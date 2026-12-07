@@ -49,6 +49,7 @@ class CheckOutcomesTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 0 if status in (0, 1, 2) else status)
                 self.assertEqual(result.stdout, "  native findings\n")
+
                 color = 32 if label == "OK" else 33 if label == "WARN" else 31
 
                 self.assertIn(f"\033[{color}m[{label}]\033[0m", result.stderr)
@@ -77,6 +78,7 @@ class CheckOutcomesTest(unittest.TestCase):
             )
             shutil.copyfile(ROOT / "scripts/output/native-output.py", output_dir / "native-output.py")
             (root / "python3").symlink_to(sys.executable)
+
             security_script = script_dir / "check-security.sh"
 
             shutil.copyfile(ROOT / "scripts/checks/check-security.sh", security_script)
@@ -86,6 +88,7 @@ class CheckOutcomesTest(unittest.TestCase):
                 "printf 'composer diagnostic\\n' >&2\nexit \"$COMPOSER_STATUS\"\n"
             )
             (root / "composer").chmod(0o755)
+
             environment = dict(
                 os.environ, PATH=str(root), COLOR="never", NO_COLOR="",
                 CALLS=str(root / "calls"), COMPOSER_STATUS="0",
@@ -106,17 +109,21 @@ class CheckOutcomesTest(unittest.TestCase):
             self.assertIn("[SKIP] Installed dependency security audit", result.stderr)
             self.assertEqual(result.stdout, "  composer output\n::notice::fixture\n")
             self.assertIn("  composer diagnostic\n", result.stderr)
+
             grouped = subprocess.run(
                 ["/bin/bash", str(security_script)], cwd=root,
                 env=dict(environment, OUTPUT_RUN_TARGET="check-security", OUTPUT_RUN_GROUPED="1",
                          OUTPUT_RUN_TARGET_ACTIVE="0"),
                 text=True, capture_output=True, check=False,
             )
+
             self.assertEqual(grouped.returncode, 0, grouped.stderr)
             self.assertEqual(grouped.stdout, result.stdout)
             self.assertIn("  composer diagnostic\n", grouped.stderr)
             self.assertIn("update --dry-run --no-plugins roave/security-advisories", (root / "calls").read_text())
+
             environment["COMPOSER_STATUS"] = "7"
+
             result = subprocess.run(
                 ["/bin/bash", str(security_script)],
                 cwd=root, env=environment, text=True, capture_output=True, check=False,
@@ -125,6 +132,7 @@ class CheckOutcomesTest(unittest.TestCase):
             self.assertEqual(result.returncode, 7, result.stderr)
             self.assertIn("[FAIL] Security advisory dependency constraints", result.stderr)
             self.assertNotIn("[SKIP]", result.stderr)
+
             checker = root / "local-php-security-checker"
 
             checker.write_text(
@@ -157,6 +165,7 @@ class CheckOutcomesTest(unittest.TestCase):
                         self.assertNotIn("[OK]", result.stderr.split("[FAIL]", 1)[1])
 
             (root / "composer").unlink()
+
             result = subprocess.run(
                 ["/bin/bash", str(security_script)],
                 cwd=root, env=environment, text=True, capture_output=True, check=False,
@@ -165,7 +174,9 @@ class CheckOutcomesTest(unittest.TestCase):
             self.assertEqual(result.returncode, 127)
             self.assertIn("composer", result.stderr)
             self.assertNotIn("[OK]", result.stderr)
+
             (root / "bash").symlink_to("/bin/bash")
+
             result = subprocess.run(
                 ["make", "--no-print-directory", "APPLICATION_CONFIG=fixture",
                  "INSIDE_DOCKER_CONTAINER=1", "check-security"],
@@ -242,6 +253,7 @@ class CheckOutcomesTest(unittest.TestCase):
                         cwd=root, env=dict(os.environ, CHECKER_STATUS=str(status), COLOR="never"),
                         text=True, capture_output=True, check=False,
                     )
+
                     # Make reports a recipe failure as 2, not the checker status.
                     self.assertEqual(result.returncode, 0 if status < 3 else 2, result.stderr)
                     self.assertIn(f"[{label}]", result.stderr)

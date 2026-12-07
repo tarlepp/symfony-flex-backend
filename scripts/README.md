@@ -1050,14 +1050,6 @@ revisions fail explicitly; branch names and abbreviated IDs are not accepted.
 The comparison uses the merge base, not a direct base-to-head diff, and ignores
 uncommitted changes. It is read-only and does not fetch missing commits.
 
-For direct debugging, enter the container with `make bash` from the repository
-root on the Docker host, then run from the repository root inside the container:
-
-```bash
-bash scripts/reports/project-stats.sh
-bash scripts/reports/project-stats.sh --base "$(git rev-parse HEAD^)" --head "$(git rev-parse HEAD)"
-```
-
 The table covers Git-tracked working-tree files across the repository, including
 extensionless files and dotfiles, except recognized generated artifacts.
 Exclusions are `*.lock`, `package-lock.json`, `npm-shrinkwrap.json`,

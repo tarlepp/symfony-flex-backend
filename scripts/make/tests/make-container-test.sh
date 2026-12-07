@@ -132,7 +132,9 @@ done
 # Image pin updates are host-only, including in dry runs.
 : > "$DOCKER_CALLS"
 host_make -n docker-image-update-pins > "$temporary/image-update-command"
+
 grep -Fq './scripts/docker/docker-images.sh update-pins' "$temporary/image-update-command"
+
 if grep -q 'exec -T' "$DOCKER_CALLS"; then
     echo "Docker image updates must run on the host." >&2
     exit 1
@@ -148,7 +150,9 @@ fi
 for target in docker-image-check-updates-advisory docker-check-php-minor ci-diagnostics lint-compose; do
     : > "$DOCKER_CALLS"
     host_make -n "$target" > "$temporary/docker-mode-command"
+
     grep -Eq 'scripts/(docker/docker-images|ci/ci-failure-diagnostics|ci/ci-validate-compose).sh' "$temporary/docker-mode-command"
+
     if grep -q 'exec -T\|--prepare' "$temporary/docker-mode-command" || [ -s "$DOCKER_CALLS" ]; then
         echo "Docker maintenance modes must remain host-only and must not prepare upgrades." >&2
         exit 1
@@ -159,6 +163,7 @@ for target in docker-image-check-updates-advisory docker-check-php-minor ci-diag
         echo "Docker maintenance modes must reject container execution." >&2
         exit 1
     fi
+
     grep -q 'Run this target on the Docker host' "$temporary/docker-mode-container"
 done
 
@@ -166,8 +171,10 @@ done
 for target in tool-versions-production tool-versions-stack-production; do
     : > "$DOCKER_CALLS"
     GITHUB_WORKFLOW=CI host_make -n "$target" > "$temporary/production-inventory-command"
+
     grep -Fq 'docker compose -f compose.yaml -f compose.prod.yaml' "$temporary/production-inventory-command"
     [ ! -s "$DOCKER_CALLS" ]
+
     if grep -q 'docker/ci-compose.yaml\|scripts/make/make.sh' "$temporary/production-inventory-command"; then
         echo "Production inventory must not use CI Compose or run Make inside production." >&2
         exit 1
@@ -178,6 +185,7 @@ for target in tool-versions-production tool-versions-stack-production; do
         echo "Production inventories must reject container execution." >&2
         exit 1
     fi
+
     grep -q 'Run this target on the Docker host' "$temporary/production-inventory-container"
 done
 
@@ -206,7 +214,9 @@ fi
 # Make dry runs must not invoke the selector or any nested checks.
 : > "$DOCKER_CALLS"
 host_make -n pre-pr-checks > "$temporary/pre-pr-checks-dry-run" 2>&1
+
 grep -Fq 'Skipping pre-PR checks in Make dry-run mode.' "$temporary/pre-pr-checks-dry-run"
+
 if [ -s "$DOCKER_CALLS" ]; then
     echo "Pre-PR check dry runs must not invoke Docker." >&2
     exit 1
@@ -255,11 +265,14 @@ for context in local ci; do
     if [ "$context" = ci ]; then
         GITHUB_WORKFLOW=local-ci host_make project-stats \
             BASE_SHA='base path; literal' HEAD_SHA='head path; literal'
+
         grep -Fq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T' "$DOCKER_CALLS"
     else
         host_make project-stats BASE_SHA='base path; literal' HEAD_SHA='head path; literal'
     fi
+
     grep -Eq 'exec -T .*--env BASE_SHA --env HEAD_SHA .*php bash scripts/make/make.sh project-stats$' "$DOCKER_CALLS"
+
     if grep -q 'base path; literal\|head path; literal' "$DOCKER_CALLS"; then
         echo "Statistics revisions must be forwarded by name, never interpolated." >&2
         exit 1
@@ -269,7 +282,9 @@ done
 # Patch synchronization forwards the explicit source path without interpolation.
 : > "$DOCKER_CALLS"
 GITHUB_WORKFLOW=local-ci host_make sync-composer-php OLD_DOCKERFILE='/app/old Dockerfile; literal'
+
 grep -Eq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*--env OLD_DOCKERFILE .*php bash scripts/make/make.sh sync-composer-php$' "$DOCKER_CALLS"
+
 if grep -q 'old Dockerfile; literal' "$DOCKER_CALLS"; then
     echo "Old Dockerfile paths must be forwarded by name, never interpolated." >&2
     exit 1
@@ -278,7 +293,9 @@ fi
 # ShellCheck selection is forwarded by name, never embedded in shell source.
 : > "$DOCKER_CALLS"
 host_make test-composite-action-shell SHELLCHECK='/app/tools/shell check; literal'
+
 grep -Eq 'compose exec -T .*--env SHELLCHECK .*php bash scripts/make/make.sh test-composite-action-shell$' "$DOCKER_CALLS"
+
 if grep -q 'shell check; literal' "$DOCKER_CALLS"; then
     echo "ShellCheck paths must not be interpolated into Docker arguments." >&2
     exit 1
@@ -287,7 +304,9 @@ fi
 # Diagnostic paths are forwarded by name without shell interpolation.
 : > "$DOCKER_CALLS"
 host_make lint-composite-action-shell ACTION_FILE='/app/action file; literal.yml' SHELLCHECK='/usr/bin/shellcheck'
+
 grep -Eq 'compose exec -T .*--env SHELLCHECK --env ACTION_FILE .*php bash scripts/make/make.sh lint-composite-action-shell$' "$DOCKER_CALLS"
+
 if grep -q 'action file; literal' "$DOCKER_CALLS"; then
     echo "Action paths must not be interpolated into Docker arguments." >&2
     exit 1
@@ -295,7 +314,9 @@ fi
 
 : > "$DOCKER_CALLS"
 host_make show-workflow-tool-pins TOOL_PINS_FILE='/app/pin file; literal.json'
+
 grep -Eq 'compose exec -T .*--env TOOL_PINS_FILE .*php bash scripts/make/make.sh show-workflow-tool-pins$' "$DOCKER_CALLS"
+
 if grep -q 'pin file; literal' "$DOCKER_CALLS"; then
     echo "Inventory paths must not be interpolated into Docker arguments." >&2
     exit 1
@@ -304,7 +325,9 @@ fi
 # CI cache checks use the CI Compose override and forward paths by name.
 : > "$DOCKER_CALLS"
 GITHUB_WORKFLOW=local-ci host_make check-composer-cache COMPOSER_CACHE_DIR='/home/dev/cache path; literal'
+
 grep -Eq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*--env COMPOSER_CACHE_DIR .*php bash scripts/make/make.sh check-composer-cache$' "$DOCKER_CALLS"
+
 if grep -q 'cache path; literal' "$DOCKER_CALLS"; then
     echo "Composer cache paths must not be interpolated into Docker arguments." >&2
     exit 1
@@ -313,7 +336,9 @@ fi
 # GitHub output paths are forwarded by name without exposing their values.
 : > "$DOCKER_CALLS"
 GITHUB_OUTPUT=example-output-path host_make check-skills
+
 grep -Eq 'compose exec -T .*--env GITHUB_OUTPUT .*php bash scripts/make/make.sh check-skills$' "$DOCKER_CALLS"
+
 if grep -q 'example-output-path' "$DOCKER_CALLS"; then
     echo "GitHub output paths must not be interpolated into Docker arguments." >&2
     exit 1
@@ -322,12 +347,15 @@ fi
 # Pre-PR labels pass the Make target name through container forwarding.
 : > "$DOCKER_CALLS"
 OUTPUT_RUN_TARGET=php-parallel-lint host_make php-parallel-lint
+
 grep -Eq 'compose exec -T .*--env OUTPUT_RUN_TARGET .*php bash scripts/make/make.sh php-parallel-lint$' "$DOCKER_CALLS"
 
 # Dependency report options survive host forwarding as environment names only.
 : > "$DOCKER_CALLS"
 host_make check-dependencies-minor DEPENDENCY_OPTIONS='--format=json --locked'
+
 grep -Eq 'compose exec -T .*--env DEPENDENCY_OPTIONS .*php bash scripts/make/make.sh check-dependencies-minor$' "$DOCKER_CALLS"
+
 if grep -q -- '--format=json' "$DOCKER_CALLS"; then
     echo "Dependency options must be forwarded by name, not interpolated into Docker arguments." >&2
     exit 1
@@ -335,11 +363,13 @@ fi
 
 # Host-side stack inventory honors color controls.
 host_make tool-versions COLOR=always > "$temporary/stack-output" 2>&1
+
 grep -Fq '[RUN]' "$temporary/stack-output"
 grep -Fq $'\033[34mStack platform versions' "$temporary/stack-output"
 grep -Fq '[OK]' "$temporary/stack-output"
 
 host_make tool-versions COLOR=always NO_COLOR=1 > "$temporary/stack-plain" 2>&1
+
 if grep -q $'\033' "$temporary/stack-plain"; then
     echo "NO_COLOR must disable host stack inventory colors." >&2
     exit 1
@@ -372,6 +402,7 @@ host_make -n cache-clear clear run-tests > "$temporary/dry-run-commands"
 for target in cache-clear clear run-tests; do
     grep -Fq "php bash scripts/make/make.sh $target" "$temporary/dry-run-commands"
 done
+
 if grep -q 'exec -T' "$DOCKER_CALLS"; then
     echo "Dry-run unexpectedly executed a forwarded command." >&2
     exit 1
@@ -382,6 +413,7 @@ fi
 GITHUB_WORKFLOW=CI DATABASE_URL=example host_make run-tests-php
 
 grep -Eq 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*--env DATABASE_URL .*php bash scripts/make/make.sh run-tests-php$' "$DOCKER_CALLS"
+
 if grep -q example "$DOCKER_CALLS"; then
     echo "Environment values must not be interpolated into Docker arguments." >&2
     exit 1
@@ -391,10 +423,12 @@ fi
 for target in validate-junit-report verify-test-reports test-report-summary; do
     : > "$DOCKER_CALLS"
     GITHUB_WORKFLOW=CI host_make "$target"
+
     grep -Eq "compose -f compose.yaml -f docker/ci-compose.yaml exec -T .*php bash scripts/make/make.sh $target$" "$DOCKER_CALLS"
 
     : > "$DOCKER_CALLS"
     host_make -n "$target" > "$temporary/report-dry-run"
+
     [ ! -s "$DOCKER_CALLS" ]
     grep -Fq "php bash scripts/make/make.sh $target" "$temporary/report-dry-run"
 
@@ -402,6 +436,7 @@ for target in validate-junit-report verify-test-reports test-report-summary; do
         echo "Report target container failures must propagate to Make." >&2
         exit 1
     fi
+
     grep -q 'Error 7' "$temporary/report-failure"
 done
 
@@ -410,11 +445,13 @@ if DOCKER_EXIT_CODE=7 host_make check-skills > "$temporary/failed-command" 2>&1;
     echo "Container failures must propagate to Make." >&2
     exit 1
 fi
+
 grep -q 'Error 7' "$temporary/failed-command"
 
 # Multiple forwarded goals retain color, progress, and ordering.
 : > "$DOCKER_CALLS"
 host_make check-skills lint-markdown COLOR=never
+
 grep -Eq 'php bash scripts/make/make.sh check-skills$' "$DOCKER_CALLS"
 grep -Eq 'php bash scripts/make/make.sh lint-markdown$' "$DOCKER_CALLS"
 [ "$(grep -c 'compose exec -T' "$DOCKER_CALLS")" -eq 2 ]
@@ -422,11 +459,13 @@ grep -q 'COLOR=never NO_COLOR= PROGRESS=never SHARED=0' "$DOCKER_CALLS"
 
 : > "$DOCKER_CALLS"
 host_make check-skills PROGRESS=always
+
 grep -q 'PROGRESS=always' "$DOCKER_CALLS"
 
 # Mixed interactive and forwarded goals each use their own routing.
 : > "$DOCKER_CALLS"
 host_make bash check-skills COLOR=always > "$temporary/mixed-bash-output" 2>&1
+
 grep -Fq 'Opening Bash in the PHP container' "$temporary/mixed-bash-output"
 grep -Fq 'compose exec php bash --rcfile /app/scripts/make/bashrc.sh -i' "$DOCKER_CALLS"
 grep -Eq 'php bash scripts/make/make.sh check-skills$' "$DOCKER_CALLS"
@@ -434,10 +473,12 @@ grep -Eq 'php bash scripts/make/make.sh check-skills$' "$DOCKER_CALLS"
 # Multiple CI goals preserve environment isolation and color policy.
 : > "$DOCKER_CALLS"
 GITHUB_WORKFLOW=CI CI=true XDEBUG_MODE=coverage host_make check-skills lint-markdown COLOR=always NO_COLOR=1
+
 [ "$(grep -c 'compose -f compose.yaml -f docker/ci-compose.yaml exec -T' "$DOCKER_CALLS")" -eq 2 ]
 grep -q -- '--env CI' "$DOCKER_CALLS"
 grep -q -- '--env XDEBUG_MODE' "$DOCKER_CALLS"
 grep -q 'COLOR=always NO_COLOR=1 PROGRESS=never' "$DOCKER_CALLS"
+
 if grep -q -- '--env CI=true\|--env XDEBUG_MODE=coverage' "$DOCKER_CALLS"; then
     echo "CI environment values must not be interpolated into Docker arguments." >&2
     exit 1
@@ -449,11 +490,14 @@ if DOCKER_EXIT_CODE=7 host_make check-skills lint-markdown > "$temporary/failed-
     echo "Multiple goals must retain a blocking container failure." >&2
     exit 1
 fi
+
 grep -Eq 'php bash scripts/make/make.sh check-skills$' "$DOCKER_CALLS"
+
 if grep -Eq 'php bash scripts/make/make.sh lint-markdown$' "$DOCKER_CALLS"; then
     echo "Make unexpectedly continued after a blocking forwarded failure." >&2
     exit 1
 fi
+
 if grep -q '\[OK\]' "$temporary/failed-multiple"; then
     echo "Failed forwarded targets must not report success." >&2
     exit 1

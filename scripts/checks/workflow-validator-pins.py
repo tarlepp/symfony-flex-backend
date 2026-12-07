@@ -96,15 +96,18 @@ def main():
     """Report input errors explicitly and keep failed inventory output empty."""
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <tool-pins.json>", file=sys.stderr)
+
         return 64
 
     try:
         rows = inventory(Path(sys.argv[1]))
     except (OSError, ValueError) as error:
         print(f"Invalid workflow tool pins in {sys.argv[1]}: {error}", file=sys.stderr)
+
         return 2
 
     print("\n".join(rows))
+
     return 0
 
 

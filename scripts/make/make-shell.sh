@@ -31,9 +31,11 @@ make() {
 
 _symfony_make_completion() {
     COMPREPLY=()
+
     [[ $PWD == "$SYMFONY_MAKE_ROOT" && $COMP_CWORD -gt 0 ]] || return 0
 
     local current="${COMP_WORDS[COMP_CWORD]}" records target
+
     [[ $current != -* && $current != *=* ]] || return 0
     records="$(bash "$SYMFONY_MAKE_HELP" --targets)" || return
 

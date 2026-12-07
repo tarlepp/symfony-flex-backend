@@ -1047,6 +1047,7 @@ inspect_image() {
                 "$YELLOW" "$NC" "$((attempt + 1))" "$remaining" "$hint" >&2
             sleep 5 || return $?
         done
+
         printf '  %sRETRY%s Starting registry request attempt %s/3\n' \
             "$YELLOW" "$NC" "$((attempt + 1))" >&2
     done
@@ -1158,6 +1159,7 @@ command_digest() {
         error "Could not resolve index digest for ${IMAGE}: $(tail -n 1 <<< "$digest")"
         exit 1
     fi
+
     name="${IMAGE%@*}"
 
     printf '\n'
@@ -1194,6 +1196,7 @@ command_digest() {
         OUTPUT_STATUS_INDENT="$report_indent" \
             output_status INFO "Lines above use the same image; update those to the new pin reference"
     fi
+
     output_outcome OK "Inspected ${IMAGE}; multi-platform pin reference shown above"
 }
 
@@ -1422,6 +1425,7 @@ command_verify() {
         if [ "${DOCKER_VERIFY_WRAPPED:-0}" != 1 ]; then
             output_result FAIL "${failures} check(s) failed, see doc/DOCKER_MULTI_PLATFORM.md"
         fi
+
         exit 1
     fi
 

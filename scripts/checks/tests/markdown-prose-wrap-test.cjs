@@ -9,7 +9,7 @@
  *     node scripts/checks/tests/markdown-prose-wrap-test.cjs
  *
  * Requirements:
- *   Node.js and npx with markdownlint-cli2 available from cache or the registry.
+ *   Node.js and pnpm with markdownlint-cli2 available from cache or the registry.
  *
  * Details:
  *   Supplies Markdown fixtures on stdin and checks diagnostics without editing
@@ -39,10 +39,11 @@ const cases = [
 ];
 
 for (const [markdown, expected] of cases) {
-    const result = spawnSync("npx", ["--yes", "markdownlint-cli2", "-"], {
+    const result = spawnSync("pnpm", ["dlx", "markdownlint-cli2", "-"], {
         input: markdown,
         encoding: "utf8"
     });
+
     const output = result.stdout + result.stderr;
 
     assert.ifError(result.error);

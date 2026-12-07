@@ -18,18 +18,22 @@ else
 
 install: ## Install project Composer dependencies
 	$(call MUTATION_WARNING,Installing application dependencies and rebuilding autoloaders; Composer hooks may modify cache)
+
 	@composer install --no-progress --optimize-autoloader $(ANSI_FLAG)
 
 install-tools: ## Install Composer tool dependencies
 	$(call MUTATION_WARNING,Installing tool dependencies and rebuilding their autoloaders)
+
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all install --no-progress --optimize-autoloader $(ANSI_FLAG)
 
 update: ## Update Composer dependencies
 	$(call MUTATION_WARNING,Updating application dependencies and lockfiles; Composer hooks may update tools and application cache)
+
 	@php -d memory_limit=-1 /usr/bin/composer update --with-all-dependencies --optimize-autoloader $(ANSI_FLAG)
 
 update-tools: ## Update Composer tool dependencies
 	$(call MUTATION_WARNING,Updating dependency versions and lockfiles in tool groups)
+
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all update --no-progress --optimize-autoloader $(ANSI_FLAG)
 
 sync-composer-php: ## Synchronize PHP patch platform in manifests and locks (OLD_DOCKERFILE=container path required)
@@ -44,6 +48,7 @@ sync-composer-php: ## Synchronize PHP patch platform in manifests and locks (OLD
 
 configure-ci: ## Configure application and JWT keys (GitHub Actions only)
 	@test "$$GITHUB_ACTIONS" = true || { bash scripts/output/command-output.sh --status FAIL "configure-ci is restricted to GitHub Actions."; exit 1; }
+
 	$(call MUTATION_WARNING,Overwriting .env and .env.test from CI templates and replacing configured JWT keys)
 
 	@cp .env.gh-actions .env
@@ -53,6 +58,7 @@ configure-ci: ## Configure application and JWT keys (GitHub Actions only)
 
 generate-jwt-keys: ## Generate JWT authentication keys
 	$(call MUTATION_WARNING,Replacing configured JWT keys; existing tokens may become invalid)
+
 	@mkdir -p config/jwt
 	@rm -f ${JWT_SECRET_KEY}
 	@rm -f ${JWT_PUBLIC_KEY}
@@ -65,17 +71,21 @@ generate-jwt-keys: ## Generate JWT authentication keys
 
 generate-ssl-cert: ## Generate self-signed SSL certificates in the PHP container
 	$(call MUTATION_WARNING,Replacing local CA and TLS keys and certificates in docker/nginx/ssl; OpenSSL may prompt for input)
+
 	@cd docker/nginx/ssl && ./create-keys.sh
 
 local-configuration: ## Overwrite .env.local and secrets/application.local.json from templates
 	$(call MUTATION_WARNING,Overwriting .env.local and secrets/application.local.json with template configuration)
+
 	@cp /app/.env /app/.env.local
 	@cp /app/secrets/application.json /app/secrets/application.local.json
 	@sed -i "s/application\.json/application\.local\.json/g" .env.local
+
 	@bash scripts/output/command-output.sh --status INFO "Edit secrets/application.local.json for your local requirements"
 
 cache-clear: ## Clear the application cache
 	$(call MUTATION_WARNING,Removing application cache; it will be regenerated as needed)
+
 ifdef CONSOLE
 	@bin/console cache:clear --no-warmup $(ANSI_FLAG)
 else
@@ -91,11 +101,15 @@ endif
 
 clear: ## Remove application and tool dependencies
 	$(call MUTATION_WARNING,Deleting vendor and tool vendor directories; dependencies must be reinstalled)
+
 	@rm -rf vendor
+
 	@${MAKE} clear-tools
 
 clear-tools: ## Remove tool dependencies
 	$(call MUTATION_WARNING,Deleting vendor directories under tools; tool dependencies must be reinstalled)
+
 	@find tools -type d -name vendor -prune -exec rm -rf -- {} +
+
 	@bash scripts/output/command-output.sh --status INFO "Restart development containers after reinstalling dependencies"
 endif

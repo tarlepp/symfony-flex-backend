@@ -62,6 +62,7 @@ def composer(project, *arguments):
 
     if result.returncode:
         raise ValueError(f"Composer failed in {project}:\n{result.stdout}{result.stderr}")
+
     if result.stderr:
         print(result.stderr, file=sys.stderr, end="")
 
@@ -164,6 +165,7 @@ def discover():
         }))
 
     (REPORTS / "majors.json").write_text(json.dumps(majors, indent=2))
+
     print(f"Discovered {len(majors)} package/project major-upgrade candidates.")
 
 
@@ -209,6 +211,7 @@ def update(project):
         constraints.extend(["--with", f"{name}:{bounded}"])
 
     composer(project, "update", "--with-all-dependencies", "--prefer-stable", "--no-install", *constraints)
+
     after = packages(project)
 
     if load(project / "composer.json") != expected:
@@ -221,11 +224,13 @@ def update(project):
 
         if previous == current:
             continue
+
         if previous and current and previous["version"] != current["version"]:
             old, new = version(previous["version"]), version(current["version"])
 
             if old is None or new is None or new[0] != old[0] or new < old:
                 raise ValueError(f"Major, prerelease or downgrade blocked: {project}: {name}")
+
             if symfony_line and name.startswith("symfony/") and old[:2] == tuple(map(int, symfony_line.groups())):
                 if new[:2] != old[:2]:
                     raise ValueError(f"Symfony release-line change blocked: {project}: {name}")
@@ -242,7 +247,9 @@ def update(project):
 
     composer(project, "validate", "--no-check-publish", "--no-check-version")
     composer(project, "audit", "--locked", "--abandoned=ignore")
+
     (REPORTS / f"changes-{identifier}.json").write_text(json.dumps(changes))
+
     if changes:
         print("\n".join(f"{project}: {describe_change(change)}" for change in changes))
     else:
@@ -293,6 +300,7 @@ def report():
     details = "\n\n".join(sections) if sections else "No package updates."
     project_label = "project" if len(sections) == 1 else "projects"
     template = Path(".github/pull_request_template.md").read_text()
+
     body = template.replace("* Describe the change", "* Update compatible Composer minor/patch releases.")
     body = body.replace("* Explain why it is needed", "* Keep application and tooling dependencies current.\n\n"
                         + f"{total} changed package entries across {len(sections)} Composer {project_label}. "
@@ -306,6 +314,7 @@ container, with plugins/scripts disabled. Any tool updates were committed separa
 before application updates. Major upgrades were excluded; see the tracking issue.
 Application tests, static analysis and image scans await normal PR CI.
 """, 1)
+
     (REPORTS / "pr.md").write_text(body)
     (REPORTS / "changes.md").write_text(details)
 

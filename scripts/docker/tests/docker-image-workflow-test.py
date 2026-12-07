@@ -118,6 +118,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
         self.output = self.root / "output"
         self.summary = self.root / "summary"
+
         self.environment = dict(
             os.environ, GITHUB_OUTPUT=str(self.output),
             GITHUB_STEP_SUMMARY=str(self.summary), RUNNER_TEMP=str(self.root),
@@ -173,6 +174,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         })
         self.assertEqual(readiness["steps"][2]["run"],
                          "bash scripts/ci/standalone-workflow-steps.sh php-minor-readiness")
+
         steps = {item.get("id"): item for item in readiness["steps"]}
 
         self.assertEqual(steps["php-minor"]["shell"], "bash")
@@ -182,6 +184,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(readiness["outputs"]["report"], "${{ steps.readiness-report.outputs.report }}")
         self.assertEqual(readiness["outputs"]["summary-outcome"], "${{ steps.readiness-report.outcome }}")
         self.assertNotIn("GITHUB_STEP_SUMMARY", steps["php-minor"].get("env", {}))
+
         helper = (ROOT / "scripts/ci/standalone-workflow-steps.sh").read_text()
 
         self.assertIn('GITHUB_STEP_SUMMARY="$RUNNER_TEMP/php-minor-readiness.md"', helper)
@@ -224,10 +227,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
         bin_dir = self.root / "bin"
 
         bin_dir.mkdir()
+
         curl = bin_dir / "curl"
 
         curl.write_text("#!/bin/bash\ncat tags\n")
         curl.chmod(0o755)
+
         docker = bin_dir / "docker"
 
         docker.write_text(textwrap.dedent("""\
@@ -294,7 +299,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
     def test_php_minor_readiness_prepares_files_only_when_all_checks_pass(self):
         dockerfile, path = self.php_minor_fixture()
+
         self.summary = self.root / "php-minor-readiness.md"
+
         original = dockerfile.read_text()
         cases = {
             "ready": (0, "Prepared for a migration PR"),
@@ -314,9 +321,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 (self.root / "docker-calls").write_text("")
                 (self.root / "refreshed").unlink(missing_ok=True)
                 dockerfile.write_text(original)
+
                 lockfile = self.root / "tools/analyzer/composer.lock"
 
                 lockfile.write_text("{}\n")
+
                 # Each scenario must earn its own prepared output and summary.
                 self.output.write_text("")
                 self.summary.write_text("")
@@ -334,6 +343,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, status, result.stdout + result.stderr)
                 self.assertIn(f"**Result: {result_text}", self.summary.read_text())
+
                 calls = (self.root / "docker-calls").read_text()
 
                 if mode == "ready":
@@ -394,6 +404,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ):
             self.output.write_text("")
             self.summary.write_text("")
+
             result = self.run_script(
                 WORKFLOW, "Select PHP minor PR authentication",
                 APP_CLIENT_ID=app_id, APP_PRIVATE_KEY=key, UPDATE_TOKEN=pat,
@@ -434,6 +445,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 with self.subTest(mode=mode, has_id=has_id, has_key=has_key, has_pat=has_pat):
                     self.output.unlink(missing_ok=True)
                     self.summary.unlink(missing_ok=True)
+
                     credentials = {
                         "APP_CLIENT_ID": "fixture-client" if has_id else "",
                         "APP_PRIVATE_KEY": "fixture-private-key" if has_key else "",
@@ -441,12 +453,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
                     }
 
                     result = self.run_script(WORKFLOW, name, **credentials)
+
                     output = self.output.read_text() if self.output.exists() else ""
                     summary = self.summary.read_text() if self.summary.exists() else ""
                     partial = has_id != has_key
                     missing_required = mode == "image-update" and not has_id and not has_key and not has_pat
 
                     self.assertEqual(result.returncode, 1 if partial or missing_required else 0, result.stderr)
+
                     expected = ""
 
                     if not partial and has_id:
@@ -477,6 +491,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 values = {"APP_CLIENT_ID": "", "APP_PRIVATE_KEY": "", "UPDATE_TOKEN": ""}
 
                 values.update(overrides)
+
                 result = self.run_script(WORKFLOW, name, **values)
 
                 self.assertNotEqual(result.returncode, 0)
@@ -515,10 +530,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 sys.exit(2)
         """))
         gh.chmod(0o755)
+
         marker = (
             f"<!-- php-minor-blocker:{hashlib.sha256(b'master').hexdigest()}:"
             "8.6-fpm-trixie -->"
         )
+
         source = self.root / "php-minor-readiness.md"
         log = self.root / "php-minor-readiness.log"
         calls = self.root / "gh-calls"
@@ -542,16 +559,19 @@ class DockerImageWorkflowTest(unittest.TestCase):
             created.unlink(missing_ok=True)
             self.output.write_text("")
             self.summary.write_text("")
+
             published = self.run_script(
                 WORKFLOW, "Publish PHP readiness evidence", CHECK_OUTCOME=overrides.get("CHECK_OUTCOME", "success"),
             )
 
             self.assertEqual(published.returncode, 0, published.stderr)
+
             report_match = re.search(
                 r"(?ms)^report<<([^\n]+)\n(.*?)\n\1$", self.output.read_text(),
             )
 
             assert report_match is not None, "Readiness publisher must emit a report output"
+
             report = report_match.group(2)
 
             self.output.write_text("")
@@ -563,9 +583,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
             )
 
         blocked = "Blocked: locked platform requirements are not satisfied"
+
         result = run(blocked, [[], [{"number": 90, "body": "unrelated"}]])
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         payload = json.loads(created.read_text())
 
         self.assertIn(marker, payload["body"])
@@ -575,16 +597,20 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("Composer project `tools/analyzer`", payload["body"])
         self.assertIn("package/tool requires php <8.6", payload["body"])
         self.assertIn("#42", self.summary.read_text())
+
         result = run(blocked, [[{"number": 42, "body": marker}]])
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(created.exists())
         self.assertEqual(len(calls.read_text().splitlines()), 1)
+
         source.write_text(source.read_text().replace("8.6.2", "8.6.9"))
+
         patch_release = self.run_script(WORKFLOW, "Track confirmed PHP minor blockers", **env)
 
         self.assertEqual(patch_release.returncode, 0, patch_release.stderr)
         self.assertFalse(created.exists())
+
         result = run(blocked, [[{"number": 42, "body": marker}]], BASE_BRANCH="other")
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -617,20 +643,25 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(created.exists())
+
         payload = json.loads(created.read_text())
 
         self.assertIn("PHP extension `apcu` failed to compile", payload["body"])
         self.assertIn("incompatible PHP API", payload["body"])
         self.assertIn("Composer compatibility checks did not run", payload["body"])
+
         result = run(blocked, [[]], GH_FAIL="1")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("API unavailable", result.stderr)
+
         result = run(blocked, [{"unexpected": "page"}])
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Unexpected GitHub issue listing", result.stderr)
+
         source.unlink()
+
         result = self.run_script(WORKFLOW, "Track confirmed PHP minor blockers", **env)
 
         self.assertNotEqual(result.returncode, 0)
@@ -671,6 +702,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 )
 
                 self.assertEqual(published.returncode, 0, published.stdout + published.stderr)
+
                 matches = re.findall(
                     r"(?m)^(report|actions-report)<<([^\n]+)\n(.*?)\n\2\n",
                     self.output.read_text(), re.DOTALL,
@@ -683,6 +715,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 self.assertNotIn("<details open>", compact)
                 self.assertEqual("> [!WARNING]" in actions, attention)
                 self.assertNotIn("<details open>", actions)
+
                 normalized_actions = re.sub(r"> \[!WARNING\]\n> [^\n]+\n\n", "", actions)
 
                 self.assertEqual(normalized_actions.replace("<details open>", "<details>"), compact)
@@ -713,6 +746,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
+
             body = (self.root / "docker-image-pr.md").read_text()
 
             self.assertIn("**Result: Unavailable**", body)
@@ -731,6 +765,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             with self.subTest(log=log_text):
                 (self.root / "php-minor-readiness.log").write_text(log_text)
                 self.output.write_text("")
+
                 result = self.run_script(
                     WORKFLOW, "Publish PHP readiness evidence", CHECK_OUTCOME="success",
                 )
@@ -744,37 +779,44 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
     def test_build_error_survives_runner_summary_handoff_into_pr(self):
         _, path = self.php_minor_fixture()
+
         check = self.run_script(
             WORKFLOW, "Check the next PHP minor against locked platform requirements",
             PATH=path, MODE="build-failure",
         )
 
         self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
         raw = self.root / "php-minor-readiness.md"
 
         self.assertTrue(raw.is_file(), "Readiness evidence must not use the runner-owned summary path")
         self.assertFalse(self.summary.exists(), "Only the publisher should write the Actions summary")
+
         published = self.run_script(
             WORKFLOW, "Publish PHP readiness evidence", CHECK_OUTCOME="success",
         )
 
         self.assertEqual(published.returncode, 0, published.stderr)
+
         outputs = {
             name: value for name, _, value in re.findall(
                 r"(?m)^(report|actions-report)<<([^\n]+)\n(.*?)\n\2\n",
                 self.output.read_text(), re.DOTALL,
             )
         }
+
         git = self.root / "git"
 
         git.write_text("#!/bin/bash\n[ \"$1\" = diff ] || exit 64\n")
         git.chmod(0o755)
+
         details = self.run_script(
             WORKFLOW, "Prepare pull request details", BASE_BRANCH="master",
             PATH=f"{self.root}:{os.environ['PATH']}", PHP_READINESS_REPORT=outputs["report"],
         )
 
         self.assertEqual(details.returncode, 0, details.stderr)
+
         body = (self.root / "docker-image-pr.md").read_text()
 
         for content in (body, self.summary.read_text()):
@@ -799,6 +841,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         source = self.root / "php-minor-readiness.md"
 
         source.write_text("**Result: Blocked: candidate development image did not build**\n")
+
         errors = [
             f"#18 15.63 /tmp/pear/temp/apcu/apc.c:44:17: error: failure {number}"
             for number in range(7)
@@ -812,11 +855,13 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ])
 
         (self.root / "php-minor-readiness.log").write_text(log)
+
         result = self.run_script(
             WORKFLOW, "Publish PHP readiness evidence", CHECK_OUTCOME="success",
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         report = self.summary.read_text()
         headline, details = report.split("<details>", 1)
 
@@ -836,6 +881,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         template = ROOT / ".github/pull_request_template.md"
 
         (self.root / ".github/pull_request_template.md").write_bytes(template.read_bytes())
+
         result = self.run_script(
             WORKFLOW, "Prepare PHP minor PR details",
             BASE_BRANCH="master", PHP_CANDIDATE="php:8.6.2-fpm-trixie",
@@ -846,6 +892,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.output.read_text(),
                          f"branch=chore(docker)/php-minor-{hashlib.sha256(b'master').hexdigest()[:16]}\n")
+
         body = (self.root / "php-minor-pr.md").read_text()
 
         self.assertIn("Update PHP to `php:8.6.2-fpm-trixie`", body)
@@ -857,6 +904,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 self.assertIn(line, body)
 
         self.output.write_text("")
+
         result = self.run_script(
             WORKFLOW, "Prepare PHP minor PR details",
             BASE_BRANCH="feature/parent", PHP_CANDIDATE="php:8.6.2-fpm-trixie",
@@ -864,9 +912,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         suffix = hashlib.sha256(b"feature/parent").hexdigest()[:16]
 
         self.assertEqual(self.output.read_text(), f"branch=chore(docker)/php-minor-{suffix}\n")
+
         body = (self.root / "php-minor-pr.md").read_text()
 
         self.assertIn("Readiness evidence", body)
@@ -879,12 +929,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         self.assertEqual(minor["minor-details"]["run"], "bash scripts/docker/prepare-php-minor-pr.sh")
         self.assertEqual(update["details"]["run"], "bash scripts/docker/prepare-image-update-pr.sh")
+
         for variable, step_id in (
             ("TESTS_OUTCOME", "tests"), ("UPDATE_OUTCOME", "update"),
             ("VERIFY_OUTCOME", "verify"), ("COMPOSER_OUTCOME", "composer"),
             ("DOCTRINE_OUTCOME", "doctrine"), ("CI_MARIADB_OUTCOME", "ci-mariadb"),
         ):
             self.assertEqual(update["details"]["env"][variable], f"${{{{ steps.{step_id}.outcome }}}}")
+
         self.assertEqual(minor["minor-pr"]["with"]["body-path"], "${{ runner.temp }}/php-minor-pr.md")
         self.assertEqual(update["pull-request"]["with"]["body-path"], "${{ runner.temp }}/docker-image-pr.md")
 
@@ -911,6 +963,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             fi
             """))
         git.chmod(0o755)
+
         path = f"{self.root}:{os.environ['PATH']}"
 
         for fail_at in ("digest", "stat", "saved", "body"):
@@ -969,6 +1022,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
                     self.assertEqual(len(diagnostics), 1)
                     self.assertEqual(len(cleanup), 1)
+
                     guard = (
                         " && steps.bootstrap.outcome != 'skipped'"
                         if (path.name == "main.yml" and name == "report")
@@ -1000,15 +1054,18 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.output.read_text(), "app=true\n")
         self.assertNotIn("example-key", result.stdout + result.stderr)
+
         action = step(WORKFLOW, "Create repository-scoped GitHub App token")
 
         self.assertIn("if: ${{ steps.authentication.outputs.app == 'true' }}", action)
+
         app_step = next(item for item in yaml.safe_load(WORKFLOW)["jobs"]["update"]["steps"]
                         if item.get("id") == "app-token")
 
         self.assertEqual(app_step["with"]["permission-contents"], "write")
         self.assertEqual(app_step["with"]["permission-pull-requests"], "write")
         self.assertEqual(app_step["with"]["permission-workflows"], "write")
+
         minor_token = next(item for item in yaml.safe_load(WORKFLOW)["jobs"]["php-minor-readiness"]["steps"]
                            if item.get("id") == "minor-token")
 
@@ -1049,6 +1106,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         self.assertLess(names.index("Make checkout"), names.index("Select pull request authentication"))
         self.assertLess(names.index("Select pull request authentication"), names.index("Bootstrap maintenance container"))
+
         pr = next(item for item in steps if item.get("id") == "pull-request")
 
         self.assertNotIn("github.token", pr["with"]["token"])
@@ -1119,6 +1177,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         empty_bin = self.root / "empty-bin"
 
         empty_bin.mkdir()
+
         result = subprocess.run(
             ["/bin/bash", str(helper), "notice"],
             env={**self.environment, "PATH": str(empty_bin),
@@ -1159,6 +1218,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             'exit "${LOGIN_EXIT:-0}"\n'
         )
         binary.chmod(0o755)
+
         calls = self.root / "docker-calls"
 
         for username, token, login_exit, expected, invoked in (
@@ -1170,6 +1230,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ):
             with self.subTest(username=username, token=bool(token), exit=login_exit):
                 calls.unlink(missing_ok=True)
+
                 result = self.run_script(
                     job, login_name, DOCKERHUB_USERNAME=username,
                     DOCKERHUB_TOKEN=token, LOGIN_EXIT=login_exit,
@@ -1216,6 +1277,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("    default: development", BOOTSTRAP)
         self.assertIn("target: ${{ inputs.build-target }}", BOOTSTRAP)
         self.assertIn("build-target: maintenance", WORKFLOW)
+
         bootstrap_action = yaml.safe_load(BOOTSTRAP)
         build = next(
             item for item in bootstrap_action["runs"]["steps"]
@@ -1241,6 +1303,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             BUILD_TARGET="maintenance", INSTALL_DEPENDENCIES="false",
             CACHE_DEPENDENCIES="false", PRINT_VERSIONS="false",
         )
+
         result = self.run_script(BOOTSTRAP, "Validate bootstrap target", **values)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1258,25 +1321,31 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         self.assertNotEqual(result.returncode, 0)
+
         result = self.run_script(
             BOOTSTRAP, "Validate bootstrap target", BUILD_TARGET="development",
             INSTALL_DEPENDENCIES="true", CACHE_DEPENDENCIES="true", PRINT_VERSIONS="true",
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         dockerfile = (ROOT / "Dockerfile").read_text()
         maintenance_pin = re.search(r"^FROM (\S+) AS maintenance$", dockerfile, re.MULTILINE)
         application_pin = re.search(r"^FROM (\S+) AS base$", dockerfile, re.MULTILINE)
 
         assert maintenance_pin is not None
         assert application_pin is not None
+
         self.assertEqual(maintenance_pin.group(1), application_pin.group(1))
+
         maintenance = dockerfile.split(" AS maintenance\n", 1)[1].split("\nFROM ", 1)[0]
 
         self.assertIn("jq make python3", maintenance)
         self.assertNotIn("install-php-extensions", maintenance)
         self.assertNotIn("nvm", maintenance)
+
         development = dockerfile.split(" AS development\n", 1)[1].split("\nFROM ", 1)[0]
+
         self.assertIn('npm install --global --no-audit --no-fund "pnpm@$PNPM_VERSION"', development)
         self.assertIn("pnpm add --global composer-version", development)
         self.assertIn('rm -rf "$npm_dir" /home/dev/.npm', development)
@@ -1293,6 +1362,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(validation["run"], "bash scripts/ci/ci-validate-bootstrap.sh")
         self.assertNotIn("if", validation)
         self.assertNotIn("continue-on-error", validation)
+
         bindings = {
             "BUILD_TARGET": "build-target",
             "INSTALL_DEPENDENCIES": "install-dependencies",
@@ -1304,6 +1374,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             variable: "${{ inputs." + name + " }}"
             for variable, name in bindings.items()
         })
+
         defaults = {
             variable: action["inputs"][name]["default"]
             for variable, name in bindings.items()
@@ -1313,6 +1384,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             "BUILD_TARGET": "development", "INSTALL_DEPENDENCIES": "true",
             "CACHE_DEPENDENCIES": "false", "PRINT_VERSIONS": "true",
         })
+
         result = self.run_script(BOOTSTRAP, validation["name"], **defaults)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1344,7 +1416,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
                                 "true\nfalse", "sensitive-invalid-value"):
                     with self.subTest(target=target, input=name, value=invalid):
                         values = dict.fromkeys(inputs, "false")
+
                         values[key] = invalid
+
                         result = self.run_script(
                             BOOTSTRAP, "Validate bootstrap target",
                             BUILD_TARGET=target, **values,
@@ -1378,12 +1452,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
             '"@@ -1 +1 @@" "-FROM php:8.3-cli" "+FROM php:8.3.1-cli"'
         )
         binary.chmod(0o755)
+
         branch = "feat(ci)/parent-branch"
         readiness_report = (
             "## PHP minor upgrade readiness\n\n**Result: Blocked: PHP extension build failed**\n\n"
             "<details>\n<summary>Readiness evidence and diagnostics</summary>\n\n"
             "APCu: too many arguments to function php_verror\n\n</details>\n"
         )
+
         result = self.run_script(
             WORKFLOW, "Prepare pull request details", BASE_BRANCH=branch,
             PATH=f"{self.root}:{os.environ['PATH']}",
@@ -1391,11 +1467,13 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         suffix = hashlib.sha256(branch.encode()).hexdigest()[:16]
 
         self.assertEqual(
             self.output.read_text(), f"branch=chore(docker)/image-updates-{suffix}\n",
         )
+
         body = (self.root / "docker-image-pr.md").read_text()
 
         self.assertIn("# Summary\n", body)
@@ -1416,10 +1494,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("```diff\n", body)
         self.assertIn("-FROM php:8.3-cli", body)
         self.assertIn("+FROM php:8.3.1-cli", body)
+
         report = self.root / "docker-image-changes.md"
 
         self.assertIn("composer.lock | 2 +-", report.read_text())
         self.assertIn("+FROM php:8.3.1-cli", report.read_text())
+
         result = self.run_script(
             WORKFLOW, "Prepare pull request details", BASE_BRANCH=branch, NO_CHANGES="true",
             PATH=f"{self.root}:{os.environ['PATH']}",
@@ -1429,6 +1509,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("No eligible file changes.", report.read_text())
         self.assertNotIn("```diff", report.read_text())
         self.assertIn("No eligible file changes were produced.", (self.root / "docker-image-pr.md").read_text())
+
         pr = step(WORKFLOW, "Create or update the Docker image pull request")
 
         self.assertIn("base: ${{ github.ref_name }}", pr)
@@ -1451,16 +1532,22 @@ class DockerImageWorkflowTest(unittest.TestCase):
             "config/packages/doctrine.yaml": 'server_version: "11.4.1-MariaDB"\n',
             ".github/workflows/main.yml": "image: mariadb:11.4.1\n",
         }
+
         for name, content in baseline.items():
             path = self.root / name
+
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
+
         for command in (["git", "init", "-q"], ["git", "add", *baseline]):
             subprocess.run(command, cwd=self.root, capture_output=True, check=True)
+
         mock_bin = self.root / "mock-bin"
+
         mock_bin.mkdir()
         (mock_bin / "docker").write_text("#!/bin/bash\nexit 1\n")
         (mock_bin / "docker").chmod(0o755)
+
         path = f"{mock_bin}:{os.environ['PATH']}"
         scenarios = (
             ("none", {}, "No eligible file changes were produced."),
@@ -1478,17 +1565,22 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 ".github/workflows/main.yml": "image: mariadb:11.4.2\n",
             }, '+server_version: "11.4.2-MariaDB"'),
         )
+
         for label, changes, expected in scenarios:
             with self.subTest(scenario=label):
                 for name, content in baseline.items():
                     (self.root / name).write_text(changes.get(name, content))
+
                 result = self.run_script(
                     WORKFLOW, "Prepare pull request details", BASE_BRANCH="master", PATH=path,
                     TESTS_OUTCOME="skipped", UPDATE_OUTCOME="failure", VERIFY_OUTCOME="",
                     COMPOSER_OUTCOME="cancelled",
                 )
+
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 body = (self.root / "docker-image-pr.md").read_text()
+
                 self.assertIn(expected, body)
                 self.assertIn("`bash scripts/make/make.sh test-docker-images`: **skipped**", body)
                 self.assertIn("`bash scripts/make/make.sh docker-image-update-pins`: **failed**", body)
@@ -1497,17 +1589,21 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 self.assertIn("`bash scripts/docker/sync-doctrine-mariadb.sh`: **passed**", body)
                 self.assertLess(body.index("# Summary"), body.index("## Validation"))
                 self.assertLess(body.index("## Validation"), body.index("## Repository architecture checklist"))
+
                 if label == "version":
                     self.assertIn("composer.lock", body)
                     self.assertIn('-FROM php:8.5.1@sha256:' + 'a' * 64, body)
                     self.assertIn('{"config":{"platform":{"php":"8.5.2"}}}', body)
+
                 if label == "configuration-only":
                     self.assertIn("-image: mariadb:11.4.1", body)
                     self.assertIn("+image: mariadb:11.4.2", body)
+
         invalid = self.run_script(
             WORKFLOW, "Prepare pull request details", BASE_BRANCH="master",
             PATH=path, TESTS_OUTCOME="unknown",
         )
+
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn("Invalid workflow step outcome: unknown", invalid.stderr)
 
@@ -1521,10 +1617,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         (self.root / "diff").write_text(diff)
+
         git = self.root / "git"
 
         git.write_text('#!/bin/bash\n[ "$1" = diff ] || exit 64\ncat diff\n')
         git.chmod(0o755)
+
         docker = self.root / "docker"
 
         docker.write_text(textwrap.dedent("""\
@@ -1538,12 +1636,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
             esac
             """))
         docker.chmod(0o755)
+
         def descriptor(arch, digest, annotations=None):
             return {
                 "digest": "sha256:" + digest * 64,
                 "platform": {"os": "linux", "architecture": arch},
                 "annotations": annotations or {},
             }
+
         old = {"manifests": [
             descriptor("amd64", "c", {
                 "org.opencontainers.image.revision": "old",
@@ -1562,8 +1662,10 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         (self.root / "old.json").write_text(json.dumps(old))
         (self.root / "new.json").write_text(json.dumps(new))
+
         env = dict(self.environment, PATH=f"{self.root}:{os.environ['PATH']}")
         command = ["python3", "scripts/docker/docker-image-digest-summary.py"]
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1576,6 +1678,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("&lt;new&gt;", result.stdout)
         self.assertIn("Non-runnable descriptors", result.stdout)
         self.assertIn("not the publisher's reason or exact package changes", result.stdout)
+
         overview, details = result.stdout.split("<details>\n<summary>Show index and platform details</summary>\n", 1)
 
         self.assertIn("1 changed, 0 unchanged, 1 added, 1 removed", overview)
@@ -1595,12 +1698,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
+
         body = (self.root / "docker-image-pr.md").read_text()
 
         self.assertIn("<code>linux/amd64</code>: manifest changed", body)
         self.assertIn("org.opencontainers.image.revision", body)
         self.assertIn("<details>\n<summary>Show index and platform details</summary>", body)
         self.assertLess(body.index("Runnable platform manifests:"), body.index("<details>"))
+
         digest_report = (self.root / "docker-image-digests.md").read_text()
         change_report = (self.root / "docker-image-changes.md").read_text()
 
@@ -1608,6 +1713,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn(digest_report, change_report)
         # Two calls for the direct report above, and two for the shared workflow report.
         self.assertEqual(len((self.root / "calls").read_text().splitlines()), 4)
+
         result = self.run_script(
             WORKFLOW, "Publish workflow run overview", EVENT_NAME="workflow_dispatch",
             PRIOR_STATUS="success", BASE_BRANCH="master", BOOTSTRAP="success",
@@ -1626,6 +1732,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         (self.root / "old.json").write_text(json.dumps(unchanged))
         (self.root / "new.json").write_text(json.dumps(metadata_only))
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1637,13 +1744,16 @@ class DockerImageWorkflowTest(unittest.TestCase):
         (self.root / "diff").write_text(
             diff + f"-COPY --from=example:1@sha256:{'c' * 64} /x /x\n",
         )
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Multiple old or new digests", result.stdout)
+
         (self.root / "diff").write_text(diff)
 
         (self.root / "old.json").write_text("not JSON")
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1652,12 +1762,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertNotIn("<details>", result.stdout)
 
         (self.root / "old.json").unlink()
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("the old index could not be retrieved or parsed", result.stdout)
 
         git.write_text("#!/bin/bash\nexit 1\n")
+
         result = subprocess.run(command, cwd=self.root, env=env, text=True, capture_output=True, check=False)
 
         self.assertNotEqual(result.returncode, 0)
@@ -1667,13 +1779,16 @@ class DockerImageWorkflowTest(unittest.TestCase):
         dockerfile = self.root / "docker/mariadb/Dockerfile"
 
         dockerfile.parent.mkdir(parents=True)
+
         config = self.root / "config/packages/doctrine.yaml"
 
         config.parent.mkdir(parents=True)
+
         mock_git = self.root / "git"
 
         mock_git.write_text('#!/bin/bash\n[[ "$*" == "show HEAD:docker/mariadb/Dockerfile" ]] || exit 64\ncat old-pin\n')
         mock_git.chmod(0o755)
+
         original = re.sub(
             r"(server_version:\s*)'mariadb-[^']+'",
             r"\1'mariadb-13.0.2'",
@@ -1705,6 +1820,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             with self.subTest(candidate=candidate, status=status):
                 dockerfile.write_text(candidate)
                 config.write_text(source)
+
                 result = self.run_script(
                     WORKFLOW, "Synchronize Doctrine with the MariaDB image",
                     PATH=f"{self.root}:{os.environ['PATH']}",
@@ -1727,12 +1843,15 @@ class DockerImageWorkflowTest(unittest.TestCase):
         dockerfile = self.root / "docker/mariadb/Dockerfile"
 
         dockerfile.parent.mkdir(parents=True)
+
         config = self.root / "config/packages/doctrine.yaml"
 
         config.parent.mkdir(parents=True)
+
         workflow = self.root / ".github/workflows/main.yml"
 
         workflow.parent.mkdir(parents=True)
+
         old = f"mariadb:13.0.2@sha256:{'a' * 64}"
         new = f"mariadb:13.1.1@sha256:{'b' * 64}"
         original_config = "        server_version: 'mariadb-13.0.2'\n"
@@ -1740,6 +1859,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         config.write_text(original_config)
         workflow.write_text(original_workflow)
+
         git = self.root / "git"
 
         git.write_text(
@@ -1747,6 +1867,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             f"printf 'FROM {old}\\n'\n",
         )
         git.chmod(0o755)
+
         env = {"PATH": f"{self.root}:{os.environ['PATH']}"}
 
         for name in ("Synchronize Doctrine with the MariaDB image", "Synchronize CI MariaDB image pin"):
@@ -1765,6 +1886,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 '#!/bin/bash\n[[ "$*" == "show HEAD:docker/mariadb/Dockerfile" ]] || exit 64\n'
                 f"printf '%s' '{old_content}'\n",
             )
+
             result = self.run_script(WORKFLOW, "Synchronize Doctrine with the MariaDB image", **env)
 
             self.assertNotEqual(result.returncode, 0)
@@ -1775,6 +1897,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             '#!/bin/bash\n[[ "$*" == "show HEAD:docker/mariadb/Dockerfile" ]] || exit 64\n'
             f"printf 'FROM {old}\\n'\nexit 7\n",
         )
+
         result = self.run_script(WORKFLOW, "Synchronize Doctrine with the MariaDB image", **env)
 
         self.assertNotEqual(result.returncode, 0)
@@ -1791,11 +1914,13 @@ class DockerImageWorkflowTest(unittest.TestCase):
             ("Synchronize CI MariaDB image pin", workflow, original_workflow),
         ):
             target.unlink()
+
             result = self.run_script(WORKFLOW, name, **env)
 
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("synchronized to", result.stdout)
             self.assertFalse(target.exists())
+
             target.write_text(original)
 
         sed = self.root / "sed"
@@ -1817,9 +1942,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
         dockerfile = self.root / "docker/mariadb/Dockerfile"
 
         dockerfile.parent.mkdir(parents=True)
+
         workflow = self.root / ".github/workflows/main.yml"
 
         workflow.parent.mkdir(parents=True)
+
         old = f"mariadb:13.0.2@sha256:{'a' * 64}"
 
         for candidate in (old, f"mariadb:13.1.1@sha256:{'b' * 64}",
@@ -1827,10 +1954,12 @@ class DockerImageWorkflowTest(unittest.TestCase):
             with self.subTest(candidate=candidate):
                 dockerfile.write_text(f"FROM {candidate}\n")
                 workflow.write_text(f"services:\n  mariadb:\n        image: {old}\n")
+
                 result = self.run_script(WORKFLOW, "Synchronize CI MariaDB image pin")
 
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(workflow.read_text(), f"services:\n  mariadb:\n        image: {candidate}\n")
+
                 again = self.run_script(WORKFLOW, "Synchronize CI MariaDB image pin")
 
                 self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
@@ -1846,6 +1975,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             with self.subTest(docker_source=docker_source, workflow_source=workflow_source):
                 dockerfile.write_text(docker_source)
                 workflow.write_text(workflow_source)
+
                 result = self.run_script(WORKFLOW, "Synchronize CI MariaDB image pin")
 
                 self.assertNotEqual(result.returncode, 0)
@@ -1886,6 +2016,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             )
 
         result = run(dockerfile("8.5.12", "b"))
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Composer baselines and lockfiles verified", result.stdout)
         self.assertEqual(calls.read_text().splitlines(), [
@@ -1895,6 +2026,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         for candidate in (dockerfile("8.6.1"), "FROM scratch\n", dockerfile("8.5.13") * 2):
             result = run(candidate)
+
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertFalse(calls.exists())
 
@@ -1908,27 +2040,37 @@ class DockerImageWorkflowTest(unittest.TestCase):
             original = target.read_text()
             data = json.loads(original)
             field = data
+
             for component in key[:-1]:
                 field = field[component]
+
             field[key[-1]] = value
             target.write_text(json.dumps(data))
+
             result = run(dockerfile("8.5.12", "b"))
+
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("baseline drift", result.stderr)
             self.assertFalse(calls.exists())
+
             target.write_text(original)
 
         for filename in ("composer.json", "composer.lock"):
             target = tool / filename
             original = target.read_text()
+
             target.write_text("{invalid")
+
             result = run(dockerfile("8.5.12", "b"))
+
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("invalid JSON", result.stderr)
             self.assertFalse(calls.exists())
+
             target.write_text(original)
 
         result = run(dockerfile("8.5.12"), FAIL_COMMAND="validate")
+
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len(calls.read_text().splitlines()), 1)
 
@@ -1943,11 +2085,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 "update --lock --no-install --ignore-platform-req=ext-*", "validate --no-check-version",
             )
         ])
+
         result = run(dockerfile("8.5.13"), FAIL_COMMAND="update --lock")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len(calls.read_text().splitlines()), 3)
+
         (tool / "composer.lock").unlink()
+
         result = run(dockerfile("8.5.13"))
 
         self.assertNotEqual(result.returncode, 0)
@@ -1955,6 +2100,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertFalse(calls.exists())
 
         (tool / "composer.lock").write_text('{"packages":[],"packages-dev":[]}\n')
+
         for version in ("8.5.13", "8.7.0", "9.0.0"):
             result = run(dockerfile(version), dockerfile("8.5.12"), "--next-minor")
 
@@ -1989,17 +2135,25 @@ class DockerImageWorkflowTest(unittest.TestCase):
                     }],
                     "packages-dev": [],
                 }))
+
             result = run(dockerfile(candidate), dockerfile("8.5.12"), *args)
+
             self.assertEqual(result.returncode, 1)
             self.assertIn("Package versions or references changed", result.stderr)
 
     def test_composer_sync_workflow_step_passes_old_dockerfile_to_helper(self):
         helper = self.root / "scripts/sync-composer-php.sh"
+
         helper.write_bytes((ROOT / "scripts/sync-composer-php.sh").read_bytes())
+
         pin = f"FROM php:8.5.12-fpm-trixie@sha256:{'a' * 64} AS php-upstream\n"
+
         (self.root / "Dockerfile").write_text(pin)
+
         tool = self.root / "tools/example"
+
         tool.mkdir(parents=True)
+
         for directory in (self.root, tool):
             (directory / "composer.json").write_text(json.dumps({
                 "require": {"php": "^8.5.12"}, "config": {"platform": {"php": "8.5.12"}},
@@ -2008,12 +2162,18 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 "packages": [], "packages-dev": [], "platform": {"php": "^8.5.12"},
                 "platform-overrides": {"php": "8.5.12"},
             }))
+
         git = self.root / "git"
+
         git.write_text(f'#!/bin/bash\n[[ "$*" == "show HEAD:Dockerfile" ]] || exit 64\nprintf %s \'{pin}\'\n')
         git.chmod(0o755)
+
         binary_dir = self.root / "bin"
+
         binary_dir.mkdir()
+
         docker = binary_dir / "docker"
+
         docker.write_text(
             '#!/bin/bash\n'
             '[[ "$*" == "compose -f compose.yaml -f docker/ci-compose.yaml exec -T '
@@ -2021,7 +2181,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
             'exec bash scripts/sync-composer-php.sh\n',
         )
         docker.chmod(0o755)
+
         composer = self.root / "composer"
+
         composer.write_text('#!/bin/bash\n[[ "$*" == *" validate --no-check-version" ]]\n')
         composer.chmod(0o755)
 
@@ -2029,6 +2191,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             WORKFLOW, "Synchronize Composer with the PHP image",
             PATH=f"{binary_dir}:{self.root}:{os.environ['PATH']}",
         )
+
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Composer baselines and lockfiles verified", result.stdout)
 
@@ -2039,6 +2202,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertEqual(outcome_step["run"], "bash scripts/docker/php-minor-pr-outcome.sh")
         self.assertEqual(outcome_step["if"], "${{ !cancelled() && steps.php-minor.outputs.prepared == 'true' }}")
         self.assertTrue(outcome_step["continue-on-error"])
+
         url = "https://github.com/example/repo/pull/1"
 
         for outcome, link, expected in (
@@ -2050,6 +2214,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ):
             with self.subTest(outcome=outcome, link=link):
                 self.summary.write_text("Earlier summary\n")
+
                 result = self.run_script(
                     WORKFLOW, "Publish PHP minor PR outcome", PR_OUTCOME=outcome, PR_URL=link,
                 )
@@ -2072,6 +2237,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             COMPOSER="success", DOCTRINE="success", CI_MARIADB="success", DETAILS="success",
             PULL_REQUEST="success", PR_URL="", PR_OPERATION="none", PHP_READINESS_SUMMARY="success",
         )
+
         result = self.run_script(WORKFLOW, "Publish workflow run overview", **environment)
 
         self.assertNotEqual(result.returncode, 0)
@@ -2079,6 +2245,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         (self.root / "docker-image-changes.md").write_text("Saved changes\n")
         (self.root / "scripts/ci/ci-workflow-overview.sh").unlink()
+
         result = self.run_script(WORKFLOW, "Publish workflow run overview", **environment)
 
         self.assertNotEqual(result.returncode, 0)
@@ -2105,6 +2272,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ):
             with self.subTest(outcome=outcome, operation=operation):
                 self.summary.unlink(missing_ok=True)
+
                 result = self.run_script(
                     WORKFLOW, "Publish workflow run overview", EVENT_NAME="workflow_dispatch",
                     PRIOR_STATUS="success" if outcome == "success" else "failure", BASE_BRANCH="master",
@@ -2115,6 +2283,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 summary = self.summary.read_text()
 
                 self.assertIn("Base branch: `master`", summary)
@@ -2136,6 +2305,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         ):
             with self.subTest(publication=publication, job_result=job_result):
                 self.summary.unlink(missing_ok=True)
+
                 result = self.run_script(
                     WORKFLOW, "Publish workflow run overview", EVENT_NAME="workflow_dispatch",
                     PRIOR_STATUS="success", BASE_BRANCH="master",
@@ -2146,6 +2316,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
+
                 summary = self.summary.read_text()
 
                 if publication == "success":
@@ -2169,6 +2340,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
 
         self.assertNotIn("continue-on-error:", without_overview.replace(informational_step, "", 1))
         self.assertIn("run: bash scripts/make/make.sh docker-image-update-pins", WORKFLOW)
+
         core = (ROOT / ".github/workflows/main.yml").read_text()
         report = re.search(
             r"^  docker-image-check-updates:\n(.*?)(?=^  [a-z][a-z-]*:\n|\Z)",
@@ -2176,6 +2348,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
         assert report is not None
+
         self.assertIn("github.event_name == 'schedule'", report.group(1))
         self.assertIn(
             "run: bash scripts/docker/docker-images.sh check-updates --advisory",

@@ -41,6 +41,7 @@ class ComposerCacheTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.cache = self.root / "cache"
+
         composer = self.root / "composer"
 
         composer.write_text(
@@ -79,9 +80,11 @@ class ComposerCacheTest(unittest.TestCase):
 
     def test_preserves_existing_downloads(self):
         self.cache.mkdir()
+
         download = self.cache / "download.zip"
 
         download.write_bytes(b"existing download")
+
         result = self.run_check()
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -110,6 +113,7 @@ class ComposerCacheTest(unittest.TestCase):
 
     def test_rejects_non_directory_cache(self):
         self.cache.write_text("not a directory")
+
         result = self.run_check()
 
         self.assertNotEqual(result.returncode, 0)
@@ -121,6 +125,7 @@ class ComposerCacheTest(unittest.TestCase):
         self.cache.chmod(0o555)
         # Restore permissions before unittest removes the temporary directory.
         self.addCleanup(self.cache.chmod, 0o755)
+
         result = self.run_check()
 
         self.assertNotEqual(result.returncode, 0)
