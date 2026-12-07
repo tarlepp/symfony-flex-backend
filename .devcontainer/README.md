@@ -71,21 +71,23 @@ root on the Docker host or inside the PHP development container:
 make check-skills
 ```
 
-Run Python directly **inside the PHP development container**, not on the host.
-Open a container shell with `make bash` or `make fish`, or use an IDE Dev
-Container terminal. From the repository root inside the container:
+For interpreter diagnostics, run Python directly **inside the PHP development
+container**, not on the host. Open a container shell with `make bash` or
+`make fish`, or use an IDE Dev Container terminal. From the repository root
+inside the container:
 
 ```bash
 python3 --version
 python3 -c 'import sys; print(sys.executable); print(sys.prefix)'
-python3 scripts/checks/check-skills.py
 ```
 
-The interpreter and prefix should point to `/home/dev/.venv`. To run the checker
-from the host without an interactive shell, use Docker explicitly:
+The interpreter and prefix should point to `/home/dev/.venv`. Use
+`make check-skills` for normal checker runs, including noninteractive runs from
+the Docker host. For implementation-level checker diagnostics, run from the
+repository root inside the PHP development container:
 
 ```bash
-docker compose exec -T php python3 scripts/checks/check-skills.py
+python3 scripts/checks/check-skills.py
 ```
 
 For third-party packages, run `python -m pip install <package>` inside the

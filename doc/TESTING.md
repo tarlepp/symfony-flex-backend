@@ -133,7 +133,15 @@ changes can invalidate several categories at once. The [CI selection table](GITH
 documents the conservative automated counterpart; local checks can be more
 focused with caller/behavior evidence. Unknown impact expands validation.
 
-The development image provides Debian's ShellCheck for direct script linting.
+For CI-equivalent repository-wide shell and workflow validation, run from the
+repository root on the Docker host with the PHP development service running, or
+inside that container:
+
+```bash
+make lint-workflows
+```
+
+For focused diagnostics, the development image provides Debian's ShellCheck.
 From the repository root on the Docker host with the PHP development service
 running, lint a specific script directly:
 
@@ -145,13 +153,8 @@ Replace the example path with each changed shell script. Rebuild and recreate th
 development service after the image changes before relying on the installed tool;
 this can run the development entrypoint and its initialization steps. The
 workflow validator downloads its own pinned ShellCheck release, which can differ
-from the Debian package and produce different diagnostics. Run the CI-equivalent
-repository-wide check from the repository root on the Docker host or inside the
-PHP development container:
-
-```bash
-make lint-workflows
-```
+from the Debian package and produce different diagnostics. Focused diagnostics
+do not replace `make lint-workflows`.
 
 To run ShellCheck from an interactive shell, enter the PHP development container
 from the repository root on the Docker host:
@@ -189,14 +192,14 @@ repository root on the Docker host, before editing:
 
 ```bash
 make_comparison=$(mktemp -d) &&
-  bash scripts/make/make.sh help GROUP=all COLOR=never > "$make_comparison/help.before"
+  make help GROUP=all COLOR=never > "$make_comparison/help.before"
 ```
 
 After the final edit, from the same directory and Bash session, with both help
 commands succeeding:
 
 ```bash
-bash scripts/make/make.sh help GROUP=all COLOR=never > "$make_comparison/help.after" &&
+make help GROUP=all COLOR=never > "$make_comparison/help.after" &&
   diff -u "$make_comparison/help.before" "$make_comparison/help.after"
 ```
 

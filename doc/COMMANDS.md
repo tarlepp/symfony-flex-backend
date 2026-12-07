@@ -81,8 +81,8 @@ can exceed 80 columns. `HELP_COMPACT=0` selects the default layout.
 Filter from the same host working directory without requiring running containers:
 
 ```bash
-bash scripts/make/make.sh help GROUP=quality
-bash scripts/make/make.sh help GROUP=docker COLOR=never
+make help GROUP=quality
+make help GROUP=docker COLOR=never
 ```
 
 `GROUP=all` is the default; other groups are `information`, `tests`, `quality`,
