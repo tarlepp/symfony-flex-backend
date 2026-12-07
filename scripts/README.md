@@ -894,42 +894,44 @@ Host invocations forward into the PHP development container, including when
 same `make test-command-output` command runs directly. Container availability is
 required; this target never falls back to host Python or other project tools.
 
-For focused debugging, use the following targets from the same directory and
-container setup. Each runs only its named suite with native diagnostics and
-failure propagation. They also work directly inside the PHP container.
+To investigate a failing suite without rerunning the aggregate, run its Make
+command below from the repository root on the Docker host with the PHP
+development service running, or from the repository root inside that container.
+Each command runs only its named suite and returns nonzero on failure.
 
-Scripts are under `scripts/make/tests/`, except `command-output-test.py` under
-`scripts/output/tests/`.
+The table covers all ten suites in the aggregate. Suite filenames identify the
+implementation, not commands to run directly. Files are in `scripts/make/tests/`,
+except the core suite in `scripts/output/tests/` and the checker-outcome and
+workflow-output suites in `scripts/checks/tests/`.
 
-| Target | Suite |
+| Command | Suite |
 | --- | --- |
-| `test-command-output-core` | `command-output-test.py` |
-| `test-make-launcher` | `make-launcher-test.py` |
-| `test-make-check-output` | `make-check-output-test.py` |
-| `test-make-quality-output` | `make-quality-output-test.py` |
-| `test-make-lifecycle-output` | `make-lifecycle-output-test.py` |
-| `test-make-information-output` | `make-information-output-test.py` |
-| `test-pre-pr-checks` | `pre-pr-checks-test.sh` |
+| `make test-command-output-core` | `command-output-test.py` |
+| `make test-make-launcher` | `make-launcher-test.py` |
+| `make test-make-check-output` | `make-check-output-test.py` |
+| `make test-make-quality-output` | `make-quality-output-test.py` |
+| `make test-make-lifecycle-output` | `make-lifecycle-output-test.py` |
+| `make test-make-information-output` | `make-information-output-test.py` |
+| `make test-check-outcomes` | `check-outcomes-test.py` |
+| `make test-workflow-output` | `lint-workflows-output-test.py` |
+| `make test-make-routing` | `make-container-test.sh` |
+| `make test-pre-pr-checks` | `pre-pr-checks-test.sh` |
+
+For example, investigate quality-command output with:
 
 ```bash
-make test-pre-pr-checks
+make test-make-quality-output
 ```
 
 Focused targets clear inherited native-color and grouped-output state so fixture
-commands can select their own output policy. For implementation-level debugging,
-direct Python/Bash invocation remains supported from the repository root inside
-the PHP container:
+commands can select their own output policy.
 
-```bash
-python3 scripts/make/tests/make-quality-output-test.py
-bash scripts/make/tests/pre-pr-checks-test.sh
-```
-
-The runner executes ten suites: shared statuses and expected-negative Docker
-scenarios, Make filtering/shell integration, blocking checks, quality/mutation
-recipes, lifecycle commands, information/reports, check outcome policies,
-workflow output, host/CI forwarding, and pre-PR check selection. It stops on the
-first failed suite and prints the aggregate `[OK]` only after all suites succeed.
+The aggregate `make test-command-output` executes ten suites: shared statuses and
+expected-negative Docker scenarios, Make filtering/shell integration, blocking
+checks, quality/mutation recipes, lifecycle commands, information/reports, check
+outcome policies, workflow output, host/CI forwarding, and pre-PR check selection.
+It stops on the first failed suite and prints the aggregate `[OK]` only after all
+suites succeed.
 
 Output follows `make lint-workflows`: suite statuses and unittest diagnostics
 are indented two spaces, and each suite's output stays between its `[RUN]` and
@@ -990,13 +992,6 @@ service running:
 
 ```bash
 make test-make-quality-output
-```
-
-For filtered GNU Make recipe error lines, use the existing launcher from the
-same host directory:
-
-```bash
-bash scripts/make/make.sh test-command-output
 ```
 
 For approved PHP patch synchronization, the user entrypoint is
@@ -1192,12 +1187,7 @@ make test-workflow-tool-updates
 ```
 
 The target uses the existing container routing, preserves test failures, and is
-separate from `make test-command-output`. To run the suite directly inside the
-PHP development container (enter with `make bash` from the Docker host):
-
-```bash
-python3 scripts/checks/tests/check-workflow-tool-updates-test.py
-```
+separate from `make test-command-output`.
 
 ### GitHub workflow validator [ᐞ](#table-of-contents)
 
@@ -1305,7 +1295,9 @@ here. It covers discovery, patch-only updates, package-only publication,
 unsupported findings, source-run trust and final-validation reporting.
 
 Run individual CI/Docker suites from the repository root on the Docker host with
-the PHP development service running, or inside that container:
+the PHP development service running, or inside that container. Select the
+command matching the area you are investigating; running every command is not
+required for a focused check:
 
 ```bash
 make test-ci-gates
@@ -1320,18 +1312,7 @@ make test-cve-remediation
 These targets run the existing offline fixtures with isolated output state and
 preserve failures. They do not execute hosted jobs, build images, install
 dependencies, or publish changes. The aggregate workflow validator retains all
-seven suites. For direct debugging inside the PHP development container, from
-the repository root:
-
-```bash
-python3 scripts/ci/tests/ci-gates-test.py
-python3 scripts/ci/tests/analyzer-workflow-test.py
-python3 scripts/ci/tests/composer-cache-test.py
-python3 scripts/ci/tests/ci-workflow-steps-test.py
-python3 scripts/ci/tests/standalone-workflow-steps-test.py
-python3 scripts/docker/tests/docker-image-workflow-test.py
-python3 scripts/docker/tests/cve-remediation-test.py
-```
+seven suites.
 
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
@@ -1347,12 +1328,6 @@ container, run the focused suite:
 make test-composer-updates
 ```
 
-To run the suite directly from the repository root inside the PHP container:
-
-```bash
-python3 scripts/checks/tests/composer-updates-test.py
-```
-
 For focused composite-shell regressions, use the same host/container setup:
 
 ```bash
@@ -1364,11 +1339,6 @@ The default is `shellcheck` on the container's `PATH`. An override names one
 container executable, not a command with flags. Missing tools and failing tests
 fail Make. The complete workflow validator still supplies its pinned ShellCheck
 to this suite; the focused target does not replace that CI-equivalent check.
-Direct invocation inside the PHP container remains supported:
-
-```bash
-python3 scripts/checks/tests/composite-action-shell-test.py /usr/bin/shellcheck
-```
 
 For the complete workflow validation from the Docker host or PHP development
 container, run this from the repository root:

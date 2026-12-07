@@ -305,6 +305,9 @@ To run a focused Make/output suite, use its target from the repository root on
 the Docker host with the PHP development service running, or inside that
 container:
 
+Choose the command matching the failing suite; these are independent checks, not
+a required sequence:
+
 ```bash
 make test-command-output-core
 make test-make-launcher
@@ -312,6 +315,7 @@ make test-make-check-output
 make test-make-quality-output
 make test-make-lifecycle-output
 make test-make-information-output
+make test-make-routing
 make test-pre-pr-checks
 ```
 
@@ -319,7 +323,8 @@ Each target runs only its named offline suite, preserves failure status, and
 clears inherited native-color and grouped-output state for isolated fixtures.
 The aggregate `make test-command-output` continues to run all ten suites.
 
-Run the focused checker suites from the same directory and container setup:
+Run a focused checker suite from the same directory and container setup. Choose
+the relevant command:
 
 ```bash
 make test-check-outcomes
@@ -339,8 +344,9 @@ Missing executables and test failures fail Make. `make lint-workflows` continues
 to select its pinned ShellCheck and run its existing suites; these focused
 targets do not change either aggregate's coverage.
 
-Run focused CI/Docker workflow regressions from the repository root on the
-Docker host with the PHP development service running, or inside that container:
+Run a focused CI/Docker workflow regression from the repository root on the
+Docker host with the PHP development service running, or inside that container.
+Choose the relevant command:
 
 ```bash
 make test-ci-gates
@@ -366,12 +372,7 @@ make test-workflow-tool-updates
 ```
 
 This target runs offline fixtures and fails when the suite fails. It remains
-separate from `make test-command-output`. To run the suite directly inside the
-PHP development container from the repository root:
-
-```bash
-python3 scripts/checks/tests/check-workflow-tool-updates-test.py
-```
+separate from `make test-command-output`.
 
 `make test-command-output` covers colors, stream preservation, failures,
 cancellation, expected-negative cases, multi-target invocations, and host/CI
