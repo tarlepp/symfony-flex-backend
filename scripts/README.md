@@ -1136,12 +1136,11 @@ checks only workflow tools. Both fail on every nonzero checker exit. Make
 translates recipe failures to its own nonzero status.
 
 `show-action-pins` preserves Markdown stdout without upstream lookups, with
-statuses on stderr. Direct debugging from the repository root inside the PHP
-development container remains supported:
+statuses on stderr. To inspect exact checker exit codes, run directly from the
+repository root inside the PHP development container:
 
 ```bash
 bash scripts/checks/check-action-updates.sh
-bash scripts/checks/check-action-updates.sh --current-pins-md
 bash scripts/checks/check-action-updates.sh --tools-only
 ```
 
