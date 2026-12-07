@@ -118,47 +118,29 @@ Display installed development tool versions from the repository root on the
 Docker host with the PHP development service running:
 
 ```bash
-bash scripts/make/make.sh tool-versions
+make tool-versions
 ```
 
 From the Docker host, this Make target first reports Docker client/Engine,
 Compose, nginx, and MariaDB versions, then inspects the PHP development
-container. Direct invocation inside PHP cannot inspect sibling containers. The
-host stack phase uses the shared `[RUN]`/`[OK]`/`[FAIL]` wrapper and color
+container. Inside the PHP development container, run the same target from the
+repository root for the PHP inventory only; it cannot inspect sibling containers.
+The host stack phase uses the shared `[RUN]`/`[OK]`/`[FAIL]` wrapper and color
 policy, with a blank line before the PHP inventory phase.
 
 The full application platform also includes **nginx** (web server) and
 **MariaDB** (database), orchestrated by **Docker Engine** and **Docker
 Compose**. These versions are collected host-side by `make tool-versions`, not
 by the PHP-container inventory. Stopped nginx/MariaDB services are identified
-explicitly and are never started. Failed version queries fail the command. From
-the repository root on the Docker host, inspect the host tooling and
-already-running development services separately:
+explicitly and are never started. Failed version queries fail the command. The
+inventory distinguishes the Docker CLI client from the daemon/server and reports
+installed nginx and MariaDB binaries without connecting to the database. Do not
+substitute a configured image tag for an observed version. Adminer and Dozzle are
+supporting development interfaces rather than the API's core web-server/database
+platform.
 
-```bash
-docker version
-docker compose version
-docker compose exec -T nginx nginx -v
-docker compose exec -T mariadb mariadbd --version
-```
-
-`docker version` distinguishes the CLI client from the daemon/server. The
-service commands report installed binaries in the selected containers; they do
-not start services or connect to the database. A stopped service causes `exec`
-to fail; do not substitute a configured image tag for an observed version.
-Adminer and Dozzle are supporting development interfaces rather than the API's
-core web-server/database platform.
-
-For already-running local production services, use the production Compose
-selection from the repository root on the Docker host:
-
-```bash
-docker compose -f compose.yaml -f compose.prod.yaml exec -T nginx nginx -v
-docker compose -f compose.yaml -f compose.prod.yaml exec -T mariadb \
-    mariadbd --version
-```
-
-For the same grouped stack summary against local production, run on the host:
+For the grouped Docker, nginx, and MariaDB summary against already-running local
+production services, run from the repository root on the Docker host:
 
 ```bash
 make tool-versions-stack-production
@@ -178,20 +160,26 @@ it does not invoke Make inside production. The stack target notes stopped nginx
 or MariaDB services and preserves failures from Docker and version queries.
 Neither target starts, recreates or stops services.
 
-For another production deployment, execute
-`bash scripts/reports/tool-versions.sh --production` from its `/app` directory inside
-the actual PHP container. This mode reports PHP, all loaded PHP extensions, and
+The PHP production inventory reports PHP, all loaded PHP extensions, and
 installed direct production dependencies with descriptions. It requires only
-Bash, PHP, jq, and standard shell utilities, not Python, Node.js, Make,
-Composer, or PHPUnit. It does not initialize Symfony, install packages, run
-migrations, or alter services. Missing or malformed installed metadata fails the
-command.
+Bash, PHP, jq, and standard shell utilities in the production container, not
+Python, Node.js, Make, Composer, or PHPUnit. It does not initialize Symfony,
+install packages, run migrations, or alter services. Missing or malformed
+installed metadata fails the target.
 
-`--production` selects the report scope; it does not transform or authenticate
-the environment. Setting `APP_ENV=prod` in a development container is not a
-production inventory. Inspect the deployed container to obtain its versions. An
-older production image must include the updated script before using it. Compose
-selection alone does not prove the services use production images.
+These targets support this repository's local production Compose deployment, not
+arbitrary remote deployments.
+
+Run these Make targets on the Docker host, not inside the production PHP
+container. Make is required on the host; the targets execute the inventory helper
+inside the container through Docker Compose. No Make installation or other
+development tooling needs to be added to the production image.
+
+The production report scope does not transform or authenticate the environment.
+Setting `APP_ENV=prod` in a development container is not a production inventory.
+An older production image must include the updated inventory script before using
+the target. Compose selection alone does not prove the services use production
+images.
 
 For the purpose and basic usage of Fish, fzf, thefuck, and other bundled
 utilities, see [bundled development tools](DEVELOPMENT.md#bundled-development-tools).
