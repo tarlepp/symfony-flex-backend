@@ -905,18 +905,13 @@ The cache target runs inside PHP; `GITHUB_WORKFLOW=local-ci` selects CI Compose
 when called from the host. Its path is forwarded by name. It may create the
 cache directory, but never installs dependencies or proves GitHub cache reuse.
 Missing, mismatched or unwritable paths fail. These targets do not start
-containers; do not start CI services alongside an incompatible local stack. For
-direct host debugging:
+containers; do not start CI services alongside an incompatible local stack.
+
+To check the same cache boundary from the repository root inside the running CI
+PHP container, use:
 
 ```bash
-bash scripts/ci/ci-failure-diagnostics.sh
-bash scripts/ci/ci-validate-compose.sh
-```
-
-For direct cache debugging inside the CI PHP container from the repository root:
-
-```bash
-COMPOSER_CACHE_DIR=/home/dev/.cache/composer bash scripts/ci/check-composer-cache.sh
+make check-composer-cache COMPOSER_CACHE_DIR=/home/dev/.cache/composer
 ```
 
 Run Docker maintenance checks from the repository root on the Docker host with
