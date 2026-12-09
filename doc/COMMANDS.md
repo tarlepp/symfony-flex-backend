@@ -935,12 +935,7 @@ checks fail.
 
 Neither target rewrites tracked files, prepares upgrades, nor starts shared
 services. A passing readiness report does not replace application tests or a
-production build. Direct host invocations:
-
-```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
-bash scripts/docker/docker-images.sh check-php-minor
-```
+production build.
 
 To rebuild and start development, use a **host terminal**. Stop the running stack
 first (`make daemon-build` requires it):

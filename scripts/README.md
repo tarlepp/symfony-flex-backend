@@ -1014,14 +1014,7 @@ same-major/minor patch synchronization through this target and verifies baseline
 drift when the tag is unchanged. It does not update the Dockerfile, stage files,
 or expose internal next-minor preparation.
 
-For direct debugging, run `make bash` from the repository root on the Docker
-host, then from the repository root inside the PHP development container:
-
-```bash
-bash scripts/sync-composer-php.sh < /app/old-Dockerfile
-```
-
-Both invocations can modify manifests and lockfiles; use isolated fixtures for
+This target can modify manifests and lockfiles; use isolated fixtures for
 validation rather than running synchronization against unrelated local work.
 
 ### Project stats script [ᐞ](#table-of-contents)
@@ -1805,11 +1798,10 @@ schedule, bootstrap and PR-output contracts.
 Use `make docker-image-check-updates` for a strict check that fails when an
 update is available or a check fails. All image results are reported before
 exiting. Make uses its own nonzero exit status rather than preserving the
-script's code. For exact script-status diagnostics, run from the repository root
-on the Docker host:
+script's code. Run from the repository root on the Docker host:
 
 ```bash
-bash scripts/docker/docker-images.sh check-updates
+make docker-image-check-updates
 ```
 
 To reproduce CI's advisory policy, run from the repository root on the Docker
@@ -1843,18 +1835,12 @@ result means.
 The readiness target uses a unique temporary image tag, removing the image when
 finished; build cache may remain. It neither starts shared services nor passes
 `--prepare`. With Docker, buildx, `jq` and `curl` available, run from the
-repository root on the Docker host:
+repository root on the Docker host. Choose the readiness check or the
+image-specific advisory check as needed:
 
 ```bash
 make docker-check-php-minor
 make docker-image-check-updates-advisory IMAGE=php:8.5.13-fpm-trixie
-```
-
-For direct debugging from the same directory on the Docker host:
-
-```bash
-bash scripts/docker/docker-images.sh check-updates --advisory
-bash scripts/docker/docker-images.sh check-php-minor
 ```
 
 Registry inspection retries transient errors up to three attempts, with 10 and
