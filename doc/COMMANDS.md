@@ -229,7 +229,7 @@ target now displays `info_msg` rather than executing it. From the repository
 root on the Docker host:
 
 ```bash
-bash scripts/make/make.sh info info_msg="Local command information"
+make info info_msg="Local command information"
 ```
 
 Help marks destructive and overwrite targets. Information commands retain their
@@ -461,10 +461,9 @@ For an existing Fish terminal in either context, use:
 source scripts/make/make-shell.fish
 ```
 
-Alternatively, invoke `bash scripts/make/make.sh <target>` without modifying the
-current shell. These entry points suppress redundant GNU Make recipe-error
-lines, not native diagnostics or useful Make setup errors, and retain failure
-exit statuses. Raw `command make` can still print its own outer error line.
+These shell integrations suppress redundant GNU Make recipe-error lines, not
+native diagnostics or useful Make setup errors, and retain failure exit statuses.
+Raw `command make` can still print its own outer error line.
 
 Before running any host-only command, leave the container shell:
 
@@ -556,17 +555,18 @@ PHP container; subsequent project targets forward into it, while `make ci-stop`
 runs on the host:
 
 ```bash
-bash scripts/make/make.sh ci-start
-bash scripts/make/make.sh install
-bash scripts/make/make.sh tool-versions
-bash scripts/make/make.sh composer-validate
-bash scripts/make/make.sh check-skills
-bash scripts/make/make.sh ci-stop
+make ci-start
+make install
+make tool-versions
+make composer-validate
+make check-skills
+make ci-stop
 ```
 
-CI uses the launcher explicitly to filter both host and nested container Make
-errors. In workflows, put `bash scripts/make/make.sh ci-stop` in an `always()` step
-so failed checks do not skip cleanup. Keep CI setup separate from a running
+The actual workflows use the repository launcher internally to filter both host
+and nested container Make errors. Keep the `ci-stop` cleanup step under
+`always()` so failed checks do not skip cleanup; the sequential example alone
+does not guarantee cleanup after failure. Keep CI setup separate from a running
 local development stack; both use the same Compose PHP service.
 
 The host Make targets pass your UID and GID to Compose. For IDE Dev Container
@@ -797,12 +797,17 @@ performed. Internal next-minor preparation is not exposed by this target.
 [Direct diagnostics](../scripts/README.md#command-status-output).
 
 To hide GNU Make's redundant recipe error-location lines without hiding command
-diagnostics or changing the failure exit status, use the optional launcher from
-the repository root on the Docker host with services running or inside the PHP
-development container:
+diagnostics or changing the failure exit status, open an integrated shell from
+the repository root on the Docker host with the PHP development service running:
 
 ```bash
-bash scripts/make/make.sh check-skills
+make bash
+```
+
+Then run the check from the repository root inside that container:
+
+```bash
+make check-skills
 ```
 
 Direct `make` continues to print its own recipe error lines unless the shell

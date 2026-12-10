@@ -428,12 +428,11 @@ Native-tool examples use the same controls, from the repository root on the
 Docker host with development services running:
 
 ```bash
-bash scripts/make/make.sh phpcs COLOR=always
-bash scripts/make/make.sh phpcs COLOR=never
-bash scripts/make/make.sh phpcs COLOR=always NO_COLOR=1
+make phpcs COLOR=always
+make phpcs COLOR=never
+make phpcs COLOR=always NO_COLOR=1
 ```
 
-For cleaner failure output, use `bash scripts/make/make.sh` instead of `make`.
 Development-image Bash and Fish startup automatically load the repository's Make
 function, including ordinary Docker and IDE terminal sessions. The function
 filters every target at the repository root and uses normal Make elsewhere. Bash
@@ -446,8 +445,8 @@ shared services are rebuilt or restarted automatically. From the repository root
 on the Docker host, when it is safe to recreate your development services:
 
 ```bash
-bash scripts/make/make.sh stop
-bash scripts/make/make.sh daemon-build
+make stop
+make daemon-build
 ```
 
 For immediate use without recreating services, enter with `make bash`
@@ -461,13 +460,20 @@ The launcher removes only GNU Make's redundant recipe error-location lines
 (including recursive Make lines). It preserves `[FAIL]`, native diagnostics,
 stdout, and Make's original exit status. Missing targets, Makefile syntax
 errors, and other Make diagnostics remain visible. Raw outer `make` invocations
-still print their own recipe-error lines; use this launcher or shell integration
-to filter them too. Run from the repository root, inside the PHP development
-container or on the Docker host with development services running:
+still print their own recipe-error lines unless shell integration is active.
+
+For filtered output without recreating services, open an integrated shell from
+the repository root on the Docker host with the PHP development service running:
 
 ```bash
-bash scripts/make/make.sh check-skills
-bash scripts/make/make.sh lint-workflows COLOR=always
+make bash
+```
+
+Then run the relevant command from the repository root inside the container:
+
+```bash
+make check-skills
+make lint-workflows COLOR=always
 ```
 
 The launcher does not add result messages to unmigrated targets or change their
@@ -513,9 +519,9 @@ functions --erase make
 command make check-skills
 ```
 
-Central host forwarding invokes `php bash scripts/make/make.sh`, so container-side
-Make recipe-error lines are filtered even when the host uses raw Make. Filtering
-the host's outer line still requires the launcher or a shell function. CI Make
+Central host forwarding invokes the repository launcher, so container-side Make
+recipe-error lines are filtered even when the host uses raw Make. Filtering the
+host's outer line still requires the launcher or a shell function. CI Make
 commands in `main.yml` and the shared PHP bootstrap use the launcher explicitly
 on the runner host. This preserves native diagnostics, annotations, stdout, exit
 policies, and existing job gates without installing a global replacement for
@@ -731,12 +737,6 @@ make help HELP_COMPACT=1
 make help GROUP=quality HELP_COMPACT=1
 ```
 
-For implementation-level help-renderer diagnostics from either environment:
-
-```bash
-HELP_COMPACT=1 bash scripts/make/make-help.sh quality
-```
-
 From the repository root on the Docker host (no running services required):
 
 ```bash
@@ -746,8 +746,7 @@ make help GROUP=docker COLOR=never
 ```
 
 Available groups, in display order, are `lifecycle`, `setup`, `information`,
-`tests`, `quality`, `checks`, `reports`, and `docker`. Direct script callers can
-use `bash scripts/make/make-help.sh quality` from the same working directory.
+`tests`, `quality`, `checks`, `reports`, and `docker`.
 
 Information commands retain their native stdout content: configuration JSON,
 statistics tables, license counts, application/version information, and
