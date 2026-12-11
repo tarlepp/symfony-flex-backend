@@ -346,8 +346,8 @@ checker exit code. Other exit codes still fail Make.
 `make check-action-updates-strict` checks both Actions and tools;
 `make check-workflow-tool-updates` checks only tools. Both fail for updates
 (checker exit 1), discovery/lookup failures (exit 2), or any other nonzero checker
-exit. Make translates recipe failures to its own nonzero status, so use the
-direct invocation below when the exact checker status is needed.
+exit. Make translates recipe failures to its own nonzero status; read the
+checker diagnostics to distinguish updates from incomplete checks.
 
 Failed GitHub lookups show whether the command timed out (10 seconds for Action
 lookups, 20 seconds for tools) or failed with a Git exit status and diagnostic.
