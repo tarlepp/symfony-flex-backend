@@ -24,6 +24,7 @@
 #     - `.github/workflows/symfony-recipe-updates.yml`.
 #
 
+import html
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -42,9 +43,10 @@ ALLOWED = ("config/", "src/", "tests/", "migrations/", "public/", "templates/", 
 
 
 class RecipeConflict(RuntimeError):
-    def __init__(self, data, message):
+    def __init__(self, data, message, files=None):
         super().__init__(message)
         self.data = data
+        self.files = files if files is not None else []
 
 
 def run(*args, check=True, **kwargs):
@@ -185,7 +187,13 @@ def update_one(package, phar, include_untracked):
             print(details, flush=True)
 
         if include_untracked:
-            raise RecipeConflict(data, f"{package} has conflicts")
+            output = checked("git", "diff", "--name-only", "--diff-filter=U", "-z")
+            conflict_files = sorted(set(filter(None, output.split("\0"))))
+
+            if any(path not in paths or not path.isprintable() for path in conflict_files):
+                raise RuntimeError(f"Unexpected conflicted paths for {package}; review the checkout")
+
+            raise RecipeConflict(data, f"{package} has conflicts", conflict_files)
 
         status = run("git", "status", "--short", "--untracked-files=no", check=False)
         if status.returncode:
@@ -195,7 +203,7 @@ def update_one(package, phar, include_untracked):
         except RuntimeError as error:
             raise RuntimeError(f"{package} has conflicts; {error}") from error
         prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stderr) else ("", "")
-        files = format_file_rows(entries, sys.stderr) if entries else "  No tracked changes reported."
+        files = format_file_rows(entries, sys.stderr, highlight_unmerged=True) if entries else "  No tracked changes reported."
         has_unmerged = any(state == "unmerged" for _, state, _ in entries)
         resolution = (
             "Resolve unmerged files, preserving customizations and removing conflict markers.\n"
@@ -274,15 +282,19 @@ def composer_phar(directory):
     return phar
 
 
-def format_file_rows(entries, stream):
+def format_file_rows(entries, stream, highlight_unmerged=False):
     prefix, reset = ("\033[34m", "\033[0m") if use_color(stream) else ("", "")
     status_width = max(len(status) for _, status, _ in entries)
     location_width = max(len(location) for _, _, location in entries)
 
-    return "\n".join(
-        f"  {prefix}{status.ljust(status_width)}{reset}  {location.ljust(location_width)}  {path}"
-        for path, status, location in sorted(entries)
-    )
+    rows = []
+
+    for path, status, location in sorted(entries):
+        red = "\033[31m" if prefix and highlight_unmerged and status == "unmerged" else ""
+        path_reset = reset if red else ""
+        rows.append(f"  {prefix}{status.ljust(status_width)}{reset}  {location.ljust(location_width)}  {red}{path}{path_reset}")
+
+    return "\n".join(rows)
 
 
 def parse_status_rows(status):
@@ -445,6 +457,7 @@ def prepare():
                             "name": error.data["name"],
                             "old_ref": error.data["old_ref"],
                             "new_ref": error.data["new_ref"],
+                            "files": error.files,
                         })
                         print(f"{package} has conflicts; continuing with other recipes.", flush=True)
                         continue
@@ -477,10 +490,19 @@ def prepare():
     summary = "\n".join(
         f"* `{item['name']}`: `{item['old_ref']}` → `{item['new_ref']}`" for item in completed
     )
+    conflict_summary = ""
+
+    if conflicts:
+        conflict_summary = "\n\n**Conflicted recipes excluded from this PR:**\n"
+        for item in conflicts:
+            files = ", ".join(f"<code>{html.escape(path)}</code>" for path in item["files"])
+            conflict_summary += f"\n* `{item['name']}`: {files or 'No unmerged paths reported; inspect the workflow run.'}"
+        conflict_summary += "\n\nSeparate issues track these conflicts; resolve them outside this PR."
+
     template = template.replace(
         "* Describe the change\n* Explain why it is needed",
         f"Update installed Symfony Flex recipes. Review upstream changes and project customizations.\n\n{summary}"
-        "\n\nNormal PR CI has not yet run.",
+        f"{conflict_summary}\n\nNormal PR CI has not yet run.",
     )
     (REPORT / "pr.md").write_text(template)
     (REPORT / "recipes.json").write_text(json.dumps(completed, indent=2) + "\n")

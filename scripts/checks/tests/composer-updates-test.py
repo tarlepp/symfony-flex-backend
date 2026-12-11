@@ -1535,7 +1535,7 @@ with (
         def update(package, phar, include_untracked):
             data = dict(self.data, name=package)
             if package != "vendor/second":
-                raise self.module.RecipeConflict(data, "conflict")
+                raise self.module.RecipeConflict(data, "conflict", ["config/a<&.yaml"])
             return data, {"symfony.lock"}
 
         with (
@@ -1551,8 +1551,12 @@ with (
 
         conflicts = json.loads(Path("build/recipe-updates/conflicts.json").read_text())
         self.assertEqual([item["name"] for item in conflicts], ["vendor/first", "vendor/third"])
+        self.assertEqual(conflicts[0]["files"], ["config/a<&.yaml"])
         self.assertEqual(sum("cherry-pick" in call for call in calls), 1)
-        self.assertIn("vendor/second", Path("build/recipe-updates/pr.md").read_text())
+        body = Path("build/recipe-updates/pr.md").read_text()
+        self.assertIn("vendor/second", body)
+        self.assertIn("**Conflicted recipes excluded from this PR:**", body)
+        self.assertIn("`vendor/first`: <code>config/a&lt;&amp;.yaml</code>", body)
 
     def test_isolated_git_attempts_import_only_clean_changes(self):
         Path(".github").mkdir()
@@ -1697,6 +1701,16 @@ with (
             "    git diff --cached\n"
             "[FAIL] Update one Symfony recipe (exit 1)\n"
         ))
+        for color, no_color, highlight in (("always", "", True), ("always", "1", False)):
+            with self.subTest(color=color, no_color=no_color):
+                result = subprocess.run(
+                    result.args,
+                    env=dict(environment, COLOR=color, NO_COLOR=no_color),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual("\033[31mconfig/example.yaml\033[0m" in result.stdout, highlight)
+                self.assertNotIn("\033[31msymfony.lock", result.stdout)
 
     def test_conflict_guidance_handles_missing_unmerged_paths_and_color(self):
         Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))
@@ -1718,6 +1732,40 @@ with (
                 self.assertIn(f"{prefix}Changed files:{reset}", str(error.exception))
                 self.assertIn("No unmerged files reported; inspect the changes and Flex diagnostics.", str(error.exception))
 
+    def test_conflict_paths_are_highlighted_only_when_color_enabled(self):
+        entries = [("config/example.yaml", "unmerged", "UU"), ("symfony.lock", "modified", "staged")]
+        for color, no_color, red in (("always", "", True), ("never", "", False), ("always", "1", False)):
+            with self.subTest(color=color, no_color=no_color), mock.patch.dict(
+                os.environ, {"COLOR": color, "NO_COLOR": no_color},
+            ):
+                output = self.module.format_file_rows(entries, io.StringIO(), highlight_unmerged=True)
+                self.assertIn(
+                    f"{chr(27) + '[31m' if red else ''}config/example.yaml{chr(27) + '[0m' if red else ''}",
+                    output,
+                )
+                self.assertNotIn("\033[31msymfony.lock", output)
+
+    def test_ci_conflict_records_only_verified_unmerged_paths(self):
+        Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))
+        log = "The recipe was updated but with one or more conflicts."
+        for output, expected in (("config/example.yaml\0", ["config/example.yaml"]), ("", []),
+                                 ("config/unknown.yaml\0", None)):
+            with (
+                self.subTest(output=output),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, {"config/example.yaml"})),
+                mock.patch.object(self.module, "run", return_value=subprocess.CompletedProcess([], 0, log, "")),
+                mock.patch.object(self.module, "checked", return_value=output),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+                self.assertRaises(RuntimeError) as error,
+            ):
+                self.module.update_one("vendor/package", Path("/tmp/composer"), True)
+            if expected is None:
+                self.assertNotIsInstance(error.exception, self.module.RecipeConflict)
+                self.assertIn("Unexpected conflicted paths", str(error.exception))
+            else:
+                self.assertIsInstance(error.exception, self.module.RecipeConflict)
+                self.assertEqual(vars(error.exception)["files"], expected)
+
     def test_issue_phase_creates_refreshes_and_rejects_bad_inputs(self):
         report = Path("build/recipe-updates")
         report.mkdir(parents=True)
@@ -1733,26 +1781,32 @@ if "--paginate" in args:
 elif os.environ.get("FAIL_API"):
     sys.exit(1)
 else:
+    pathlib.Path(os.environ["PAYLOAD"]).write_text(pathlib.Path(args[args.index("--input") + 1]).read_text())
     print("{}")
 """)
         gh.chmod(0o755)
         calls = Path("calls").resolve()
-        package = {"name": "vendor/package", "old_ref": "a" * 40, "new_ref": "b" * 40}
+        payload = Path("payload").resolve()
+        package = {"name": "vendor/package", "old_ref": "a" * 40, "new_ref": "b" * 40,
+                   "files": ["config/a<&.yaml"]}
         marker = hashlib.sha256(b"master\0vendor/package").hexdigest()
         issue = {"number": 17, "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
         environment = dict(
             os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
             GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
-            CALLS=str(calls), GH_TOKEN="test-token",
+            CALLS=str(calls), PAYLOAD=str(payload), GH_TOKEN="test-token",
         )
 
         for data, pages, fail_api, expected, method in (
             ([], [], False, 0, None),
             ([package], [[], []], False, 0, "POST"),
+            ([dict(package, files=[])], [[]], False, 0, "POST"),
             ([package], [[], [issue]], False, 0, "PATCH"),
             ([package], [[issue, issue]], False, 1, None),
             ([package, package], [], False, 1, None),
             ([dict(package, name="bad name")], [], False, 1, None),
+            ([dict(package, files=["config/a\ninjected"])], [], False, 1, None),
+            ([dict(package, files="bad")], [], False, 1, None),
             ([package], {}, False, 1, None),
             ([package], [[]], True, 1, "POST"),
         ):
@@ -1770,6 +1824,13 @@ else:
                 self.assertEqual([args[args.index("--method") + 1] for args in writes], [method] if method else [])
                 if method == "PATCH":
                     self.assertIn("repos/owner/repo/issues/17", writes[0])
+                if method and not fail_api:
+                    body = json.loads(payload.read_text())["body"]
+                    self.assertIn("**Files requiring manual resolution:**", body)
+                    if data[0]["files"]:
+                        self.assertIn("<code>config/a&lt;&amp;.yaml</code>", body)
+                    else:
+                        self.assertIn("No unmerged paths reported", body)
 
     def test_workflow_uses_scoped_credentials_and_verifies_before_publication(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())

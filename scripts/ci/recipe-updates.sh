@@ -35,7 +35,9 @@ case "${1:-}" in
         jq -e 'type == "array" and (map(.name) | length == (unique | length)) and all(.[];
             (.name | type == "string" and test("^[a-z0-9_.-]+/[a-z0-9_.-]+$")) and
             (.old_ref | type == "string" and test("^[a-f0-9]{40,64}$")) and
-            (.new_ref | type == "string" and test("^[a-f0-9]{40,64}$")))' \
+            (.new_ref | type == "string" and test("^[a-f0-9]{40,64}$")) and
+            (.files | type == "array" and (length == (unique | length)) and all(.[];
+                type == "string" and length > 0 and (test("[[:cntrl:]]") | not))))' \
             "$report/conflicts.json" > /dev/null
 
         if [[ $(jq 'length' "$report/conflicts.json") -eq 0 ]]; then
@@ -67,6 +69,15 @@ case "${1:-}" in
                 printf "The Symfony Flex recipe update for \`%s\` has conflicts and needs manual review.\n\n" "$package"
                 printf 'Base branch (JSON string): %s\n\n' "$(jq -Rn --arg branch "$BASE_BRANCH" '$branch')"
                 printf 'Latest workflow run: %s\n\n' "$UPDATE_RUN_URL"
+                printf '**Files requiring manual resolution:**\n\n'
+                jq -r --arg package "$package" '
+                    .[] | select(.name == $package) | .files |
+                    if length == 0 then
+                        "No unmerged paths reported; inspect the workflow run."
+                    else
+                        .[] | "* <code>\(. | @html)</code>"
+                    end' "$report/conflicts.json"
+                printf '\n'
                 printf 'Review the affected files and resolve conflicts locally. Flex may stage partial changes.\n\n'
                 printf "\`\`\`bash\nmake recipe-update RECIPE=%s\n\`\`\`\n\n" "$package"
                 printf 'This issue is refreshed by automation. Keep review notes in comments.\n'
