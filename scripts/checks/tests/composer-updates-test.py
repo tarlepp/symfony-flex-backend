@@ -1153,6 +1153,8 @@ class RecipeUpdatesTest(unittest.TestCase):
                     "  git status\n"
                     "  git diff --cached\n"
                     "  git diff\n"
+                    f"\n{prefix}Suggested commit message (after review):{reset}\n"
+                    "  Chore(deps): Update vendor/package recipe\n"
                 ))
 
     def test_local_summary_through_output_wrapper(self):
@@ -1201,6 +1203,9 @@ with (
             "    git status\n"
             "    git diff --cached\n"
             "    git diff\n"
+            "\n"
+            "  Suggested commit message (after review):\n"
+            "    Chore(deps): Update vendor/package recipe\n"
             "[OK] Update one Symfony recipe\n"
         ))
 
@@ -1258,6 +1263,31 @@ with (
 
                 self.assertIn("Updating recipe: vendor/package", output.getvalue())
                 self.assertIn("Upstream detail: review configuration", output.getvalue())
+
+    def test_updating_recipe_name_color_policy(self):
+        before = {"vendor/package": {"recipe": {"ref": "a" * 40}}}
+        after = {"vendor/package": {"recipe": {"ref": "b" * 40}}}
+        lock = Path("symfony.lock")
+
+        for color, no_color, highlight in (("always", "", True), ("never", "", False), ("always", "1", False)):
+            lock.write_text(json.dumps(before))
+
+            def execute(*args, **kwargs):
+                lock.write_text(json.dumps(after))
+                return subprocess.CompletedProcess(args, 0, "", "")
+
+            with (
+                self.subTest(color=color, no_color=no_color),
+                mock.patch.dict(os.environ, {"COLOR": color, "NO_COLOR": no_color}),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, {"config/example.yaml"})),
+                mock.patch.object(self.module, "run", side_effect=execute),
+                mock.patch.object(self.module, "changes", return_value={"symfony.lock"}),
+                mock.patch.object(self.module, "checked", return_value=""),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                self.module.update_one("vendor/package", Path("/tmp/composer.phar"), False)
+                prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+                self.assertEqual(stdout.getvalue(), f"Updating recipe: {prefix}vendor/package{reset}\n")
 
     def test_interactive_selection_updates_only_selected_recipe(self):
         packages = ["vendor/first", "vendor/second"]

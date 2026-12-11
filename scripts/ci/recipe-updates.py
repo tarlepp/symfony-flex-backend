@@ -153,7 +153,8 @@ def update_one(package, phar, include_untracked):
         raise RuntimeError(f"Recipe baseline changed during inspection for {package}")
 
     if not include_untracked:
-        print(f"Updating recipe: {package}", flush=True)
+        prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stdout) else ("", "")
+        print(f"Updating recipe: {prefix}{package}{reset}", flush=True)
 
     result = run(
         "composer", "recipes:update", package, "--no-interaction", "--no-ansi",
@@ -306,7 +307,9 @@ def update_local(package):
             f"\n{prefix}Review changes:{reset}\n"
             "  git status\n"
             "  git diff --cached\n"
-            "  git diff"
+            "  git diff\n"
+            f"\n{prefix}Suggested commit message (after review):{reset}\n"
+            f"  Chore(deps): Update {package} recipe"
         )
 
 
