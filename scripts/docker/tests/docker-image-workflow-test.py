@@ -98,10 +98,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
         for name in (
             "sync-doctrine-mariadb.sh", "sync-ci-mariadb.sh",
             "prepare-php-minor-pr.sh", "prepare-image-update-pr.sh",
-            "select-maintenance-pr-auth.sh", "check-image-pin-recovery.sh",
+            "select-maintenance-pr-auth.sh",
             "php-minor-pr-outcome.sh", "image-update-overview.sh",
         ):
             (self.root / "scripts/docker" / name).write_bytes((ROOT / "scripts/docker" / name).read_bytes())
+
+        (self.root / "scripts/ci/check-maintenance-pr-recovery.sh").write_bytes(
+            (ROOT / "scripts/ci/check-maintenance-pr-recovery.sh").read_bytes(),
+        )
 
         (self.root / "scripts/docker/docker-image-digest-summary.py").write_text(
             (ROOT / "scripts/docker/docker-image-digest-summary.py").read_text(),
@@ -162,10 +166,6 @@ class DockerImageWorkflowTest(unittest.TestCase):
             WORKFLOW,
         )
         self.assertIn("cancel-in-progress: false", WORKFLOW)
-        self.assertIn(
-            "if: ${{ github.event_name != 'workflow_run' && github.ref_type == 'branch' }}",
-            WORKFLOW,
-        )
         self.assertNotIn("pull_request_target", WORKFLOW)
         self.assertIn("persist-credentials: false", WORKFLOW)
         self.assertIn("if: ${{ always() }}", step(WORKFLOW, "Log out of Docker Hub"))
@@ -177,7 +177,8 @@ class DockerImageWorkflowTest(unittest.TestCase):
         jobs = yaml.safe_load(WORKFLOW)["jobs"]
         readiness = jobs["php-minor-readiness"]
 
-        self.assertNotIn("needs", readiness)
+        self.assertEqual(readiness["needs"], ["pin-recovery"])
+        self.assertIn("needs.pin-recovery.outputs.repair == 'true'", readiness["if"])
         self.assertEqual(jobs["update"]["needs"], ["php-minor-readiness", "pin-recovery"])
         self.assertEqual(readiness["permissions"], {"contents": "read", "issues": "write"})
         self.assertIn(
@@ -192,25 +193,44 @@ class DockerImageWorkflowTest(unittest.TestCase):
             jobs["pin-recovery"]["outputs"]["repair"],
             "${{ steps.detect.outputs.repair }}",
         )
+        self.assertEqual(
+            jobs["pin-recovery"]["outputs"]["branch"],
+            "${{ steps.detect.outputs.branch }}",
+        )
         self.assertIn(
             "github.event.workflow_run.head_branch, 'chore(docker)/image-updates-'",
             jobs["pin-recovery"]["if"],
         )
+        self.assertIn(
+            "github.event.workflow_run.head_branch, 'chore(docker)/php-minor-'",
+            jobs["pin-recovery"]["if"],
+        )
         self.assertEqual(
             jobs["pin-recovery"]["steps"][1]["run"],
-            "bash scripts/docker/check-image-pin-recovery.sh",
+            "bash scripts/ci/check-maintenance-pr-recovery.sh",
         )
         self.assertEqual(
             jobs["pin-recovery"]["steps"][0]["with"]["ref"],
             "${{ github.event.repository.default_branch }}",
         )
         details = next(item for item in jobs["update"]["steps"] if item.get("id") == "details")
+        image_pr = next(item for item in jobs["update"]["steps"] if item.get("id") == "pull-request")
+        minor_pr = next(item for item in readiness["steps"] if item.get("id") == "minor-pr")
         self.assertEqual(
             details["env"]["PIN_RECOVERY"],
             "${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.repair == 'true' }}",
         )
+        self.assertEqual(
+            image_pr["with"]["branch"],
+            "${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
+        )
+        self.assertEqual(
+            minor_pr["with"]["branch"],
+            "${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.minor-details.outputs.branch }}",
+        )
         self.assertEqual(readiness["steps"][1]["with"], {
-            "ref": "${{ github.ref_name }}", "persist-credentials": False,
+            "ref": "${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
+            "persist-credentials": False,
         })
         self.assertEqual(readiness["steps"][2]["run"],
                          "bash scripts/ci/standalone-workflow-steps.sh php-minor-readiness")
@@ -235,7 +255,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertNotIn("github.token", steps["minor-pr"]["with"]["token"])
         self.assertNotIn("docker/mariadb", steps["minor-pr"]["with"]["add-paths"])
 
-    def test_pin_recovery_only_selects_failed_checks_for_bot_maintenance_prs(self):
+    def test_recovery_selects_any_failed_ci_for_bot_maintenance_prs(self):
         executable = self.root / "bin/gh"
         executable.parent.mkdir()
         executable.write_text(textwrap.dedent("""\
@@ -251,12 +271,6 @@ class DockerImageWorkflowTest(unittest.TestCase):
                         --arg base "$GH_STUB_PR_BASE" \\
                         '{state:$state,user:{type:$user_type},head:{ref:$branch,repo:{full_name:$repository}},base:{ref:$base}}'
                     ;;
-                "repos/${GITHUB_REPOSITORY}/actions/runs/${WORKFLOW_RUN_ID}/jobs?per_page=100")
-                    jq -cn \\
-                        --arg name "$GH_STUB_JOB_NAME" \\
-                        --arg conclusion "$GH_STUB_JOB_CONCLUSION" \\
-                        '{jobs:[{name:$name,conclusion:$conclusion}]}'
-                    ;;
                 *)
                     printf 'Unexpected GitHub API endpoint: %s\\n' "$2" >&2
                     exit 1
@@ -264,15 +278,40 @@ class DockerImageWorkflowTest(unittest.TestCase):
             esac
         """))
         executable.chmod(0o755)
-        script_path = self.root / "scripts/docker/check-image-pin-recovery.sh"
+        script_path = self.root / "scripts/ci/check-maintenance-pr-recovery.sh"
         cases = (
-            ("failed pin verification", {}, "true"),
-            ("another failed check", {"GH_STUB_JOB_NAME": "PHPUnit tests"}, "false"),
-            ("successful pin verification", {"GH_STUB_JOB_CONCLUSION": "success"}, "false"),
+            ("failed CI run", {}, "true"),
+            ("successful CI run", {"WORKFLOW_RUN_CONCLUSION": "success"}, "false"),
             ("human-authored PR", {"GH_STUB_PR_USER_TYPE": "User"}, "false"),
             ("closed PR", {"GH_STUB_PR_STATE": "closed"}, "false"),
             ("PR targets another branch", {"GH_STUB_PR_BASE": "release"}, "false"),
             ("PR uses a fork", {"GH_STUB_PR_REPOSITORY": "fork/symfony-flex-backend"}, "false"),
+            (
+                "PHP minor PR",
+                {
+                    "WORKFLOW_RUN_HEAD_BRANCH": "chore(docker)/php-minor-0123456789abcdef",
+                    "GH_STUB_PR_BRANCH": "chore(docker)/php-minor-0123456789abcdef",
+                },
+                "true",
+            ),
+            (
+                "Composer update PR",
+                {
+                    "RECOVERY_BRANCH_PATTERN": r"^chore\(deps\)/composer-updates-[a-f0-9]{16}$",
+                    "WORKFLOW_RUN_HEAD_BRANCH": "chore(deps)/composer-updates-0123456789abcdef",
+                    "GH_STUB_PR_BRANCH": "chore(deps)/composer-updates-0123456789abcdef",
+                },
+                "true",
+            ),
+            (
+                "CVE remediation PR",
+                {
+                    "RECOVERY_BRANCH_PATTERN": r"^fix\(deps\)/cve-[a-f0-9]{40}$",
+                    "WORKFLOW_RUN_HEAD_BRANCH": f"fix(deps)/cve-{'a' * 40}",
+                    "GH_STUB_PR_BRANCH": f"fix(deps)/cve-{'a' * 40}",
+                },
+                "true",
+            ),
             (
                 "unrelated branch",
                 {"WORKFLOW_RUN_HEAD_BRANCH": "feature/other"},
@@ -294,8 +333,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
                     WORKFLOW_RUN_HEAD_BRANCH="chore(docker)/image-updates-0123456789abcdef",
                     WORKFLOW_RUN_HEAD_REPOSITORY="tarlepp/symfony-flex-backend",
                     WORKFLOW_RUN_PR_NUMBER="42",
-                    GH_STUB_JOB_NAME="Verify Docker base image pins (multi-platform)",
-                    GH_STUB_JOB_CONCLUSION="failure",
+                    RECOVERY_BRANCH_PATTERN=r"^chore\(docker\)/(image-updates|php-minor)-[a-f0-9]{16}$",
                     GH_STUB_PR_STATE="open",
                     GH_STUB_PR_USER_TYPE="Bot",
                     GH_STUB_PR_BRANCH="chore(docker)/image-updates-0123456789abcdef",
@@ -309,7 +347,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.output.read_text().splitlines(), [f"repair={expected}"])
+                expected_output = [f"repair={expected}"]
+                if expected == "true":
+                    expected_output.append(f"branch={environment['WORKFLOW_RUN_HEAD_BRANCH']}")
+
+                self.assertEqual(self.output.read_text().splitlines(), expected_output)
 
     def php_minor_fixture(self):
         """Prepare local registry and Docker stand-ins for the readiness check."""
@@ -1644,7 +1686,10 @@ class DockerImageWorkflowTest(unittest.TestCase):
             "base: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
             pr,
         )
-        self.assertIn("branch: ${{ steps.details.outputs.branch }}", pr)
+        self.assertIn(
+            "branch: ${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
+            pr,
+        )
         self.assertNotIn("branch-suffix:", pr)
         # Always invoke the action: it owns existing-PR reconciliation on no diff.
         self.assertNotIn("if:", pr)

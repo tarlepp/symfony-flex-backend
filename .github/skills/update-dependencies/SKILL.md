@@ -79,7 +79,10 @@ boundaries or rewrite executable scripts for a routine package update. Tools are
 validated and committed separately before application updates. Generated PRs
 contain only Composer manifests/lockfiles, preserve the PR template and leave
 application verification to normal PR CI. Never describe preparation as final
-validation. One branch-scoped consolidated issue tracks stable major candidates,
+validation. If core CI fails on an open, same-repository bot-generated Composer
+update PR targeting the default branch, the workflow reruns package discovery
+from trusted default-branch code and refreshes the same PR without checking out
+or executing PR code. One branch-scoped consolidated issue tracks stable major candidates,
 not individual issues per package; its bot-managed body is refreshed before
 resolution. Keep this policy generic rather than pinning package names/versions.
 

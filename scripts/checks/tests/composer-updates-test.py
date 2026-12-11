@@ -39,6 +39,53 @@ WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/composer-updates.yml").read
 
 
 class ComposerUpdatesTest(unittest.TestCase):
+    def test_ci_failure_recovery_is_scoped_to_trusted_generated_prs(self):
+        recovery = WORKFLOW["jobs"]["recovery"]
+        update = WORKFLOW["jobs"]["update"]
+        update_steps = {step.get("id"): step for step in update["steps"]}
+        recovery_checkout = next(
+            step for step in recovery["steps"] if step.get("name") == "Check out the trusted default branch"
+        )
+        update_checkout = next(
+            step for step in update["steps"] if step.get("name") == "Check out the selected branch"
+        )
+
+        self.assertIn("  workflow_run: # zizmor: ignore[dangerous-triggers]", (
+            ROOT / ".github/workflows/composer-updates.yml"
+        ).read_text())
+        self.assertEqual(recovery["permissions"], {
+            "actions": "read", "contents": "read", "pull-requests": "read",
+        })
+        self.assertEqual(recovery["outputs"], {
+            "repair": "${{ steps.detect.outputs.repair }}",
+            "branch": "${{ steps.detect.outputs.branch }}",
+        })
+        self.assertEqual(
+            recovery_checkout["with"]["ref"],
+            "${{ github.event.repository.default_branch }}",
+        )
+        self.assertEqual(
+            recovery["steps"][1]["run"],
+            "bash scripts/ci/check-maintenance-pr-recovery.sh",
+        )
+        self.assertEqual(update["needs"], ["recovery"])
+        self.assertIn("needs.recovery.outputs.repair == 'true'", update["if"])
+        self.assertEqual(
+            update_checkout["with"]["ref"],
+            "${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
+        )
+        self.assertEqual(
+            update_steps["pull-request"]["with"]["base"],
+            "${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
+        )
+        self.assertEqual(
+            update_steps["pull-request"]["with"]["branch"],
+            "${{ github.event_name == 'workflow_run' && needs.recovery.outputs.branch || steps.details.outputs.branch }}",
+        )
+        self.assertNotIn("pull_request_target", (
+            ROOT / ".github/workflows/composer-updates.yml"
+        ).read_text())
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="composer-updates-")
 
@@ -664,7 +711,7 @@ if layer == os.environ["FAIL_LAYER"]:
                     self.assertFalse((self.root / "output").exists())
 
     def test_workflow_schedule_permissions_scope_and_phase_order(self):
-        self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch"})
+        self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch", "workflow_run"})
         self.assertEqual(WORKFLOW[True]["schedule"], [{"cron": "43 5 * * 1"}])
 
         job = WORKFLOW["jobs"]["update"]
@@ -675,7 +722,10 @@ if layer == os.environ["FAIL_LAYER"]:
         names = [item["name"] for item in steps]
         checkout = next(item for item in steps if item["name"] == "Check out the selected branch")
 
-        self.assertEqual(checkout["with"]["ref"], "${{ github.ref_name }}")
+        self.assertEqual(
+            checkout["with"]["ref"],
+            "${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
+        )
         self.assertFalse(checkout["with"]["persist-credentials"])
 
         check = next(item for item in steps if item["name"] == "Verify the selected commit")
