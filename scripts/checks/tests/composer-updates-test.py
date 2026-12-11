@@ -1126,8 +1126,8 @@ class RecipeUpdatesTest(unittest.TestCase):
             self.assertEqual(update.call_args.args[0], "vendor/package")
             self.assertFalse(update.call_args.args[2])
             self.assertEqual(checked.call_args_list, [
-                mock.call("git", "status", "--porcelain=v1", "--untracked-files=no"),
-                mock.call("git", "status", "--porcelain=v1", "--untracked-files=no", "-z"),
+                mock.call("git", "status", "--porcelain=v1", "--no-renames", "--untracked-files=no"),
+                mock.call("git", "status", "--porcelain=v1", "--no-renames", "--untracked-files=no", "-z"),
             ])
 
     def test_local_report_lists_each_staged_and_unstaged_status(self):
