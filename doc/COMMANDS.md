@@ -426,7 +426,8 @@ inputs fail explicitly. Make statuses stay on stderr, preserving Markdown-only
 summary stdout. See [the report helper guide](../scripts/README.md#ci-test-report-processing)
 for report requirements and direct in-container debugging commands.
 
-For direct commands, open a Bash shell inside the PHP container from the host:
+From the repository root on the Docker host with the PHP development service
+running, open a Bash shell inside that container:
 
 ```bash
 make bash
@@ -444,22 +445,12 @@ user's UID and GID to your host user to avoid file-permission conflicts.
 Both entry points enable filtered Make output after normal user configuration.
 New development images also load this integration in ordinary Bash/Fish
 sessions, including IDE terminals. Rebuild the development image to install the
-startup changes; existing images/shells can use the explicit sourcing below
-without a restart. Host personal startup files and production images are not
-changed. The function applies only at the repository root, for every target; raw
-`command make` intentionally bypasses it. For an existing Bash terminal on the
-host or inside the PHP development container, enable filtering from the
-repository root:
+startup changes. For existing images or shells, the `make bash` and `make fish`
+targets load the checkout's integration in a new shell without recreating
+services. Host personal startup files and production images are not changed.
 
-```bash
-source scripts/make/make-shell.sh
-```
-
-For an existing Fish terminal in either context, use:
-
-```fish
-source scripts/make/make-shell.fish
-```
+The function applies only at the repository root, for every target; raw
+`command make` intentionally bypasses it.
 
 These shell integrations suppress redundant GNU Make recipe-error lines, not
 native diagnostics or useful Make setup errors, and retain failure exit statuses.
@@ -813,17 +804,6 @@ make check-skills
 Direct `make` continues to print its own recipe error lines unless the shell
 integration is active. Shells opened with `make bash` load that integration
 automatically, preserving the user's normal `~/.bashrc`.
-
-For an opt-in Bash session integration, run from the repository root on the
-Docker host with services running or inside the PHP development container:
-
-```bash
-source scripts/make/make-shell.sh
-make check-skills
-```
-
-The function filters Make output only in this repository's root. Disable it with
-`unset -f make`, or bypass it with `command make check-skills`.
 
 Check pinned GitHub Actions and available updates from the repository root on
 the host or inside the PHP container:
