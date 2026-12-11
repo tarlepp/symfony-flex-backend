@@ -135,7 +135,7 @@ def inspect(package, phar):
 
 def changes(include_untracked=True):
     option = "--untracked-files=all" if include_untracked else "--untracked-files=no"
-    output = checked("git", "status", "--porcelain=v1", option, "-z")
+    output = checked("git", "status", "--porcelain=v1", "--no-renames", option, "-z")
     paths = set()
 
     for item in output.split("\0"):
@@ -195,7 +195,7 @@ def update_one(package, phar, include_untracked):
 
             raise RecipeConflict(data, f"{package} has conflicts", conflict_files)
 
-        status = run("git", "status", "--short", "--untracked-files=no", check=False)
+        status = run("git", "status", "--short", "--no-renames", "--untracked-files=no", check=False)
         if status.returncode:
             raise RuntimeError(f"{package} has conflicts; unable to inspect Git status:\n{status.stderr}")
         try:
@@ -325,7 +325,7 @@ def parse_status_rows(status):
 
 
 def report_local_changes(expected):
-    output = checked("git", "status", "--porcelain=v1", "--untracked-files=no", "-z")
+    output = checked("git", "status", "--porcelain=v1", "--no-renames", "--untracked-files=no", "-z")
     statuses = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed"}
     entries = []
 
@@ -351,7 +351,7 @@ def report_local_changes(expected):
 
 
 def ensure_clean_tracked_tree():
-    status = checked("git", "status", "--porcelain=v1", "--untracked-files=no")
+    status = checked("git", "status", "--porcelain=v1", "--no-renames", "--untracked-files=no")
 
     if status:
         entries = parse_status_rows(status)
