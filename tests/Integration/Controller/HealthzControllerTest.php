@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function sprintf;
 
@@ -70,7 +71,7 @@ final class HealthzControllerTest extends KernelTestCase
         $response = new HealthzController($responseHandler, $healthzService)($request);
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
         self::assertJson($content);
         self::assertJsonStringEqualsJsonString(

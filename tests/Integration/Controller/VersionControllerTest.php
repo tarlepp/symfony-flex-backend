@@ -11,6 +11,7 @@ use App\Controller\VersionController;
 use App\Service\Version;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class VersionControllerTest extends KernelTestCase
 {
@@ -29,7 +30,7 @@ final class VersionControllerTest extends KernelTestCase
         $response = new VersionController($version)();
         $content = $response->getContent();
 
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNotFalse($content);
         self::assertJson($content);
         self::assertJsonStringEqualsJsonString('{"version": "1.0.0"}', $content);
