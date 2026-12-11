@@ -1119,18 +1119,89 @@ class RecipeUpdatesTest(unittest.TestCase):
         with (
             mock.patch.object(self.module, "checked", return_value=status),
             mock.patch("sys.stdout", output),
+            mock.patch.dict(os.environ, {"COLOR": "never"}),
         ):
             self.module.report_local_changes({
                 "config/added.yaml", "config/deleted.yaml", "config/example.yaml", "symfony.lock",
             })
 
         self.assertEqual(output.getvalue(), (
-            "Changed files:\n"
-            "  [added, staged] config/added.yaml\n"
-            "  [deleted, unstaged] config/deleted.yaml\n"
-            "  [modified, staged] config/example.yaml\n"
-            "  [modified, unstaged] config/example.yaml\n"
-            "  [modified, staged] symfony.lock\n"
+            "\nChanged files:\n"
+            "  added     staged    config/added.yaml\n"
+            "  deleted   unstaged  config/deleted.yaml\n"
+            "  modified  staged    config/example.yaml\n"
+            "  modified  unstaged  config/example.yaml\n"
+            "  modified  staged    symfony.lock\n"
+        ))
+
+    def test_local_summary_color_and_review_commands(self):
+        for color, no_color, highlight in (("always", "", True), ("never", "", False), ("always", "1", False)):
+            with (
+                self.subTest(color=color, no_color=no_color),
+                mock.patch.dict(os.environ, {"COLOR": color, "NO_COLOR": no_color}),
+                mock.patch.object(self.module, "checked", side_effect=["", "M  symfony.lock\0"]),
+                mock.patch.object(self.module, "update_one", return_value=(self.data, {"symfony.lock"})),
+                mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                self.module.update_local("vendor/package")
+                prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+                self.assertEqual(stdout.getvalue(), (
+                    f"\n{prefix}Changed files:{reset}\n"
+                    f"  {prefix}modified{reset}  staged  symfony.lock\n"
+                    f"\n{prefix}Review changes:{reset}\n"
+                    "  git status\n"
+                    "  git diff --cached\n"
+                    "  git diff\n"
+                ))
+
+    def test_local_summary_through_output_wrapper(self):
+        program = """
+import importlib.util
+from unittest import mock
+import sys
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("recipe_updates", sys.argv[1])
+assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+def update(*args):
+    print("Updating recipe: vendor/package", flush=True)
+    return {}, {"symfony.lock", "config/example.yaml"}
+with (
+    mock.patch.object(module, "checked", side_effect=["", "M  symfony.lock\\0A  config/example.yaml\\0"]),
+    mock.patch.object(module, "update_one", side_effect=update),
+    mock.patch.object(module.shutil, "which", return_value="/usr/bin/composer"),
+):
+    module.update_local("vendor/package")
+"""
+        environment = dict(
+            os.environ, COLOR="never", NO_COLOR="", PROGRESS="never",
+            OUTPUT_COMPACT_TOP_LEVEL="1", OUTPUT_RUN_GROUPED="0", OUTPUT_RUN_TARGET="",
+        )
+        result = subprocess.run(
+            [
+                "bash", str(ROOT / "scripts/output/command-output.sh"), "--run", "Update one Symfony recipe",
+                sys.executable, str(ROOT / "scripts/output/native-output.py"), "--indent",
+                "--compact-status-spacing", sys.executable, "-c", program, str(ROOT / "scripts/ci/recipe-updates.py"),
+            ],
+            env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout, (
+            "[RUN] Update one Symfony recipe\n"
+            "  Updating recipe: vendor/package\n"
+            "\n"
+            "  Changed files:\n"
+            "    added     staged  config/example.yaml\n"
+            "    modified  staged  symfony.lock\n"
+            "\n"
+            "  Review changes:\n"
+            "    git status\n"
+            "    git diff --cached\n"
+            "    git diff\n"
+            "[OK] Update one Symfony recipe\n"
         ))
 
     def test_local_report_rejects_unexpected_or_changed_status(self):
@@ -1282,12 +1353,31 @@ class RecipeUpdatesTest(unittest.TestCase):
             self.assertEqual(self.module.main(), 1)
             self.assertEqual(stderr.getvalue(), (
                 "[FAIL] Tracked changes are present; the working tree and index must be clean.\n"
-                "Changed files (index / working tree):\n"
-                "   M config/example.yaml\n"
-                "  R  old -> new\n"
-                "Review with git status and commit tracked changes before updating a recipe.\n"
+                "\nChanged files:\n"
+                "  modified  unstaged  config/example.yaml\n"
+                "  renamed   staged    old -> new\n"
+                "\nReview changes:\n"
+                "  git status\n"
+                "\nCommit tracked changes before updating a recipe.\n"
             ))
             update.assert_not_called()
+
+    def test_dirty_status_reports_conflicts_and_color(self):
+        for color, no_color, highlight in (("always", "", True), ("never", "", False), ("always", "1", False)):
+            with (
+                self.subTest(color=color, no_color=no_color),
+                mock.patch.dict(os.environ, {"COLOR": color, "NO_COLOR": no_color}),
+                mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", "vendor/package"]),
+                mock.patch.object(self.module, "checked", return_value="UU config/conflict.yaml\nMM config/example.yaml\n"),
+                mock.patch.object(self.module, "update_one") as update,
+                mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            ):
+                self.assertEqual(self.module.main(), 1)
+                blue, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+                self.assertIn(f"{blue}unmerged{reset}  UU        config/conflict.yaml", stderr.getvalue())
+                self.assertIn(f"{blue}modified{reset}  staged    config/example.yaml", stderr.getvalue())
+                self.assertIn(f"{blue}modified{reset}  unstaged  config/example.yaml", stderr.getvalue())
+                update.assert_not_called()
 
     def test_local_errors_follow_color_policy_and_ci_keeps_annotations(self):
         for color, no_color, label in (

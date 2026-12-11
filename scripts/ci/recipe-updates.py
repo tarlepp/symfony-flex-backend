@@ -221,6 +221,17 @@ def composer_phar(directory):
     return phar
 
 
+def format_file_rows(entries, stream):
+    prefix, reset = ("\033[34m", "\033[0m") if use_color(stream) else ("", "")
+    status_width = max(len(status) for _, status, _ in entries)
+    location_width = max(len(location) for _, _, location in entries)
+
+    return "\n".join(
+        f"  {prefix}{status.ljust(status_width)}{reset}  {location.ljust(location_width)}  {path}"
+        for path, status, location in sorted(entries)
+    )
+
+
 def report_local_changes(expected):
     output = checked("git", "status", "--porcelain=v1", "--untracked-files=no", "-z")
     statuses = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed"}
@@ -241,11 +252,10 @@ def report_local_changes(expected):
     if {path for path, _, _ in entries} != expected:
         raise RuntimeError("Git status changed while reporting recipe changes; review the checkout")
 
-    print("Changed files:")
-
-    for path, status, location in sorted(entries):
-        display = path if path.isprintable() else json.dumps(path)
-        print(f"  [{status}, {location}] {display}")
+    entries = [(path if path.isprintable() else json.dumps(path), status, location)
+               for path, status, location in entries]
+    prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stdout) else ("", "")
+    print(f"\n{prefix}Changed files:{reset}\n{format_file_rows(entries, sys.stdout)}")
 
 
 def update_local(package):
@@ -255,11 +265,35 @@ def update_local(package):
     status = checked("git", "status", "--porcelain=v1", "--untracked-files=no")
 
     if status:
-        files = "\n".join(f"  {line}" for line in status.rstrip("\n").splitlines())
+        labels = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed",
+                  "R": "renamed", "C": "copied", "U": "unmerged"}
+        conflicts = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
+        entries = []
+
+        for line in status.splitlines():
+            if len(line) < 4 or line[2] != " ":
+                raise RuntimeError(f"Unexpected Git status: {line!r}; review with git status")
+
+            codes, path = line[:2], line[3:]
+
+            if codes in conflicts:
+                entries.append((path, "unmerged", codes))
+                continue
+
+            for code, location in zip(codes, ("staged", "unstaged")):
+                if code != " ":
+                    entries.append((path, labels.get(code, f"status {code!r}"), location))
+
+        if not entries:
+            raise RuntimeError("Unexpected empty Git status; review with git status")
+
+        prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stderr) else ("", "")
+        files = format_file_rows(entries, sys.stderr)
         raise RuntimeError(
             "Tracked changes are present; the working tree and index must be clean.\n"
-            f"Changed files (index / working tree):\n{files}\n"
-            "Review with git status and commit tracked changes before updating a recipe."
+            f"\n{prefix}Changed files:{reset}\n{files}\n"
+            f"\n{prefix}Review changes:{reset}\n  git status\n"
+            "\nCommit tracked changes before updating a recipe."
         )
 
     with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
@@ -267,7 +301,13 @@ def update_local(package):
 
     if modified:
         report_local_changes(modified)
-        print("Review staged and unstaged changes with git status, git diff --cached, and git diff.")
+        prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stdout) else ("", "")
+        print(
+            f"\n{prefix}Review changes:{reset}\n"
+            "  git status\n"
+            "  git diff --cached\n"
+            "  git diff"
+        )
 
 
 def select_recipe():
