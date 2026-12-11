@@ -156,6 +156,12 @@ language-specific details.
     reconcile one issue per base branch on the GitHub runner. The
     [Composer workflow guide](../doc/GITHUB_WORKFLOWS.md#composer-package-updates)
     covers UI dispatch, scheduling, credentials, update policy and pending CI.
+* [Symfony recipe updater](ci/recipe-updates.py)
+  * Uses [Flex recipe inspection](ci/inspect-recipe.php) in the PHP container and
+    [checkout verification](ci/recipe-updates.sh) on the runner. CI makes runner-local
+    commits; `make recipe-update` selects one recipe and `RECIPE=vendor/package`
+    specifies one directly. Neither local mode commits. The [workflow guide](../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates)
+    describes its fail-closed boundaries and manual dispatch.
 * [Kernel-free dependency command runner](checks/check-dependencies.php)
   * Registers the existing Symfony `check-dependencies` command for Make without
     requiring application configuration or Runtime plugin initialization. Root

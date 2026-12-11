@@ -33,6 +33,22 @@ Run Composer commands from the repository root inside the PHP development
 container. From the host, open a shell with `make bash` or use
 `docker compose exec -T php composer ...`.
 
+To select one outdated recipe, or apply a named recipe using the same fail-closed
+inspection as CI, run from the repository root on the Docker host with the PHP
+service running:
+
+```bash
+make recipe-update
+make recipe-update RECIPE=vendor/package
+```
+
+The interactive menu accepts `0` to cancel. Non-interactive use requires an
+explicit `RECIPE` or a selection supplied on standard input.
+
+The command requires a clean tracked tree and stages Flex's changes; it never
+commits. A failed update can leave staged changes or conflicts for review. The
+same command also works inside the PHP development container.
+
 ```bash
 composer recipes --help
 composer recipes:update --help
@@ -51,6 +67,13 @@ version.
 
 Check the installed command help rather than assuming flags exist. In
 particular, do not invent a dry-run option for `recipes:update`.
+
+The [Symfony recipe maintenance workflow](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates)
+can propose a combined PR for installed outdated recipes. Its runner-local
+checkpoints and automated publication do not authorize staging, committing, or
+dispatching from a developer checkout. When automation stops on conflicts,
+ignored or skipped paths, protected files, or missing baselines, inspect the
+logs and handle the affected recipe manually under the safeguards below.
 
 ## Workflow [ᐞ](#table-of-contents)
 

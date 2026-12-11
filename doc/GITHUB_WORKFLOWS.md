@@ -28,6 +28,7 @@ application or publishes application images.
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
       * [Manual CVE remediation](#manual-cve-remediation)
       * [Composer package updates](#composer-package-updates)
+      * [Symfony recipe updates](#symfony-recipe-updates)
     * [Reports and artifacts](#reports-and-artifacts)
     * [Reproducing checks locally](#reproducing-checks-locally)
     * [Troubleshooting](#troubleshooting)
@@ -116,6 +117,7 @@ cross-workflow dependency on core CI.
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Weekly; CI recovery on generated PRs | Yes |
+| [Update Symfony recipes][symfony-recipe-updates] | Weekly | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -126,6 +128,7 @@ cross-workflow dependency on core CI.
 [action-updates]: ../.github/workflows/action-updates.yml
 [cve-remediation]: ../.github/workflows/cve-remediation.yml
 [composer-updates]: ../.github/workflows/composer-updates.yml
+[symfony-recipe-updates]: ../.github/workflows/symfony-recipe-updates.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new commits),
 `reopened`, `ready_for_review` and `converted_to_draft` events. Drafts skip
@@ -154,6 +157,7 @@ default branch and may be delayed; they are not exact-time guarantees.
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action/tool report |
+| Symfony recipes | Monday, 06:13 (`13 6 * * 1`) | Combined recipe PR |
 
 Core CI's schedule also runs its two aggregate gates to validate the periodic
 results. It does **not** run PHPUnit, PHP analyzers or the core image-build
@@ -1000,6 +1004,43 @@ later run can create a new issue if candidates remain. Duplicate matching open
 issues and GitHub API errors fail explicitly. Step logs and the seven-day
 `composer-update-reports` artifact retain discovery, changes and issue evidence.
 No compatible updates means no update PR, even if a major-tracking issue exists.
+
+### Symfony recipe updates [ᐞ](#table-of-contents)
+
+<a id="symfony-recipe-updates"></a>
+
+The **Update Symfony recipes** workflow runs Mondays at 06:13 UTC or can be
+dispatched on a selected branch. Dispatch is not a dry run: it can create or
+refresh one combined recipe PR using the same App or PAT credentials described
+above. It does not update Composer packages. From an authenticated Docker host:
+
+```bash
+cd /path/to/symfony-flex-backend
+gh workflow run symfony-recipe-updates.yml --ref master
+```
+
+The workflow installs locked packages without plugins or scripts, then runs Flex
+in the PHP development container. For each installed outdated recipe it compares
+the old and new recipe inputs, checks the affected paths and applies the update.
+Separate runner-local commits satisfy Flex's clean-tree requirement; all
+successful updates appear in one branch-scoped PR. The PR body identifies the
+old and new recipe references. Recipes that are not installed are not installed
+automatically.
+
+Conflicts, missing baselines, copied package files, skipped or absent files,
+ignored affected paths, unexpected changes and paths outside the allowed
+application directories stop the entire run before publication. In particular,
+workflow and AI guidance changes require manual review. Flex's own warnings are
+also blockers; see the failed step log and update the affected recipe manually
+when necessary. The workflow never uses forced installation. The selected base
+must remain unchanged until publication. CI on the resulting PR and human review
+of upstream changes, security settings and local customizations remain
+essential; a successful update is not proof of application correctness.
+
+The seven-day `symfony-recipe-update-report` artifact records successful
+preparation; failed runs retain diagnostics in their logs. This workflow does
+not automatically recover failed PR CI. Rerun it manually after investigating
+the failure. A run with no updates does not create an update PR.
 
 ## Reports and artifacts [ᐞ](#table-of-contents)
 

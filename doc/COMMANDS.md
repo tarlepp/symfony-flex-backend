@@ -615,6 +615,7 @@ composer-normalize          # Normalize composer.json
 composer-require-checker    # Check declared Composer dependencies against code
 composer-unused             # Find unused Composer packages
 composer-validate           # Validate composer.json
+recipe-update               # [OVERWRITE] Select one recipe (optional RECIPE=vendor/package)
 configuration               # Display the current application configuration
 configure-ci                # [OVERWRITE] Configure application and JWT keys
                             # (GitHub Actions only)
@@ -933,6 +934,18 @@ make daemon-build
 ### Symfony Flex recipes [ᐞ](#table-of-contents)
 
 <a id="symfony-flex-recipes"></a>
+
+From the repository root on the Docker host with the PHP development service
+running, select one installed outdated recipe or specify it directly:
+
+```bash
+make recipe-update
+make recipe-update RECIPE=vendor/package
+```
+
+The menu accepts a number or `0` to cancel. Without standard input, specify
+`RECIPE`; no recipe is selected automatically. The same commands work inside the
+PHP development container.
 
 Run these Composer commands from the repository root inside the PHP development
 container (`make bash` from the host):

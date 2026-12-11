@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Update Flex recipes locally or prepare a combined CI pull request."""
+
+#
+# Usage:
+#   On the Docker host or in the PHP development container:
+#     make recipe-update
+#     make recipe-update RECIPE=vendor/package
+#   The CI workflow calls this script without arguments inside the container.
+#
+# Details:
+#   Inspects both Flex recipe versions before each update, rejects paths that
+#   need manual review, and checkpoints each successful update for Flex.
+#   The workflow independently verifies the aggregate diff before publication.
+#
+# Effects:
+#   Flex stages one recipe locally. CI additionally commits each recipe in its
+#   ephemeral checkout and writes a PR body. Failed updates can leave changes.
+#
+# Callers:
+#   Makefile:
+#     - `recipe-update` target.
+#   GitHub Actions:
+#     - `.github/workflows/symfony-recipe-updates.yml`.
+#
+
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+REPORT = Path("build/recipe-updates")
+ROW = re.compile(r" \* ([a-z0-9_.-]+/[a-z0-9_.-]+) \((update available|recipe not installed)\)")
+NAME = re.compile(r"[a-z0-9_.-]+/[a-z0-9_.-]+")
+REF = re.compile(r"[a-f0-9]{40,64}")
+ALLOWED = ("config/", "src/", "tests/", "migrations/", "public/", "templates/", "translations/", "bin/")
+
+
+def run(*args, check=True, **kwargs):
+    return subprocess.run(args, text=True, capture_output=True, check=check, **kwargs)
+
+
+def checked(*args):
+    result = run(*args, check=False)
+
+    if result.returncode:
+        raise RuntimeError(f"Command failed: {args[0]} {args[1:]}\n{result.stdout}\n{result.stderr}")
+
+    return result.stdout
+
+
+def discover():
+    result = run("composer", "recipes", "--outdated", "--no-interaction", "--no-ansi", "--no-scripts", check=False)
+    lines = result.stdout.splitlines()
+    rows = [ROW.fullmatch(line) for line in lines if line.startswith(" * ") and "(" in line]
+
+    if result.returncode not in (0, 1) or result.stderr.strip() or any(row is None for row in rows):
+        raise RuntimeError(f"Recipe discovery failed:\n{result.stdout}\n{result.stderr}")
+
+    if result.returncode == 1 and ("Outdated recipes." not in result.stdout or not rows):
+        raise RuntimeError(f"Unexpected recipe discovery result:\n{result.stdout}\n{result.stderr}")
+
+    if result.returncode == 0 and result.stdout.strip():
+        raise RuntimeError(f"Unexpected recipe discovery result:\n{result.stdout}\n{result.stderr}")
+
+    return [row.group(1) for row in rows if row is not None and row.group(2) == "update available"]
+
+
+def inspect(package, phar):
+    environment = dict(os.environ, COMPOSER_PHAR=str(phar), XDEBUG_MODE="off")
+    result = run("php", "scripts/ci/inspect-recipe.php", package, env=environment, check=False)
+
+    if result.returncode or result.stderr.strip():
+        raise RuntimeError(f"Recipe inspection failed for {package}:\n{result.stdout}\n{result.stderr}")
+
+    data = json.loads(result.stdout)
+
+    if data["name"] != package or not REF.fullmatch(data["old_ref"]) or not REF.fullmatch(data["new_ref"]):
+        raise RuntimeError(f"Unexpected recipe references for {package}")
+
+    if data["copy_from_package"]:
+        raise RuntimeError(f"{package} copies package files and requires manual review")
+
+    paths = set()
+
+    for entry in data["paths"]:
+        path = entry["path"]
+        parts = PurePosixPath(path).parts
+
+        if (
+            not path or path != str(PurePosixPath(path)) or path.startswith("/") or ".." in parts or
+            "\n" in path or "\r" in path or
+            not (path == ".env" or path.startswith(ALLOWED))
+        ):
+            raise RuntimeError(f"Recipe path requires manual review: {path!r}")
+
+        target = Path(path)
+
+        if any(parent.is_symlink() for parent in (target, *target.parents)):
+            raise RuntimeError(f"Recipe path contains a symlink: {path}")
+
+        ignored = run("git", "check-ignore", "--no-index", "-q", "--", path, check=False)
+
+        if ignored.returncode not in (0, 1):
+            raise RuntimeError(f"Cannot check ignored path {path}: {ignored.stderr}")
+        if ignored.returncode == 0:
+            raise RuntimeError(f"Recipe changes ignored path: {path}")
+        if entry["old_present"] and not target.exists():
+            raise RuntimeError(f"Recipe changes an absent file: {path}")
+        if target.exists():
+            tracked = run("git", "ls-files", "--error-unmatch", "--", f":(literal){path}", check=False)
+
+            if tracked.returncode not in (0, 1):
+                raise RuntimeError(f"Cannot check tracked path {path}: {tracked.stderr}")
+            if tracked.returncode == 1:
+                raise RuntimeError(f"Recipe would overwrite an untracked file: {path}")
+
+        paths.add(path)
+
+    return data, paths
+
+
+def changes(include_untracked=True):
+    option = "--untracked-files=all" if include_untracked else "--untracked-files=no"
+    output = checked("git", "status", "--porcelain=v1", option, "-z")
+    paths = set()
+
+    for item in output.split("\0"):
+        if not item:
+            continue
+        if item[:2] in ("??",) or "R" in item[:2] or "C" in item[:2] or "U" in item[:2]:
+            raise RuntimeError(f"Unexpected Git status: {item}")
+        paths.add(item[3:])
+
+    return paths
+
+
+def update_one(package, phar, include_untracked):
+    data, paths = inspect(package, phar)
+
+    if data["old_ref"] == data["new_ref"]:
+        print(f"{package} is already up to date.")
+        return data, set()
+
+    before = json.loads(Path("symfony.lock").read_text())
+
+    if before.get(package, {}).get("recipe", {}).get("ref") != data["old_ref"]:
+        raise RuntimeError(f"Recipe baseline changed during inspection for {package}")
+
+    result = run(
+        "composer", "recipes:update", package, "--no-interaction", "--no-ansi",
+        "--no-scripts", "--no-changelog", check=False,
+    )
+    log = result.stdout + result.stderr
+    print(log, flush=True)
+
+    if result.returncode or re.search(
+        r"\bwarning\b|one or more conflicts|NOTE:|might need to|not updated because",
+        log, re.IGNORECASE,
+    ):
+        raise RuntimeError(f"{package} requires manual review; changes may remain in the checkout")
+
+    modified = changes(include_untracked)
+    after = json.loads(Path("symfony.lock").read_text())
+
+    if (
+        not modified <= paths | {"symfony.lock"} or
+        checked("git", "ls-files", "--unmerged") or
+        after.get(package, {}).get("recipe", {}).get("ref") != data["new_ref"] or
+        {key: value for key, value in before.items() if key != package} !=
+        {key: value for key, value in after.items() if key != package}
+    ):
+        raise RuntimeError(f"Unexpected changes or recipe reference for {package}; review the checkout")
+
+    for path in modified:
+        target = Path(path)
+
+        if any(parent.is_symlink() for parent in (target, *target.parents)):
+            raise RuntimeError(f"Recipe created a symlink: {path}")
+        if target.is_file() and any(
+            line.startswith(("<<<<<<< ", "=======", ">>>>>>> "))
+            for line in target.read_text(errors="replace").splitlines()
+        ):
+            raise RuntimeError(f"Recipe left conflict markers in {path}")
+
+    checked("git", "diff", "--check")
+    checked("git", "diff", "--cached", "--check")
+    return data, modified
+
+
+def composer_phar(directory):
+    composer = shutil.which("composer")
+
+    if composer is None:
+        raise RuntimeError("Composer is not available")
+
+    phar = Path(directory) / "composer.phar"
+    phar.symlink_to(Path(composer).resolve())
+    return phar
+
+
+def update_local(package):
+    if not NAME.fullmatch(package):
+        raise RuntimeError("Specify a recipe as vendor/package")
+    if changes(False):
+        raise RuntimeError("Tracked changes are present; review or commit them before updating a recipe")
+
+    with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
+        _, modified = update_one(package, composer_phar(directory), False)
+
+    if modified:
+        print("Review staged and unstaged changes with git status, git diff --cached, and git diff.")
+
+
+def select_recipe():
+    packages = discover()
+
+    if not packages:
+        print("No installed recipes have updates available.", flush=True)
+        return None
+
+    color = os.environ.get("COLOR", "auto")
+    highlight = not os.environ.get("NO_COLOR") and (
+        color == "always" or
+        (color == "auto" and sys.stdout.isatty() and os.environ.get("TERM") != "dumb")
+    )
+    prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+    width = len(str(len(packages)))
+
+    print("Available recipe updates:", flush=True)
+
+    for index, package in enumerate(packages, 1):
+        number = str(index)
+        print(f"  {' ' * (width - len(number))}{prefix}[{number}]{reset} {package}", flush=True)
+
+    print(f"  {' ' * (width - 1)}{prefix}[0]{reset} Cancel", flush=True)
+    choices = f"1-{len(packages)}" if len(packages) > 1 else "1"
+
+    while True:
+        print(f"Select a recipe by number ({prefix}{choices}{reset}, {prefix}0{reset} to cancel):", flush=True)
+        selection = sys.stdin.readline()
+
+        if not selection:
+            raise RuntimeError("No selection received; use RECIPE=vendor/package for non-interactive use")
+
+        selection = selection.strip()
+
+        if selection == "0":
+            print("Recipe update cancelled.", flush=True)
+            return None
+
+        if selection.isascii() and selection.isdecimal() and 1 <= int(selection) <= len(packages):
+            return packages[int(selection) - 1]
+
+        print("Invalid selection; enter a listed number or 0 to cancel.", flush=True)
+
+
+def prepare():
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("Recipe updates are restricted to the ephemeral GitHub Actions checkout")
+    if changes():
+        raise RuntimeError("Recipe update checkout is not clean")
+
+    REPORT.mkdir(parents=True, exist_ok=True)
+    packages = discover()
+    completed = []
+    with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
+        phar = composer_phar(directory)
+
+        for package in packages:
+            data, modified = update_one(package, phar, True)
+
+            if not modified:
+                continue
+
+            checked("git", "add", "--all", "--", *sorted(modified))
+            checked(
+                "git", "-c", "user.name=github-actions[bot]", "-c",
+                "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                "commit", "-m", f"Chore(deps): Update {package} recipe",
+                "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+            )
+            completed.append(data)
+
+    template = Path(".github/pull_request_template.md").read_text()
+    summary = "\n".join(
+        f"* `{item['name']}`: `{item['old_ref']}` → `{item['new_ref']}`" for item in completed
+    )
+    template = template.replace(
+        "* Describe the change\n* Explain why it is needed",
+        f"Update installed Symfony Flex recipes. Review upstream changes and project customizations.\n\n{summary}"
+        "\n\nNormal PR CI has not yet run.",
+    )
+    (REPORT / "pr.md").write_text(template)
+    (REPORT / "recipes.json").write_text(json.dumps(completed, indent=2) + "\n")
+
+
+def main():
+    try:
+        if len(sys.argv) == 1:
+            prepare()
+        elif len(sys.argv) == 3 and sys.argv[1] == "--local":
+            package = sys.argv[2] or select_recipe()
+
+            if package is not None:
+                update_local(package)
+        else:
+            raise RuntimeError("Usage: recipe-updates.py [--local vendor/package]")
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+        print(f"::error::{error}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

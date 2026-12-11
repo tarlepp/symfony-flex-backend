@@ -1,0 +1,125 @@
+name: Update Symfony recipes
+on:
+  schedule:
+    - cron: '13 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: symfony-recipe-updates-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update installed Symfony recipes
+    if: ${{ github.ref_type == 'branch' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Check out the selected branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+
+      - name: Verify the selected commit
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash scripts/ci/recipe-updates.sh check-source
+
+      - name: Select maintenance PR authentication
+        id: authentication
+        env:
+          APP_CLIENT_ID: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          UPDATE_TOKEN: ${{ secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+        run: bash scripts/docker/select-maintenance-pr-auth.sh composer-update
+
+      - name: Authenticate to Docker Hub when credentials are available
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: bash scripts/ci/ci-docker-hub-auth.sh 'Using anonymous Docker Hub requests (rate limits apply).'
+
+      - name: Bootstrap development container
+        id: bootstrap
+        uses: ./.github/actions/php-bootstrap
+        with:
+          install-dependencies: 'false'
+          print-versions: 'false'
+
+      - name: Install locked dependencies without plugins or scripts
+        run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json php composer install --no-interaction --no-plugins --no-scripts --no-progress --prefer-dist
+
+      - name: Inspect and update installed recipes
+        id: recipes
+        run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T -e GITHUB_ACTIONS=true -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off php python3 scripts/ci/recipe-updates.py
+
+      - name: Verify recipe diff and unchanged base
+        id: details
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          BASE_BRANCH: ${{ github.ref_name }}
+        run: bash scripts/ci/recipe-updates.sh verify
+
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        if: ${{ steps.details.outputs.has_updates == 'true' && steps.authentication.outputs.app == 'true' }}
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or update recipe pull request
+        id: pull-request
+        if: ${{ steps.details.outputs.has_updates == 'true' }}
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+          base: ${{ github.ref_name }}
+          branch: ${{ steps.details.outputs.branch }}
+          title: Chore(deps) - Update Symfony recipes
+          body-path: build/recipe-updates/pr.md
+
+      - name: Publish recipe report
+        if: ${{ !cancelled() && steps.recipes.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symfony-recipe-update-report
+          path: build/recipe-updates
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish update overview
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          OVERVIEW_TITLE: Symfony recipe maintenance
+          EVENT_NAME: ${{ github.event_name }}
+          PRIOR_STATUS: ${{ job.status }}
+          BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
+          RECIPES: ${{ steps.recipes.outcome || 'skipped' }}
+          PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
+        run: bash scripts/ci/recipe-update-overview.sh
+
+      - name: Diagnose PHP container failure
+        if: ${{ failure() && steps.bootstrap.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: bash scripts/ci/ci-failure-diagnostics.sh
+
+      - name: Log out of Docker Hub
+        if: ${{ always() }}
+        run: docker logout docker.io
+
+      - name: Stop PHP development container
+        if: ${{ always() && steps.bootstrap.outcome != 'skipped' }}
+        run: bash scripts/make/make.sh ci-stop

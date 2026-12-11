@@ -245,7 +245,7 @@ esac
             f"Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}",
             f"Prepare and verify action-validator {FIXTURE_TAGS['VALIDATOR']}",
             f"Prepare and verify zizmor {FIXTURE_TAGS['ZIZMOR']}",
-            "Workflow syntax and embedded shell (9 files)",
+            "Workflow syntax and embedded shell (10 files)",
             "Workflow and action security audit (zizmor)",
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",

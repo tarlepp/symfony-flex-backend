@@ -103,7 +103,7 @@ unset PROGRESS OUTPUT_PROGRESS_SHARED GITHUB_WORKFLOW DATABASE_URL CI XDEBUG_MOD
     COVERALLS_RUN_LOCALLY GITHUB_TOKEN GITHUB_ACTIONS GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_JOB \
     GITHUB_REF GITHUB_SHA GITHUB_HEAD_REF GITHUB_REPOSITORY GITHUB_EVENT_NAME GITHUB_BASE_REF \
     GITHUB_SERVER_URL GITHUB_OUTPUT DEPENDENCY_OPTIONS SHELLCHECK ACTION_FILE TOOL_PINS_FILE \
-    COMPOSER_CACHE_DIR OLD_DOCKERFILE OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE \
+    COMPOSER_CACHE_DIR OLD_DOCKERFILE RECIPE OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE \
     BASE_SHA HEAD_SHA EVENT_NAME
 
 host_make() {
@@ -236,7 +236,7 @@ for target in ci-detect-changes cache-clear cache-warmup clear clear-tools run-t
     configuration generate-jwt-keys run-tests-php run-tests-phpdbg infection phpmetrics phpcs \
     ecs ecs-fix phpinsights phplint php-parallel-lint psalm psalm-shepherd psalm-github \
     phpstan phpstan-github lint-configuration lint-yaml check-dependencies-latest \
-    check-dependencies-minor check-dependencies-patch check-licenses update update-tools \
+    check-dependencies-minor check-dependencies-patch check-licenses update update-tools recipe-update \
     install-tools local-configuration composer-normalize composer-require-checker composer-unused \
     phploc check-security check-action-updates show-action-pins show-workflow-tool-pins \
     lint-composite-action-shell check-workflow-tool-updates \
@@ -289,6 +289,23 @@ if grep -q 'old Dockerfile; literal' "$DOCKER_CALLS"; then
     echo "Old Dockerfile paths must be forwarded by name, never interpolated." >&2
     exit 1
 fi
+
+# Recipe names are forwarded by name, never interpolated into the host command.
+: > "$DOCKER_CALLS"
+host_make recipe-update RECIPE='vendor/package; literal'
+
+grep -Eq 'compose exec -T .*--env RECIPE .*php bash scripts/make/make.sh recipe-update$' "$DOCKER_CALLS"
+
+if grep -q 'vendor/package; literal' "$DOCKER_CALLS"; then
+    echo "Recipe names must be forwarded by name, never interpolated." >&2
+    exit 1
+fi
+
+# Idle progress must not overwrite interactive input.
+: > "$DOCKER_CALLS"
+PROGRESS=always host_make recipe-update
+
+grep -q 'PROGRESS=never' "$DOCKER_CALLS"
 
 # ShellCheck selection is forwarded by name, never embedded in shell source.
 : > "$DOCKER_CALLS"

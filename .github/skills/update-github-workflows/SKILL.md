@@ -67,6 +67,10 @@ replacement for their actual event filters and conditions:
   trusted refresh runs from the default branch when core CI fails on its own
   generated PR. Final application verification belongs to normal PR CI. See the
   [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
+* `.github/workflows/symfony-recipe-updates.yml`: weekly/manual combined Flex
+  recipe PRs. Preflight affected paths and block conflicts, skipped or ignored
+  files, protected paths and base movement; runner-local checkpoints are not
+  permission to commit a developer checkout. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates).
 * `scripts/ci/package-maintenance.sh`: host-side phase runner for the Composer
   and CVE workflows. Keep executable shell logic here rather than in workflow
   `run` blocks. Preserve named steps, environments, conditions, permissions and
