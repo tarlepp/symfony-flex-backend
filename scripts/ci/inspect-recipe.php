@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 /*
  * Inspect the exact Flex recipe inputs and affected paths without applying them.
@@ -37,7 +37,7 @@ $ref = $data['recipe']['ref'] ?? null;
 $version = $data['recipe']['version'] ?? null;
 
 if (!is_string($ref) || !is_string($version)) {
-    throw new RuntimeException("Recipe baseline is missing for $name");
+    throw new RuntimeException("Recipe baseline is missing for {$name}");
 }
 
 $package = $composer->getRepositoryManager()->getLocalRepository()->findPackage($name, '*')
@@ -50,7 +50,7 @@ $oldData = $downloader->getRecipes([$oldOperation]);
 $newData = $downloader->getRecipes([$newOperation]);
 
 if (!isset($oldData['manifests'][$name], $newData['manifests'][$name], $newData['locks'][$name]['recipe']['ref'])) {
-    throw new RuntimeException("Could not retrieve both recipe versions for $name");
+    throw new RuntimeException("Could not retrieve both recipe versions for {$name}");
 }
 
 $old = new Recipe(
@@ -96,6 +96,6 @@ echo json_encode([
     'old_ref' => $ref,
     'new_ref' => $new->getRef(),
     'paths' => $paths,
-    'copy_from_package' => !empty($old->getManifest()['copy-from-package'])
-        || !empty($new->getManifest()['copy-from-package']),
+    'copy_from_package' => (bool)($old->getManifest()['copy-from-package'] ?? null)
+        || (bool)($new->getManifest()['copy-from-package'] ?? null),
 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . PHP_EOL;
