@@ -1,7 +1,5 @@
 doctrine_migrations:
-    enable_service_migrations: true
     migrations_paths:
-<<<<<<< ours
         # namespace is arbitrary but should be different from App\Migrations
         # as migrations classes should NOT be autoloaded
         'DoctrineMigrations': '%kernel.project_dir%/migrations'
@@ -14,7 +12,3 @@ doctrine_migrations:
             executed_at_column_name: 'executed_at'
     all_or_nothing: true
     custom_template: '%kernel.project_dir%/templates/Doctrine/migration.tpl'
-=======
-        'App\Migrations': '%kernel.project_dir%/src/Migrations'
-    enable_profiler: false
->>>>>>> theirs
