@@ -453,6 +453,10 @@ def prepare():
                     os.chdir(clone)
                     checked("git", "checkout", "--quiet", "--detach", head)
                     (clone / "vendor").symlink_to(source / "vendor", target_is_directory=True)
+                    exclude = clone / ".git" / "info" / "exclude"
+                    exclude.parent.mkdir(parents=True, exist_ok=True)
+                    previous = exclude.read_text() if exclude.exists() else ""
+                    exclude.write_text(previous + "\n/vendor\n")
 
                     try:
                         data, modified = update_one(package, phar, True)
