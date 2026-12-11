@@ -26,7 +26,7 @@ application or publishes application images.
       * [Gates and cancellation](#gates-and-cancellation)
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
-      * [Manual CVE remediation](#manual-cve-remediation)
+      * [CVE remediation](#manual-cve-remediation)
       * [Composer package updates](#composer-package-updates)
       * [Symfony recipe updates](#symfony-recipe-updates)
     * [Reports and artifacts](#reports-and-artifacts)
@@ -834,9 +834,17 @@ invalid pins and helper regression failures still fail. Pin verification and
 vulnerability enforcement remain blocking. See [Docker image maintenance](DOCKER_MULTI_PLATFORM.md)
 for update procedures.
 
-### Manual CVE remediation [ᐞ](#table-of-contents)
+### CVE remediation [ᐞ](#table-of-contents)
 
 <a id="manual-cve-remediation"></a>
+
+Failed security-check steps in scheduled or manually run default-branch **CI**
+and failed blocking Trivy scan steps in **Vulnerability Scan** automatically
+trigger fresh discovery. Other failures, including image builds and SARIF uploads,
+do not. The workflow verifies the same-repository source, exact default-branch
+commit and run attempt before checking the job steps. A stale run or failed
+lookup blocks detection; the failed scan may itself be an infrastructure error.
+Fresh discovery, not the triggering failure, determines whether a fix is needed.
 
 After this workflow reaches `master`, open **Actions > Prepare CVE fix pull
 request > Run workflow**. Select the affected branch and paste a completed core
@@ -888,7 +896,10 @@ or used for the new remediation. Recovery still publishes only bounded,
 package-only findings.
 
 Reports and diagnostics remain in step logs and the seven-day
-`cve-remediation-evidence` artifact; inspect them when a run is blocked.
+`cve-remediation-evidence` artifact once the development container starts;
+inspect them when a run is blocked. If detection or bootstrap fails, check those
+job logs because the artifact may not exist. Workflow summaries link a confirmed
+PR when available and identify the remaining review and CI steps.
 
 Composer execution, tool commits, package-only/base guards and summary rendering
 run through the [phase helper](../scripts/ci/package-maintenance.sh). Named steps

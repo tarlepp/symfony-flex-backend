@@ -1658,6 +1658,8 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("`bash scripts/make/make.sh docker-image-update-pins`: **passed**", body)
         self.assertIn("`bash scripts/make/make.sh docker-image-verify-pins`: **passed**", body)
         self.assertIn("Application tests and builds of the proposed images are not run", body)
+        self.assertIn("### Reviewer next steps", body)
+        self.assertIn("Check the final PR CI results and address any failures before merging.", body)
         self.assertIn("Repository architecture checklist", body)
         self.assertIn("* [ ]", body)
         self.assertIn(readiness_report, body)
@@ -2466,6 +2468,13 @@ class DockerImageWorkflowTest(unittest.TestCase):
                 self.assertIn("Base branch: `master`", summary)
                 self.assertIn(message, summary)
                 self.assertIn("Core CI's Docker image version report", summary)
+                self.assertIn("### Next steps", summary)
+                if link:
+                    self.assertIn("confirm normal PR CI before merging", summary)
+                elif operation == "closed":
+                    self.assertIn("reported operation", summary)
+                elif outcome != "success":
+                    self.assertIn("Publication is not confirmed", summary)
                 self.assertIn("evidence is in the **Check PHP minor upgrade readiness** job summary", summary)
                 self.assertNotIn("## PHP minor upgrade readiness", summary)
                 self.assertIn(

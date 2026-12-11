@@ -53,10 +53,11 @@ replacement for their actual event filters and conditions:
   image version and digest updates, pin verification, maintenance PR creation
   against the selected branch, and trusted refresh when core CI fails on one of
   its generated image-update or PHP-minor PRs.
-* `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation,
-  fresh Composer/image discovery and bounded package-only remediation PRs, plus
-  trusted fresh discovery when core CI fails on its own generated PR. Keep
-  supported scopes and blockers aligned with the documented recovery behavior.
+* `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation
+  and automatic detection of failed scheduled/manual default-branch security
+  steps, followed by fresh Composer/image discovery and bounded package-only
+  PRs. It also rediscovers findings when core CI fails on its own generated PR.
+  Keep supported scopes and blockers aligned with the operator guide.
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.

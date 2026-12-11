@@ -57,4 +57,16 @@ set -e
     else
         echo 'No verified change report was prepared. See the step outcomes and logs above.'
     fi
+
+    printf '\n### Next steps\n\n'
+    if [ "$PULL_REQUEST" = success ] && [ -n "$PR_URL" ]; then
+        echo '* Review the image changes and synchronization details in the PR; confirm normal PR CI before merging.'
+    elif [ "$PULL_REQUEST" = success ] && [ -z "$PR_URL" ] && [ "${PR_OPERATION:-none}" = none ]; then
+        echo '* No pull request changes were reported; inspect major-version and PHP readiness results separately.'
+    elif [ "$PULL_REQUEST" = success ] && [ -n "${PR_OPERATION:-}" ]; then
+        echo '* Inspect the pull request action output for details of the reported operation.'
+    else
+        echo '* Publication is not confirmed; inspect failed or skipped workflow steps before rerunning.'
+    fi
+    echo '* Review the separate PHP minor readiness summary and the Docker image version report for manual upgrades.'
 } >> "$GITHUB_STEP_SUMMARY"

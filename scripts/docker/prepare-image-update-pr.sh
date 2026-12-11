@@ -95,6 +95,11 @@ above for what actually changed.
 Application tests and builds of the proposed images are not run by this
 maintenance job. The normal PR CI determines which checks to run; their
 results are not available from this report.
+
+### Reviewer next steps
+
+* Review the changed image pins, related synchronization and PHP readiness below.
+* Check the final PR CI results and address any failures before merging.
 EOF
 } > "$RUNNER_TEMP/docker-image-pr-validation.md"
 

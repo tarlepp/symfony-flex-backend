@@ -71,6 +71,11 @@ remain package-only and await final-commit CI, including both image scans and
 application/tool Composer audits. Workflow dispatch publishes changes and requires
 explicit user authorization when performed by an assistant.
 
+Failed security or blocking scan steps in scheduled/manual default-branch runs
+also trigger the same fresh discovery after source and run-attempt validation.
+Other workflow failures do not trigger it. A scan failure alone is not evidence
+of a fixable vulnerability; discovery and final PR CI remain authoritative.
+
 If core CI fails on an open, same-repository bot-generated CVE PR targeting the
 default branch, the workflow uses that failure only as a trigger. It repeats
 current Composer audits, uncached image builds and vulnerability scans from

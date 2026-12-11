@@ -872,6 +872,9 @@ print('{"projects":[]}')
 
                 if phase == "prepare":
                     self.assertIn("UPDATE_RUN_URL" if mode == "composer" else "SOURCE_RUN_URL", call)
+                    if mode == "cve":
+                        self.assertIn("SOURCE_RUN_KIND", call)
+                        self.assertIn("PREPARATION_RUN_URL", call)
 
                 result = self.run_phase(mode, phase, DOCKER_FAIL="1")
 
@@ -921,7 +924,11 @@ sys.exit(99)
 
         for mode in ("composer", "cve"):
             for status, url in (("success", "https://github.com/owner/repo/pull/42"),
-                                ("success", ""), ("failure", "")):
+                                ("success", ""), ("failure", ""),
+                                ("failure", "https://github.com/owner/repo/pull/42")):
+                if mode == "composer" and status == "failure" and url:
+                    continue
+
                 summary.unlink(missing_ok=True)
 
                 result = self.run_phase(
@@ -939,9 +946,11 @@ sys.exit(99)
                     self.assertIn(url, body)
 
                 if mode == "cve":
-                    self.assertIn(f"Result: {status}", body)
+                    self.assertIn(f"Result: **{status}**", body)
                     self.assertIn("Final validation awaits PR CI." if url else
-                                  "no PR was created." if status == "success" else "No verified fix", body)
+                                  "completed without a PR URL" if status == "success" else "No verified fix", body)
+                    if status == "failure" and url:
+                        self.assertIn("did not complete successfully", body)
                 else:
                     self.assertIn("Final validation awaits normal PR CI.", body)
                     if url:

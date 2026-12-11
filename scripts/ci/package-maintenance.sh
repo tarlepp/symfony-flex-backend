@@ -128,7 +128,7 @@ case "$phase" in
         if [[ "$mode" == composer ]]; then
             "${compose[@]}" -e UPDATE_RUN_URL php python3 "$updater" report
         else
-            "${container[@]}" -e SOURCE_RUN_URL -e PREPARATION_RUN_URL \
+            "${container[@]}" -e SOURCE_RUN_URL -e SOURCE_RUN_KIND -e PREPARATION_RUN_URL \
                 php python3 "$updater" prepare
         fi
         ;;
@@ -207,15 +207,27 @@ case "$phase" in
             } >> "$GITHUB_STEP_SUMMARY"
         else
             {
-                printf '## CVE remediation\n\nResult: %s\n\nSource: %s\n\n' "$RESULT" "$SOURCE_URL"
+                printf '## CVE remediation\n\nResult: **%s**\n\n' "$RESULT"
+                if [[ -n "$SOURCE_URL" ]]; then
+                    printf 'Triggering run: %s\n\n' "$SOURCE_URL"
+                else
+                    echo 'Triggering run: unavailable.'
+                    echo
+                fi
+
+                printf '### Next steps\n\n'
 
                 if [[ -n "$PR_URL" ]]; then
-                    printf 'Proposed fix: %s\n\nFinal validation awaits PR CI.\n' "$PR_URL"
-                elif [[ "$RESULT" == success ]]; then
-                    echo 'Fresh discovery produced no package changes; no PR was created.'
+                    printf '* Review the [proposed fix](%s), its evidence and final PR CI. Final validation awaits PR CI.\n' "$PR_URL"
+                    if [[ "$RESULT" != success ]]; then
+                        echo '* This workflow did not complete successfully; inspect its failed steps and evidence before relying on the PR.'
+                    fi
+                elif [[ "$RESULT" == success && "${PR_OUTCOME:-}" == success ]]; then
+                    echo '* The PR action completed without a PR URL; inspect its output to confirm whether any changes were proposed.'
                 else
-                    echo 'No verified fix was published. See the failed step and evidence artifact for blockers.'
+                    echo '* No verified fix was published. Inspect failed or skipped steps and the evidence artifact if available.'
                 fi
+                echo '* Fresh discovery is not final validation; review application tests and both image scans before merging.'
             } >> "$GITHUB_STEP_SUMMARY"
         fi
         ;;
