@@ -79,10 +79,13 @@ dependencies with doubles.
 
 <a id="data-providers"></a>
 
-Name every data provider method with the `dataProvider` prefix, such as
-`dataProviderValidUsers`. Group all data provider methods at the end of the test
-class, after test methods, lifecycle methods, and other helpers. Ensure each
-`#[DataProvider(...)]` reference matches the provider method name.
+Follow the [data provider naming and placement conventions](../../../doc/TESTING.md#testing).
+Keep a provider's name close to its test method, and place all public static
+provider methods at the end of the test class, after other methods. Update
+attributes, direct calls, and inherited consumers together when renaming a
+provider. Use a common data or behavior description when multiple tests share it,
+and list those test methods individually in its docblock, including inherited or
+overridden uses.
 
 ## Workflow [ᐞ](#table-of-contents)
 

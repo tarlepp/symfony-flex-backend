@@ -24,7 +24,7 @@ final class WebTestCaseTest extends WebTestCase
         );
     }
 
-    #[DataProvider('dataProviderFailureMessages')]
+    #[DataProvider('dataProviderTestThatResponseStatusCodeMismatchIncludesDiagnostics')]
     #[TestDox('Response status assertion preserves response details and custom context')]
     public function testThatResponseStatusCodeMismatchIncludesDiagnostics(string $message): void
     {
@@ -48,7 +48,7 @@ final class WebTestCaseTest extends WebTestCase
     /**
      * @return array<string, array{0: string}>
      */
-    public static function dataProviderFailureMessages(): array
+    public static function dataProviderTestThatResponseStatusCodeMismatchIncludesDiagnostics(): array
     {
         return [
             'response only' => [''],

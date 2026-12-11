@@ -24,7 +24,7 @@ final class JWTDecodedSubscriberTest extends KernelTestCase
     /**
      * @param array<string, mixed> $payload
      */
-    #[DataProvider('dataProviderInvalidChecksumPayloads')]
+    #[DataProvider('dataProviderTestThatJwtIsMarkedInvalidIfChecksumDiffers')]
     public function testThatJwtIsMarkedInvalidIfChecksumDiffers(array $payload): void
     {
         $loggerStub = self::createStub(LoggerInterface::class);
@@ -124,7 +124,7 @@ final class JWTDecodedSubscriberTest extends KernelTestCase
     /**
      * @return Generator<string, array{array<string, mixed>}>
      */
-    public static function dataProviderInvalidChecksumPayloads(): Generator
+    public static function dataProviderTestThatJwtIsMarkedInvalidIfChecksumDiffers(): Generator
     {
         yield 'missing' => [[]];
 

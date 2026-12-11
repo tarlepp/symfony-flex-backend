@@ -32,7 +32,7 @@ final class LogLoginFailureTest extends EntityTestCase
     /**
      * @noinspection PhpMissingParentCallCommonInspection
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('No setter for `$property` property in read only entity - so cannot test this')]
     #[Override]
     public function testThatSetterOnlyAcceptSpecifiedType(
@@ -46,7 +46,7 @@ final class LogLoginFailureTest extends EntityTestCase
     /**
      * @noinspection PhpMissingParentCallCommonInspection
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('No setter for `$property` property in read only entity - so cannot test this')]
     #[Override]
     public function testThatSetterReturnsInstanceOfEntity(
@@ -61,7 +61,7 @@ final class LogLoginFailureTest extends EntityTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('dataProviderTestThatSetterAndGettersWorksWithoutReadOnlyFlag')]
+    #[DataProvider('dataProviderEntityPropertiesWithoutReadOnlyFlag')]
     #[TestDox('Test that getter method for `$type $property` property returns expected')]
     #[Override]
     public function testThatGetterReturnsExpectedValue(string $property, string $type, array $meta): void
