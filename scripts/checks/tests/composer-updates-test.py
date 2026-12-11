@@ -224,6 +224,7 @@ else:
         self.assertIn("<summary>Tools: tools/analyzer: 1 changed (1 direct, 0 transitive)</summary>", body)
         self.assertIn("await normal PR CI", body)
         self.assertIn("passed inside the development", body)
+        self.assertIn("**Before merging:**", body)
 
         for line in (ROOT / ".github/pull_request_template.md").read_text().splitlines():
             if line.startswith("#") or line.startswith("* ["):
@@ -454,10 +455,12 @@ else:
 
                 body = json.loads((self.root / "issue-body").read_text())["body"]
 
-                self.assertIn("`vendor/package` in `.`", body)
-                self.assertIn("`vendor/package` in `tools/analyzer`", body)
+                self.assertIn("<code>vendor/package</code> in <code>.</code>", body)
+                self.assertIn("<code>vendor/package</code> in <code>tools/analyzer</code>", body)
                 self.assertIn("not installed automatically", body)
                 self.assertIn("Latest discovery:", body)
+                self.assertIn("**Review steps:**", body)
+                self.assertIn("* [ ] <code>vendor/package</code>", body)
 
         (self.reports / "majors.json").write_text("[]")
         (self.root / "issue-pages").write_text(json.dumps([[{"number": 9, "body": marker}]]))
@@ -716,7 +719,7 @@ if layer == os.environ["FAIL_LAYER"]:
 
     def test_workflow_schedule_permissions_scope_and_phase_order(self):
         self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch", "workflow_run"})
-        self.assertEqual(WORKFLOW[True]["schedule"], [{"cron": "43 5 * * 1"}])
+        self.assertEqual(WORKFLOW[True]["schedule"], [{"cron": "43 5 * * *"}])
 
         job = WORKFLOW["jobs"]["update"]
 
@@ -941,6 +944,12 @@ sys.exit(99)
                                   "no PR was created." if status == "success" else "No verified fix", body)
                 else:
                     self.assertIn("Final validation awaits normal PR CI.", body)
+                    if url:
+                        self.assertIn("Review the [package update PR]", body)
+                    elif status == "success":
+                        self.assertIn("returned no PR URL", body)
+                    else:
+                        self.assertIn("No PR publication is confirmed", body)
 
     def test_real_composer_solver_keeps_transitive_majors_bounded(self):
         """Use a local package repository to verify real --with solver semantics."""
@@ -1844,8 +1853,45 @@ else:
                     self.assertIn("including any deletion", body)
                     self.assertIn("check that no unmerged paths remain", body)
 
+    def test_recipe_overview_reports_conflicts_publication_and_missing_results(self):
+        Path("scripts/ci").mkdir(parents=True)
+        (Path("scripts/ci") / "ci-workflow-overview.sh").symlink_to(ROOT / "scripts/ci/ci-workflow-overview.sh")
+        report = Path("build/recipe-updates")
+        report.mkdir(parents=True)
+        summary = Path("summary").resolve()
+        conflict = [{"name": "vendor/package", "files": ["config/a<&.yaml"]}]
+
+        for data, recipes, issues, verify, updates, pr, url, expected in (
+            (conflict, "success", "success", "success", "true", "success",
+             "https://github.com/owner/repo/pull/42", "Review the per-recipe conflict issues"),
+            (conflict, "success", "failure", "success", "true", "skipped", "",
+             "Issue publication did not complete"),
+            ([], "success", "success", "success", "false", "skipped", "", "no update PR was requested"),
+            (None, "failure", "skipped", "skipped", "", "skipped", "", "Conflict results are unavailable"),
+            ([{"name": "vendor/package", "files": "bad"}], "success", "skipped", "skipped", "", "skipped", "",
+             "Conflict results are unavailable"),
+        ):
+            with self.subTest(data=data, issues=issues, pr=pr):
+                summary.unlink(missing_ok=True)
+                (report / "conflicts.json").write_text(json.dumps(data))
+                result = subprocess.run(
+                    ["bash", str(ROOT / "scripts/ci/recipe-update-overview.sh")],
+                    env=dict(os.environ, GITHUB_STEP_SUMMARY=str(summary), EVENT_NAME="schedule",
+                             PRIOR_STATUS="success" if issues == "success" else "failure", BOOTSTRAP="success",
+                             RECIPES=recipes, VERIFY=verify, ISSUES=issues, HAS_UPDATES=updates,
+                             PR_OUTCOME=pr, PR_URL=url), capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                body = summary.read_text()
+                self.assertIn(expected, body)
+                if data == conflict:
+                    self.assertIn("<code>config/a&lt;&amp;.yaml</code>", body)
+                if url:
+                    self.assertIn(url, body)
+
     def test_workflow_uses_scoped_credentials_and_verifies_before_publication(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())
+        self.assertEqual(workflow[True]["schedule"], [{"cron": "13 6 * * *"}])
         steps = workflow["jobs"]["update"]["steps"]
         names = [step["name"] for step in steps]
         self.assertEqual(workflow["permissions"], {"contents": "read"})

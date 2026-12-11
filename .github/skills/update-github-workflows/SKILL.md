@@ -60,14 +60,14 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.
-* `.github/workflows/composer-updates.yml`: weekly/manual same-major application
+* `.github/workflows/composer-updates.yml`: daily/manual same-major application
   and tool updates with separate commits, package-only PRs and one consolidated
   major-upgrade tracking issue per base branch. Preserve runtime requirements,
   Symfony release lines, App/PAT PR authentication and issue-token separation;
   trusted refresh runs from the default branch when core CI fails on its own
   generated PR. Final application verification belongs to normal PR CI. See the
   [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
-* `.github/workflows/symfony-recipe-updates.yml`: weekly/manual combined clean
+* `.github/workflows/symfony-recipe-updates.yml`: daily/manual combined clean
   Flex recipe PRs and per-recipe conflict issues. Isolate runner attempts; block
   skipped or ignored files, protected paths and base movement. Runner-local
   checkpoints do not authorize committing a developer checkout. See the

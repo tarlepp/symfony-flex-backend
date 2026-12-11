@@ -506,7 +506,8 @@ def prepare():
     template = template.replace(
         "* Describe the change\n* Explain why it is needed",
         f"Update installed Symfony Flex recipes. Review upstream changes and project customizations.\n\n{summary}"
-        f"{conflict_summary}\n\nNormal PR CI has not yet run.",
+        f"{conflict_summary}\n\n**Before merging:** Review upstream recipe changes and project customizations, "
+        "then confirm normal PR CI passes. Normal PR CI has not yet run.",
     )
     (REPORT / "pr.md").write_text(template)
     (REPORT / "recipes.json").write_text(json.dumps(completed, indent=2) + "\n")

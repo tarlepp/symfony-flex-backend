@@ -1,7 +1,7 @@
 name: Update Composer packages
 on:
   schedule:
-    - cron: '43 5 * * 1'
+    - cron: '43 5 * * *'
   workflow_dispatch:
   # Recovery only reads CI/PR metadata and checks out the trusted default branch.
   workflow_run: # zizmor: ignore[dangerous-triggers] PR code is never checked out or executed.
@@ -114,9 +114,11 @@ jobs:
         run: bash scripts/ci/package-maintenance.sh composer discover
 
       - name: Plan non-major and future major updates
+        id: plan
         run: bash scripts/ci/package-maintenance.sh composer plan
 
       - name: Create or refresh consolidated major-upgrade issue
+        id: issues
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -134,6 +136,7 @@ jobs:
         run: bash scripts/ci/package-maintenance.sh composer application
 
       - name: Prepare template-based update report
+        id: report
         env:
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/ci/package-maintenance.sh composer prepare
@@ -191,6 +194,9 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PRIOR_STATUS: ${{ job.status }}
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
+          PLAN: ${{ steps.plan.outcome || 'skipped' }}
+          ISSUES: ${{ steps.issues.outcome || 'skipped' }}
+          REPORT: ${{ steps.report.outcome || 'skipped' }}
           PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
           PR_URL: ${{ steps.pull-request.outputs.pull-request-url }}
         run: bash scripts/ci/package-maintenance.sh composer overview

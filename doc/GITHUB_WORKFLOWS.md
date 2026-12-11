@@ -116,8 +116,8 @@ cross-workflow dependency on core CI.
 | [Update Docker image pins][docker-image-updates] | Daily; CI recovery on generated PRs | Yes |
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
-| [Update Composer packages][composer-updates] | Weekly; CI recovery on generated PRs | Yes |
-| [Update Symfony recipes][symfony-recipe-updates] | Weekly | Yes |
+| [Update Composer packages][composer-updates] | Daily; CI recovery on generated PRs | Yes |
+| [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -157,7 +157,8 @@ default branch and may be delayed; they are not exact-time guarantees.
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action/tool report |
-| Symfony recipes | Monday, 06:13 (`13 6 * * 1`) | Combined recipe PR |
+| Composer packages | Daily, 05:43 (`43 5 * * *`) | Package PR<br>Major issue |
+| Symfony recipes | Daily, 06:13 (`13 6 * * *`) | Recipe PR<br>Conflict issues |
 
 Core CI's schedule also runs its two aggregate gates to validate the periodic
 results. It does **not** run PHPUnit, PHP analyzers or the core image-build
@@ -926,7 +927,7 @@ remain unchanged.
 <a id="composer-package-updates"></a>
 
 After this workflow reaches `master`, open **Actions**, select **Update Composer
-packages**, then **Run workflow** and choose the base branch. It runs Mondays at
+packages**, then **Run workflow** and choose the base branch. It runs daily at
 05:43 UTC on the default branch. Dispatch can publish a package-only PR and create
 or refresh an issue; it is not a dry run. From a Docker host checkout with
 authenticated GitHub CLI, the UI-equivalent invocation is:
@@ -995,7 +996,10 @@ and tool lockfiles, including transitive dependencies. Discovery ignores platfor
 limits only for this future-work inventory: tracked releases may require a newer
 runtime or other migration work and are never installed automatically. The issue
 is refreshed before resolving updates, so solver failures do not hide known
-major work. Automation owns its body; keep human review notes in comments.
+major work. Automation owns its body; keep human review notes in comments. The
+issue includes candidate checkboxes and review steps. The job summary shows the
+actual preparation and publication outcomes and links to a returned PR; follow
+its next steps and check the report artifact when available.
 
 No candidates and no matching open issue means no issue is created. Existing
 open issues are refreshed, including a no-outstanding-candidates message; they
@@ -1009,7 +1013,7 @@ No compatible updates means no update PR, even if a major-tracking issue exists.
 
 <a id="symfony-recipe-updates"></a>
 
-The **Update Symfony recipes** workflow runs Mondays at 06:13 UTC or can be
+The **Update Symfony recipes** workflow runs daily at 06:13 UTC or can be
 dispatched on a selected branch. Dispatch is not a dry run: it can create or
 refresh one combined recipe PR using the same App or PAT credentials described
 above. It does not update Composer packages. From an authenticated Docker host:
@@ -1042,6 +1046,9 @@ earlier conflicts remain in the run log and are not reported as issues. The
 selected base must remain unchanged until publication. CI on the resulting PR
 and human review of upstream changes, security settings and local customizations
 remain essential; a successful update is not proof of application correctness.
+The job summary highlights observed conflict paths when preparation completes,
+distinguishes issue publication from unavailable results, and links to a returned
+PR. If issue publication fails, consult the run and rerun after fixing the blocker.
 
 The seven-day `symfony-recipe-update-report` artifact records successful
 preparation; failed runs retain diagnostics in their logs. This workflow does

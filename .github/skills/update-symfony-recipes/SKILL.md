@@ -72,14 +72,15 @@ Check the installed command help rather than assuming flags exist. In
 particular, do not invent a dry-run option for `recipes:update`.
 
 The [Symfony recipe maintenance workflow](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates)
-can propose a combined PR for clean updates and create one issue per conflicted
-recipe and base branch. Issues and combined PRs identify runner-observed
-unmerged paths; they do not include conflicted changes. Runner-only isolated
-attempts and automated publication do not authorize staging, committing, or
-dispatching from a developer checkout. When automation reports conflicts or
-stops on ignored or skipped paths, protected files, or missing baselines,
-inspect the logs and handle the affected recipe manually under the safeguards
-below.
+can propose a combined PR for clean updates during daily or manual runs and
+create one issue per conflicted recipe and base branch. Its job summary
+highlights observed conflict paths and publication outcomes. Issues and combined
+PRs identify runner-observed unmerged paths; they do not include conflicted
+changes. Runner-only isolated attempts and automated publication do not
+authorize staging, committing, or dispatching from a developer checkout. When
+automation reports conflicts or stops on ignored or skipped paths, protected
+files, or missing baselines, inspect the logs and handle the affected recipe
+manually under the safeguards below.
 
 ## Workflow [ᐞ](#table-of-contents)
 

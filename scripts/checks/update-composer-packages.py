@@ -305,7 +305,9 @@ def report():
     body = body.replace("* Explain why it is needed", "* Keep application and tooling dependencies current.\n\n"
                         + f"{total} changed package entries across {len(sections)} Composer {project_label}. "
                         + "Expand a project to review its direct and transitive changes.\n\n"
-                        + details + f"\n\nDiscovery and validation: {run}")
+                        + details + "\n\n**Before merging:** Review dependency changes and release notes, "
+                        + "then confirm normal PR CI passes. Review major upgrades separately in the tracking issue "
+                        + f"when one exists.\n\nDiscovery and validation: {run}")
     body = body.replace("## Validation", """## Validation
 
 Each Composer project: `composer validate --no-check-publish --no-check-version`

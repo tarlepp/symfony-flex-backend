@@ -1,7 +1,7 @@
 name: Update Symfony recipes
 on:
   schedule:
-    - cron: '13 6 * * 1'
+    - cron: '13 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -123,8 +123,11 @@ jobs:
           PRIOR_STATUS: ${{ job.status }}
           BOOTSTRAP: ${{ steps.bootstrap.outcome || 'skipped' }}
           RECIPES: ${{ steps.recipes.outcome || 'skipped' }}
+          VERIFY: ${{ steps.details.outcome || 'skipped' }}
           ISSUES: ${{ steps.issues.outcome || 'skipped' }}
           PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
+          PR_URL: ${{ steps.pull-request.outputs.pull-request-url }}
+          HAS_UPDATES: ${{ steps.details.outputs.has_updates }}
         run: bash scripts/ci/recipe-update-overview.sh
 
       - name: Diagnose PHP container failure
