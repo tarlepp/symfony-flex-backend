@@ -196,28 +196,22 @@ def update_one(package, phar, include_untracked):
             raise RuntimeError(f"{package} has conflicts; {error}") from error
         prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stderr) else ("", "")
         files = format_file_rows(entries, sys.stderr) if entries else "  No tracked changes reported."
-        unmerged = sorted(path for path, state, _ in entries if state == "unmerged")
+        has_unmerged = any(state == "unmerged" for _, state, _ in entries)
         resolution = (
-            "\n".join(f"  {path}" for path in unmerged) if unmerged
-            else "  No unmerged files reported; inspect the changes and Flex diagnostics."
+            "Resolve unmerged files, preserving customizations and removing conflict markers.\n"
+            "Stage each resolution after review."
+            if has_unmerged else
+            "No unmerged files reported; inspect the changes and Flex diagnostics."
         )
         raise RecipeConflict(
             data,
             f"{package} has conflicts; changes remain in the checkout.\n"
             f"\n{prefix}Changed files:{reset}\n{files}\n"
-            f"\n{prefix}Files requiring conflict resolution:{reset}\n{resolution}\n"
-            "\nOpen each unmerged file and compare the sections separated by conflict markers:\n"
-            "  <<<<<<< starts one version; ======= separates it from the other; >>>>>>> ends the conflict.\n"
-            "Combine the needed changes and existing customizations, then remove all conflict markers.\n"
-            "For deleted or binary files, use git status and resolve the file state instead.\n"
-            "After reviewing each resolution, replace <path> with that file and stage it or its removal:\n"
-            "  git add -A -- <path>\n"
-            "\nReview all changes, including staged files, before committing:\n"
+            f"\n{resolution}\n"
+            f"\n{prefix}Review all changes before committing:{reset}\n"
             "  git status\n"
             "  git diff\n"
-            "  git diff --cached\n"
-            "  git diff --check\n"
-            "  git diff --cached --check"
+            "  git diff --cached"
         )
 
     if result.returncode or re.search(

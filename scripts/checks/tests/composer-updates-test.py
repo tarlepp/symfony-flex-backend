@@ -1626,9 +1626,8 @@ with (
                 if returncode == 0 and not suffix and status_code == 0:
                     self.assertIsInstance(error.exception, self.module.RecipeConflict)
                     self.assertIn("unmerged  UU  config/example.yaml", str(error.exception))
-                    self.assertIn("Files requiring conflict resolution:\n  config/example.yaml", str(error.exception))
-                    self.assertIn("<<<<<<< starts one version", str(error.exception))
-                    self.assertIn("git add -A -- <path>", str(error.exception))
+                    self.assertIn("Resolve unmerged files, preserving customizations", str(error.exception))
+                    self.assertIn("Stage each resolution after review.", str(error.exception))
                     self.assertNotIn("Yes! Recipe updated!", stdout.getvalue())
                     self.assertIn("Additional diagnostic", stdout.getvalue())
                 elif status_code:
@@ -1680,15 +1679,24 @@ with (
         )
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(
-            "\n  Files requiring conflict resolution:\n"
-            "    config/example.yaml\n\n"
-            "  Open each unmerged file and compare the sections separated by conflict markers:\n",
-            result.stdout,
-        )
-        self.assertIn("    git add -A -- <path>\n", result.stdout)
-        self.assertIn("    modified  staged  symfony.lock\n", result.stdout)
-        self.assertNotIn("Yes! Recipe updated!", result.stdout)
+        self.assertEqual(result.stdout, (
+            "[RUN] Update one Symfony recipe\n"
+            "  Updating recipe: vendor/package\n"
+            "  [FAIL] vendor/package has conflicts; changes remain in the checkout.\n"
+            "\n"
+            "  Changed files:\n"
+            "    unmerged  UU      config/example.yaml\n"
+            "    modified  staged  symfony.lock\n"
+            "\n"
+            "  Resolve unmerged files, preserving customizations and removing conflict markers.\n"
+            "  Stage each resolution after review.\n"
+            "\n"
+            "  Review all changes before committing:\n"
+            "    git status\n"
+            "    git diff\n"
+            "    git diff --cached\n"
+            "[FAIL] Update one Symfony recipe (exit 1)\n"
+        ))
 
     def test_conflict_guidance_handles_missing_unmerged_paths_and_color(self):
         Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))
@@ -1707,7 +1715,7 @@ with (
                 with self.assertRaises(self.module.RecipeConflict) as error:
                     self.module.update_one("vendor/package", Path("/tmp/composer"), False)
                 prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
-                self.assertIn(f"{prefix}Files requiring conflict resolution:{reset}", str(error.exception))
+                self.assertIn(f"{prefix}Changed files:{reset}", str(error.exception))
                 self.assertIn("No unmerged files reported; inspect the changes and Flex diagnostics.", str(error.exception))
 
     def test_issue_phase_creates_refreshes_and_rejects_bad_inputs(self):
