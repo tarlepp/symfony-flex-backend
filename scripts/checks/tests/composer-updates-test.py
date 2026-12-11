@@ -1597,6 +1597,8 @@ with (
 
         def update(package, phar, include_untracked):
             self.assertTrue(Path("vendor").is_dir())
+            self.assertTrue(Path("vendor").is_symlink())
+            self.assertEqual(self.module.changes(), set())
             self.assertTrue(include_untracked)
             data = dict(self.data, name=package)
             if package != "vendor/second":
