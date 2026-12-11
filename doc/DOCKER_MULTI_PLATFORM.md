@@ -583,6 +583,11 @@ automatic update diff can still have major upgrades available. See the
 [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows) for dispatch,
 repository permissions and CI-triggering token setup.
 
+If core CI fails on an open, same-repository bot-generated image-update or
+PHP-minor PR targeting the default branch, the updater re-runs the matching
+maintenance flow from trusted default-branch code and refreshes that PR. It uses
+workflow and PR metadata only; it does not check out or execute PR code.
+
 The same maintenance run has a separate PHP minor readiness job. It reports
 blockers or opens a separate migration PR if the candidate is ready and PR
 credentials are configured. The routine updater waits for its report, but a

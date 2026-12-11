@@ -71,6 +71,12 @@ remain package-only and await final-commit CI, including both image scans and
 application/tool Composer audits. Workflow dispatch publishes changes and requires
 explicit user authorization when performed by an assistant.
 
+If core CI fails on an open, same-repository bot-generated CVE PR targeting the
+default branch, the workflow uses that failure only as a trigger. It repeats
+current Composer audits, uncached image builds and vulnerability scans from
+trusted default-branch code, then refreshes the same PR without checking out or
+executing PR code or reusing its historical scan results.
+
 Automation fixes `COMPOSER=composer.json`, disables installation during update
 resolution and rejects symlinked package inputs, tool directories and Dockerfiles.
 Unsupported findings require a separately reviewed change, not automatic script

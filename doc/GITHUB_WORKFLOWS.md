@@ -112,10 +112,10 @@ cross-workflow dependency on core CI.
 | [CodeQL][codeql] | PR, push, weekly | Yes |
 | [Scorecard][scorecard] | Push, weekly, protection rule | Yes |
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
-| [Update Docker image pins][docker-image-updates] | Daily; CI pin recovery on its generated PR | Yes |
+| [Update Docker image pins][docker-image-updates] | Daily; CI recovery on generated PRs | Yes |
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
-| [Prepare CVE fix pull request][cve-remediation] | None | Yes |
-| [Update Composer packages][composer-updates] | Weekly | Yes |
+| [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
+| [Update Composer packages][composer-updates] | Weekly; CI recovery on generated PRs | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -602,11 +602,11 @@ the [Action update guide](ACTIONS_UPDATE.md#checking-for-updates) for local chec
 and the pin-update procedure.
 
 **Update Docker image pins** runs daily at 04:17 UTC, on manual dispatch, and
-after core CI completes. The CI-triggered recovery runs only when pin
-verification fails on an open, same-repository bot-generated Docker update PR.
-It checks the failed job and PR metadata with read-only permissions, then the
-existing maintenance job checks out the trusted default branch and refreshes
-pins before updating the same PR. It does not check out or execute PR code.
+after core CI completes. Recovery follows any failure on an open,
+same-repository bot-generated image-update or PHP-minor PR. It checks workflow
+and PR metadata read-only, then refreshes the same PR from trusted default-branch
+code without checking out or executing PR code.
+
 Scheduled runs target `master`, the default branch, after the workflow is merged
 there. They create or update the same maintenance PR when updates are available,
 without creating duplicate PRs on each run. It applies stable minor/patch
@@ -874,6 +874,14 @@ discovery can produce no diff and therefore no PR, even if the historical run
 failed. A clean uncached rebuild does not repair cached CI images; rerun the
 original scanner with its cache bypassed before declaring that finding resolved.
 
+When core CI fails on an open, same-repository bot-generated CVE PR targeting the
+default branch, the workflow performs fresh Composer audits, uncached image
+builds and vulnerability scans from trusted default-branch code, then updates
+that same PR. The failed CI run is recorded as the recovery trigger, not as
+vulnerability evidence. PR code and historical scan results are not checked out
+or used for the new remediation. Recovery still publishes only bounded,
+package-only findings.
+
 Reports and diagnostics remain in step logs and the seven-day
 `cve-remediation-evidence` artifact; inspect them when a run is blocked.
 
@@ -962,7 +970,9 @@ produce no empty commit. The branch checkout is checked against the triggering
 commit before discovery, so the PR action can retain the tool commit without
 silently updating from a newer base. Final application tests, static analysis and
 image scans run in normal PR CI. Preparation does not prove that the updated
-application works.
+application works. If core CI fails on an open, same-repository bot-generated
+Composer update PR, the workflow reruns the package discovery from trusted
+default-branch code and refreshes that PR without executing its contents.
 
 The workflow requires the same App or PAT settings described above for image
 maintenance; the App token requests Contents and Pull requests write, not

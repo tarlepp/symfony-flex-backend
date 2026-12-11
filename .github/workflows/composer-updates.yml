@@ -3,18 +3,67 @@ on:
   schedule:
     - cron: '43 5 * * 1'
   workflow_dispatch:
+  # Recovery only reads CI/PR metadata and checks out the trusted default branch.
+  workflow_run: # zizmor: ignore[dangerous-triggers] PR code is never checked out or executed.
+    workflows:
+      - CI
+    types:
+      - completed
 
 permissions:
   contents: read
 
 concurrency:
-  group: composer-updates-${{ github.ref }}
+  group: composer-updates-${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  recovery:
+    name: Detect failed Composer update PR CI
+    if: >-
+      ${{ github.event_name == 'workflow_run'
+          && github.event.workflow_run.event == 'pull_request'
+          && github.event.workflow_run.conclusion == 'failure'
+          && startsWith(github.event.workflow_run.head_branch, 'chore(deps)/composer-updates-') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      repair: ${{ steps.detect.outputs.repair }}
+      branch: ${{ steps.detect.outputs.branch }}
+    steps:
+      - name: Check out the trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Check whether this run needs Composer update recovery
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          RECOVERY_BRANCH_PATTERN: '^chore\(deps\)/composer-updates-[a-f0-9]{16}$'
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          WORKFLOW_RUN_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: bash scripts/ci/check-maintenance-pr-recovery.sh
+
   update:
     name: Update non-major packages and track major upgrades
-    if: ${{ github.ref_type == 'branch' }}
+    needs:
+      - recovery
+    if: >-
+      ${{ !cancelled()
+          && (github.event_name != 'workflow_run' || needs.recovery.outputs.repair == 'true')
+          && (github.event_name == 'workflow_run' || github.ref_type == 'branch') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     permissions:
@@ -29,7 +78,7 @@ jobs:
       - name: Check out the selected branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
           persist-credentials: false
 
       - name: Verify the selected commit
@@ -71,7 +120,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BASE_BRANCH: ${{ github.ref_name }}
+          BASE_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/ci/composer-major-issues.sh
 
@@ -92,7 +141,7 @@ jobs:
       - name: Verify package-only diff and unchanged base
         id: details
         env:
-          BASE_BRANCH: ${{ github.ref_name }}
+          BASE_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
           SOURCE_SHA: ${{ github.sha }}
         run: bash scripts/ci/package-maintenance.sh composer verify
 
@@ -111,8 +160,8 @@ jobs:
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
-          base: ${{ github.ref_name }}
-          branch: ${{ steps.details.outputs.branch }}
+          base: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
+          branch: ${{ github.event_name == 'workflow_run' && needs.recovery.outputs.branch || steps.details.outputs.branch }}
           add-paths: |
             composer.json
             composer.lock

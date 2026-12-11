@@ -51,12 +51,12 @@ replacement for their actual event filters and conditions:
   does not support PHP).
 * `.github/workflows/docker-image-updates.yml`: scheduled/manual same-major
   image version and digest updates, pin verification, maintenance PR creation
-  against the selected branch, and trusted recovery when core CI detects stale
-  pins on its own generated PR.
+  against the selected branch, and trusted refresh when core CI fails on one of
+  its generated image-update or PHP-minor PRs.
 * `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation,
-  fresh Composer/image discovery and bounded package-only remediation PRs; final
-  verification remains with normal PR CI. Keep supported scopes and blockers
-  aligned with the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation).
+  fresh Composer/image discovery and bounded package-only remediation PRs, plus
+  trusted fresh discovery when core CI fails on its own generated PR. Keep
+  supported scopes and blockers aligned with the documented recovery behavior.
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   update discovery inside the development container; updates are advisory, while
   incomplete checks fail the workflow.
@@ -64,7 +64,9 @@ replacement for their actual event filters and conditions:
   and tool updates with separate commits, package-only PRs and one consolidated
   major-upgrade tracking issue per base branch. Preserve runtime requirements,
   Symfony release lines, App/PAT PR authentication and issue-token separation;
-  final application verification belongs to normal PR CI. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
+  trusted refresh runs from the default branch when core CI fails on its own
+  generated PR. Final application verification belongs to normal PR CI. See the
+  [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
 * `scripts/ci/package-maintenance.sh`: host-side phase runner for the Composer
   and CVE workflows. Keep executable shell logic here rather than in workflow
   `run` blocks. Preserve named steps, environments, conditions, permissions and

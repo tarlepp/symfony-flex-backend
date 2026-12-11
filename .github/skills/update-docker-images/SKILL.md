@@ -97,10 +97,10 @@ and the image-pinning procedure in [DOCKER_MULTI_PLATFORM.md](../../../doc/DOCKE
    platforms and rerun the blocking check after any authorized refresh. The
    update checker warns and skips a newer index with no runnable platforms;
    digest resolution, pin updates, and pin verification remain strict. The
-   scheduled updater also detects failed core CI pin verification on its open,
-   same-repository bot-generated update PRs. Recovery uses workflow/PR metadata,
-   then reruns the trusted updater from the default branch without checking out
-   PR code.
+   scheduled updater also detects any failed core CI run on its open,
+   same-repository bot-generated image-update or PHP-minor PRs. Recovery uses
+   workflow/PR metadata, then reruns the corresponding trusted updater from the
+   default branch without checking out PR code.
 6. Validate affected Compose configuration with `docker compose config --quiet`
    and include `compose.prod.yaml` when production configuration is affected.
    Build affected images; for PHP base or copied-tool updates, build both
