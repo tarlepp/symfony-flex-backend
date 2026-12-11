@@ -9,6 +9,7 @@ namespace App\Tests\Integration\Form\Type\Console;
 
 use App\DTO\UserGroup\UserGroup as UserGroupDto;
 use App\Entity\Role;
+use App\Enum\Role as RoleEnum;
 use App\Form\DataTransformer\RoleTransformer;
 use App\Form\Type\Console\UserGroupType;
 use App\Resource\RoleResource;
@@ -39,7 +40,7 @@ final class UserGroupTypeTest extends TypeTestCase
         $rolesServiceMock = $this->getRolesServiceMock();
 
         // Create new role entity for testing
-        $roleEntity = new Role('ROLE_ADMIN');
+        $roleEntity = new Role(RoleEnum::ADMIN->value);
 
         $resourceMock
             ->expects($this->once())
