@@ -962,8 +962,9 @@ composer recipes:update vendor/package   # Apply one recipe update
 Recipe updates change application scaffolding and `symfony.lock`, separately
 from Composer package upgrades. The updater requires a clean tracked working
 tree and index, applies patches, and automatically stages changes without
-committing them. Inspect untracked files for collisions as well. Do not discard
-or stash existing work merely to satisfy the clean-tree requirement.
+committing them. It lists changed files with their staged or unstaged status.
+Inspect untracked files for collisions as well. Do not discard or stash existing
+work merely to satisfy the clean-tree requirement.
 
 Review `git status`, `git diff --cached`, and `git diff` after updating. A
 successful command can still report conflicts or skipped files; resolve and

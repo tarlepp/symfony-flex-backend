@@ -1091,7 +1091,7 @@ class RecipeUpdatesTest(unittest.TestCase):
                 self.module.inspect("vendor/package", Path("/tmp/composer.phar"))
 
     def test_local_update_refuses_dirty_checkout_and_never_commits(self):
-        with mock.patch.object(self.module, "changes", return_value={"config/example.yaml"}):
+        with mock.patch.object(self.module, "checked", return_value=" M config/example.yaml\n"):
             with self.assertRaisesRegex(RuntimeError, "Tracked changes"):
                 self.module.update_local("vendor/package")
 
@@ -1099,16 +1099,94 @@ class RecipeUpdatesTest(unittest.TestCase):
             self.module.update_local("invalid;command")
 
         with (
-            mock.patch.object(self.module, "changes", return_value=set()),
             mock.patch.object(self.module, "update_one", return_value=(self.data, {"symfony.lock"})) as update,
             mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
-            mock.patch.object(self.module, "checked") as checked,
+            mock.patch.object(self.module, "checked", side_effect=["", "M  symfony.lock\0"]) as checked,
             mock.patch("builtins.print"),
         ):
             self.module.update_local("vendor/package")
             self.assertEqual(update.call_args.args[0], "vendor/package")
             self.assertFalse(update.call_args.args[2])
-            checked.assert_not_called()
+            self.assertEqual(checked.call_args_list, [
+                mock.call("git", "status", "--porcelain=v1", "--untracked-files=no"),
+                mock.call("git", "status", "--porcelain=v1", "--untracked-files=no", "-z"),
+            ])
+
+    def test_local_report_lists_each_staged_and_unstaged_status(self):
+        status = "A  config/added.yaml\0 D config/deleted.yaml\0MM config/example.yaml\0M  symfony.lock\0"
+        output = io.StringIO()
+
+        with (
+            mock.patch.object(self.module, "checked", return_value=status),
+            mock.patch("sys.stdout", output),
+        ):
+            self.module.report_local_changes({
+                "config/added.yaml", "config/deleted.yaml", "config/example.yaml", "symfony.lock",
+            })
+
+        self.assertEqual(output.getvalue(), (
+            "Changed files:\n"
+            "  [added, staged] config/added.yaml\n"
+            "  [deleted, unstaged] config/deleted.yaml\n"
+            "  [modified, staged] config/example.yaml\n"
+            "  [modified, unstaged] config/example.yaml\n"
+            "  [modified, staged] symfony.lock\n"
+        ))
+
+    def test_local_report_rejects_unexpected_or_changed_status(self):
+        for status, expected in (("R  config/new.yaml\0config/old.yaml\0", {"config/new.yaml"}),
+                                 ("M  config/example.yaml\0", {"symfony.lock"})):
+            with (
+                self.subTest(status=status),
+                mock.patch.object(self.module, "checked", return_value=status),
+                self.assertRaises(RuntimeError),
+            ):
+                self.module.report_local_changes(expected)
+
+    def test_local_update_output_preserves_details_and_failure_logs(self):
+        before = {"vendor/package": {"recipe": {"ref": "a" * 40}}}
+        after = {"vendor/package": {"recipe": {"ref": "b" * 40}}}
+        lock = Path("symfony.lock")
+        log = (
+            "\n  Updating recipe for vendor/package...\n\n"
+            "  Upstream detail: review configuration\n\n"
+            "  Yes! Recipe updated!\n\n"
+            "  Run git status or git diff --cached to see the changes.\n"
+            "  When you're ready, commit these changes like normal.\n"
+        )
+
+        for outcome in ("success", "failure", "warning"):
+            lock.write_text(json.dumps(before))
+            output = io.StringIO()
+
+            def execute(*args, **kwargs):
+                if outcome == "success":
+                    lock.write_text(json.dumps(after))
+                diagnostic = "\nWARNING: inspect this change\n" if outcome == "warning" else ""
+                return subprocess.CompletedProcess(args, int(outcome == "failure"), log, diagnostic)
+
+            with (
+                self.subTest(outcome=outcome),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, {"config/example.yaml"})),
+                mock.patch.object(self.module, "run", side_effect=execute),
+                mock.patch.object(self.module, "changes", return_value={"symfony.lock"}),
+                mock.patch.object(self.module, "checked", return_value=""),
+                mock.patch("sys.stdout", output),
+            ):
+                if outcome != "success":
+                    with self.assertRaisesRegex(RuntimeError, "manual review"):
+                        self.module.update_one("vendor/package", Path("/tmp/composer.phar"), False)
+                    self.assertIn("Yes! Recipe updated!", output.getvalue())
+
+                    if outcome == "warning":
+                        self.assertIn("WARNING: inspect this change", output.getvalue())
+                else:
+                    self.module.update_one("vendor/package", Path("/tmp/composer.phar"), False)
+                    self.assertNotIn("Yes! Recipe updated!", output.getvalue())
+                    self.assertNotIn("commit these changes", output.getvalue())
+
+                self.assertIn("Updating recipe: vendor/package", output.getvalue())
+                self.assertIn("Upstream detail: review configuration", output.getvalue())
 
     def test_interactive_selection_updates_only_selected_recipe(self):
         packages = ["vendor/first", "vendor/second"]
@@ -1196,13 +1274,43 @@ class RecipeUpdatesTest(unittest.TestCase):
             mock.patch.object(sys, "stdin", io.StringIO("1\n")),
             mock.patch("sys.stdout", new_callable=io.StringIO),
             mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            mock.patch.dict(os.environ, {"COLOR": "never"}),
             mock.patch.object(self.module, "discover", return_value=["vendor/package"]),
-            mock.patch.object(self.module, "changes", return_value={"config/example.yaml"}),
+            mock.patch.object(self.module, "checked", return_value=" M config/example.yaml\nR  old -> new\n"),
             mock.patch.object(self.module, "update_one") as update,
         ):
             self.assertEqual(self.module.main(), 1)
-            self.assertIn("Tracked changes", stderr.getvalue())
+            self.assertEqual(stderr.getvalue(), (
+                "[FAIL] Tracked changes are present; the working tree and index must be clean.\n"
+                "Changed files (index / working tree):\n"
+                "   M config/example.yaml\n"
+                "  R  old -> new\n"
+                "Review with git status and commit tracked changes before updating a recipe.\n"
+            ))
             update.assert_not_called()
+
+    def test_local_errors_follow_color_policy_and_ci_keeps_annotations(self):
+        for color, no_color, label in (
+            ("always", "", "\033[31m[FAIL]\033[0m"),
+            ("never", "", "[FAIL]"),
+            ("always", "1", "[FAIL]"),
+        ):
+            with (
+                self.subTest(color=color, no_color=no_color),
+                mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", "invalid"]),
+                mock.patch.dict(os.environ, {"COLOR": color, "NO_COLOR": no_color}),
+                mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            ):
+                self.assertEqual(self.module.main(), 1)
+                self.assertEqual(stderr.getvalue(), f"{label} Specify a recipe as vendor/package\n")
+
+        with (
+            mock.patch.object(sys, "argv", ["recipe-updates.py"]),
+            mock.patch.object(self.module, "prepare", side_effect=RuntimeError("CI failure")),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            self.assertEqual(self.module.main(), 1)
+            self.assertEqual(stderr.getvalue(), "::error::CI failure\n")
 
     def test_interactive_discovery_failure_is_not_an_empty_menu(self):
         with (

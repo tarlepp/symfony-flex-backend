@@ -152,18 +152,35 @@ def update_one(package, phar, include_untracked):
     if before.get(package, {}).get("recipe", {}).get("ref") != data["old_ref"]:
         raise RuntimeError(f"Recipe baseline changed during inspection for {package}")
 
+    if not include_untracked:
+        print(f"Updating recipe: {package}", flush=True)
+
     result = run(
         "composer", "recipes:update", package, "--no-interaction", "--no-ansi",
         "--no-scripts", "--no-changelog", check=False,
     )
     log = result.stdout + result.stderr
-    print(log, flush=True)
 
     if result.returncode or re.search(
         r"\bwarning\b|one or more conflicts|NOTE:|might need to|not updated because",
         log, re.IGNORECASE,
     ):
+        print(log, flush=True)
         raise RuntimeError(f"{package} requires manual review; changes may remain in the checkout")
+
+    if include_untracked:
+        print(log, flush=True)
+    else:
+        boilerplate = {
+            f"Updating recipe for {package}...",
+            "Yes! Recipe updated!",
+            "Run git status or git diff --cached to see the changes.",
+            "When you're ready, commit these changes like normal.",
+        }
+        details = "\n".join(line for line in log.splitlines() if line.strip() not in boilerplate).strip()
+
+        if details:
+            print(details, flush=True)
 
     modified = changes(include_untracked)
     after = json.loads(Path("symfony.lock").read_text())
@@ -204,16 +221,52 @@ def composer_phar(directory):
     return phar
 
 
+def report_local_changes(expected):
+    output = checked("git", "status", "--porcelain=v1", "--untracked-files=no", "-z")
+    statuses = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed"}
+    entries = []
+
+    for item in output.split("\0"):
+        if not item:
+            continue
+        if len(item) < 4 or item[2] != " " or any(code not in " MADT" for code in item[:2]):
+            raise RuntimeError(f"Unexpected Git status while reporting changes: {item!r}")
+
+        path = item[3:]
+
+        for code, location in zip(item[:2], ("staged", "unstaged")):
+            if code != " ":
+                entries.append((path, statuses[code], location))
+
+    if {path for path, _, _ in entries} != expected:
+        raise RuntimeError("Git status changed while reporting recipe changes; review the checkout")
+
+    print("Changed files:")
+
+    for path, status, location in sorted(entries):
+        display = path if path.isprintable() else json.dumps(path)
+        print(f"  [{status}, {location}] {display}")
+
+
 def update_local(package):
     if not NAME.fullmatch(package):
         raise RuntimeError("Specify a recipe as vendor/package")
-    if changes(False):
-        raise RuntimeError("Tracked changes are present; review or commit them before updating a recipe")
+
+    status = checked("git", "status", "--porcelain=v1", "--untracked-files=no")
+
+    if status:
+        files = "\n".join(f"  {line}" for line in status.rstrip("\n").splitlines())
+        raise RuntimeError(
+            "Tracked changes are present; the working tree and index must be clean.\n"
+            f"Changed files (index / working tree):\n{files}\n"
+            "Review with git status and commit tracked changes before updating a recipe."
+        )
 
     with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
         _, modified = update_one(package, composer_phar(directory), False)
 
     if modified:
+        report_local_changes(modified)
         print("Review staged and unstaged changes with git status, git diff --cached, and git diff.")
 
 
@@ -224,12 +277,7 @@ def select_recipe():
         print("No installed recipes have updates available.", flush=True)
         return None
 
-    color = os.environ.get("COLOR", "auto")
-    highlight = not os.environ.get("NO_COLOR") and (
-        color == "always" or
-        (color == "auto" and sys.stdout.isatty() and os.environ.get("TERM") != "dumb")
-    )
-    prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+    prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stdout) else ("", "")
     width = len(str(len(packages)))
 
     print("Available recipe updates:", flush=True)
@@ -312,10 +360,23 @@ def main():
         else:
             raise RuntimeError("Usage: recipe-updates.py [--local vendor/package]")
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
-        print(f"::error::{error}", file=sys.stderr)
+        if sys.argv[1:2] == ["--local"]:
+            prefix, reset = ("\033[31m", "\033[0m") if use_color(sys.stderr) else ("", "")
+            print(f"{prefix}[FAIL]{reset} {error}", file=sys.stderr)
+        else:
+            print(f"::error::{error}", file=sys.stderr)
+
         return 1
 
     return 0
+
+
+def use_color(stream):
+    color = os.environ.get("COLOR", "auto")
+    return not os.environ.get("NO_COLOR") and (
+        color == "always" or
+        (color == "auto" and stream.isatty() and os.environ.get("TERM") != "dumb")
+    )
 
 
 if __name__ == "__main__":

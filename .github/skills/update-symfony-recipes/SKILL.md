@@ -45,9 +45,10 @@ make recipe-update RECIPE=vendor/package
 The interactive menu accepts `0` to cancel. Non-interactive use requires an
 explicit `RECIPE` or a selection supplied on standard input.
 
-The command requires a clean tracked tree and stages Flex's changes; it never
-commits. A failed update can leave staged changes or conflicts for review. The
-same command also works inside the PHP development container.
+The command requires a clean tracked tree, stages Flex's changes, and lists
+changed files with their staged or unstaged status; it never commits. A failed
+update can leave staged changes or conflicts for review. The same command also
+works inside the PHP development container.
 
 ```bash
 composer recipes --help
