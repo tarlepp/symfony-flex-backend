@@ -473,7 +473,7 @@ def prepare():
                     if not modified:
                         continue
 
-                    checked("git", "add", "--all", "--", *sorted(modified))
+                    checked("git", "add", "--all", "--", ".")
                     checked(
                         "git", "-c", "user.name=github-actions[bot]", "-c",
                         "user.email=41898282+github-actions[bot]@users.noreply.github.com",
