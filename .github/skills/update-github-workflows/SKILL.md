@@ -50,8 +50,9 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/codeql.yml`: CodeQL analysis of the workflow files (CodeQL
   does not support PHP).
 * `.github/workflows/docker-image-updates.yml`: scheduled/manual same-major
-  image version and digest updates, pin verification, and maintenance PR
-  creation against the selected branch.
+  image version and digest updates, pin verification, maintenance PR creation
+  against the selected branch, and trusted recovery when core CI detects stale
+  pins on its own generated PR.
 * `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation,
   fresh Composer/image discovery and bounded package-only remediation PRs; final
   verification remains with normal PR CI. Keep supported scopes and blockers

@@ -8,10 +8,10 @@
 #     bash scripts/docker/prepare-image-update-pr.sh
 #
 # Details:
-#   Uses BASE_BRANCH, PHP_READINESS_REPORT, PHP_READINESS_RESULT, workflow step
-#   outcomes, GITHUB_OUTPUT and RUNNER_TEMP. Captures Git diffs before PR
-#   creation and writes the branch output, digest report, saved changes and
-#   PR body. Digest comparison can query image registries.
+#   Uses BASE_BRANCH, PHP_READINESS_REPORT, PHP_READINESS_RESULT, PIN_RECOVERY,
+#   workflow step outcomes, GITHUB_OUTPUT and RUNNER_TEMP. Captures Git diffs
+#   before PR creation and writes the branch output, digest report, saved
+#   changes and PR body. Digest comparison can query image registries.
 #
 # Callers:
 #   GitHub Actions:
@@ -130,6 +130,8 @@ EOF
 
     if [ -n "$PHP_READINESS_REPORT" ]; then
         printf '\n%s\n' "$PHP_READINESS_REPORT"
+    elif [ "${PIN_RECOVERY:-false}" = true ]; then
+        printf '\n## PHP minor upgrade readiness\n\n**Not run for this automatic pin recovery.** No PHP runtime candidate was built; this run only refreshed Docker image pins after CI reported tag/digest drift.\n'
     else
         printf '\n## PHP minor upgrade readiness\n\n**Result: Unavailable**\n\nReason: No readiness evidence was received (readiness job: %s). No compatibility conclusion can be drawn; see the readiness job logs.\n' "$PHP_READINESS_RESULT"
     fi
