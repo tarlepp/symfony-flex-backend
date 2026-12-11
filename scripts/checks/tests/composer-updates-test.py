@@ -1626,6 +1626,9 @@ with (
                 if returncode == 0 and not suffix and status_code == 0:
                     self.assertIsInstance(error.exception, self.module.RecipeConflict)
                     self.assertIn("unmerged  UU  config/example.yaml", str(error.exception))
+                    self.assertIn("Files requiring conflict resolution:\n  config/example.yaml", str(error.exception))
+                    self.assertIn("<<<<<<< starts one version", str(error.exception))
+                    self.assertIn("git add -A -- <path>", str(error.exception))
                     self.assertNotIn("Yes! Recipe updated!", stdout.getvalue())
                     self.assertIn("Additional diagnostic", stdout.getvalue())
                 elif status_code:
@@ -1633,6 +1636,79 @@ with (
                     self.assertIn("status error", str(error.exception))
                 else:
                     self.assertNotIsInstance(error.exception, self.module.RecipeConflict)
+
+    def test_conflict_guidance_through_output_wrapper(self):
+        program = """
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+from unittest import mock
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("recipe_updates", sys.argv[1])
+assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+data = {"name": "vendor/package", "old_ref": "a" * 40, "new_ref": "b" * 40}
+log = "The recipe was updated but with one or more conflicts."
+results = [
+    subprocess.CompletedProcess([], 0, log, ""),
+    subprocess.CompletedProcess([], 0, "UU config/example.yaml\\\\nM  symfony.lock\\\\n".replace("\\\\n", "\\n"), ""),
+]
+with (
+    mock.patch.object(module, "inspect", return_value=(data, set())),
+    mock.patch.object(module, "run", side_effect=results),
+    mock.patch.object(module.Path, "read_text", return_value='{"vendor/package":{"recipe":{"ref":"' + "a" * 40 + '"}}}'),
+):
+    try:
+        module.update_one("vendor/package", Path("/tmp/composer"), False)
+    except module.RecipeConflict as error:
+        print(f"[FAIL] {error}", file=sys.stderr)
+        sys.exit(1)
+"""
+        environment = dict(
+            os.environ, COLOR="never", NO_COLOR="", PROGRESS="never",
+            OUTPUT_COMPACT_TOP_LEVEL="1", OUTPUT_RUN_GROUPED="0", OUTPUT_RUN_TARGET="",
+        )
+        result = subprocess.run(
+            [
+                "bash", str(ROOT / "scripts/output/command-output.sh"), "--run", "Update one Symfony recipe",
+                sys.executable, str(ROOT / "scripts/output/native-output.py"), "--indent",
+                "--compact-status-spacing", sys.executable, "-c", program, str(ROOT / "scripts/ci/recipe-updates.py"),
+            ],
+            env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "\n  Files requiring conflict resolution:\n"
+            "    config/example.yaml\n\n"
+            "  Open each unmerged file and compare the sections separated by conflict markers:\n",
+            result.stdout,
+        )
+        self.assertIn("    git add -A -- <path>\n", result.stdout)
+        self.assertIn("    modified  staged  symfony.lock\n", result.stdout)
+        self.assertNotIn("Yes! Recipe updated!", result.stdout)
+
+    def test_conflict_guidance_handles_missing_unmerged_paths_and_color(self):
+        Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))
+
+        for color, no_color, highlight in (("always", "", True), ("never", "", False), ("always", "1", False)):
+            with (
+                self.subTest(color=color, no_color=no_color),
+                mock.patch.dict(os.environ, {"COLOR": color, "NO_COLOR": no_color}),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, set())),
+                mock.patch.object(self.module, "run", side_effect=[
+                    subprocess.CompletedProcess([], 0, "The recipe was updated but with one or more conflicts.", ""),
+                    subprocess.CompletedProcess([], 0, "M  symfony.lock\n", ""),
+                ]),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+            ):
+                with self.assertRaises(self.module.RecipeConflict) as error:
+                    self.module.update_one("vendor/package", Path("/tmp/composer"), False)
+                prefix, reset = ("\033[34m", "\033[0m") if highlight else ("", "")
+                self.assertIn(f"{prefix}Files requiring conflict resolution:{reset}", str(error.exception))
+                self.assertIn("No unmerged files reported; inspect the changes and Flex diagnostics.", str(error.exception))
 
     def test_issue_phase_creates_refreshes_and_rejects_bad_inputs(self):
         report = Path("build/recipe-updates")
