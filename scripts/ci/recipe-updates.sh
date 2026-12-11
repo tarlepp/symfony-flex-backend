@@ -75,10 +75,15 @@ case "${1:-}" in
                     if length == 0 then
                         "No unmerged paths reported; inspect the workflow run."
                     else
-                        .[] | "* <code>\(. | @html)</code>"
+                        .[] | "- [ ] Resolve <code>\(. | @html)</code>"
                     end' "$report/conflicts.json"
                 printf '\n'
-                printf 'Review the affected files and resolve conflicts locally. Flex may stage partial changes.\n\n'
+                printf '**Resolution steps:**\n\n'
+                printf '1. On the base branch, ensure tracked changes are clean; inspect untracked files for collisions.\n'
+                printf '2. Run the recipe update below. Flex may stage partial changes.\n'
+                printf '3. Resolve each unmerged file; preserve customizations and remove text conflict markers.\n'
+                printf '4. Stage each reviewed resolution, including any deletion, and review all staged and unstaged changes.\n'
+                printf '5. Run relevant validation and check that no unmerged paths remain before committing.\n\n'
                 printf "\`\`\`bash\nmake recipe-update RECIPE=%s\n\`\`\`\n\n" "$package"
                 printf 'This issue is refreshed by automation. Keep review notes in comments.\n'
             } > "$issue_dir/issue.md"

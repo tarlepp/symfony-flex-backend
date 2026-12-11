@@ -206,8 +206,11 @@ def update_one(package, phar, include_untracked):
         files = format_file_rows(entries, sys.stderr, highlight_unmerged=True) if entries else "  No tracked changes reported."
         has_unmerged = any(state == "unmerged" for _, state, _ in entries)
         resolution = (
-            "Resolve unmerged files, preserving customizations and removing conflict markers.\n"
-            "Stage each resolution after review."
+            "1. Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
+            "   For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
+            "2. Stage each reviewed resolution (replace <path> with the file path):\n"
+            "   git add -A -- <path>\n"
+            "3. Review all changes and check that git status reports no unmerged paths."
             if has_unmerged else
             "No unmerged files reported; inspect the changes and Flex diagnostics."
         )
@@ -216,7 +219,7 @@ def update_one(package, phar, include_untracked):
             f"{package} has conflicts; changes remain in the checkout.\n"
             f"\n{prefix}Changed files:{reset}\n{files}\n"
             f"\n{resolution}\n"
-            f"\n{prefix}Review all changes before committing:{reset}\n"
+            f"\n{prefix}Review commands:{reset}\n"
             "  git status\n"
             "  git diff\n"
             "  git diff --cached"

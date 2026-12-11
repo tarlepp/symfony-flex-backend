@@ -1630,8 +1630,8 @@ with (
                 if returncode == 0 and not suffix and status_code == 0:
                     self.assertIsInstance(error.exception, self.module.RecipeConflict)
                     self.assertIn("unmerged  UU  config/example.yaml", str(error.exception))
-                    self.assertIn("Resolve unmerged files, preserving customizations", str(error.exception))
-                    self.assertIn("Stage each resolution after review.", str(error.exception))
+                    self.assertIn("Open each unmerged file above and resolve its conflicts", str(error.exception))
+                    self.assertIn("git add -A -- <path>", str(error.exception))
                     self.assertNotIn("Yes! Recipe updated!", stdout.getvalue())
                     self.assertIn("Additional diagnostic", stdout.getvalue())
                 elif status_code:
@@ -1692,10 +1692,13 @@ with (
             "    unmerged  UU      config/example.yaml\n"
             "    modified  staged  symfony.lock\n"
             "\n"
-            "  Resolve unmerged files, preserving customizations and removing conflict markers.\n"
-            "  Stage each resolution after review.\n"
+            "  1. Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
+            "     For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
+            "  2. Stage each reviewed resolution (replace <path> with the file path):\n"
+            "     git add -A -- <path>\n"
+            "  3. Review all changes and check that git status reports no unmerged paths.\n"
             "\n"
-            "  Review all changes before committing:\n"
+            "  Review commands:\n"
             "    git status\n"
             "    git diff\n"
             "    git diff --cached\n"
@@ -1828,9 +1831,13 @@ else:
                     body = json.loads(payload.read_text())["body"]
                     self.assertIn("**Files requiring manual resolution:**", body)
                     if data[0]["files"]:
-                        self.assertIn("<code>config/a&lt;&amp;.yaml</code>", body)
+                        self.assertIn("- [ ] Resolve <code>config/a&lt;&amp;.yaml</code>", body)
                     else:
                         self.assertIn("No unmerged paths reported", body)
+                    self.assertIn("**Resolution steps:**", body)
+                    self.assertIn("ensure tracked changes are clean", body)
+                    self.assertIn("including any deletion", body)
+                    self.assertIn("check that no unmerged paths remain", body)
 
     def test_workflow_uses_scoped_credentials_and_verifies_before_publication(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())
