@@ -28,6 +28,7 @@ application or publishes application images.
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
       * [Manual CVE remediation](#manual-cve-remediation)
       * [Composer package updates](#composer-package-updates)
+      * [Symfony recipe updates](#symfony-recipe-updates)
     * [Reports and artifacts](#reports-and-artifacts)
     * [Reproducing checks locally](#reproducing-checks-locally)
     * [Troubleshooting](#troubleshooting)
@@ -115,7 +116,8 @@ cross-workflow dependency on core CI.
 | [Update Docker image pins][docker-image-updates] | Daily; CI recovery on generated PRs | Yes |
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
-| [Update Composer packages][composer-updates] | Weekly; CI recovery on generated PRs | Yes |
+| [Update Composer packages][composer-updates] | Daily; CI recovery on generated PRs | Yes |
+| [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -126,6 +128,7 @@ cross-workflow dependency on core CI.
 [action-updates]: ../.github/workflows/action-updates.yml
 [cve-remediation]: ../.github/workflows/cve-remediation.yml
 [composer-updates]: ../.github/workflows/composer-updates.yml
+[symfony-recipe-updates]: ../.github/workflows/symfony-recipe-updates.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new commits),
 `reopened`, `ready_for_review` and `converted_to_draft` events. Drafts skip
@@ -154,6 +157,8 @@ default branch and may be delayed; they are not exact-time guarantees.
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action/tool report |
+| Composer packages | Daily, 05:43 (`43 5 * * *`) | Package PR<br>Major issue |
+| Symfony recipes | Daily, 06:13 (`13 6 * * *`) | Recipe PR<br>Conflict issues |
 
 Core CI's schedule also runs its two aggregate gates to validate the periodic
 results. It does **not** run PHPUnit, PHP analyzers or the core image-build
@@ -922,7 +927,7 @@ remain unchanged.
 <a id="composer-package-updates"></a>
 
 After this workflow reaches `master`, open **Actions**, select **Update Composer
-packages**, then **Run workflow** and choose the base branch. It runs Mondays at
+packages**, then **Run workflow** and choose the base branch. It runs daily at
 05:43 UTC on the default branch. Dispatch can publish a package-only PR and create
 or refresh an issue; it is not a dry run. From a Docker host checkout with
 authenticated GitHub CLI, the UI-equivalent invocation is:
@@ -991,7 +996,10 @@ and tool lockfiles, including transitive dependencies. Discovery ignores platfor
 limits only for this future-work inventory: tracked releases may require a newer
 runtime or other migration work and are never installed automatically. The issue
 is refreshed before resolving updates, so solver failures do not hide known
-major work. Automation owns its body; keep human review notes in comments.
+major work. Automation owns its body; keep human review notes in comments. The
+issue includes candidate checkboxes and review steps. The job summary shows the
+actual preparation and publication outcomes and links to a returned PR; follow
+its next steps and check the report artifact when available.
 
 No candidates and no matching open issue means no issue is created. Existing
 open issues are refreshed, including a no-outstanding-candidates message; they
@@ -1000,6 +1008,52 @@ later run can create a new issue if candidates remain. Duplicate matching open
 issues and GitHub API errors fail explicitly. Step logs and the seven-day
 `composer-update-reports` artifact retain discovery, changes and issue evidence.
 No compatible updates means no update PR, even if a major-tracking issue exists.
+
+### Symfony recipe updates [ᐞ](#table-of-contents)
+
+<a id="symfony-recipe-updates"></a>
+
+The **Update Symfony recipes** workflow runs daily at 06:13 UTC or can be
+dispatched on a selected branch. Dispatch is not a dry run: it can create or
+refresh one combined recipe PR using the same App or PAT credentials described
+above. It does not update Composer packages. From an authenticated Docker host:
+
+```bash
+cd /path/to/symfony-flex-backend
+gh workflow run symfony-recipe-updates.yml --ref master
+```
+
+The workflow installs locked packages without plugins or scripts, then runs Flex
+in the PHP development container. For each installed outdated recipe it compares
+the old and new recipe inputs, checks the affected paths and applies the update.
+Each recipe is attempted in a disposable runner-only clone. Successful updates
+are incorporated into one branch-scoped PR; the PR body identifies the old and
+new recipe references. Recipes that are not installed are not installed
+automatically.
+
+Confirmed Flex conflicts create or refresh one open issue per recipe and base
+branch using the workflow token's `issues: write` permission. Conflicted changes
+are excluded from the PR, while clean updates continue. Issues and any combined
+PR identify the unmerged paths observed by the runner; if none are reported,
+inspect the workflow run. Closed issues are not reopened or automatically
+closed. Other failures, including missing baselines, copied package files,
+skipped or absent files, ignored affected paths, unexpected changes and paths
+outside the allowed application directories, stop the run before publication.
+Workflow and AI guidance changes require manual review. Other Flex warnings are
+also blockers. The workflow never uses forced installation. Issues are published
+only after preparation and the publication guard succeed; a later blocker means
+earlier conflicts remain in the run log and are not reported as issues. The
+selected base must remain unchanged until publication. CI on the resulting PR
+and human review of upstream changes, security settings and local customizations
+remain essential; a successful update is not proof of application correctness.
+The job summary highlights observed conflict paths when preparation completes,
+distinguishes issue publication from unavailable results, and links to a returned
+PR. If issue publication fails, consult the run and rerun after fixing the blocker.
+
+The seven-day `symfony-recipe-update-report` artifact records successful
+preparation; failed runs retain diagnostics in their logs. This workflow does
+not automatically recover failed PR CI. Rerun it manually after investigating
+the failure. A run with no clean updates does not create an update PR.
 
 ## Reports and artifacts [ᐞ](#table-of-contents)
 

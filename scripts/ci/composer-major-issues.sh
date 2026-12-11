@@ -52,15 +52,22 @@ fi
 
 {
     printf '%s\n\n' "$marker"
-    printf 'Automated Composer major-upgrade inventory for %s.\n\n' "\`$BASE_BRANCH\`"
+    printf 'Automated Composer major-upgrade inventory for base branch <code>%s</code>.\n\n' \
+        "$(jq -nr --arg branch "$BASE_BRANCH" '$branch | @html')"
     printf 'This body is refreshed by automation. Keep review notes in comments.\n\n'
     printf 'Latest discovery: %s\n\n' "$UPDATE_RUN_URL"
     printf 'These releases are not installed automatically. Platform requirements,\nconstraints and migration work still require review.\n\n'
+    printf '**Review steps:**\n\n'
+    printf '1. Check release notes, platform requirements and compatibility for each candidate.\n'
+    printf '2. Plan and test upgrades separately; retain existing project customizations.\n'
+    printf '3. Review the refreshed inventory before closing this issue. Keep notes in comments.\n\n'
+    printf '**Major-upgrade candidates:**\n\n'
 
     if [[ $(jq 'length' "$reports/majors.json") == 0 ]]; then
         echo 'No outstanding stable major-upgrade candidates were found. Review before closing this issue.'
     else
-        jq -r '.[] | "* `\(.package)` in `\(.project)`: \(.installed) -> \(.latest)"' "$reports/majors.json"
+        jq -r '.[] | "* [ ] <code>\(.package | @html)</code> in <code>\(.project | @html)</code>: " +
+            "<code>\(.installed | @html)</code> &rarr; <code>\(.latest | @html)</code>"' "$reports/majors.json"
     fi
 } > "$reports/major-issue.md"
 

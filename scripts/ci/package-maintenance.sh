@@ -181,13 +181,30 @@ case "$phase" in
     overview)
         if [[ "$mode" == composer ]]; then
             bash "$(dirname "${BASH_SOURCE[0]}")/ci-workflow-overview.sh" \
-                'Only same-major updates are proposed; major upgrades are tracked in one branch-scoped issue. Final validation awaits normal PR CI. See step logs and the report artifact for blocked updates or no-change results.' \
+                'Only same-major updates are proposed. Major upgrades require separate review. Final validation awaits normal PR CI.' \
                 'Development container' "$BOOTSTRAP" \
+                'Update discovery and planning' "${PLAN:-unavailable}" \
+                'Major-upgrade issue reconciliation' "${ISSUES:-unavailable}" \
+                'Update report preparation' "${REPORT:-unavailable}" \
                 'Composer update pull request' "$PR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
 
-            if [[ -n "$PR_URL" ]]; then
-                printf '\nUpdate PR: %s\n' "$PR_URL" >> "$GITHUB_STEP_SUMMARY"
-            fi
+            {
+                printf '\n### Next steps\n\n'
+                if [[ "$PR_OUTCOME" == success && -n "$PR_URL" ]]; then
+                    printf '* Review the [package update PR](%s), its dependency changes and normal PR CI before merging.\n' "$PR_URL"
+                elif [[ "$PR_OUTCOME" == success ]]; then
+                    echo '* The PR step returned no PR URL; inspect its output to distinguish no changes from other outcomes.'
+                else
+                    echo '* No PR publication is confirmed. Inspect failed or skipped steps and rerun after resolving blockers.'
+                fi
+
+                if [[ "${ISSUES:-unavailable}" == success ]]; then
+                    echo '* Review the major-upgrade tracking issue linked above if one was created or refreshed; no issue is needed when there are no candidates and no existing issue.'
+                else
+                    echo '* Major-upgrade issue reconciliation did not complete successfully; inspect that step before relying on the inventory.'
+                fi
+                echo '* For details, inspect the workflow steps and the report artifact if available.'
+            } >> "$GITHUB_STEP_SUMMARY"
         else
             {
                 printf '## CVE remediation\n\nResult: %s\n\nSource: %s\n\n' "$RESULT" "$SOURCE_URL"

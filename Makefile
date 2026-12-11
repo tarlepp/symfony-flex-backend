@@ -107,7 +107,7 @@ export PROGRESS ?= auto
 # Forward environment variable names only; never interpolate their values.
 CONTAINER_ENVIRONMENT := \
 	CI DATABASE_URL XDEBUG_MODE DEPENDENCY_OPTIONS SHELLCHECK ACTION_FILE TOOL_PINS_FILE \
-	COMPOSER_CACHE_DIR OLD_DOCKERFILE \
+	COMPOSER_CACHE_DIR OLD_DOCKERFILE RECIPE \
 	OUTPUT_RUN_GROUPED OUTPUT_RUN_TARGET OUTPUT_RUN_TARGET_ACTIVE GITHUB_OUTPUT \
 	COVERALLS_REPO_TOKEN COVERALLS_RUN_LOCALLY \
 	BASE_SHA HEAD_SHA EVENT_NAME \
@@ -158,6 +158,9 @@ ci-detect-changes: export BASE_SHA ?= HEAD^
 ci-detect-changes: export HEAD_SHA ?= HEAD
 ci-detect-changes: export EVENT_NAME ?= pull_request
 ci-detect-changes: export OUTPUT_RUN_GROUPED := 1
+
+# Avoid an idle spinner overwriting the interactive recipe selection.
+recipe-update: export PROGRESS := never
 
 # Target-specific completion behavior.
 ifeq ($(strip $(CONSOLE)),)

@@ -615,6 +615,7 @@ composer-normalize          # Normalize composer.json
 composer-require-checker    # Check declared Composer dependencies against code
 composer-unused             # Find unused Composer packages
 composer-validate           # Validate composer.json
+recipe-update               # [OVERWRITE] Select one recipe (optional RECIPE=vendor/package)
 configuration               # Display the current application configuration
 configure-ci                # [OVERWRITE] Configure application and JWT keys
                             # (GitHub Actions only)
@@ -934,6 +935,18 @@ make daemon-build
 
 <a id="symfony-flex-recipes"></a>
 
+From the repository root on the Docker host with the PHP development service
+running, select one installed outdated recipe or specify it directly:
+
+```bash
+make recipe-update
+make recipe-update RECIPE=vendor/package
+```
+
+The menu accepts a number or `0` to cancel. Without standard input, specify
+`RECIPE`; no recipe is selected automatically. The same commands work inside the
+PHP development container.
+
 Run these Composer commands from the repository root inside the PHP development
 container (`make bash` from the host):
 
@@ -949,8 +962,9 @@ composer recipes:update vendor/package   # Apply one recipe update
 Recipe updates change application scaffolding and `symfony.lock`, separately
 from Composer package upgrades. The updater requires a clean tracked working
 tree and index, applies patches, and automatically stages changes without
-committing them. Inspect untracked files for collisions as well. Do not discard
-or stash existing work merely to satisfy the clean-tree requirement.
+committing them. It lists changed files with their staged or unstaged status.
+Inspect untracked files for collisions as well. Do not discard or stash existing
+work merely to satisfy the clean-tree requirement.
 
 Review `git status`, `git diff --cached`, and `git diff` after updating. A
 successful command can still report conflicts or skipped files; resolve and

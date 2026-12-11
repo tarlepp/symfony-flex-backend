@@ -4,6 +4,7 @@ $(call REGISTER_TARGET,install,setup,wrapped,,Install application dependencies)
 $(call REGISTER_TARGET,install-tools,setup,wrapped,,Install tool dependencies)
 $(call REGISTER_TARGET,update,setup,wrapped,,Update application dependencies)
 $(call REGISTER_TARGET,update-tools,setup,wrapped,,Update tool dependencies)
+$(call REGISTER_TARGET,recipe-update,setup,wrapped,OVERWRITE,Update one Symfony recipe)
 $(call REGISTER_TARGET,sync-composer-php,setup,direct,OVERWRITE)
 $(call REGISTER_TARGET,configure-ci,setup,wrapped,OVERWRITE,Configure CI environment and JWT keys)
 $(call REGISTER_TARGET,generate-jwt-keys,setup,wrapped,OVERWRITE,Generate JWT key pair)
@@ -35,6 +36,11 @@ update-tools: ## Update Composer tool dependencies
 	$(call MUTATION_WARNING,Updating dependency versions and lockfiles in tool groups)
 
 	@php -d memory_limit=-1 $(COMPOSER_BIN) bin all update --no-progress --optimize-autoloader $(ANSI_FLAG)
+
+recipe-update: ## Select and stage one Symfony recipe (optional RECIPE=vendor/package)
+	$(call MUTATION_WARNING,Flex stages recipe changes; conflicts or partial changes may remain on failure)
+
+	@XDEBUG_MODE=off python3 scripts/ci/recipe-updates.py --local "$${RECIPE:-}"
 
 sync-composer-php: ## Synchronize PHP patch platform in manifests and locks (OLD_DOCKERFILE=container path required)
 	@bash scripts/output/command-output.sh "Composer PHP patch synchronization" \
