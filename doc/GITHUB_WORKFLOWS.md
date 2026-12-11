@@ -112,7 +112,7 @@ cross-workflow dependency on core CI.
 | [CodeQL][codeql] | PR, push, weekly | Yes |
 | [Scorecard][scorecard] | Push, weekly, protection rule | Yes |
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
-| [Update Docker image pins][docker-image-updates] | Daily | Yes |
+| [Update Docker image pins][docker-image-updates] | Daily; CI pin recovery on its generated PR | Yes |
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | None | Yes |
 | [Update Composer packages][composer-updates] | Weekly | Yes |
@@ -149,7 +149,7 @@ default branch and may be delayed; they are not exact-time guarantees.
 | Workflow | Schedule | Work performed |
 | --- | --- | --- |
 | CI | Daily, 00:00 (`0 0 * * *`) | Dependency advisories, image updates |
-| Update Docker image pins | Daily, 04:17 (`17 4 * * *`) | Image PR, PHP check |
+| Docker pins | Daily 04:17 (`17 4 * * *`) | Image PR<br>PHP check<br>Recovery |
 | Vulnerability Scan | Daily, 12:00 (`0 12 * * *`) | Both image builds/scans |
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
@@ -601,7 +601,12 @@ Replace `master` with the branch to check. Run logs contain the findings; see
 the [Action update guide](ACTIONS_UPDATE.md#checking-for-updates) for local checks
 and the pin-update procedure.
 
-**Update Docker image pins** runs daily at 04:17 UTC and on manual dispatch.
+**Update Docker image pins** runs daily at 04:17 UTC, on manual dispatch, and
+after core CI completes. The CI-triggered recovery runs only when pin
+verification fails on an open, same-repository bot-generated Docker update PR.
+It checks the failed job and PR metadata with read-only permissions, then the
+existing maintenance job checks out the trusted default branch and refreshes
+pins before updating the same PR. It does not check out or execute PR code.
 Scheduled runs target `master`, the default branch, after the workflow is merged
 there. They create or update the same maintenance PR when updates are available,
 without creating duplicate PRs on each run. It applies stable minor/patch
