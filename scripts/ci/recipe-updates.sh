@@ -7,10 +7,12 @@
 #   From the repository root on the GitHub runner:
 #     bash scripts/ci/recipe-updates.sh check-source
 #     bash scripts/ci/recipe-updates.sh verify
+#     bash scripts/ci/recipe-updates.sh issues
 #
 # Environment:
 #   SOURCE_SHA identifies the triggering commit. verify also reads BASE_BRANCH
-#   and writes the stable PR branch to GITHUB_OUTPUT.
+#   and writes the stable PR branch to GITHUB_OUTPUT. issues reads GH_REPO,
+#   GH_TOKEN, BASE_BRANCH and UPDATE_RUN_URL.
 #
 # Callers:
 #   GitHub Actions:
@@ -27,6 +29,60 @@ case "${1:-}" in
             echo '::error::The selected branch moved before checkout.' >&2
             exit 1
         fi
+        ;;
+    issues)
+        report=build/recipe-updates
+        jq -e 'type == "array" and (map(.name) | length == (unique | length)) and all(.[];
+            (.name | type == "string" and test("^[a-z0-9_.-]+/[a-z0-9_.-]+$")) and
+            (.old_ref | type == "string" and test("^[a-f0-9]{40,64}$")) and
+            (.new_ref | type == "string" and test("^[a-f0-9]{40,64}$")))' \
+            "$report/conflicts.json" > /dev/null
+
+        if [[ $(jq 'length' "$report/conflicts.json") -eq 0 ]]; then
+            echo 'No recipe conflicts to report.'
+            exit 0
+        fi
+
+        issue_dir=$(mktemp -d)
+        trap 'rm -f -- "$issue_dir/issues.json" "$issue_dir/matches.json" "$issue_dir/issue.md" "$issue_dir/payload.json" "$issue_dir/result.json"; rmdir -- "$issue_dir"' EXIT
+        endpoint="repos/$GH_REPO/issues"
+        gh api --paginate --slurp "$endpoint?state=open&per_page=100" > "$issue_dir/issues.json"
+        jq -e 'type == "array" and all(.[]; type == "array")' "$issue_dir/issues.json" > /dev/null
+
+        while IFS= read -r package; do
+            key=$(printf '%s\0%s' "$BASE_BRANCH" "$package" | sha256sum | cut -d ' ' -f1)
+            marker="<!-- symfony-recipe-conflict:$key -->"
+            jq --arg marker "$marker" \
+                '[.[][] | select(has("pull_request") | not) | select((.body // "") | contains($marker))]' \
+                "$issue_dir/issues.json" > "$issue_dir/matches.json"
+            count=$(jq 'length' "$issue_dir/matches.json")
+
+            if (( count > 1 )); then
+                echo "::error::Multiple open conflict issues match $package." >&2
+                exit 1
+            fi
+
+            {
+                printf '%s\n\n' "$marker"
+                printf "The Symfony Flex recipe update for \`%s\` has conflicts and needs manual review.\n\n" "$package"
+                printf 'Base branch (JSON string): %s\n\n' "$(jq -Rn --arg branch "$BASE_BRANCH" '$branch')"
+                printf 'Latest workflow run: %s\n\n' "$UPDATE_RUN_URL"
+                printf 'Review the affected files and resolve conflicts locally. Flex may stage partial changes.\n\n'
+                printf "\`\`\`bash\nmake recipe-update RECIPE=%s\n\`\`\`\n\n" "$package"
+                printf 'This issue is refreshed by automation. Keep review notes in comments.\n'
+            } > "$issue_dir/issue.md"
+            jq -n --arg title "Resolve Symfony recipe conflict: $package" --rawfile body "$issue_dir/issue.md" \
+                '{title: $title, body: $body}' > "$issue_dir/payload.json"
+
+            if (( count == 1 )); then
+                number=$(jq -er '.[0].number | select(type == "number" and . > 0 and floor == .)' "$issue_dir/matches.json")
+                gh api --method PATCH "$endpoint/$number" --input "$issue_dir/payload.json" > "$issue_dir/result.json"
+                printf 'Refreshed conflict issue #%s for %s.\n' "$number" "$package"
+            else
+                gh api --method POST "$endpoint" --input "$issue_dir/payload.json" > "$issue_dir/result.json"
+                printf 'Created conflict issue for %s.\n' "$package"
+            fi
+        done < <(jq -r '.[].name' "$report/conflicts.json")
         ;;
     verify)
         status=$(git status --porcelain --untracked-files=all)
@@ -82,7 +138,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo 'Usage: recipe-updates.sh {check-source|verify}' >&2
+        echo 'Usage: recipe-updates.sh {check-source|verify|issues}' >&2
         exit 2
         ;;
 esac

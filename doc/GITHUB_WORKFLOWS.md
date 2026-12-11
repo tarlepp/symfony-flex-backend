@@ -1022,25 +1022,30 @@ gh workflow run symfony-recipe-updates.yml --ref master
 The workflow installs locked packages without plugins or scripts, then runs Flex
 in the PHP development container. For each installed outdated recipe it compares
 the old and new recipe inputs, checks the affected paths and applies the update.
-Separate runner-local commits satisfy Flex's clean-tree requirement; all
-successful updates appear in one branch-scoped PR. The PR body identifies the
-old and new recipe references. Recipes that are not installed are not installed
+Each recipe is attempted in a disposable runner-only clone. Successful updates
+are incorporated into one branch-scoped PR; the PR body identifies the old and
+new recipe references. Recipes that are not installed are not installed
 automatically.
 
-Conflicts, missing baselines, copied package files, skipped or absent files,
-ignored affected paths, unexpected changes and paths outside the allowed
-application directories stop the entire run before publication. In particular,
-workflow and AI guidance changes require manual review. Flex's own warnings are
-also blockers; see the failed step log and update the affected recipe manually
-when necessary. The workflow never uses forced installation. The selected base
-must remain unchanged until publication. CI on the resulting PR and human review
-of upstream changes, security settings and local customizations remain
-essential; a successful update is not proof of application correctness.
+Confirmed Flex conflicts create or refresh one open issue per recipe and base
+branch using the workflow token's `issues: write` permission. Conflicted changes
+are excluded from the PR, while clean updates continue. Closed issues are not
+reopened or automatically closed. Other failures, including missing baselines,
+copied package files, skipped or absent files, ignored affected paths,
+unexpected changes and paths outside the allowed application directories, stop
+the run before publication. Workflow and AI guidance changes require manual
+review. Other Flex warnings are also blockers. The workflow never uses forced
+installation. Issues are published only after preparation and the publication
+guard succeed; a later blocker means earlier conflicts remain in the run log and
+are not reported as issues. The selected base must remain unchanged until
+publication. CI on the resulting PR and human review of upstream changes,
+security settings and local customizations remain essential; a successful update
+is not proof of application correctness.
 
 The seven-day `symfony-recipe-update-report` artifact records successful
 preparation; failed runs retain diagnostics in their logs. This workflow does
 not automatically recover failed PR CI. Rerun it manually after investigating
-the failure. A run with no updates does not create an update PR.
+the failure. A run with no clean updates does not create an update PR.
 
 ## Reports and artifacts [ᐞ](#table-of-contents)
 

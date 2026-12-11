@@ -1298,6 +1298,7 @@ with (
             mock.patch.object(sys, "stdin", io.StringIO("invalid\n3\n2\n")),
             mock.patch("sys.stdout", output),
             mock.patch.dict(os.environ, {"COLOR": "never"}),
+            mock.patch.object(self.module, "checked", return_value=""),
             mock.patch.object(self.module, "discover", return_value=packages),
             mock.patch.object(self.module, "update_local") as update,
         ):
@@ -1345,6 +1346,7 @@ with (
                 mock.patch.object(sys, "stdin", io.StringIO(input_text)),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
                 mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+                mock.patch.object(self.module, "checked", return_value=""),
                 mock.patch.object(self.module, "discover", return_value=packages),
                 mock.patch.object(self.module, "update_local") as update,
             ):
@@ -1373,10 +1375,10 @@ with (
         with (
             mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", ""]),
             mock.patch.object(sys, "stdin", io.StringIO("1\n")),
-            mock.patch("sys.stdout", new_callable=io.StringIO),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
             mock.patch.dict(os.environ, {"COLOR": "never"}),
-            mock.patch.object(self.module, "discover", return_value=["vendor/package"]),
+            mock.patch.object(self.module, "discover", return_value=["vendor/package"]) as discover,
             mock.patch.object(self.module, "checked", return_value=" M config/example.yaml\nR  old -> new\n"),
             mock.patch.object(self.module, "update_one") as update,
         ):
@@ -1390,7 +1392,36 @@ with (
                 "  git status\n"
                 "\nCommit tracked changes before updating a recipe.\n"
             ))
+            self.assertEqual(stdout.getvalue(), "")
+            discover.assert_not_called()
             update.assert_not_called()
+
+    def test_interactive_rechecks_tree_after_selection(self):
+        with (
+            mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", ""]),
+            mock.patch.object(sys, "stdin", io.StringIO("1\n")),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            mock.patch.dict(os.environ, {"COLOR": "never"}),
+            mock.patch.object(self.module, "discover", return_value=["vendor/package"]),
+            mock.patch.object(self.module, "checked", side_effect=["", "M  config/example.yaml\n"]),
+            mock.patch.object(self.module, "update_one") as update,
+        ):
+            self.assertEqual(self.module.main(), 1)
+            self.assertIn("Select a recipe by number", stdout.getvalue())
+            self.assertIn("modified  staged  config/example.yaml", stderr.getvalue())
+            update.assert_not_called()
+
+    def test_interactive_status_failure_stops_before_discovery(self):
+        with (
+            mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", ""]),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            mock.patch.object(self.module, "checked", side_effect=RuntimeError("Git status failed")),
+            mock.patch.object(self.module, "discover") as discover,
+        ):
+            self.assertEqual(self.module.main(), 1)
+            self.assertIn("Git status failed", stderr.getvalue())
+            discover.assert_not_called()
 
     def test_dirty_status_reports_conflicts_and_color(self):
         for color, no_color, highlight in (("always", "", True), ("never", "", False), ("always", "1", False)):
@@ -1436,6 +1467,7 @@ with (
         with (
             mock.patch.object(sys, "argv", ["recipe-updates.py", "--local", ""]),
             mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            mock.patch.object(self.module, "checked", return_value=""),
             mock.patch.object(self.module, "discover", side_effect=RuntimeError("discovery failed")),
             mock.patch.object(self.module, "update_local") as update,
         ):
@@ -1457,11 +1489,14 @@ with (
             calls = []
 
             def execute(*args, **kwargs):
-                lock.write_text(json.dumps(after))
+                Path("symfony.lock").write_text(json.dumps(after))
                 return subprocess.CompletedProcess(args, 0, "NOTE: skipped" if warning else "updated", "")
 
             def checked(*args):
                 calls.append(args)
+                if args[:2] == ("git", "clone"):
+                    Path(args[-1]).mkdir()
+                    (Path(args[-1]) / "symfony.lock").write_text(json.dumps(before))
                 return ""
 
             with (
@@ -1483,11 +1518,183 @@ with (
                     self.assertTrue(any("commit" in call for call in calls))
                     self.assertIn("vendor/package", Path("build/recipe-updates/pr.md").read_text())
 
+    def test_preparation_reports_conflicts_and_continues_with_clean_updates(self):
+        Path(".github").mkdir()
+        Path(".github/pull_request_template.md").write_text(
+            "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n## Validation\n",
+        )
+        packages = ["vendor/first", "vendor/second", "vendor/third"]
+        calls = []
+
+        def checked(*args):
+            calls.append(args)
+            if args[:2] == ("git", "clone"):
+                Path(args[-1]).mkdir()
+            return "a" * 40 if args[:2] == ("git", "rev-parse") else ""
+
+        def update(package, phar, include_untracked):
+            data = dict(self.data, name=package)
+            if package != "vendor/second":
+                raise self.module.RecipeConflict(data, "conflict")
+            return data, {"symfony.lock"}
+
+        with (
+            mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}),
+            mock.patch.object(self.module, "changes", return_value=set()),
+            mock.patch.object(self.module, "discover", return_value=packages),
+            mock.patch.object(self.module, "update_one", side_effect=update),
+            mock.patch.object(self.module, "checked", side_effect=checked),
+            mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
+            mock.patch("builtins.print"),
+        ):
+            self.module.prepare()
+
+        conflicts = json.loads(Path("build/recipe-updates/conflicts.json").read_text())
+        self.assertEqual([item["name"] for item in conflicts], ["vendor/first", "vendor/third"])
+        self.assertEqual(sum("cherry-pick" in call for call in calls), 1)
+        self.assertIn("vendor/second", Path("build/recipe-updates/pr.md").read_text())
+
+    def test_isolated_git_attempts_import_only_clean_changes(self):
+        Path(".github").mkdir()
+        Path(".github/pull_request_template.md").write_text("* Describe the change\n* Explain why it is needed\n")
+        Path(".gitignore").write_text("/build/\n/vendor/\n")
+        Path("vendor").mkdir()
+        Path("symfony.lock").write_text("{}\n")
+        packages = ["vendor/first", "vendor/second", "vendor/third"]
+        environment = {"GITHUB_ACTIONS": "true", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+        def git(*args):
+            return subprocess.run(
+                ["git", *args], check=True, capture_output=True, text=True,
+                env=dict(os.environ, **environment),
+            ).stdout
+
+        git("init", "--quiet")
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.test", "commit", "--quiet", "-m", "fixture")
+
+        def update(package, phar, include_untracked):
+            self.assertTrue(Path("vendor").is_dir())
+            self.assertTrue(include_untracked)
+            data = dict(self.data, name=package)
+            if package != "vendor/second":
+                Path("config/conflict.yaml").write_text(package)
+                raise self.module.RecipeConflict(data, "conflict")
+            Path("config/clean.yaml").write_text("clean\n")
+            return data, {"config/clean.yaml"}
+
+        with (
+            mock.patch.dict(os.environ, environment),
+            mock.patch.object(self.module, "discover", return_value=packages),
+            mock.patch.object(self.module, "update_one", side_effect=update),
+            mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
+            mock.patch("builtins.print"),
+        ):
+            self.module.prepare()
+
+        self.assertEqual(Path("config/clean.yaml").read_text(), "clean\n")
+        self.assertFalse(Path("config/conflict.yaml").exists())
+        self.assertEqual(git("status", "--porcelain"), "")
+        self.assertEqual(git("log", "-1", "--format=%s").strip(), "Chore(deps): Update vendor/second recipe")
+        self.assertEqual(
+            [item["name"] for item in json.loads(Path("build/recipe-updates/conflicts.json").read_text())],
+            ["vendor/first", "vendor/third"],
+        )
+
+    def test_confirmed_conflict_output_and_failure_guards(self):
+        Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))
+        log = (
+            "Updating recipe for vendor/package...\n\nYes! Recipe updated!\n"
+            "The recipe was updated but with one or more conflicts.\n"
+            "Run git status to see them.\nAfter resolving, commit your changes like normal.\n"
+            "Additional diagnostic\n"
+        )
+
+        for returncode, suffix, status_code in ((0, "", 0), (0, "WARNING: skipped", 0), (1, "", 0), (0, "", 2)):
+            with (
+                self.subTest(returncode=returncode, suffix=suffix, status_code=status_code),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, {"config/example.yaml"})),
+                mock.patch.object(self.module, "run", side_effect=[
+                    subprocess.CompletedProcess([], returncode, log + suffix, ""),
+                    subprocess.CompletedProcess([], status_code, "UU config/example.yaml\n", "status error"),
+                ]),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                with self.assertRaises(RuntimeError) as error:
+                    self.module.update_one("vendor/package", Path("/tmp/composer"), False)
+
+                if returncode == 0 and not suffix and status_code == 0:
+                    self.assertIsInstance(error.exception, self.module.RecipeConflict)
+                    self.assertIn("unmerged  UU  config/example.yaml", str(error.exception))
+                    self.assertNotIn("Yes! Recipe updated!", stdout.getvalue())
+                    self.assertIn("Additional diagnostic", stdout.getvalue())
+                elif status_code:
+                    self.assertIn("unable to inspect Git status", str(error.exception))
+                    self.assertIn("status error", str(error.exception))
+                else:
+                    self.assertNotIsInstance(error.exception, self.module.RecipeConflict)
+
+    def test_issue_phase_creates_refreshes_and_rejects_bad_inputs(self):
+        report = Path("build/recipe-updates")
+        report.mkdir(parents=True)
+        Path("bin").mkdir()
+        gh = Path("bin/gh")
+        gh.write_text("""#!/usr/bin/env python3
+import json, os, pathlib, sys
+args = sys.argv[1:]
+with open(os.environ["CALLS"], "a") as out:
+    out.write(json.dumps(args) + "\\n")
+if "--paginate" in args:
+    print(os.environ["PAGES"])
+elif os.environ.get("FAIL_API"):
+    sys.exit(1)
+else:
+    print("{}")
+""")
+        gh.chmod(0o755)
+        calls = Path("calls").resolve()
+        package = {"name": "vendor/package", "old_ref": "a" * 40, "new_ref": "b" * 40}
+        marker = hashlib.sha256(b"master\0vendor/package").hexdigest()
+        issue = {"number": 17, "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
+        environment = dict(
+            os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
+            GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
+            CALLS=str(calls), GH_TOKEN="test-token",
+        )
+
+        for data, pages, fail_api, expected, method in (
+            ([], [], False, 0, None),
+            ([package], [[], []], False, 0, "POST"),
+            ([package], [[], [issue]], False, 0, "PATCH"),
+            ([package], [[issue, issue]], False, 1, None),
+            ([package, package], [], False, 1, None),
+            ([dict(package, name="bad name")], [], False, 1, None),
+            ([package], {}, False, 1, None),
+            ([package], [[]], True, 1, "POST"),
+        ):
+            with self.subTest(data=data, pages=pages, fail_api=fail_api):
+                (report / "conflicts.json").write_text(json.dumps(data))
+                calls.unlink(missing_ok=True)
+                result = subprocess.run(
+                    ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), "issues"],
+                    env=dict(environment, PAGES=json.dumps(pages), FAIL_API="1" if fail_api else ""),
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, expected, result.stderr)
+                invocations = [json.loads(line) for line in calls.read_text().splitlines()] if calls.exists() else []
+                writes = [args for args in invocations if "--method" in args]
+                self.assertEqual([args[args.index("--method") + 1] for args in writes], [method] if method else [])
+                if method == "PATCH":
+                    self.assertIn("repos/owner/repo/issues/17", writes[0])
+
     def test_workflow_uses_scoped_credentials_and_verifies_before_publication(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())
         steps = workflow["jobs"]["update"]["steps"]
         names = [step["name"] for step in steps]
         self.assertEqual(workflow["permissions"], {"contents": "read"})
+        self.assertEqual(workflow["jobs"]["update"]["permissions"], {"contents": "read", "issues": "write"})
+        self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or refresh recipe conflict issues"))
+        self.assertLess(names.index("Create or refresh recipe conflict issues"), names.index("Create or update recipe pull request"))
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or update recipe pull request"))
         checkout = next(step for step in steps if step["name"] == "Check out the selected branch")
         self.assertFalse(checkout["with"]["persist-credentials"])

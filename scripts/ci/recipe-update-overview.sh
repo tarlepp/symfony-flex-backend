@@ -8,7 +8,7 @@
 #     bash scripts/ci/recipe-update-overview.sh
 #
 # Environment:
-#   Reads BOOTSTRAP, RECIPES, PR_OUTCOME and GITHUB_STEP_SUMMARY.
+#   Reads BOOTSTRAP, RECIPES, ISSUES, PR_OUTCOME and GITHUB_STEP_SUMMARY.
 #
 # Callers:
 #   GitHub Actions:
@@ -18,7 +18,8 @@
 set -euo pipefail
 
 bash scripts/ci/ci-workflow-overview.sh \
-    'Recipe conflicts, skipped files and protected paths require manual review; final validation awaits normal PR CI.' \
+    'Recipe conflicts are reported as issues after verification; other blockers require manual review. Final validation awaits normal PR CI.' \
     'Development container' "$BOOTSTRAP" \
     'Recipe updates' "$RECIPES" \
+    'Recipe conflict issues' "$ISSUES" \
     'Recipe pull request' "$PR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"

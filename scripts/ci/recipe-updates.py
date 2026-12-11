@@ -41,6 +41,12 @@ REF = re.compile(r"[a-f0-9]{40,64}")
 ALLOWED = ("config/", "src/", "tests/", "migrations/", "public/", "templates/", "translations/", "bin/")
 
 
+class RecipeConflict(RuntimeError):
+    def __init__(self, data, message):
+        super().__init__(message)
+        self.data = data
+
+
 def run(*args, check=True, **kwargs):
     return subprocess.run(args, text=True, capture_output=True, check=check, **kwargs)
 
@@ -162,6 +168,44 @@ def update_one(package, phar, include_untracked):
     )
     log = result.stdout + result.stderr
 
+    conflict = "The recipe was updated but with one or more conflicts." in log
+    other_warning = re.search(r"\bwarning\b|NOTE:|might need to|not updated because", log, re.IGNORECASE)
+
+    if not result.returncode and conflict and not other_warning:
+        boilerplate = {
+            f"Updating recipe for {package}...",
+            "Yes! Recipe updated!",
+            "The recipe was updated but with one or more conflicts.",
+            "Run git status to see them.",
+            "After resolving, commit your changes like normal.",
+        }
+        details = "\n".join(line for line in log.splitlines() if line.strip() not in boilerplate).strip()
+
+        if details:
+            print(details, flush=True)
+
+        if include_untracked:
+            raise RecipeConflict(data, f"{package} has conflicts")
+
+        status = run("git", "status", "--short", "--untracked-files=no", check=False)
+        if status.returncode:
+            raise RuntimeError(f"{package} has conflicts; unable to inspect Git status:\n{status.stderr}")
+        try:
+            entries = parse_status_rows(status.stdout)
+        except RuntimeError as error:
+            raise RuntimeError(f"{package} has conflicts; {error}") from error
+        prefix, reset = ("\033[34m", "\033[0m") if use_color(sys.stderr) else ("", "")
+        files = format_file_rows(entries, sys.stderr) if entries else "  No tracked changes reported."
+        raise RecipeConflict(
+            data,
+            f"{package} has conflicts; changes remain in the checkout.\n"
+            f"\n{prefix}Changed files:{reset}\n{files}\n"
+            f"\n{prefix}Review and resolve conflicts before committing:{reset}\n"
+            "  git status\n"
+            "  git diff\n"
+            "  git diff --cached"
+        )
+
     if result.returncode or re.search(
         r"\bwarning\b|one or more conflicts|NOTE:|might need to|not updated because",
         log, re.IGNORECASE,
@@ -233,6 +277,29 @@ def format_file_rows(entries, stream):
     )
 
 
+def parse_status_rows(status):
+    labels = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed",
+              "R": "renamed", "C": "copied", "U": "unmerged"}
+    conflicts = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
+    entries = []
+
+    for line in status.splitlines():
+        if len(line) < 4 or line[2] != " ":
+            raise RuntimeError(f"Unexpected Git status: {line!r}; review with git status")
+
+        codes, path = line[:2], line[3:]
+
+        if codes in conflicts:
+            entries.append((path, "unmerged", codes))
+            continue
+
+        for code, location in zip(codes, ("staged", "unstaged")):
+            if code != " ":
+                entries.append((path, labels.get(code, f"status {code!r}"), location))
+
+    return entries
+
+
 def report_local_changes(expected):
     output = checked("git", "status", "--porcelain=v1", "--untracked-files=no", "-z")
     statuses = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed"}
@@ -259,31 +326,11 @@ def report_local_changes(expected):
     print(f"\n{prefix}Changed files:{reset}\n{format_file_rows(entries, sys.stdout)}")
 
 
-def update_local(package):
-    if not NAME.fullmatch(package):
-        raise RuntimeError("Specify a recipe as vendor/package")
-
+def ensure_clean_tracked_tree():
     status = checked("git", "status", "--porcelain=v1", "--untracked-files=no")
 
     if status:
-        labels = {"M": "modified", "A": "added", "D": "deleted", "T": "type changed",
-                  "R": "renamed", "C": "copied", "U": "unmerged"}
-        conflicts = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
-        entries = []
-
-        for line in status.splitlines():
-            if len(line) < 4 or line[2] != " ":
-                raise RuntimeError(f"Unexpected Git status: {line!r}; review with git status")
-
-            codes, path = line[:2], line[3:]
-
-            if codes in conflicts:
-                entries.append((path, "unmerged", codes))
-                continue
-
-            for code, location in zip(codes, ("staged", "unstaged")):
-                if code != " ":
-                    entries.append((path, labels.get(code, f"status {code!r}"), location))
+        entries = parse_status_rows(status)
 
         if not entries:
             raise RuntimeError("Unexpected empty Git status; review with git status")
@@ -296,6 +343,13 @@ def update_local(package):
             f"\n{prefix}Review changes:{reset}\n  git status\n"
             "\nCommit tracked changes before updating a recipe."
         )
+
+
+def update_local(package):
+    if not NAME.fullmatch(package):
+        raise RuntimeError("Specify a recipe as vendor/package")
+
+    ensure_clean_tracked_tree()
 
     with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
         _, modified = update_one(package, composer_phar(directory), False)
@@ -360,23 +414,56 @@ def prepare():
     REPORT.mkdir(parents=True, exist_ok=True)
     packages = discover()
     completed = []
+    conflicts = []
+    source = Path.cwd()
     with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
         phar = composer_phar(directory)
 
         for package in packages:
-            data, modified = update_one(package, phar, True)
+            with tempfile.TemporaryDirectory(prefix="recipe-attempt-") as attempt:
+                clone = Path(attempt) / "checkout"
+                head = checked("git", "rev-parse", "HEAD").strip()
+                checked("git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", "--", str(source), str(clone))
 
-            if not modified:
-                continue
+                try:
+                    os.chdir(clone)
+                    checked("git", "checkout", "--quiet", "--detach", head)
+                    (clone / "vendor").symlink_to(source / "vendor", target_is_directory=True)
 
-            checked("git", "add", "--all", "--", *sorted(modified))
-            checked(
-                "git", "-c", "user.name=github-actions[bot]", "-c",
-                "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-                "commit", "-m", f"Chore(deps): Update {package} recipe",
-                "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
-            )
-            completed.append(data)
+                    try:
+                        data, modified = update_one(package, phar, True)
+                    except RecipeConflict as error:
+                        conflicts.append({
+                            "name": error.data["name"],
+                            "old_ref": error.data["old_ref"],
+                            "new_ref": error.data["new_ref"],
+                        })
+                        print(f"{package} has conflicts; continuing with other recipes.", flush=True)
+                        continue
+
+                    if not modified:
+                        continue
+
+                    checked("git", "add", "--all", "--", *sorted(modified))
+                    checked(
+                        "git", "-c", "user.name=github-actions[bot]", "-c",
+                        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                        "commit", "-m", f"Chore(deps): Update {package} recipe",
+                        "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+                    )
+                    commit = checked("git", "rev-parse", "HEAD").strip()
+                finally:
+                    os.chdir(source)
+
+                checked("git", "fetch", "--no-tags", str(clone), commit)
+                checked(
+                    "git", "-c", "user.name=github-actions[bot]", "-c",
+                    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                    "cherry-pick", "FETCH_HEAD",
+                )
+                completed.append(data)
+
+    (REPORT / "conflicts.json").write_text(json.dumps(conflicts, indent=2) + "\n")
 
     template = Path(".github/pull_request_template.md").read_text()
     summary = "\n".join(
@@ -396,7 +483,11 @@ def main():
         if len(sys.argv) == 1:
             prepare()
         elif len(sys.argv) == 3 and sys.argv[1] == "--local":
-            package = sys.argv[2] or select_recipe()
+            package = sys.argv[2]
+
+            if not package:
+                ensure_clean_tracked_tree()
+                package = select_recipe()
 
             if package is not None:
                 update_local(package)
