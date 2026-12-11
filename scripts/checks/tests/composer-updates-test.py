@@ -1692,11 +1692,14 @@ with (
             "    unmerged  UU      config/example.yaml\n"
             "    modified  staged  symfony.lock\n"
             "\n"
-            "  1. Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
-            "     For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
-            "  2. Stage each reviewed resolution (replace <path> with the file path):\n"
-            "     git add -A -- <path>\n"
-            "  3. Review all changes and check that git status reports no unmerged paths.\n"
+            "  Next steps:\n"
+            "    [1] Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
+            "        For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
+            "\n"
+            "    [2] Stage each reviewed resolution (replace <path> with the file path):\n"
+            "        git add -A -- <path>\n"
+            "\n"
+            "    [3] Review all changes and check that git status reports no unmerged paths.\n"
             "\n"
             "  Review commands:\n"
             "    git status\n"
@@ -1714,6 +1717,8 @@ with (
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual("\033[31mconfig/example.yaml\033[0m" in result.stdout, highlight)
                 self.assertNotIn("\033[31msymfony.lock", result.stdout)
+                for label in ("Next steps:", "[1]", "[2]", "[3]"):
+                    self.assertEqual(f"\033[34m{label}\033[0m" in result.stdout, highlight)
 
     def test_conflict_guidance_handles_missing_unmerged_paths_and_color(self):
         Path("symfony.lock").write_text(json.dumps({"vendor/package": {"recipe": {"ref": "a" * 40}}}))

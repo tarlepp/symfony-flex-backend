@@ -206,11 +206,12 @@ def update_one(package, phar, include_untracked):
         files = format_file_rows(entries, sys.stderr, highlight_unmerged=True) if entries else "  No tracked changes reported."
         has_unmerged = any(state == "unmerged" for _, state, _ in entries)
         resolution = (
-            "1. Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
-            "   For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
-            "2. Stage each reviewed resolution (replace <path> with the file path):\n"
-            "   git add -A -- <path>\n"
-            "3. Review all changes and check that git status reports no unmerged paths."
+            f"{prefix}Next steps:{reset}\n"
+            f"  {prefix}[1]{reset} Open each unmerged file above and resolve its conflicts, preserving customizations.\n"
+            "      For text conflicts, remove <<<<<<<, ======= and >>>>>>> markers.\n"
+            f"\n  {prefix}[2]{reset} Stage each reviewed resolution (replace <path> with the file path):\n"
+            "      git add -A -- <path>\n"
+            f"\n  {prefix}[3]{reset} Review all changes and check that git status reports no unmerged paths."
             if has_unmerged else
             "No unmerged files reported; inspect the changes and Flex diagnostics."
         )
