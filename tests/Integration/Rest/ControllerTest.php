@@ -30,12 +30,12 @@ final class ControllerTest extends KernelTestCase
     #[TestDox("Test that `getResource` method doesn't throw an exception if `Resource` service is set")]
     public function testThatGetResourceDoesNotThrowsAnExceptionIfSet(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $resourceStub = self::createStub(ApiKeyResource::class);
 
         $controller = new ApiKeyController($resourceStub);
         $controller->setResponseHandler(new ResponseHandler(new Serializer()));
+
+        self::assertSame($resourceStub, $controller->getResource());
     }
 
     /**
