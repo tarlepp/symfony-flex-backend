@@ -5,7 +5,8 @@
 #
 # Environment:
 #   SOURCE_SHA identifies the triggering commit. BASE_BRANCH identifies the
-#   selected base; GITHUB_OUTPUT receives the PR branch and update status.
+#   selected base; GITHUB_OUTPUT receives the PR branch, update status and
+#   verified literal Git pathspecs for publication.
 #
 # Callers:
 #   GitHub Actions:
@@ -43,7 +44,13 @@ case "${1:-}" in
                 exit 1
             fi
 
-            if [[ ! -f "$path" || -L "$path" ]] || ! git ls-files --error-unmatch -- "$path" > /dev/null; then
+            if [[ "$path" == *','* || "$path" == *$'\n'* || "$path" == *$'\r'* ||
+                  "$path" =~ [[:space:]]$ ]]; then
+                printf '::error::Action update path cannot be represented in the publication input: %q\n' "$path" >&2
+                exit 1
+            fi
+
+            if [[ ! -f "$path" || -L "$path" ]] || ! git ls-files --error-unmatch -- ":(literal)$path" > /dev/null; then
                 printf '::error::Action update requires a tracked regular file: %s\n' "$path" >&2
                 exit 1
             fi
@@ -76,6 +83,15 @@ case "${1:-}" in
 
         if [[ -s "$reports/paths" ]]; then
             echo 'has_updates=true' >> "$GITHUB_OUTPUT"
+            {
+                echo 'add_paths<<ACTION_UPDATE_PATHS'
+
+                while IFS= read -r -d '' path; do
+                    printf ':(literal)%s\n' "$path"
+                done < "$reports/paths"
+
+                echo 'ACTION_UPDATE_PATHS'
+            } >> "$GITHUB_OUTPUT"
         else
             echo 'has_updates=false' >> "$GITHUB_OUTPUT"
         fi

@@ -61,7 +61,8 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   discovery inside the development container. Action candidates, including major
   upgrades and moved tags, create a reviewable PR; tool updates are advisory and
-  incomplete checks fail the workflow.
+  incomplete checks fail the workflow. Publication uses verified changed files
+  as literal Git pathspecs, not extension globs that can match no files.
 * `.github/workflows/composer-updates.yml`: twice-daily/manual same-major
   application and tool updates with separate commits, package-only PRs and one
   consolidated major-upgrade tracking issue per base branch. Preserve runtime
