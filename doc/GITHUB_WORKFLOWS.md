@@ -114,7 +114,7 @@ cross-workflow dependency on core CI.
 | [Scorecard][scorecard] | Push, weekly, protection rule | Yes |
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
 | [Update Docker image pins][docker-image-updates] | Twice daily; CI recovery on generated PRs | Yes |
-| [Check GitHub Action updates][action-updates] | Daily | Yes |
+| [Update GitHub Action pins][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
@@ -588,8 +588,8 @@ analyzer jobs and optional SonarCloud reporting.
 OpenSSF for this public repository, and uploads SARIF to artifacts and code
 scanning. It does not run on ordinary PRs and is not required for merging.
 
-**Check GitHub Action updates** runs daily at 06:17 UTC and on manual dispatch.
-It uses the existing Action and workflow-tool checker inside the development
+**Update GitHub Action pins** runs daily at 06:17 UTC and on manual dispatch. It
+uses the existing Action and workflow-tool checker inside the development
 container. Action candidates create or refresh a single PR for the selected base;
 tool updates remain advisory. The checker includes major versions and moved tags,
 which require explicit review of upstream release notes and compatibility before
@@ -604,9 +604,9 @@ checker resolves candidate tags, but the PR and normal CI do not prove upstream
 compatibility. Tool validator metadata and checksums remain manual updates.
 
 Scheduled checks use `master`, the default branch, after the workflow is merged
-there. To check a selected branch manually, choose **Actions > Check GitHub
-Action updates > Run workflow**, or use GitHub CLI from the repository root on
-the Docker host:
+there. To update a selected branch manually, choose **Actions > Update GitHub
+Action pins > Run workflow**, or use GitHub CLI from the repository root on the
+Docker host:
 
 ```bash
 gh workflow run action-updates.yml --ref master
