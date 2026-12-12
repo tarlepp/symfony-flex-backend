@@ -92,7 +92,7 @@ def inspect(package, phar):
         raise RuntimeError(f"Unexpected recipe references for {package}")
 
     if data["copy_from_package"]:
-        raise RuntimeError(f"{package} copies package files and requires manual review")
+        raise RecipeConflict(data, f"{package} copies package files and requires manual review")
 
     paths = set()
 
@@ -105,28 +105,28 @@ def inspect(package, phar):
             "\n" in path or "\r" in path or
             not (path == ".env" or path.startswith(ALLOWED))
         ):
-            raise RuntimeError(f"Recipe path requires manual review: {path!r}")
+            raise RecipeConflict(data, f"Recipe path requires manual review: {path!r}", [path])
 
         target = Path(path)
 
         if any(parent.is_symlink() for parent in (target, *target.parents)):
-            raise RuntimeError(f"Recipe path contains a symlink: {path}")
+            raise RecipeConflict(data, f"Recipe path contains a symlink: {path}", [path])
 
         ignored = run("git", "check-ignore", "--no-index", "-q", "--", path, check=False)
 
         if ignored.returncode not in (0, 1):
             raise RuntimeError(f"Cannot check ignored path {path}: {ignored.stderr}")
         if ignored.returncode == 0:
-            raise RuntimeError(f"Recipe changes ignored path: {path}")
+            raise RecipeConflict(data, f"Recipe changes ignored path: {path}", [path])
         if entry["old_present"] and not target.exists():
-            raise RuntimeError(f"Recipe changes an absent file: {path}")
+            raise RecipeConflict(data, f"Recipe changes an absent file: {path}", [path])
         if target.exists():
             tracked = run("git", "ls-files", "--error-unmatch", "--", f":(literal){path}", check=False)
 
             if tracked.returncode not in (0, 1):
                 raise RuntimeError(f"Cannot check tracked path {path}: {tracked.stderr}")
             if tracked.returncode == 1:
-                raise RuntimeError(f"Recipe would overwrite an untracked file: {path}")
+                raise RecipeConflict(data, f"Recipe would overwrite an untracked file: {path}", [path])
 
         paths.add(path)
 
