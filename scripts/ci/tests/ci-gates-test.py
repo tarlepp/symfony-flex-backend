@@ -1084,7 +1084,8 @@ class CiGatesTest(unittest.TestCase):
                     self.assertEqual(output.read_text(), f"result={message}\n")
                     self.assertEqual(
                         args.read_text().strip(),
-                        "compose -f compose.yaml -f docker/ci-compose.yaml exec -T php "
+                        "compose -f compose.yaml -f docker/ci-compose.yaml exec -T "
+                        "-e ACTION_UPDATE_PLAN=build/action-updates/plan php "
                         "bash scripts/checks/check-action-updates.sh",
                     )
 
@@ -1109,6 +1110,8 @@ class CiGatesTest(unittest.TestCase):
 
             docker.unlink()
             (root / "bash").symlink_to("/bin/bash")
+            (root / "mkdir").symlink_to("/bin/mkdir")
+            (root / "rm").symlink_to("/bin/rm")
 
             result = subprocess.run(
                 ["/bin/bash", "-euo", "pipefail", "-c", shell], cwd=root,
@@ -1155,6 +1158,89 @@ class CiGatesTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"| Action and workflow tool update check | {outcome} |", summary.read_text())
                 self.assertIn(f"| Update finding | {finding} |", summary.read_text())
+
+    def test_action_update_publication_guards(self):
+        workflow = yaml.safe_load((WORKFLOWS / "action-updates.yml").read_text())
+        steps = {step["name"]: step for step in workflow["jobs"]["check"]["steps"]}
+        token = steps["Create repository-scoped GitHub App token"]
+        pull_request = steps["Create or update Action pull request"]
+
+        self.assertEqual(token["with"]["permission-workflows"], "write")
+        self.assertIn("steps.details.outputs.has_updates == 'true'", pull_request["if"])
+        self.assertIn(".github/workflows/*.yml", pull_request["with"]["add-paths"])
+        self.assertIn(".github/actions/**/action.yaml", pull_request["with"]["add-paths"])
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow_file = root / ".github/workflows/check.yml"
+            report = root / "build/action-updates"
+
+            workflow_file.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            (root / ".gitignore").write_text("build/\n")
+            workflow_file.write_text("original\n")
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", *args], cwd=root, text=True, capture_output=True,
+                    check=True, env={**os.environ, "GIT_AUTHOR_NAME": "Test",
+                                     "GIT_AUTHOR_EMAIL": "test@example.invalid",
+                                     "GIT_COMMITTER_NAME": "Test",
+                                     "GIT_COMMITTER_EMAIL": "test@example.invalid"},
+                ).stdout.strip()
+
+            git("init", "-b", "master")
+            git("add", ".")
+            git("commit", "-m", "fixture")
+            git("remote", "add", "origin", str(root))
+            sha = git("rev-parse", "HEAD")
+            output = root / "output"
+            helper = WORKFLOW.parents[2] / "scripts/ci/action-update-pr.sh"
+            env = {**os.environ, "PATH": os.defpath, "SOURCE_SHA": sha,
+                   "BASE_BRANCH": "master", "GITHUB_OUTPUT": str(output)}
+
+            initial = subprocess.run(
+                ["bash", str(helper), "check-source"], cwd=root, env=env,
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertEqual(initial.returncode, 0, initial.stderr)
+            unchanged = subprocess.run(
+                ["bash", str(helper), "verify"], cwd=root, env=env,
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertEqual(unchanged.returncode, 0, unchanged.stderr)
+            self.assertIn("has_updates=false", output.read_text())
+            output.unlink()
+            workflow_file.write_text("updated\n")
+            result = subprocess.run(
+                ["bash", str(helper), "verify"], cwd=root, env=env,
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("has_updates=true", output.read_text())
+            output.unlink()
+            (root / "unexpected.txt").write_text("unexpected\n")
+            rejected = subprocess.run(
+                ["bash", str(helper), "verify"], cwd=root, env=env,
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("Unexpected Action update path", rejected.stderr)
+            self.assertFalse(output.exists())
+            (root / "unexpected.txt").unlink()
+            missing = subprocess.run(
+                ["bash", str(helper), "verify"], cwd=root,
+                env={**env, "BASE_BRANCH": "missing"}, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("Cannot verify the remote base branch", missing.stderr)
+            self.assertFalse(output.exists())
 
     def test_gates_run_after_failed_dependencies_but_not_cancelled_workflows(self):
         for job in ("ci-summary", "ci-result"):

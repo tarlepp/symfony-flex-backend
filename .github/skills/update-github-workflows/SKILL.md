@@ -59,7 +59,8 @@ replacement for their actual event filters and conditions:
   PRs. It also rediscovers findings when core CI fails on its own generated PR.
   Keep supported scopes and blockers aligned with the operator guide.
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
-  update discovery inside the development container; updates are advisory, while
+  discovery inside the development container. Action candidates, including major
+  upgrades and moved tags, create a reviewable PR; tool updates are advisory and
   incomplete checks fail the workflow.
 * `.github/workflows/composer-updates.yml`: twice-daily/manual same-major
   application and tool updates with separate commits, package-only PRs and one

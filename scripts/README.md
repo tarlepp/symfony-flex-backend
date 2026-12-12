@@ -90,7 +90,12 @@ language-specific details.
     or anonymous registry requests. Offline regressions mock Docker.
 * [Action update status](ci/ci-action-update-status.sh)
   * Runs on the GitHub runner and maps the containerized checker's exit status
-    to the standalone workflow's advisory or failure result.
+    to the standalone workflow's advisory or failure result, writing an Action
+    plan only after complete discovery.
+* [Action update PR preparation](ci/action-update-pr.py)
+  * Applies the checker's candidates to exact workflow and local action source
+    lines. The [publication guard](ci/action-update-pr.sh) verifies the checkout,
+    changed paths and unchanged base before the workflow creates a reviewable PR.
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.

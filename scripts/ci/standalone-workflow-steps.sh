@@ -48,9 +48,15 @@ case "${1:-}" in
         ;;
     action-updates-overview)
         bash scripts/ci/ci-workflow-overview.sh \
-            'Updates are advisory; incomplete checks fail the workflow. See the step log for details.' \
+            'Tool updates are advisory; Action updates require PR review. Incomplete checks fail the workflow.' \
             'Action and workflow tool update check' "$UPDATES" \
-            'Update finding' "$UPDATE_RESULT" >> "$GITHUB_STEP_SUMMARY"
+            'Update finding' "$UPDATE_RESULT" \
+            'Action update PR' "${PR_OUTCOME:-unavailable}" >> "$GITHUB_STEP_SUMMARY"
+
+        if [[ -n "${PR_URL:-}" ]]; then
+            printf '\nReview the [Action update PR](%s), upstream compatibility and PR CI before merging.\n' \
+                "$PR_URL" >> "$GITHUB_STEP_SUMMARY"
+        fi
         ;;
     dependency-review-overview)
         bash scripts/ci/ci-workflow-overview.sh \

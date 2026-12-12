@@ -27,10 +27,11 @@
 #   - WORKFLOW_DIR
 #   - ACTIONS_DIR
 #   - TOOL_PINS_FILE
+#   - ACTION_UPDATE_PLAN (optional NUL-delimited Action update plan path)
 #
 # Security Note:
-#   Reports available updates but never applies them. Review changelogs and
-#   test updates before merging.
+#   Reports available updates and can write a plan, but never edits pins.
+#   Review changelogs and test updates before merging.
 #
 # Callers:
 #   Makefile:
@@ -579,6 +580,38 @@ finish_checks() {
     checker_outcome OK 'All checked actions and tools are up-to-date'
 }
 
+write_action_plan() {
+    local plan=$1 temporary key source
+
+    if ! temporary=$(mktemp "${plan}.XXXXXX"); then
+        output_status FAIL "Cannot create Action update plan: $plan"
+        return 2
+    fi
+
+    for key in "${!ACTION_RESULTS[@]}"; do
+        [ "${ACTION_RESULTS[$key]}" = update ] || continue
+
+        while IFS= read -r source; do
+            [ -n "$source" ] || continue
+
+            if ! printf '%s\0%s\0%s\0%s\0%s\0' \
+                "${key%@*}" "${ACTIONS[$key]}" "${ACTION_REFS[$key]}" \
+                "${ACTION_LATEST[$key]}" "${ACTION_LATEST_SHAS[$key]}" >> "$temporary" ||
+                ! printf '%s\0' "$source" >> "$temporary"; then
+                rm -f -- "$temporary"
+                output_status FAIL "Cannot write Action update plan: $plan"
+                return 2
+            fi
+        done <<< "${ACTION_SOURCES[$key]}"
+    done
+
+    if ! mv -- "$temporary" "$plan"; then
+        rm -f -- "$temporary"
+        output_status FAIL "Cannot publish Action update plan: $plan"
+        return 2
+    fi
+}
+
 main() {
     if [ "$MODE" != "current-pins-md" ] && [ "${ACTION_OUTPUT_WRAPPED:-0}" != 1 ]; then
         output_status RUN 'GitHub Actions and workflow tool updates'
@@ -619,6 +652,11 @@ main() {
 
     check_repositories
     print_summary
+
+    if [ "$DISCOVERY_WARNINGS" -eq 0 ] && [ -n "${ACTION_UPDATE_PLAN:-}" ]; then
+        write_action_plan "$ACTION_UPDATE_PLAN" || return 2
+    fi
+
     finish_checks
 }
 

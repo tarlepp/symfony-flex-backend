@@ -34,6 +34,7 @@ import unittest
 
 
 CHECKER = Path(__file__).resolve().parents[1] / "check-action-updates.sh"
+ACTION_PR = CHECKER.parents[1] / "ci/action-update-pr.py"
 SHA = "1" * 40
 NEW_SHA = "2" * 40
 TAG_SHA = "3" * 40
@@ -60,7 +61,7 @@ class ToolUpdatesTest(unittest.TestCase):
                     sha_failure_status=1, workflow_content=None,
                     composite_content=None, files=None, missing_directory=None,
                     find_status=None, unreadable_file=None, compact=False, merged=False,
-                    missing_pins=False):
+                    missing_pins=False, plan_path=None):
         """Run the real checker against isolated inputs and capture its result.
 
         By default, only tool pins are checked. Pass an empty mode to check
@@ -157,6 +158,11 @@ class ToolUpdatesTest(unittest.TestCase):
                 COLOR="always" if color else "never",
                 PATH=f"{root}:{os.environ['PATH']}",
             )
+
+            if plan_path is not None:
+                environment["ACTION_UPDATE_PLAN"] = str(plan_path)
+            else:
+                environment.pop("ACTION_UPDATE_PLAN", None)
 
             command = ["bash", str(CHECKER), mode]
 
@@ -742,6 +748,167 @@ class ToolUpdatesTest(unittest.TestCase):
         self.assertIn("actions/bootstrap/action.yml:3", result.stdout)
         self.assertEqual(result.stdout.count("UPDATE AVAILABLE: example/action"), 1)
         self.assertIn("Updates available:       1", result.stdout)
+
+    def test_action_plan_records_peeled_updates_and_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plan = Path(directory) / "plan"
+            refs = (
+                f"{SHA}\trefs/tags/v1.0.0\n"
+                f"{TAG_SHA}\trefs/tags/v2.0.0\n"
+                f"{NEW_SHA}\trefs/tags/v2.0.0^{{}}"
+            )
+            result = self.run_checker(
+                f"{SHA}\trefs/tags/v1.0.0", mode="", action=True,
+                composite=True, action_refs=refs, plan_path=plan,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stderr)
+            fields = plan.read_bytes().decode().split("\0")
+            self.assertEqual(len(fields), 13)
+
+            for offset in (0, 6):
+                self.assertEqual(fields[offset:offset + 5], [
+                    "example/action", "v1.0.0", SHA, "v2.0.0", NEW_SHA,
+                ])
+
+            self.assertEqual(
+                {Path(fields[5]).name, Path(fields[11]).name},
+                {"check.yml:2", "action.yml:3"},
+            )
+            plan.unlink()
+            failed = self.run_checker(
+                f"{SHA}\trefs/tags/v1.0.0", mode="", action=True,
+                sha_failure=True, plan_path=plan,
+            )
+
+            self.assertEqual(failed.returncode, 2)
+            self.assertFalse(plan.exists())
+
+    def test_action_pr_applies_exact_sources_and_rejects_stale_plans(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / ".github/workflows/check.yml"
+            action = root / ".github/actions/local/action.yaml"
+            report = root / "build/action-updates"
+
+            workflow.parent.mkdir(parents=True)
+            action.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            (root / ".github/pull_request_template.md").write_text(
+                "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n"
+                "## Validation\n\n* [ ] Review\n"
+            )
+            workflow.write_text(f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n")
+            action.write_text(f"runs:\n  - uses: example/action@{SHA} # v1.0.0\n")
+
+            def record(source):
+                return "\0".join((
+                    "example/action", "v1.0.0", SHA, "v2.0.0", NEW_SHA, source, "",
+                )).encode()
+
+            plan = report / "plan"
+            plan.write_bytes(
+                record(".github/workflows/check.yml:2")
+                + record(".github/actions/local/action.yaml:2")
+            )
+            result = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"example/action@{NEW_SHA} # v2.0.0", workflow.read_text())
+            self.assertIn(f"example/action@{NEW_SHA} # v2.0.0", action.read_text())
+            self.assertIn("## Validation", (report / "pr.md").read_text())
+
+            workflow.write_text(f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n")
+            stale = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("no longer matches plan", stale.stderr)
+            self.assertIn(f"example/action@{SHA} # v1.0.0", workflow.read_text())
+
+            plan.write_bytes(record("../outside.yml:1"))
+            invalid = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertIn("Unexpected Action source path", invalid.stderr)
+
+            plan.write_bytes("\0".join((
+                "example/action", "v2.0.0", SHA, "v1.0.0", NEW_SHA,
+                ".github/workflows/check.yml:2", "",
+            )).encode())
+            downgrade = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertNotEqual(downgrade.returncode, 0)
+            self.assertIn("would downgrade", downgrade.stderr)
+
+            plan.write_bytes("\0".join((
+                "example/action", "v1.0.0", SHA, "v1.0.0", NEW_SHA,
+                ".github/workflows/check.yml:2", "",
+            )).encode())
+            moved = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertEqual(moved.returncode, 0, moved.stderr)
+            self.assertIn(f"example/action@{NEW_SHA} # v1.0.0", workflow.read_text())
+
+    def test_checker_plan_drives_pr_preparation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / ".github/workflows/check.yml"
+            action_dir = root / ".github/actions"
+            report = root / "build/action-updates"
+
+            workflow.parent.mkdir(parents=True)
+            action_dir.mkdir(parents=True)
+            report.mkdir(parents=True)
+            workflow.write_text(f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n")
+            (root / ".github/pull_request_template.md").write_text(
+                "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n## Validation\n"
+            )
+            (root / "pins.json").write_text(json.dumps(fixture_pins()))
+            git = root / "git"
+
+            git.write_text(
+                "#!/bin/bash\n"
+                "case \"$*\" in\n"
+                f"  *example/action.git*) printf '%s\\trefs/tags/v2.0.0\\n' '{NEW_SHA}' ;;\n"
+                f"  *example/tool.git*) printf '%s\\trefs/tags/v1.0.0\\n' '{SHA}' ;;\n"
+                "  *) exit 64 ;;\nesac\n"
+            )
+            git.chmod(0o755)
+            env = {
+                **os.environ, "GIT_BIN": str(git), "NO_COLOR": "1",
+                "WORKFLOW_DIR": ".github/workflows", "ACTIONS_DIR": ".github/actions",
+                "TOOL_PINS_FILE": str(root / "pins.json"),
+                "ACTION_UPDATE_PLAN": "build/action-updates/plan",
+            }
+            discovery = subprocess.run(
+                ["bash", str(CHECKER)], cwd=root, env=env, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertEqual(discovery.returncode, 1, discovery.stderr)
+            prepared = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            self.assertIn(f"example/action@{NEW_SHA} # v2.0.0", workflow.read_text())
+            self.assertIn("v1.0.0", (report / "pr.md").read_text())
 
     def test_missing_or_malformed_action_commit_is_an_error(self):
         for refs in (

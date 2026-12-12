@@ -9,6 +9,7 @@
 #     bash scripts/docker/select-maintenance-pr-auth.sh image-update
 #     bash scripts/docker/select-maintenance-pr-auth.sh cve-fix
 #     bash scripts/docker/select-maintenance-pr-auth.sh composer-update
+#     bash scripts/docker/select-maintenance-pr-auth.sh action-update
 #
 # Details:
 #   Reads APP_CLIENT_ID, APP_PRIVATE_KEY and UPDATE_TOKEN from the environment;
@@ -22,14 +23,16 @@
 #     - `.github/workflows/docker-image-updates.yml`.
 #     - `.github/workflows/cve-remediation.yml`.
 #     - `.github/workflows/composer-updates.yml`.
+#     - `.github/workflows/action-updates.yml`.
 #
 
 set -e
 
 if [ "$#" -ne 1 ] || {
-    [ "$1" != php-minor ] && [ "$1" != image-update ] && [ "$1" != cve-fix ] && [ "$1" != composer-update ]
+    [ "$1" != php-minor ] && [ "$1" != image-update ] && [ "$1" != cve-fix ] &&
+        [ "$1" != composer-update ] && [ "$1" != action-update ]
 }; then
-    echo "Usage: $0 {php-minor|image-update|cve-fix|composer-update}" >&2
+    echo "Usage: $0 {php-minor|image-update|cve-fix|composer-update|action-update}" >&2
     exit 2
 fi
 
@@ -67,6 +70,8 @@ else
     elif [ "$mode" = composer-update ]; then
         label='Composer update'
         permissions='Contents and Pull requests'
+    elif [ "$mode" = action-update ]; then
+        label='Action update'
     fi
 
     message="No $label PR: configure DOCKER_IMAGE_UPDATE_APP_CLIENT_ID and DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY, or DOCKER_IMAGE_UPDATE_TOKEN. Grant $permissions read/write permissions. GITHUB_TOKEN cannot push workflow changes or trigger PR CI. See doc/GITHUB_WORKFLOWS.md for setup."

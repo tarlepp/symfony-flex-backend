@@ -10,7 +10,8 @@
 # Details:
 #   Writes current, updates available, or incomplete to GITHUB_OUTPUT. Available
 #   updates are advisory; other checker failures retain their exit status.
-#   The checker executes in the Compose PHP development container.
+#   The checker executes in the Compose PHP development container and writes
+#   Action candidates to build/action-updates/plan for the PR preparation step.
 #
 # Callers:
 #   GitHub Actions:
@@ -21,7 +22,11 @@ set -e
 
 status=0
 
-docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php \
+mkdir -p build/action-updates
+rm -f -- build/action-updates/plan
+
+docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
+    -e ACTION_UPDATE_PLAN=build/action-updates/plan php \
     bash scripts/checks/check-action-updates.sh || status=$?
 
 case "$status" in
