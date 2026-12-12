@@ -57,6 +57,13 @@ states this explicitly and gives the package-specific inspection and direct
 update commands. Direct Composer updates bypass the Make guard; review protected
 paths and preserve project customizations before choosing that route.
 
+Local updates do not use CI's publication path allowlist: valid recipe-managed
+paths, including root-level configuration, Docker, workflows, assets, and AI
+guidance, can reach Flex and leave conflicts visible for manual resolution.
+Review all resulting changes before accepting them. Clean-tree, path-traversal,
+Git-metadata, symlink, ignored-file, absent-file, and untracked-file overwrite
+checks still apply. CI retains its stricter publication path allowlist.
+
 ```bash
 composer recipes --help
 composer recipes:update --help

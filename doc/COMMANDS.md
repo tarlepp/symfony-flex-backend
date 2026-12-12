@@ -966,7 +966,14 @@ committing them. It lists changed files with their staged or unstaged status.
 Inspect untracked files for collisions as well. Do not discard or stash existing
 work merely to satisfy the clean-tree requirement.
 
-If preflight rejects a recipe path (for example, `AGENTS.md`), the command stops
+Local updates do not use CI's publication path allowlist. Valid recipe-managed
+paths, including root configuration, Docker, workflows, assets, and AI guidance,
+can reach Flex and leave conflicts in the checkout for review. Preserve project
+customizations when reviewing these changes. CI retains its stricter allowlist.
+Clean-tree, path-traversal, Git-metadata, symlink, ignored-file, absent-file, and
+untracked-file overwrite safeguards still apply locally.
+
+If preflight rejects a recipe path (for example, an ignored file), it stops
 before applying or staging recipe changes. Its diagnostic includes inspection
 and direct Composer update commands. Direct updates bypass the Make guard:
 review affected paths and preserve project customizations before applying them.

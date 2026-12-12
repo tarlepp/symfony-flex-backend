@@ -79,7 +79,7 @@ def discover():
     return [row.group(1) for row in rows if row is not None and row.group(2) == "update available"]
 
 
-def inspect(package, phar):
+def inspect(package, phar, *, local=False):
     environment = dict(os.environ, COMPOSER_PHAR=str(phar), XDEBUG_MODE="off")
     result = run("php", "scripts/ci/inspect-recipe.php", package, env=environment, check=False)
 
@@ -101,9 +101,10 @@ def inspect(package, phar):
         parts = PurePosixPath(path).parts
 
         if (
-            not path or path != str(PurePosixPath(path)) or path.startswith("/") or ".." in parts or
+            not path or path == "." or path != str(PurePosixPath(path)) or path.startswith("/") or
+            ".." in parts or ".git" in parts or
             "\n" in path or "\r" in path or
-            not (path == ".env" or path.startswith(ALLOWED))
+            (not local and not (path == ".env" or path.startswith(ALLOWED)))
         ):
             raise RecipeConflict(data, f"Recipe path requires manual review: {path!r}", [path])
 
@@ -150,7 +151,7 @@ def changes(include_untracked=True):
 
 def update_one(package, phar, include_untracked):
     try:
-        data, paths = inspect(package, phar)
+        data, paths = inspect(package, phar, local=not include_untracked)
     except RecipeConflict as error:
         if include_untracked:
             raise
