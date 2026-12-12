@@ -966,6 +966,11 @@ committing them. It lists changed files with their staged or unstaged status.
 Inspect untracked files for collisions as well. Do not discard or stash existing
 work merely to satisfy the clean-tree requirement.
 
+If preflight rejects a recipe path (for example, `AGENTS.md`), the command stops
+before applying or staging recipe changes. Its diagnostic includes inspection
+and direct Composer update commands. Direct updates bypass the Make guard:
+review affected paths and preserve project customizations before applying them.
+
 Review `git status`, `git diff --cached`, and `git diff` after updating. A
 successful command can still report conflicts or skipped files; resolve and
 validate these before considering the update complete. Do not substitute a

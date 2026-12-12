@@ -149,7 +149,26 @@ def changes(include_untracked=True):
 
 
 def update_one(package, phar, include_untracked):
-    data, paths = inspect(package, phar)
+    try:
+        data, paths = inspect(package, phar)
+    except RecipeConflict as error:
+        if include_untracked:
+            raise
+
+        raise RecipeConflict(
+            error.data,
+            f"Recipe update blocked before applying changes: {error}\n"
+            "No recipe changes were applied or staged by this attempt.\n"
+            "\nManual review (from the repository root inside the PHP development container;\n"
+            "enter it with make bash from the Docker host):\n"
+            f"  composer recipes {package}\n"
+            "\nAfter reviewing the recipe paths and preserving project customizations,\n"
+            "apply the recipe directly only if you accept bypassing the Make preflight guard:\n"
+            f"  composer recipes:update {package}\n"
+            "\nFlex may stage changes and leave conflicts; inspect git status,\n"
+            "git diff --cached and git diff before committing.",
+            error.files,
+        ) from error
 
     if data["old_ref"] == data["new_ref"]:
         print(f"{package} is already up to date.")
