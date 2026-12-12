@@ -57,6 +57,13 @@ states this explicitly and gives the package-specific inspection and direct
 update commands. Direct Composer updates bypass the Make guard; review protected
 paths and preserve project customizations before choosing that route.
 
+Local updates do not use CI's publication path allowlist: valid recipe-managed
+paths, including root-level configuration, Docker, workflows, assets, and AI
+guidance, can reach Flex and leave conflicts visible for manual resolution.
+Review all resulting changes before accepting them. Clean-tree, path-traversal,
+Git-metadata, symlink, ignored-file, absent-file, and untracked-file overwrite
+checks still apply. CI retains its stricter publication path allowlist.
+
 ```bash
 composer recipes --help
 composer recipes:update --help
@@ -108,7 +115,10 @@ manually under the safeguards below.
    Docker files, and AI instruction files such as [AGENTS.md](../../../AGENTS.md)
    and [CLAUDE.md](../../../CLAUDE.md). Upstream template changes are proposed scaffolding,
    not permission to overwrite project architecture, security policy, or
-   repository instructions.
+   repository instructions. For AI guidance conflicts, integrate applicable
+   upstream advice into existing guidance rather than dropping it wholesale.
+   Omit assumptions about unused components and adapt commands, configuration,
+   and testing advice to installed capabilities and project conventions.
 4. Run `composer recipes:update vendor/package` inside the PHP development
    container. With no package argument the command selects a recipe
    interactively; do not use that as an unattended bulk update. The command

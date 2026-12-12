@@ -1141,6 +1141,82 @@ class RecipeUpdatesTest(unittest.TestCase):
             else:
                 self.assertIs(raised.exception, conflict)
 
+    def test_local_updates_do_not_inherit_ci_publication_allowlist(self):
+        def result(*args, **kwargs):
+            if args[0] == "php":
+                return subprocess.CompletedProcess(args, 0, json.dumps(self.data), "")
+            if args[1] == "ls-files":
+                return subprocess.CompletedProcess(args, 0, "", "")
+            return subprocess.CompletedProcess(args, 1, "", "")
+
+        with mock.patch.object(self.module, "run", side_effect=result):
+            for path in ("phpunit.xml.dist", "AGENTS.md", "composer.json", "Dockerfile",
+                         "compose.yaml", ".github/workflows/test.yml", "assets/app.js"):
+                with self.subTest(path=path):
+                    target = Path(path)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("original\n")
+                    self.data["paths"] = [{"path": path, "old_present": True}]
+                    _, paths = self.module.inspect("vendor/package", Path("/tmp/composer.phar"), local=True)
+                    self.assertEqual(paths, {path})
+
+                    with self.assertRaisesRegex(self.module.RecipeConflict, "manual review"):
+                        self.module.inspect("vendor/package", Path("/tmp/composer.phar"))
+
+            for path in ("", ".", "/tmp/config.yaml", "./phpunit.xml.dist", "config/../phpunit.xml.dist",
+                         ".git/config", "config/.git/hooks/pre-commit", "config/file\nname"):
+                self.data["paths"] = [{"path": path, "old_present": False}]
+
+                with self.subTest(path=path), self.assertRaises(self.module.RecipeConflict):
+                    self.module.inspect("vendor/package", Path("/tmp/composer.phar"), local=True)
+
+    def test_local_updates_preserve_file_safeguards(self):
+        self.data["paths"] = [{"path": "phpunit.xml.dist", "old_present": True}]
+
+        for failure in ("absent", "symlink", "ignored", "untracked"):
+            with self.subTest(failure=failure):
+                target = Path("phpunit.xml.dist")
+
+                if failure == "symlink":
+                    target.symlink_to("config/example.yaml")
+                elif failure != "absent":
+                    target.write_text("<phpunit/>\n")
+
+                def result(*args, **kwargs):
+                    if args[0] == "php":
+                        return subprocess.CompletedProcess(args, 0, json.dumps(self.data), "")
+                    if args[1] == "check-ignore":
+                        return subprocess.CompletedProcess(args, 0 if failure == "ignored" else 1, "", "")
+                    if args[1] == "ls-files":
+                        return subprocess.CompletedProcess(args, 1 if failure == "untracked" else 0, "", "")
+                    raise AssertionError(f"Unexpected command: {args}")
+
+                with (
+                    mock.patch.object(self.module, "run", side_effect=result),
+                    self.assertRaisesRegex(self.module.RecipeConflict, failure),
+                ):
+                    self.module.inspect("vendor/package", Path("/tmp/composer.phar"), local=True)
+
+                if target.exists() or target.is_symlink():
+                    target.unlink()
+
+    def test_update_passes_local_policy_to_inspection(self):
+        self.data["new_ref"] = self.data["old_ref"]
+
+        for include_untracked in (True, False):
+            with (
+                self.subTest(include_untracked=include_untracked),
+                mock.patch.object(self.module, "inspect", return_value=(self.data, set())) as inspect,
+                mock.patch.object(self.module, "run") as run,
+                mock.patch("builtins.print"),
+            ):
+                self.module.update_one("vendor/package", Path("/tmp/composer.phar"), include_untracked)
+
+            inspect.assert_called_once_with(
+                "vendor/package", Path("/tmp/composer.phar"), local=not include_untracked,
+            )
+            run.assert_not_called()
+
     def test_local_update_refuses_dirty_checkout_and_never_commits(self):
         with mock.patch.object(self.module, "checked", return_value=" M config/example.yaml\n"):
             with self.assertRaisesRegex(RuntimeError, "Tracked changes"):

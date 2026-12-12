@@ -14,10 +14,12 @@ and the actual code, dependency manifests, and CI workflows.
   * [Table of Contents](#table-of-contents)
     * [Project context](#project-context)
     * [Architecture and Symfony conventions](#architecture-and-symfony-conventions)
+    * [Configuration](#configuration)
     * [Security and change scope](#security-and-change-scope)
     * [Development workflow](#development-workflow)
     * [Testing and validation](#testing-and-validation)
     * [Clarification and documentation](#clarification-and-documentation)
+    * [Investigating package issues](#investigating-package-issues)
     * [Reference guidance](#reference-guidance)
 
 ## Project context [ᐞ](#table-of-contents)
@@ -55,12 +57,41 @@ and the actual code, dependency manifests, and CI workflows.
 * Use Symfony attributes and components where they fit the existing patterns.
   Preserve established configuration and routing conventions rather than
   imposing blanket rules or hand-writing framework infrastructure.
+* Prefer existing autowiring, autoconfiguration, and attributes such as
+  `#[Route]`, `#[IsGranted]`, `#[AsCommand]`, `#[AsEventListener]`, `#[Autowire]`,
+  and `#[Target]` over redundant service definitions. Preserve explicit service
+  registration where the repository needs it.
 * Add Symfony packages with Composer/Flex when a capability is needed and
   justified. Reuse existing dependencies first, review recipe-generated changes,
   and do not hand-edit bundle registration or base bundle configuration in place
   of a Flex recipe.
+* Before writing infrastructure or adding a third-party library, check whether
+  an installed Symfony component provides the capability. If a new component is
+  justified, follow the Composer/Flex workflow rather than assuming it exists.
 * Use constructor property promotion and `readonly` for suitable DTOs and value
   objects. Do not mark services `readonly` where lazy proxies may be used.
+
+## Configuration [ᐞ](#table-of-contents)
+
+<a id="configuration"></a>
+
+* Check the installed configuration reference and component changelogs before
+  choosing option names or defaults. Symfony 8.2 supports component root keys
+  such as `cache:` and `validation:`; existing `framework.*` aliases remain
+  supported. Preserve working project configuration rather than migrating it
+  merely to match an upstream template.
+* `config/reference.php` describes installed bundle options, and
+  `config/schema.json` provides their editor schema. These files are generated
+  when the container is rebuilt in debug mode; inspect them when available and
+  do not hand-edit generated output. `lint:yaml` can validate configuration
+  against schemas when the required schema-validation dependency is installed.
+* Avoid setting defaults redundantly, but retain explicit values that document
+  intentional security or application behavior. Do not enable unused features
+  such as sessions merely because a recipe includes them.
+* Keep `.env` limited to safe tracked defaults. Preserve `.env.local`, the
+  application JSON configuration flow, and the project's secret-management
+  conventions; see [custom configuration](doc/CUSTOM_CONFIGURATION.md) and
+  [security policy](doc/SECURITY.md).
 
 ## Security and change scope [ᐞ](#table-of-contents)
 
@@ -113,6 +144,13 @@ and the actual code, dependency manifests, and CI workflows.
 * Use `make lint-markdown` for Markdown checks. Do not install additional
   testing or linting tools when the repository already provides the relevant
   command.
+* Development mode rebuilds the container when its inputs change; do not clear
+  the cache routinely as a substitute for diagnosing an error. Inspect relevant
+  application logs and the development profiler when available, without exposing
+  secrets or private request data.
+* For non-interactive Maker commands, inspect the command help and provide the
+  required arguments with `--no-interaction`; do not rely on interactive prompts
+  in unattended execution.
 * Scope checks to the full task diff and affected behavior, not all commands
   listed in an agent or skill. Markdown additions, edits, renames, and deletions
   require `make lint-markdown`; skip it when neither Markdown nor its lint
@@ -128,6 +166,15 @@ and the actual code, dependency manifests, and CI workflows.
 * Add or update tests for behavior changes. Exercise new behavior through the
   relevant caller boundary, such as an HTTP request for a controller or a
   service/resource call for business logic.
+* Reuse the repository's test base classes and Symfony's `WebTestCase` or
+  `KernelTestCase` where appropriate. Preserve JWT/API-key authentication at HTTP
+  boundaries rather than replacing stateless authentication with session login.
+* The installed PHPUnit Bridge supports HTTP recording with `#[UseRecord]` and
+  time mocking with `ClockMock`. Reuse the configured Bridge extension and
+  existing fixtures when these capabilities are relevant; do not introduce live
+  external requests or assume `ClockSensitiveTrait` is installed.
+* For bug fixes, add a focused regression that reproduces the failure before
+  applying the fix when feasible.
 * For targeted tests, run `phpunit <test-file-or-directory>` from the repository
   root inside the PHP development container; no explicit runner path is needed.
   See `.github/skills/write-tests/SKILL.md` for test selection and conventions.
@@ -192,6 +239,15 @@ and the actual code, dependency manifests, and CI workflows.
 * Update relevant documentation when behavior, architecture, workflows, or
   commands change. For Markdown, follow `README.md` structure and list-format
   conventions.
+* Write plain, factual English with one idea per sentence. Prefer concrete verbs
+  and repeat a noun when a pronoun would be ambiguous. Avoid promotional
+  adjectives, unnecessary exclamation marks, and decorative emoji; preserve
+  established navigation and status formats.
+* Explain what changes for the reader and why, without repeating the diff. Use
+  commas, colons, and parentheses rather than em dashes. Keep commit summaries
+  concise and add a short explanation when the reason is not obvious.
+* Comment only on non-obvious reasons, constraints, or references, not on what
+  the code already expresses.
 * When the user explicitly requests Markdown content for copying, present the
   readable, rendered content first, followed by that content in a fenced
   `markdown` code block. Use a longer outer fence when the content includes code
@@ -209,6 +265,42 @@ and the actual code, dependency manifests, and CI workflows.
   messages only when uncommitted task changes remain. Apply this to intermediate
   completed steps and the final handoff, whether or not a skill was used. See
   the [shared handoff guidance for checking and formatting proposals](.github/skills/shared-guidance.md#handoff).
+
+## Investigating package issues [ᐞ](#table-of-contents)
+
+<a id="investigating-package-issues"></a>
+
+* Before adding a workaround, reproduce the issue and compare installed and
+  upstream versions. Inspect relevant issues and pull requests. For performance
+  problems, measure with a profiler or benchmark and retain the evidence.
+* Keep justified workarounds small and link the upstream issue where useful so
+  they can be removed when the package is fixed. Do not broaden a workaround into
+  unrelated refactoring or dependency upgrades.
+* If an upstream report is warranted, prepare a reproduction or proposed fix and
+  obtain separate GitHub publication approval before posting it. Report security
+  issues privately according to the project's security policy.
+* Inspect installed source, docblocks, and component changelogs. Consult Symfony
+  documentation for the installed version rather than relying on remembered
+  APIs. Use autowiring, autoconfiguration, routing, and event-dispatcher
+  diagnostics to verify application wiring. Do not print resolved secret values.
+* Prefer existing Make checks. For direct diagnostics, start at the repository
+  root on the Docker host and enter the PHP development container:
+
+  ```bash
+  make bash
+  ```
+
+  Then run the relevant command from the repository root inside the container:
+
+  ```bash
+  bin/console debug:autowiring CacheInterface
+  bin/console debug:autoconfiguration
+  bin/console debug:router
+  bin/console debug:event-dispatcher
+  bin/console lint:container
+  bin/console lint:yaml config/
+  bin/console lint:twig templates/
+  ```
 
 ## Reference guidance [ᐞ](#table-of-contents)
 

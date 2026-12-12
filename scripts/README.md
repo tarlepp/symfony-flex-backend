@@ -166,10 +166,14 @@ language-specific details.
     [checkout verification](ci/recipe-updates.sh) on the runner. CI makes runner-local
     commits; `make recipe-update` selects one recipe and `RECIPE=vendor/package`
     specifies one directly. Neither local mode commits. The [workflow guide](../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates)
-    describes its fail-closed boundaries and manual dispatch. Local preflight
-    conflicts explicitly report that no changes were applied or staged and show
-    manual inspection commands. Direct Composer updates bypass the guard and
-    require review of protected paths.
+    describes its fail-closed boundaries and manual dispatch. Local updates omit
+    CI's publication path allowlist so valid recipe-managed paths can reach Flex
+    and leave conflicts for review. Review root configuration, Docker, workflows,
+    assets, and AI guidance changes as carefully as application changes. CI
+    retains its stricter publication allowlist. File-safety checks still apply.
+    Local preflight conflicts explicitly report that no changes were applied or
+    staged and show manual inspection commands. Direct Composer updates bypass
+    the guard and require review of protected paths.
 * [Kernel-free dependency command runner](checks/check-dependencies.php)
   * Registers the existing Symfony `check-dependencies` command for Make without
     requiring application configuration or Runtime plugin initialization. Root
