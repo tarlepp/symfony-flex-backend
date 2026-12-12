@@ -1111,6 +1111,36 @@ class RecipeUpdatesTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "untracked"):
                 self.module.inspect("vendor/package", Path("/tmp/composer.phar"))
 
+    def test_preflight_conflicts_explain_no_changes_only_in_local_mode(self):
+        conflict = self.module.RecipeConflict(
+            self.data, "Recipe path requires manual review: 'AGENTS.md'", ["AGENTS.md"],
+        )
+
+        for local in (True, False):
+            with (
+                self.subTest(local=local),
+                mock.patch.object(self.module, "inspect", side_effect=conflict),
+                mock.patch.object(self.module, "run") as run,
+                self.assertRaises(self.module.RecipeConflict) as raised,
+            ):
+                self.module.update_one("vendor/package", Path("/tmp/composer.phar"), not local)
+
+            run.assert_not_called()
+            self.assertEqual(raised.exception.data, self.data)
+            self.assertEqual(raised.exception.files, ["AGENTS.md"])
+            message = str(raised.exception)
+
+            if local:
+                self.assertIn("blocked before applying changes", message)
+                self.assertIn("No recipe changes were applied or staged by this attempt.", message)
+                self.assertIn("Recipe path requires manual review: 'AGENTS.md'", message)
+                self.assertIn("make bash", message)
+                self.assertIn("composer recipes vendor/package", message)
+                self.assertIn("composer recipes:update vendor/package", message)
+                self.assertIn("bypassing the Make preflight guard", message)
+            else:
+                self.assertIs(raised.exception, conflict)
+
     def test_local_update_refuses_dirty_checkout_and_never_commits(self):
         with mock.patch.object(self.module, "checked", return_value=" M config/example.yaml\n"):
             with self.assertRaisesRegex(RuntimeError, "Tracked changes"):
@@ -1229,6 +1259,50 @@ with (
             "    Chore(deps): Update vendor/package recipe\n"
             "[OK] Update one Symfony recipe\n"
         ))
+
+    def test_preflight_diagnostic_through_output_wrapper(self):
+        program = """
+import importlib.util
+from pathlib import Path
+from unittest import mock
+import sys
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("recipe_updates", sys.argv[1])
+assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+conflict = module.RecipeConflict(
+    {"name": "symfony/framework-bundle"},
+    "Recipe path requires manual review: 'AGENTS.md'", ["AGENTS.md"],
+)
+sys.argv = ["recipe-updates.py", "--local", "symfony/framework-bundle"]
+with (
+    mock.patch.object(module, "ensure_clean_tracked_tree"),
+    mock.patch.object(module, "composer_phar", return_value=Path("/tmp/composer.phar")),
+    mock.patch.object(module, "inspect", side_effect=conflict),
+):
+    sys.exit(module.main())
+"""
+        result = subprocess.run(
+            [
+                "bash", str(ROOT / "scripts/output/command-output.sh"), "--run", "Update one Symfony recipe",
+                sys.executable, "-c", program, str(ROOT / "scripts/ci/recipe-updates.py"),
+            ],
+            env={**os.environ, "COLOR": "never", "PROGRESS": "never", "OUTPUT_RUN_GROUPED": "0"},
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "[FAIL] Recipe update blocked before applying changes: "
+            "Recipe path requires manual review: 'AGENTS.md'",
+            result.stdout,
+        )
+        self.assertIn("No recipe changes were applied or staged by this attempt.", result.stdout)
+        self.assertIn("  composer recipes symfony/framework-bundle", result.stdout)
+        self.assertIn("  composer recipes:update symfony/framework-bundle", result.stdout)
+        self.assertNotIn("Changed files:", result.stdout)
+        self.assertIn("[FAIL] Update one Symfony recipe", result.stdout)
 
     def test_local_report_rejects_unexpected_or_changed_status(self):
         for status, expected in (("R  config/new.yaml\0config/old.yaml\0", {"config/new.yaml"}),

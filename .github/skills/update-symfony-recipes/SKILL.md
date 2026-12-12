@@ -52,6 +52,11 @@ status; it never commits. Conflict output highlights unmerged paths when color
 is enabled. A failed update can leave staged changes or conflicts for review.
 The same command also works inside the PHP development container.
 
+Preflight conflicts stop before Flex applies or stages changes. Local output
+states this explicitly and gives the package-specific inspection and direct
+update commands. Direct Composer updates bypass the Make guard; review protected
+paths and preserve project customizations before choosing that route.
+
 ```bash
 composer recipes --help
 composer recipes:update --help
