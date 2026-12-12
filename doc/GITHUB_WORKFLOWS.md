@@ -600,7 +600,9 @@ finding was produced. This workflow does not alter the required core CI gate.
 The PR changes only discovered workflow and local action SHA pins and version
 comments. It uses the same App or PAT and workflow-write permission described
 below for image maintenance; missing credentials fail when a PR is needed. The
-checker resolves candidate tags, but the PR and normal CI do not prove upstream
+publication step stages only verified changed files using literal Git pathspecs,
+so absent workflow extensions do not cause unmatched-glob failures. The checker
+resolves candidate tags, but the PR and normal CI do not prove upstream
 compatibility. Tool validator metadata and checksums remain manual updates.
 
 Scheduled checks use `master`, the default branch, after the workflow is merged

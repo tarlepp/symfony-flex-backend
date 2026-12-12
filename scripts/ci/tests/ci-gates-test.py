@@ -1167,8 +1167,9 @@ class CiGatesTest(unittest.TestCase):
 
         self.assertEqual(token["with"]["permission-workflows"], "write")
         self.assertIn("steps.details.outputs.has_updates == 'true'", pull_request["if"])
-        self.assertIn(".github/workflows/*.yml", pull_request["with"]["add-paths"])
-        self.assertIn(".github/actions/**/action.yaml", pull_request["with"]["add-paths"])
+        self.assertEqual(
+            pull_request["with"]["add-paths"], "${{ steps.details.outputs.add_paths }}",
+        )
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1221,7 +1222,63 @@ class CiGatesTest(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("has_updates=true", output.read_text())
+            pathspecs = output.read_text().split(
+                "add_paths<<ACTION_UPDATE_PATHS\n", 1,
+            )[1].split("\nACTION_UPDATE_PATHS", 1)[0].splitlines()
+
+            self.assertEqual(pathspecs, [":(literal).github/workflows/check.yml"])
+            git("add", "--", *pathspecs)
+            self.assertEqual(
+                git("diff", "--cached", "--name-only"),
+                ".github/workflows/check.yml",
+            )
+            git("restore", "--staged", ".")
             output.unlink()
+            metadata = root / ".github/actions/nested/[check]/action.yaml"
+            metadata.parent.mkdir(parents=True)
+            metadata.write_text("original\n")
+            git("add", "--", ":(literal).github/actions/nested/[check]/action.yaml")
+            git("commit", "-m", "metadata fixture")
+            env["SOURCE_SHA"] = git("rev-parse", "HEAD")
+            metadata.write_text("updated\n")
+            mixed = subprocess.run(
+                ["bash", str(helper), "verify"], cwd=root, env=env,
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertEqual(mixed.returncode, 0, mixed.stderr)
+            pathspecs = output.read_text().split(
+                "add_paths<<ACTION_UPDATE_PATHS\n", 1,
+            )[1].split("\nACTION_UPDATE_PATHS", 1)[0].splitlines()
+            git("add", "--", *pathspecs)
+            self.assertEqual(
+                git("diff", "--cached", "--name-only").splitlines(),
+                [".github/actions/nested/[check]/action.yaml",
+                 ".github/workflows/check.yml"],
+            )
+            git("restore", "--staged", ".")
+            output.unlink()
+
+            for name in ("comma,name.yml", "newline\nname.yml"):
+                unsupported = workflow_file.parent / name
+                unsupported.write_text("original\n")
+                git("add", "--", f":(literal).github/workflows/{name}")
+                git("commit", "-m", "unsupported path fixture")
+                env["SOURCE_SHA"] = git("rev-parse", "HEAD")
+                unsupported.write_text("updated\n")
+                rejected_path = subprocess.run(
+                    ["bash", str(helper), "verify"], cwd=root, env=env,
+                    text=True, capture_output=True, check=False,
+                )
+
+                self.assertNotEqual(rejected_path.returncode, 0)
+                self.assertIn(
+                    "cannot be represented in the publication input",
+                    rejected_path.stderr,
+                )
+                self.assertFalse(output.exists())
+                unsupported.write_text("original\n")
+
             (root / "unexpected.txt").write_text("unexpected\n")
             rejected = subprocess.run(
                 ["bash", str(helper), "verify"], cwd=root, env=env,

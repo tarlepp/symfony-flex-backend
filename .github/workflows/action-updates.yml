@@ -82,11 +82,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
           base: ${{ github.ref_name }}
           branch: ${{ steps.details.outputs.branch }}
-          add-paths: |
-            .github/workflows/*.yml
-            .github/workflows/*.yaml
-            .github/actions/**/action.yml
-            .github/actions/**/action.yaml
+          add-paths: ${{ steps.details.outputs.add_paths }}
           commit-message: |
             Chore(deps): update GitHub Actions
 
