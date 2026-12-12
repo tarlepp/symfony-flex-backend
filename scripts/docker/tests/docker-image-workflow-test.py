@@ -153,7 +153,10 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
 
     def test_schedule_manual_and_serialization_contracts(self):
-        self.assertIn("  schedule:\n    - cron: '17 4 * * *'\n", WORKFLOW)
+        self.assertEqual(yaml.safe_load(WORKFLOW)[True]["schedule"], [
+            {"cron": "17 4 * * *"},
+            {"cron": "17 16 * * *"},
+        ])
         self.assertIn("  workflow_dispatch:\n", WORKFLOW)
         self.assertIn(
             "  workflow_run: # zizmor: ignore[dangerous-triggers]",

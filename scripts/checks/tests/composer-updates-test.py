@@ -719,7 +719,10 @@ if layer == os.environ["FAIL_LAYER"]:
 
     def test_workflow_schedule_permissions_scope_and_phase_order(self):
         self.assertEqual(set(WORKFLOW[True]), {"schedule", "workflow_dispatch", "workflow_run"})
-        self.assertEqual(WORKFLOW[True]["schedule"], [{"cron": "43 5 * * *"}])
+        self.assertEqual(WORKFLOW[True]["schedule"], [
+            {"cron": "43 5 * * *"},
+            {"cron": "43 17 * * *"},
+        ])
 
         job = WORKFLOW["jobs"]["update"]
 
