@@ -1065,6 +1065,30 @@ class RecipeUpdatesTest(unittest.TestCase):
             run.return_value = subprocess.CompletedProcess([], 0, "", "")
             self.assertEqual(self.module.discover(), [])
 
+    def test_current_recipe_verification_requires_matching_upstream_and_base(self):
+        baseline = "a" * 40
+        data = {"name": "vendor/package", "old_ref": baseline, "new_ref": baseline}
+        with (
+            mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
+            mock.patch.object(self.module, "run") as run,
+        ):
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(data), "")
+            self.module.check_current("vendor/package", baseline)
+
+            for changed in (
+                dict(data, old_ref="b" * 40),
+                dict(data, new_ref="b" * 40),
+                dict(data, name="vendor/other"),
+            ):
+                run.return_value = subprocess.CompletedProcess([], 0, json.dumps(changed), "")
+                with self.subTest(data=changed), self.assertRaises(RuntimeError):
+                    self.module.check_current("vendor/package", baseline)
+
+            for returncode, output, error in ((1, "", "failed"), (0, json.dumps(data), "warning")):
+                run.return_value = subprocess.CompletedProcess([], returncode, output, error)
+                with self.subTest(returncode=returncode), self.assertRaises(RuntimeError):
+                    self.module.check_current("vendor/package", baseline)
+
     def test_inspection_blocks_ignored_missing_protected_and_copied_paths(self):
         def result(*args, **kwargs):
             if args[0] == "php":
@@ -1722,6 +1746,7 @@ with (
 
         conflicts = json.loads(Path("build/recipe-updates/conflicts.json").read_text())
         self.assertEqual([item["name"] for item in conflicts], ["vendor/first", "vendor/third"])
+        self.assertEqual(json.loads(Path("build/recipe-updates/outdated.json").read_text()), packages)
         self.assertEqual(conflicts[0]["files"], ["config/a<&.yaml"])
         self.assertEqual(sum("cherry-pick" in call for call in calls), 1)
         body = Path("build/recipe-updates/pr.md").read_text()
@@ -1966,6 +1991,17 @@ else:
     print("{}")
 """)
         gh.chmod(0o755)
+        git = Path("bin/git")
+        git.write_text("""#!/usr/bin/env python3
+import os, sys
+if sys.argv[1:] == ["show", "source:symfony.lock"]:
+    print(os.environ["SYMFONY_LOCK"])
+elif sys.argv[1:] == ["show", "source:composer.lock"]:
+    print(os.environ["COMPOSER_LOCK"])
+else:
+    sys.exit(1)
+""")
+        git.chmod(0o755)
         calls = Path("calls").resolve()
         payload = Path("payload").resolve()
         package = {"name": "vendor/package", "old_ref": "a" * 40, "new_ref": "b" * 40,
@@ -1975,7 +2011,8 @@ else:
         environment = dict(
             os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
             GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
-            CALLS=str(calls), PAYLOAD=str(payload), GH_TOKEN="test-token",
+            CALLS=str(calls), PAYLOAD=str(payload), GH_TOKEN="test-token", SOURCE_SHA="source",
+            SYMFONY_LOCK="{}", COMPOSER_LOCK='{"packages": [], "packages-dev": []}',
         )
 
         for data, pages, fail_api, expected, method in (
@@ -1993,6 +2030,7 @@ else:
         ):
             with self.subTest(data=data, pages=pages, fail_api=fail_api):
                 (report / "conflicts.json").write_text(json.dumps(data))
+                (report / "outdated.json").write_text(json.dumps([package["name"]]))
                 calls.unlink(missing_ok=True)
                 result = subprocess.run(
                     ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), "issues"],
@@ -2016,6 +2054,106 @@ else:
                     self.assertIn("ensure tracked changes are clean", body)
                     self.assertIn("including any deletion", body)
                     self.assertIn("check that no unmerged paths remain", body)
+
+    def test_issue_phase_closes_only_current_installed_recipes_on_selected_base(self):
+        report = Path("build/recipe-updates")
+        report.mkdir(parents=True)
+        Path("bin").mkdir()
+        git = Path("bin/git")
+        git.write_text("""#!/usr/bin/env python3
+import os, sys
+if sys.argv[1:] == ["show", "source:symfony.lock"]:
+    print(os.environ["SYMFONY_LOCK"])
+elif sys.argv[1:] == ["show", "source:composer.lock"]:
+    print(os.environ["COMPOSER_LOCK"])
+else:
+    sys.exit(1)
+""")
+        git.chmod(0o755)
+        gh = Path("bin/gh")
+        gh.write_text("""#!/usr/bin/env python3
+import json, os, pathlib, sys
+args = sys.argv[1:]
+if "--paginate" in args:
+    print(os.environ["PAGES"])
+else:
+    with open(os.environ["CALLS"], "a") as out:
+        out.write(json.dumps([args, json.loads(pathlib.Path(args[-1]).read_text())]) + "\\n")
+    if os.environ.get("FAIL_API"):
+        sys.exit(1)
+    print("{}")
+""")
+        gh.chmod(0o755)
+        docker = Path("bin/docker")
+        docker.write_text("""#!/usr/bin/env python3
+import os, sys
+expected = ["--check-current", "vendor/current", "a" * 40]
+if sys.argv[-3:] != expected or os.environ.get("FAIL_VERIFY"):
+    sys.exit(1)
+""")
+        docker.chmod(0o755)
+        calls = Path("calls").resolve()
+
+        def issue(number, branch, package, pull_request=False):
+            marker = hashlib.sha256(f"{branch}\0{package}".encode()).hexdigest()
+            result = {"number": number, "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
+            if pull_request:
+                result["pull_request"] = {}
+            return result
+
+        packages = ["vendor/current", "vendor/outdated", "vendor/removed", "vendor/other"]
+        lock = {name: {"recipe": {"ref": "a" * 40}} for name in packages}
+        composer = {"packages": [{"name": name} for name in packages if name != "vendor/removed"],
+                    "packages-dev": []}
+        pages = [[issue(1, "master", "vendor/current"), issue(2, "master", "vendor/outdated")],
+                 [issue(3, "master", "vendor/removed"), issue(4, "other", "vendor/other"),
+                  issue(5, "master", "vendor/current", pull_request=True)]]
+        environment = dict(
+            os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
+            GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
+            GH_TOKEN="test-token", SOURCE_SHA="source", CALLS=str(calls),
+            SYMFONY_LOCK=json.dumps(lock), COMPOSER_LOCK=json.dumps(composer), PAGES=json.dumps(pages),
+        )
+        (report / "conflicts.json").write_text("[]")
+        (report / "outdated.json").write_text('["vendor/outdated"]')
+
+        def run(**overrides):
+            return subprocess.run(
+                ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), "issues"],
+                env=dict(environment, **overrides), capture_output=True, text=True, check=False,
+            )
+
+        result = run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        writes = [json.loads(line) for line in calls.read_text().splitlines()]
+        self.assertEqual(len(writes), 1)
+        self.assertIn("repos/owner/repo/issues/1", writes[0][0])
+        self.assertEqual(writes[0][1], {"state": "closed", "state_reason": "completed"})
+        self.assertIn("Closed resolved conflict issue #1", result.stdout)
+
+        calls.unlink()
+        result = run(PAGES=json.dumps([[issue(1, "master", "vendor/current")] * 2]))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(calls.exists())
+
+        result = run(FAIL_API="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(calls.exists())
+
+        calls.unlink()
+        result = run(FAIL_VERIFY="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(calls.exists())
+
+        result = run(COMPOSER_LOCK="{}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(calls.exists())
+
+        conflict = {"name": "vendor/current", "old_ref": "a" * 40, "new_ref": "b" * 40, "files": []}
+        (report / "conflicts.json").write_text(json.dumps([conflict]))
+        result = run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(calls.exists())
 
     def test_recipe_overview_reports_conflicts_publication_and_missing_results(self):
         Path("scripts/ci").mkdir(parents=True)
@@ -2060,8 +2198,8 @@ else:
         names = [step["name"] for step in steps]
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["jobs"]["update"]["permissions"], {"contents": "read", "issues": "write"})
-        self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or refresh recipe conflict issues"))
-        self.assertLess(names.index("Create or refresh recipe conflict issues"), names.index("Create or update recipe pull request"))
+        self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Reconcile recipe conflict issues"))
+        self.assertLess(names.index("Reconcile recipe conflict issues"), names.index("Create or update recipe pull request"))
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or update recipe pull request"))
         checkout = next(step for step in steps if step["name"] == "Check out the selected branch")
         self.assertFalse(checkout["with"]["persist-credentials"])

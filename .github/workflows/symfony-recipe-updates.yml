@@ -72,12 +72,13 @@ jobs:
           BASE_BRANCH: ${{ github.ref_name }}
         run: bash scripts/ci/recipe-updates.sh verify
 
-      - name: Create or refresh recipe conflict issues
+      - name: Reconcile recipe conflict issues
         id: issues
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BASE_BRANCH: ${{ github.ref_name }}
+          SOURCE_SHA: ${{ github.sha }}
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/ci/recipe-updates.sh issues
 
@@ -111,6 +112,7 @@ jobs:
             build/recipe-updates/pr.md
             build/recipe-updates/recipes.json
             build/recipe-updates/conflicts.json
+            build/recipe-updates/outdated.json
           retention-days: 7
           if-no-files-found: error
 
