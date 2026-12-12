@@ -100,7 +100,11 @@ and the image-pinning procedure in [DOCKER_MULTI_PLATFORM.md](../../../doc/DOCKE
    scheduled updater also detects any failed core CI run on its open,
    same-repository bot-generated image-update or PHP-minor PRs. Recovery uses
    workflow/PR metadata, then reruns the corresponding trusted updater from the
-   default branch without checking out PR code.
+   default branch without checking out PR code. Successful default-branch push
+   CI also runs a read-only history guard, selecting normal maintenance only
+   after 12 hours without a successful default-branch image update job. Preserve
+   pagination, fail-closed API handling, per-base concurrency, and separate
+   fallback versus PR-recovery branch selection.
 6. Validate affected Compose configuration with `docker compose config --quiet`
    and include `compose.prod.yaml` when production configuration is affected.
    Build affected images; for PHP base or copied-tool updates, build both

@@ -1742,15 +1742,18 @@ untouched. All registry lookups finish before any files are edited. It accepts
 neither `IMAGE` nor options. Exit `0` means pins were resolved and any updates
 applied; errors return nonzero (`64` for invalid input, `69` for missing tools).
 It never commits, pushes, builds images or recreates services. The [maintenance
-workflow][image-maintenance] uses this command daily at 04:17 UTC on `master`
-and on manual dispatch. It creates or updates the same maintenance PR per base
-branch only when a diff exists. It authenticates registry pulls before bootstrap
-and runs helper regressions in the lightweight `maintenance` PHP target through
-Compose. PR authentication prefers a short-lived repository-scoped App token,
-then a configured PAT. Missing credentials fail before bootstrap; `GITHUB_TOKEN`
-cannot push workflow changes or trigger PR CI. `make lint-workflows` runs
-`scripts/docker/tests/docker-image-workflow-test.py` for offline authentication,
-schedule, bootstrap and PR-output contracts.
+workflow][image-maintenance] uses this command daily at 04:17 and 16:17 UTC on
+`master` and on manual dispatch. Successful default-branch push CI also runs
+maintenance when no successful image update job has completed in 12 hours. The
+read-only `scripts/docker/check-image-maintenance-fallback.sh` guard checks
+paginated run/job history and fails on API errors. It creates or updates the
+same maintenance PR per base branch only when a diff exists. It authenticates
+registry pulls before bootstrap and runs helper regressions in the lightweight
+`maintenance` PHP target through Compose. PR authentication prefers a short-lived
+repository-scoped App token, then a configured PAT. Missing credentials fail
+before bootstrap; `GITHUB_TOKEN` cannot push workflow changes or trigger PR CI.
+`make lint-workflows` runs `scripts/docker/tests/docker-image-workflow-test.py`
+for offline authentication, scheduling, fallback, bootstrap and PR-output checks.
 
 [image-maintenance]: ../doc/GITHUB_WORKFLOWS.md#security-and-maintenance-workflows
 

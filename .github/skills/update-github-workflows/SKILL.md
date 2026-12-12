@@ -51,8 +51,9 @@ replacement for their actual event filters and conditions:
   does not support PHP).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major
   image version and digest updates, pin verification, maintenance PR creation
-  against the selected branch, and trusted refresh when core CI fails on one of
-  its generated image-update or PHP-minor PRs.
+  against the selected branch, a successful default-branch push CI fallback
+  after 12 hours without a successful image update job, and trusted refresh when
+  core CI fails on one of its generated image-update or PHP-minor PRs.
 * `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation
   and automatic detection of failed scheduled/manual default-branch security
   steps, followed by fresh Composer/image discovery and bounded package-only

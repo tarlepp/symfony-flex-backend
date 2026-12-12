@@ -4,7 +4,7 @@ on:
     - cron: '17 4 * * *'
     - cron: '17 16 * * *'
   workflow_dispatch:
-  # Recovery only reads CI/PR metadata and checks out the trusted default branch.
+  # Fallback and recovery read metadata and check out only the trusted default branch.
   workflow_run: # zizmor: ignore[dangerous-triggers] PR code is never checked out or executed.
     workflows:
       - CI
@@ -16,13 +16,49 @@ concurrency:
   group: docker-image-updates-${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
   cancel-in-progress: false
 jobs:
+  maintenance-fallback:
+    name: Check whether Docker maintenance is overdue
+    if: >-
+      ${{ github.event_name == 'workflow_run'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == github.event.repository.default_branch
+          && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      due: ${{ steps.detect.outputs.due }}
+    steps:
+      - name: Check out the trusted default branch for maintenance fallback
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Check the last successful Docker maintenance
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          WORKFLOW_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: bash scripts/docker/check-image-maintenance-fallback.sh
+
   php-minor-readiness:
     name: Check PHP minor upgrade readiness
     needs:
       - pin-recovery
+      - maintenance-fallback
     if: >-
       ${{ !cancelled()
           && ((github.event_name != 'workflow_run' && github.ref_type == 'branch')
+              || needs.maintenance-fallback.outputs.due == 'true'
               || (github.event_name == 'workflow_run'
                   && needs.pin-recovery.outputs.repair == 'true'
                   && startsWith(github.event.workflow_run.head_branch, 'chore(docker)/php-minor-'))) }}
@@ -105,7 +141,7 @@ jobs:
         with:
           token: ${{ steps.minor-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
           base: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
-          branch: ${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.minor-details.outputs.branch }}
+          branch: ${{ needs.pin-recovery.outputs.repair == 'true' && needs.pin-recovery.outputs.branch || steps.minor-details.outputs.branch }}
           add-paths: |
             Dockerfile
             composer.json
@@ -171,10 +207,12 @@ jobs:
     needs:
       - php-minor-readiness
       - pin-recovery
+      - maintenance-fallback
     if: >-
       ${{ !cancelled()
           && (github.event_name == 'workflow_run' || github.ref_type == 'branch')
           && (github.event_name != 'workflow_run'
+              || needs.maintenance-fallback.outputs.due == 'true'
               || (needs.pin-recovery.outputs.repair == 'true'
                   && startsWith(github.event.workflow_run.head_branch, 'chore(docker)/image-updates-'))) }}
     runs-on: ubuntu-26.04
@@ -272,7 +310,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
           base: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}
-          branch: ${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}
+          branch: ${{ needs.pin-recovery.outputs.repair == 'true' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}
           add-paths: |
             Dockerfile
             docker/*/Dockerfile*

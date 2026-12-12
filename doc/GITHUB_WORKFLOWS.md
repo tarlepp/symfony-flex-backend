@@ -113,7 +113,7 @@ cross-workflow dependency on core CI.
 | [CodeQL][codeql] | PR, push, weekly | Yes |
 | [Scorecard][scorecard] | Push, weekly, protection rule | Yes |
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
-| [Update Docker image pins][docker-image-updates] | Twice daily; CI recovery on generated PRs | Yes |
+| [Update Docker image pins][docker-image-updates] | Twice daily; default-branch CI fallback; PR recovery | Yes |
 | [Update GitHub Action pins][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
@@ -624,6 +624,18 @@ dispatch, and after core CI completes. Recovery follows any failure on an open,
 same-repository bot-generated image-update or PHP-minor PR. It checks workflow
 and PR metadata read-only, then refreshes the same PR from trusted default-branch
 code without checking out or executing PR code.
+
+Successful push CI on the default branch also provides a fallback when no
+successful default-branch image update job has completed in the past 12 hours.
+The read-only guard checks paginated workflow and job history; skipped recovery
+runs and PHP readiness alone do not suppress maintenance. API errors fail the
+guard explicitly. An eligible fallback runs both PHP readiness and normal image
+maintenance from the trusted default branch, using the usual per-base PRs. It
+shares maintenance concurrency and rechecks history after waiting, so a recent
+scheduled, manual or fallback success suppresses redundant work. Failed runs do
+not reset the 12-hour window. Scheduled and manual runs remain unrestricted.
+This fallback needs successful default-branch push CI; it is not an independent
+timer and cannot guarantee execution in an inactive repository.
 
 Scheduled runs target `master`, the default branch, after the workflow is merged
 there. They create or update the same maintenance PR when updates are available,

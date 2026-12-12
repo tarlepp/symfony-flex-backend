@@ -99,6 +99,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             "sync-doctrine-mariadb.sh", "sync-ci-mariadb.sh",
             "prepare-php-minor-pr.sh", "prepare-image-update-pr.sh",
             "select-maintenance-pr-auth.sh",
+            "check-image-maintenance-fallback.sh",
             "php-minor-pr-outcome.sh", "image-update-overview.sh",
         ):
             (self.root / "scripts/docker" / name).write_bytes((ROOT / "scripts/docker" / name).read_bytes())
@@ -180,9 +181,14 @@ class DockerImageWorkflowTest(unittest.TestCase):
         jobs = yaml.safe_load(WORKFLOW)["jobs"]
         readiness = jobs["php-minor-readiness"]
 
-        self.assertEqual(readiness["needs"], ["pin-recovery"])
+        self.assertEqual(readiness["needs"], ["pin-recovery", "maintenance-fallback"])
         self.assertIn("needs.pin-recovery.outputs.repair == 'true'", readiness["if"])
-        self.assertEqual(jobs["update"]["needs"], ["php-minor-readiness", "pin-recovery"])
+        self.assertEqual(
+            jobs["update"]["needs"],
+            ["php-minor-readiness", "pin-recovery", "maintenance-fallback"],
+        )
+        for job in (readiness, jobs["update"]):
+            self.assertIn("needs.maintenance-fallback.outputs.due == 'true'", job["if"])
         self.assertEqual(readiness["permissions"], {"contents": "read", "issues": "write"})
         self.assertIn(
             "github.event_name == 'workflow_run' || github.ref_type == 'branch'",
@@ -225,11 +231,11 @@ class DockerImageWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             image_pr["with"]["branch"],
-            "${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
+            "${{ needs.pin-recovery.outputs.repair == 'true' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
         )
         self.assertEqual(
             minor_pr["with"]["branch"],
-            "${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.minor-details.outputs.branch }}",
+            "${{ needs.pin-recovery.outputs.repair == 'true' && needs.pin-recovery.outputs.branch || steps.minor-details.outputs.branch }}",
         )
         self.assertEqual(readiness["steps"][1]["with"], {
             "ref": "${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref_name }}",
@@ -257,6 +263,134 @@ class DockerImageWorkflowTest(unittest.TestCase):
         self.assertIn("steps.minor-details.outcome == 'success'", steps["minor-pr"]["if"])
         self.assertNotIn("github.token", steps["minor-pr"]["with"]["token"])
         self.assertNotIn("docker/mariadb", steps["minor-pr"]["with"]["add-paths"])
+
+    def test_default_branch_fallback_checks_successful_image_jobs_and_fails_closed(self):
+        jobs = yaml.safe_load(WORKFLOW)["jobs"]
+        fallback = jobs["maintenance-fallback"]
+
+        self.assertEqual(fallback["permissions"], {"actions": "read", "contents": "read"})
+        self.assertEqual(fallback["outputs"]["due"], "${{ steps.detect.outputs.due }}")
+        for condition in (
+            "github.event_name == 'workflow_run'",
+            "github.event.workflow_run.event == 'push'",
+            "github.event.workflow_run.conclusion == 'success'",
+            "github.event.workflow_run.head_branch == github.event.repository.default_branch",
+            "github.event.workflow_run.head_repository.full_name == github.repository",
+        ):
+            self.assertIn(condition, fallback["if"])
+
+        self.assertEqual(fallback["steps"][0]["with"], {
+            "ref": "${{ github.event.repository.default_branch }}",
+            "persist-credentials": False,
+        })
+        executable = self.root / "bin/gh"
+        executable.parent.mkdir()
+        executable.write_text(textwrap.dedent("""\
+            #!/usr/bin/env bash
+            set -euo pipefail
+            printf '%s\\n' "$*" >> "$RUNNER_TEMP/api-calls"
+            case "$*" in
+                *actions/workflows/docker-image-updates.yml/runs*)
+                    [[ "$GH_STUB_FAILURE" != runs ]] || exit 1
+                    jq -c '.[]' <<< "$GH_STUB_RUNS"
+                    ;;
+                *actions/runs/123/jobs*)
+                    [[ "$GH_STUB_FAILURE" != jobs ]] || exit 1
+                    jq -c '.[]' <<< "$GH_STUB_JOBS"
+                    ;;
+                *) echo 'Unexpected API request' >&2; exit 1 ;;
+            esac
+        """))
+        executable.chmod(0o755)
+        clock = executable.with_name("date")
+        clock.write_text("#!/usr/bin/env bash\necho '2026-12-12T00:00:00Z'\n")
+        clock.chmod(0o755)
+        run = {
+            "id": 123, "event": "schedule", "head_branch": "master",
+            "head_repository": {"full_name": "owner/repository"},
+            "updated_at": "2026-12-12T01:00:00Z", "conclusion": "success",
+        }
+        successful_job = {
+            "name": "Update Docker image versions and digests",
+            "conclusion": "success", "completed_at": "2026-12-12T01:00:00Z",
+        }
+        cases = (
+            ("no history", {"GH_STUB_RUNS": '[{"workflow_runs":[]}]'}, "true"),
+            ("successful scheduled update", {}, "false"),
+            ("successful manual update", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": [{**run, "event": "workflow_dispatch"}]}]),
+            }, "false"),
+            ("successful fallback update", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": [{**run, "event": "workflow_run"}]}]),
+            }, "false"),
+            ("skipped update", {
+                "GH_STUB_JOBS": json.dumps([{"jobs": [{**successful_job, "conclusion": "skipped"}]}]),
+            }, "true"),
+            ("only readiness succeeded", {
+                "GH_STUB_JOBS": json.dumps([{"jobs": [{**successful_job, "name": "Check PHP minor upgrade readiness"}]}]),
+            }, "true"),
+            ("old completion", {
+                "GH_STUB_JOBS": json.dumps([{"jobs": [{**successful_job, "completed_at": "2026-12-11T23:59:59Z"}]}]),
+            }, "true"),
+            ("exactly twelve hours", {
+                "GH_STUB_JOBS": json.dumps([{"jobs": [{**successful_job, "completed_at": "2026-12-12T00:00:00Z"}]}]),
+            }, "true"),
+            ("old workflow", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": [{**run, "updated_at": "2026-12-11T23:00:00Z"}]}]),
+            }, "true"),
+            ("other base", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": [{**run, "head_branch": "release"}]}]),
+            }, "true"),
+            ("failed maintenance", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": [{**run, "conclusion": "failure"}]}]),
+            }, "true"),
+            ("pagination", {
+                "GH_STUB_RUNS": json.dumps([{"workflow_runs": []}, {"workflow_runs": [run]}]),
+                "GH_STUB_JOBS": json.dumps([{"jobs": []}, {"jobs": [successful_job]}]),
+            }, "false"),
+            ("PR CI", {"WORKFLOW_RUN_EVENT": "pull_request"}, "false"),
+            ("scheduled CI", {"WORKFLOW_RUN_EVENT": "schedule"}, "false"),
+            ("failed push CI", {"WORKFLOW_RUN_CONCLUSION": "failure"}, "false"),
+            ("other branch CI", {"WORKFLOW_RUN_HEAD_BRANCH": "feature"}, "false"),
+            ("fork CI", {"WORKFLOW_RUN_HEAD_REPOSITORY": "fork/repository"}, "false"),
+            ("workflow API error", {"GH_STUB_FAILURE": "runs"}, None),
+            ("job API error", {"GH_STUB_FAILURE": "jobs"}, None),
+            ("malformed history", {"GH_STUB_RUNS": '[{"unexpected":[]}]'}, None),
+            ("malformed jobs", {"GH_STUB_JOBS": '[{"jobs":{}}]'}, None),
+            ("invalid JSON", {"GH_STUB_RUNS": "invalid"}, None),
+        )
+
+        for label, overrides, expected in cases:
+            with self.subTest(label=label):
+                self.output.unlink(missing_ok=True)
+                calls = self.root / "api-calls"
+                calls.unlink(missing_ok=True)
+                environment = {
+                    "PATH": f"{executable.parent}:{os.environ['PATH']}",
+                    "GITHUB_REPOSITORY": "owner/repository", "BASE_BRANCH": "master",
+                    "WORKFLOW_RUN_EVENT": "push", "WORKFLOW_RUN_CONCLUSION": "success",
+                    "WORKFLOW_RUN_HEAD_BRANCH": "master",
+                    "WORKFLOW_RUN_HEAD_REPOSITORY": "owner/repository",
+                    "GH_STUB_RUNS": json.dumps([{"workflow_runs": [run]}]),
+                    "GH_STUB_JOBS": json.dumps([{"jobs": [successful_job]}]),
+                    "GH_STUB_FAILURE": "", **overrides,
+                }
+                result = self.run_script(
+                    WORKFLOW, "Check the last successful Docker maintenance", **environment,
+                )
+
+                if expected is None:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(self.output.exists())
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(self.output.read_text(), f"due={expected}\n")
+
+                if label in ("PR CI", "scheduled CI", "failed push CI", "other branch CI", "fork CI"):
+                    self.assertFalse(calls.exists())
+                elif calls.exists():
+                    self.assertIn("--paginate --method GET", calls.read_text())
+                    self.assertIn("-f branch=master -f status=success -f per_page=100", calls.read_text())
 
     def test_recovery_selects_any_failed_ci_for_bot_maintenance_prs(self):
         executable = self.root / "bin/gh"
@@ -1693,7 +1827,7 @@ class DockerImageWorkflowTest(unittest.TestCase):
             pr,
         )
         self.assertIn(
-            "branch: ${{ github.event_name == 'workflow_run' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
+            "branch: ${{ needs.pin-recovery.outputs.repair == 'true' && needs.pin-recovery.outputs.branch || steps.details.outputs.branch }}",
             pr,
         )
         self.assertNotIn("branch-suffix:", pr)

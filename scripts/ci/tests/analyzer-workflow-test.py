@@ -2729,6 +2729,7 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/docker/sync-ci-mariadb.sh": {"images", "workflows", "tooling"},
             "scripts/docker/prepare-php-minor-pr.sh": {"images", "workflows", "tooling"},
             "scripts/docker/prepare-image-update-pr.sh": {"images", "workflows", "tooling"},
+            "scripts/docker/check-image-maintenance-fallback.sh": {"images", "workflows", "tooling"},
             "scripts/docker/select-maintenance-pr-auth.sh": {"images", "workflows", "tooling"},
             "scripts/docker/php-minor-pr-outcome.sh": {"images", "workflows", "tooling"},
             "scripts/docker/image-update-overview.sh": {"images", "workflows", "tooling"},
