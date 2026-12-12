@@ -34,9 +34,11 @@ Read the [Actions update guide](../../../doc/ACTIONS_UPDATE.md) for command deta
 <a id="inspecting-current-pins"></a>
 
 Use the existing `scripts/checks/check-action-updates.sh`; it reports findings
-but does not edit files. From the repository root on the Docker host with the PHP
-development service running, or inside that container, choose the relevant
-command:
+and optionally writes an Action candidate plan but does not edit pins. The
+scheduled/manual workflow uses that plan to propose Action updates, including
+major versions and moved tags, for human review; it does not update tools. From
+the repository root on the Docker host with the PHP development service running,
+or inside that container, choose the relevant command:
 
 ```bash
 make show-action-pins

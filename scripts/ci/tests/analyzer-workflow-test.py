@@ -2734,6 +2734,8 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/docker/image-update-overview.sh": {"images", "workflows", "tooling"},
             "scripts/ci/ci-statistics-summary.sh": {"workflows", "tooling"},
             "scripts/ci/ci-action-update-status.sh": {"workflows", "tooling"},
+            "scripts/ci/action-update-pr.py": {"workflows", "tooling"},
+            "scripts/ci/action-update-pr.sh": {"workflows", "tooling"},
             "scripts/docker/docker-images.sh": {"images", "tooling", "workflows"},
             "scripts/docker/tests/docker-images-test.sh": {"images", "tooling", "workflows"},
             "scripts/output/tests/command-output-test.py": {"tooling"},

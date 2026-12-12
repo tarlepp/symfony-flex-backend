@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: action-updates-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   check:
     name: Check Action and workflow tool updates
+    if: ${{ github.ref_type == 'branch' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -24,6 +29,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify the selected commit
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash scripts/ci/action-update-pr.sh check-source
+
       - name: Bootstrap development container
         uses: ./.github/actions/php-bootstrap
         with:
@@ -33,6 +43,56 @@ jobs:
       - name: Check Action and workflow tool updates
         id: updates
         run: bash scripts/ci/ci-action-update-status.sh
+
+      - name: Prepare Action update pull request
+        run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php python3 scripts/ci/action-update-pr.py
+
+      - name: Verify Action update diff and unchanged base
+        id: details
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          BASE_BRANCH: ${{ github.ref_name }}
+        run: bash scripts/ci/action-update-pr.sh verify
+
+      - name: Select maintenance PR authentication
+        id: authentication
+        if: ${{ steps.details.outputs.has_updates == 'true' }}
+        env:
+          APP_CLIENT_ID: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          UPDATE_TOKEN: ${{ secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+        run: bash scripts/docker/select-maintenance-pr-auth.sh action-update
+
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        if: ${{ steps.details.outputs.has_updates == 'true' && steps.authentication.outputs.app == 'true' }}
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Create or update Action pull request
+        id: pull-request
+        if: ${{ steps.details.outputs.has_updates == 'true' }}
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+          base: ${{ github.ref_name }}
+          branch: ${{ steps.details.outputs.branch }}
+          add-paths: |
+            .github/workflows/*.yml
+            .github/workflows/*.yaml
+            .github/actions/**/action.yml
+            .github/actions/**/action.yaml
+          commit-message: |
+            Chore(deps): update GitHub Actions
+
+            Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+          title: Chore(deps) - Update GitHub Actions
+          body-path: build/action-updates/pr.md
 
       - name: Diagnose PHP container failure
         if: ${{ failure() }}
@@ -52,4 +112,6 @@ jobs:
           PRIOR_STATUS: ${{ job.status }}
           UPDATES: ${{ steps.updates.outcome || 'skipped' }}
           UPDATE_RESULT: ${{ steps.updates.outputs.result || 'unavailable' }}
+          PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
+          PR_URL: ${{ steps.pull-request.outputs.pull-request-url }}
         run: bash scripts/ci/standalone-workflow-steps.sh action-updates-overview

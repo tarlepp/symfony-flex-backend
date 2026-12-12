@@ -60,7 +60,7 @@ That gives:
 * **Security**: Prevents compromised tags from silently changing CI behavior.
 * **Reproducibility**: The same action code runs every time.
 * **Auditability**: It is easy to track exactly which code is running.
-* **Maintenance cost**: Updates are manual and must be verified.
+* **Review**: Automated candidates still require compatibility verification.
 
 ### Workflows with pinned actions [ᐞ](#table-of-contents)
 
@@ -74,7 +74,7 @@ That gives:
   Trivy results also uploaded as SARIF to code scanning.
 * `.github/workflows/codeql.yml` for CodeQL analysis of the workflow files.
 * `.github/workflows/docker-image-updates.yml` for Docker image maintenance.
-* `.github/workflows/action-updates.yml` for the Action/tool update report.
+* `.github/workflows/action-updates.yml` for Action PRs and tool update reports.
 
 ---
 
@@ -358,9 +358,10 @@ the PHP development container before retrying; the time limits are unchanged.
 For CI, use the existing [`action-updates.yml`](../.github/workflows/action-updates.yml)
 workflow rather than adding a second checker workflow. It runs daily at 06:17
 UTC and on manual dispatch, bootstraps the development container without Composer
-installation, and runs the checker inside that container. Updates
-(exit 1) are advisory; incomplete checks
-(exit 2) and unexpected failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows)
+installation, and runs the checker inside that container. Action candidates,
+including major upgrades and moved tags, create or refresh a PR for review.
+Workflow-tool updates remain advisory; incomplete checks (exit 2) and unexpected
+failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows)
 for manual-run instructions and where to inspect results.
 
 For a blocking Make check, run from the repository root on the Docker host with

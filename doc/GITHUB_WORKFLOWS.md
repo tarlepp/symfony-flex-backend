@@ -160,7 +160,7 @@ the first run's outcome and cannot guarantee recovery from failures.
 | Vulnerability Scan | Daily, 12:00 (`0 12 * * *`) | Both image builds/scans |
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
-| Action updates | Daily, 06:17 (`17 6 * * *`) | Action/tool report |
+| Action updates | Daily, 06:17 (`17 6 * * *`) | Action PR<br>Tool report |
 | Composer packages | Daily, 05:43 and 17:43 | Package PR<br>Major issue |
 | Symfony recipes | Daily, 06:13 (`13 6 * * *`) | Recipe PR<br>Conflict issues |
 
@@ -590,11 +590,18 @@ scanning. It does not run on ordinary PRs and is not required for merging.
 
 **Check GitHub Action updates** runs daily at 06:17 UTC and on manual dispatch.
 It uses the existing Action and workflow-tool checker inside the development
-container. Available updates are advisory; discovery, pin and lookup failures
-fail this standalone workflow. Its run summary distinguishes current pins,
-updates and incomplete checks separately from the step outcome; unavailable
-means no finding was produced. The step log contains candidates and error
-details. It does not update pins or alter the required core CI gate.
+container. Action candidates create or refresh a single PR for the selected base;
+tool updates remain advisory. The checker includes major versions and moved tags,
+which require explicit review of upstream release notes and compatibility before
+merging. Discovery, pin and lookup failures fail the workflow without publishing.
+The run summary distinguishes findings and PR outcomes; unavailable means no
+finding was produced. This workflow does not alter the required core CI gate.
+
+The PR changes only discovered workflow and local action SHA pins and version
+comments. It uses the same App or PAT and workflow-write permission described
+below for image maintenance; missing credentials fail when a PR is needed. The
+checker resolves candidate tags, but the PR and normal CI do not prove upstream
+compatibility. Tool validator metadata and checksums remain manual updates.
 
 Scheduled checks use `master`, the default branch, after the workflow is merged
 there. To check a selected branch manually, choose **Actions > Check GitHub
@@ -606,9 +613,9 @@ gh workflow run action-updates.yml --ref master
 gh run list --workflow action-updates.yml --branch master --limit 1
 ```
 
-Replace `master` with the branch to check. Run logs contain the findings; see
-the [Action update guide](ACTIONS_UPDATE.md#checking-for-updates) for local checks
-and the pin-update procedure.
+Replace `master` with the branch to update. Dispatch can create or refresh a PR;
+it is not a dry run. Run logs contain the findings; see the [Action update guide](ACTIONS_UPDATE.md#checking-for-updates)
+for local checks and the pin-update procedure.
 
 **Update Docker image pins** runs daily at 04:17 and 16:17 UTC, on manual
 dispatch, and after core CI completes. Recovery follows any failure on an open,

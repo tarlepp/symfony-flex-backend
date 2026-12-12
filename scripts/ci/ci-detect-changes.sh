@@ -197,6 +197,7 @@ classify_path() {
         scripts/ci/ci-gate-common.sh|scripts/ci/ci-workflow-overview.sh|\
         scripts/ci/ci-job-overview.sh|scripts/ci/ci-block-draft.sh|\
         scripts/ci/ci-statistics-summary.sh|scripts/ci/ci-action-update-status.sh|\
+        scripts/ci/action-update-pr.py|scripts/ci/action-update-pr.sh|\
         scripts/ci/tests/ci-gates-test.py|\
         scripts/ci/tests/ci-workflow-steps-test.py|scripts/ci/tests/standalone-workflow-steps-test.py|\
         scripts/docker/docker-image-digest-summary.py|scripts/docker/php-minor-readiness-report.py|\
