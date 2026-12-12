@@ -9,7 +9,7 @@
 		"friendsofphp/php-cs-fixer": "3.95.33",
 		"roave/security-advisories": "dev-latest",
 		"symplify/config-transformer": "12.5.1",
-		"symplify/easy-coding-standard": "13.3.25"
+		"symplify/easy-coding-standard": "13.3.26"
 	},
 	"config": {
 		"allow-plugins": true,

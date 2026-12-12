@@ -10,6 +10,7 @@ namespace App\Tests\Integration\TestCase;
 use App\AutoMapper\RestAutoMapperConfiguration;
 use AutoMapperPlus\Configuration\AutoMapperConfigInterface;
 use AutoMapperPlus\Configuration\MappingInterface;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use function count;
@@ -31,11 +32,10 @@ abstract class RestRequestMapperConfigurationTestCase extends KernelTestCase
      */
     protected static array $requestMapperClasses;
 
+    #[DoesNotPerformAssertions]
     #[TestDox('Test that `AutoMapperConfiguration` instance is created')]
     public function testThatInstanceCanBeCreated(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $requestMapperStub = $this->createStub($this->requestMapper);
 
         /** @psalm-suppress UnsafeInstantiation */
