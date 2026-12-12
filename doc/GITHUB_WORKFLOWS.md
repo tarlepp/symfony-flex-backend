@@ -113,10 +113,10 @@ cross-workflow dependency on core CI.
 | [CodeQL][codeql] | PR, push, weekly | Yes |
 | [Scorecard][scorecard] | Push, weekly, protection rule | Yes |
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
-| [Update Docker image pins][docker-image-updates] | Daily; CI recovery on generated PRs | Yes |
+| [Update Docker image pins][docker-image-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Check GitHub Action updates][action-updates] | Daily | Yes |
 | [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
-| [Update Composer packages][composer-updates] | Daily; CI recovery on generated PRs | Yes |
+| [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 
 [ci]: ../.github/workflows/main.yml
@@ -147,17 +147,21 @@ see [GitHub's event documentation](https://docs.github.com/en/actions/reference/
 and [required-check guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks).
 
 All cron times below are **UTC**, not local time. GitHub schedules run on the
-default branch and may be delayed; they are not exact-time guarantees.
+default branch and may be delayed or dropped; they are not exact-time guarantees.
+Docker pin and Composer package maintenance each run twice daily to provide a
+second opportunity if a scheduled event is missed. Both runs perform full
+discovery and may refresh an existing PR; the second run is not conditional on
+the first run's outcome and cannot guarantee recovery from failures.
 
 | Workflow | Schedule | Work performed |
 | --- | --- | --- |
 | CI | Daily, 00:00 (`0 0 * * *`) | Dependency advisories, image updates |
-| Docker pins | Daily 04:17 (`17 4 * * *`) | Image PR<br>PHP check<br>Recovery |
+| Docker pins | Daily, 04:17 and 16:17 | Image PR<br>PHP check<br>Recovery |
 | Vulnerability Scan | Daily, 12:00 (`0 12 * * *`) | Both image builds/scans |
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action/tool report |
-| Composer packages | Daily, 05:43 (`43 5 * * *`) | Package PR<br>Major issue |
+| Composer packages | Daily, 05:43 and 17:43 | Package PR<br>Major issue |
 | Symfony recipes | Daily, 06:13 (`13 6 * * *`) | Recipe PR<br>Conflict issues |
 
 Core CI's schedule also runs its two aggregate gates to validate the periodic
@@ -606,8 +610,8 @@ Replace `master` with the branch to check. Run logs contain the findings; see
 the [Action update guide](ACTIONS_UPDATE.md#checking-for-updates) for local checks
 and the pin-update procedure.
 
-**Update Docker image pins** runs daily at 04:17 UTC, on manual dispatch, and
-after core CI completes. Recovery follows any failure on an open,
+**Update Docker image pins** runs daily at 04:17 and 16:17 UTC, on manual
+dispatch, and after core CI completes. Recovery follows any failure on an open,
 same-repository bot-generated image-update or PHP-minor PR. It checks workflow
 and PR metadata read-only, then refreshes the same PR from trusted default-branch
 code without checking out or executing PR code.
@@ -939,9 +943,9 @@ remain unchanged.
 
 After this workflow reaches `master`, open **Actions**, select **Update Composer
 packages**, then **Run workflow** and choose the base branch. It runs daily at
-05:43 UTC on the default branch. Dispatch can publish a package-only PR and create
-or refresh an issue; it is not a dry run. From a Docker host checkout with
-authenticated GitHub CLI, the UI-equivalent invocation is:
+05:43 and 17:43 UTC on the default branch. Dispatch can publish a package-only
+PR and create or refresh an issue; it is not a dry run. From a Docker host
+checkout with authenticated GitHub CLI, the UI-equivalent invocation is:
 
 ```bash
 cd /path/to/symfony-flex-backend

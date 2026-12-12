@@ -2,6 +2,7 @@ name: Update Composer packages
 on:
   schedule:
     - cron: '43 5 * * *'
+    - cron: '43 17 * * *'
   workflow_dispatch:
   # Recovery only reads CI/PR metadata and checks out the trusted default branch.
   workflow_run: # zizmor: ignore[dangerous-triggers] PR code is never checked out or executed.

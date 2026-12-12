@@ -565,8 +565,8 @@ validation for the affected image and its consumers before proposing a change.
 
 <a id="continuous-integration"></a>
 
-For PR-based maintenance, **Update Docker image pins** runs daily at 04:17 UTC
-against `master` after the workflow is merged there. Manual runs remain
+For PR-based maintenance, **Update Docker image pins** runs daily at 04:17 and
+16:17 UTC against `master` after the workflow is merged there. Manual runs remain
 available for a selected branch. It updates existing tagged digest pins in
 external `FROM` and `COPY --from` references, preserving the major version,
 exact variant and existing platforms. Tags without full stable semantic versions

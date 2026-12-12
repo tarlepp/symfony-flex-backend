@@ -64,7 +64,7 @@ required script or compatibility change is separate implementation work, not an
 automatic consequence of approving a version bump. The [tooling test conventions](../../../doc/TESTING.md#command-output-contracts)
 distinguish synthetic comparison fixtures from production pin validation.
 
-For daily/manual automation, use **Actions > Update Composer packages** as
+For twice-daily/manual automation, use **Actions > Update Composer packages** as
 described in the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
 It covers the root and all tool projects, preserves runtime requirements and the
 Symfony release line, and may advance exact pins to stable same-major releases.
