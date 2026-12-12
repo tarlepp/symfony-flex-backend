@@ -306,6 +306,24 @@ def composer_phar(directory):
     return phar
 
 
+def check_current(package, baseline):
+    if not NAME.fullmatch(package) or not REF.fullmatch(baseline):
+        raise RuntimeError("Invalid recipe name or baseline reference")
+
+    with tempfile.TemporaryDirectory(prefix="recipe-composer-") as directory:
+        phar = composer_phar(directory)
+        environment = dict(os.environ, COMPOSER_PHAR=str(phar), XDEBUG_MODE="off")
+        result = run("php", "scripts/ci/inspect-recipe.php", package, env=environment, check=False)
+
+    if result.returncode or result.stderr.strip():
+        raise RuntimeError(f"Recipe verification failed for {package}:\n{result.stdout}\n{result.stderr}")
+
+    data = json.loads(result.stdout)
+
+    if data["name"] != package or data["old_ref"] != baseline or data["new_ref"] != baseline:
+        raise RuntimeError(f"Recipe {package} is not confirmed current on the base branch")
+
+
 def format_file_rows(entries, stream, highlight_unmerged=False):
     prefix, reset = ("\033[34m", "\033[0m") if use_color(stream) else ("", "")
     status_width = max(len(status) for _, status, _ in entries)
@@ -513,6 +531,7 @@ def prepare():
                 completed.append(data)
 
     (REPORT / "conflicts.json").write_text(json.dumps(conflicts, indent=2) + "\n")
+    (REPORT / "outdated.json").write_text(json.dumps(packages, indent=2) + "\n")
 
     template = Path(".github/pull_request_template.md").read_text()
     summary = "\n".join(
@@ -550,8 +569,10 @@ def main():
 
             if package is not None:
                 update_local(package)
+        elif len(sys.argv) == 4 and sys.argv[1] == "--check-current":
+            check_current(sys.argv[2], sys.argv[3])
         else:
-            raise RuntimeError("Usage: recipe-updates.py [--local vendor/package]")
+            raise RuntimeError("Usage: recipe-updates.py [--local vendor/package | --check-current vendor/package ref]")
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
         if sys.argv[1:2] == ["--local"]:
             prefix, reset = ("\033[31m", "\033[0m") if use_color(sys.stderr) else ("", "")

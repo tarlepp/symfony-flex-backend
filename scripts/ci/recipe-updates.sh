@@ -11,8 +11,8 @@
 #
 # Environment:
 #   SOURCE_SHA identifies the triggering commit. verify also reads BASE_BRANCH
-#   and writes the stable PR branch to GITHUB_OUTPUT. issues reads GH_REPO,
-#   GH_TOKEN, BASE_BRANCH and UPDATE_RUN_URL.
+#   and writes the stable PR branch to GITHUB_OUTPUT. issues reads SOURCE_SHA,
+#   GH_REPO, GH_TOKEN, BASE_BRANCH and UPDATE_RUN_URL.
 #
 # Callers:
 #   GitHub Actions:
@@ -40,13 +40,31 @@ case "${1:-}" in
                 type == "string" and length > 0 and (test("[[:cntrl:]]") | not))))' \
             "$report/conflicts.json" > /dev/null
 
-        if [[ $(jq 'length' "$report/conflicts.json") -eq 0 ]]; then
-            echo 'No recipe conflicts to report.'
-            exit 0
-        fi
+        jq -e 'type == "array" and (length == (unique | length)) and all(.[];
+            type == "string" and test("^[a-z0-9_.-]+/[a-z0-9_.-]+$"))' \
+            "$report/outdated.json" > /dev/null
+        jq -e --slurpfile outdated "$report/outdated.json" \
+            'all(.[]; .name as $name | ($outdated[0] | index($name)) != null)' \
+            "$report/conflicts.json" > /dev/null
 
         issue_dir=$(mktemp -d)
-        trap 'rm -f -- "$issue_dir/issues.json" "$issue_dir/matches.json" "$issue_dir/issue.md" "$issue_dir/payload.json" "$issue_dir/result.json"; rmdir -- "$issue_dir"' EXIT
+        trap 'rm -f -- "$issue_dir/issues.json" "$issue_dir/matches.json" "$issue_dir/issue.md" "$issue_dir/payload.json" "$issue_dir/result.json" "$issue_dir/symfony.lock" "$issue_dir/composer.lock" "$issue_dir/current.json"; rmdir -- "$issue_dir"' EXIT
+        git show "$SOURCE_SHA:symfony.lock" > "$issue_dir/symfony.lock"
+        git show "$SOURCE_SHA:composer.lock" > "$issue_dir/composer.lock"
+        jq -e 'type == "object"' "$issue_dir/symfony.lock" > /dev/null
+        jq -e 'type == "object" and (.packages | type == "array") and
+            (."packages-dev" | type == "array") and
+            all((.packages + ."packages-dev")[]; .name | type == "string")' \
+            "$issue_dir/composer.lock" > /dev/null
+        jq -n --slurpfile symfony "$issue_dir/symfony.lock" \
+            --slurpfile composer "$issue_dir/composer.lock" --slurpfile outdated "$report/outdated.json" '
+            [($composer[0].packages + $composer[0]."packages-dev")[].name] as $installed |
+            [$symfony[0] | to_entries[] |
+                select(.key as $name | ($installed | index($name)) != null and
+                    ($outdated[0] | index($name)) == null) |
+                select(.key | test("^[a-z0-9_.-]+/[a-z0-9_.-]+$")) |
+                select(.value.recipe.ref | type == "string" and test("^[a-f0-9]{40,64}$")) |
+                .key]' > "$issue_dir/current.json"
         endpoint="repos/$GH_REPO/issues"
         gh api --paginate --slurp "$endpoint?state=open&per_page=100" > "$issue_dir/issues.json"
         jq -e 'type == "array" and all(.[]; type == "array")' "$issue_dir/issues.json" > /dev/null
@@ -99,6 +117,31 @@ case "${1:-}" in
                 printf 'Created conflict issue for %s.\n' "$package"
             fi
         done < <(jq -r '.[].name' "$report/conflicts.json")
+
+        while IFS= read -r package; do
+            key=$(printf '%s\0%s' "$BASE_BRANCH" "$package" | sha256sum | cut -d ' ' -f1)
+            marker="<!-- symfony-recipe-conflict:$key -->"
+            jq --arg marker "$marker" \
+                '[.[][] | select(has("pull_request") | not) | select((.body // "") | contains($marker))]' \
+                "$issue_dir/issues.json" > "$issue_dir/matches.json"
+            count=$(jq 'length' "$issue_dir/matches.json")
+
+            if (( count > 1 )); then
+                echo "::error::Multiple open conflict issues match $package." >&2
+                exit 1
+            fi
+
+            if (( count == 1 )); then
+                number=$(jq -er '.[0].number | select(type == "number" and . > 0 and floor == .)' "$issue_dir/matches.json")
+                baseline=$(jq -er --arg package "$package" '.[$package].recipe.ref' "$issue_dir/symfony.lock")
+                docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
+                    -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off \
+                    php python3 scripts/ci/recipe-updates.py --check-current "$package" "$baseline"
+                jq -n '{state: "closed", state_reason: "completed"}' > "$issue_dir/payload.json"
+                gh api --method PATCH "$endpoint/$number" --input "$issue_dir/payload.json" > "$issue_dir/result.json"
+                printf 'Closed resolved conflict issue #%s for %s.\n' "$number" "$package"
+            fi
+        done < <(jq -r '.[]' "$issue_dir/current.json")
         ;;
     verify)
         status=$(git status --porcelain --untracked-files=all)

@@ -1071,8 +1071,11 @@ Confirmed Flex conflicts create or refresh one open issue per recipe and base
 branch using the workflow token's `issues: write` permission. Conflicted changes
 are excluded from the PR, while clean updates continue. Issues and any combined
 PR identify the unmerged paths observed by the runner; if none are reported,
-inspect the workflow run. Closed issues are not reopened or automatically
-closed. Other failures, including missing baselines, copied package files,
+inspect the workflow run. After successful discovery and base verification, the
+workflow closes an open issue when its recipe is installed and its base reference
+matches the current upstream recipe. A clean update proposed in a PR does not
+close the issue before it reaches the base branch. Closed issues are not
+reopened. Other failures, including missing baselines, copied package files,
 skipped or absent files, ignored affected paths, unexpected changes and paths
 outside the allowed application directories, stop the run before publication.
 Workflow and AI guidance changes require manual review. Other Flex warnings are

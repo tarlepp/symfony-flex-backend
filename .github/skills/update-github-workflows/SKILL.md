@@ -72,10 +72,11 @@ replacement for their actual event filters and conditions:
   its own generated PR. Final application verification belongs to normal PR CI.
   See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#composer-package-updates).
 * `.github/workflows/symfony-recipe-updates.yml`: daily/manual combined clean
-  Flex recipe PRs and per-recipe conflict issues. Isolate runner attempts; block
-  skipped or ignored files, protected paths and base movement. Runner-local
-  checkpoints do not authorize committing a developer checkout. See the
-  [operator guide](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates).
+  Flex recipe PRs and per-recipe conflict issues. Close issues only when the
+  installed recipe is current on the selected base, not merely in a proposed PR.
+  Isolate runner attempts; block skipped or ignored files, protected paths and
+  base movement. Runner-local checkpoints do not authorize committing a developer
+  checkout. See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates).
 * `scripts/ci/package-maintenance.sh`: host-side phase runner for the Composer
   and CVE workflows. Keep executable shell logic here rather than in workflow
   `run` blocks. Preserve named steps, environments, conditions, permissions and
