@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ddb30749325732ffe88610ab89ec2c4f",
+    "content-hash": "a60c52abf809800e85f403b289b76f58",
     "packages": [],
     "packages-dev": [
         {
@@ -2606,12 +2606,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "b25daee4c2666411369d4773ac9dc62989a6b0b8"
+                "reference": "99675616c37339f4f8e26c7114b746b967e2da85"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/b25daee4c2666411369d4773ac9dc62989a6b0b8",
-                "reference": "b25daee4c2666411369d4773ac9dc62989a6b0b8",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/99675616c37339f4f8e26c7114b746b967e2da85",
+                "reference": "99675616c37339f4f8e26c7114b746b967e2da85",
                 "shasum": ""
             },
             "conflict": {
@@ -2758,7 +2758,7 @@
                 "code16/sharp": "<9.23|>=10.0.0.0-beta1,<10.0.0.0-beta4",
                 "codeception/codeception": "<3.1.3|>=4,<4.1.22",
                 "codeigniter/framework": "<3.1.10",
-                "codeigniter4/framework": "<4.7.6",
+                "codeigniter4/framework": "<4.7.7",
                 "codeigniter4/shield": "<1.0.0.0-beta8",
                 "codiad/codiad": "<=2.8.4",
                 "codingms/additional-tca": ">=1.7,<1.15.17|>=1.16,<1.16.9",
@@ -3847,8 +3847,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-12T01:11:24+00:00",
-            "published-time": "2026-12-12T01:11:29+00:00"
+            "time": "2026-12-12T16:33:27+00:00",
+            "published-time": "2026-12-12T16:33:32+00:00"
         },
         {
             "name": "sebastian/diff",
@@ -5007,16 +5007,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.37.0",
+            "version": "7.38.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "20400b2bfdfab20a164faa9c6d1a513786d530b9"
+                "reference": "92c88e6430b351e5e249fffc79402327257016ec"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/20400b2bfdfab20a164faa9c6d1a513786d530b9",
-                "reference": "20400b2bfdfab20a164faa9c6d1a513786d530b9",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/92c88e6430b351e5e249fffc79402327257016ec",
+                "reference": "92c88e6430b351e5e249fffc79402327257016ec",
                 "shasum": ""
             },
             "require": {
@@ -5139,8 +5139,8 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-12-11T22:43:42+00:00",
-            "published-time": "2026-12-12T00:51:46+00:00"
+            "time": "2026-12-13T00:31:58+00:00",
+            "published-time": "2026-12-13T00:56:08+00:00"
         },
         {
             "name": "webmozart/assert",
