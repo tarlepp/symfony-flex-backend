@@ -173,7 +173,7 @@ case "${1:-}" in
 
                     if ! state=$(docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
                         -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off \
-                        php python3 scripts/ci/recipe-updates.py --current-state "$package" "$baseline"); then
+                        php python3 scripts/ci/recipe-updates.py --current-state "$package" "$baseline" < /dev/null); then
                         printf '::error::Cannot verify %s; keeping issue #%s open.\n' "$package" "$number" >&2
                         status=1
                         continue
