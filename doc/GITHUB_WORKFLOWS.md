@@ -1071,13 +1071,19 @@ Confirmed Flex conflicts create or refresh one open issue per recipe and base
 branch using the workflow token's `issues: write` permission. Conflicted changes
 are excluded from the PR, while clean updates continue. Issues and any combined
 PR identify the unmerged paths observed by the runner; if none are reported,
-inspect the workflow run. After successful discovery and base verification, the
-workflow closes an open issue when its recipe is installed and its base reference
-matches the current upstream recipe. A clean update proposed in a PR does not
-close the issue before it reaches the base branch. Closed issues are not
-reopened. Other failures, including missing baselines, copied package files,
-skipped or absent files, ignored affected paths, unexpected changes and paths
-outside the allowed application directories, stop the run before publication.
+inspect the workflow run. Before attempting updates, the workflow checks open
+automation issues against the clean selected base. It closes an issue as completed
+when the installed recipe reference matches upstream, or as not planned when the
+package or its installed recipe has been removed. Only matching automation
+markers for the selected branch are eligible. Failed or uncertain checks retain
+the issue and fail the closure step. Other issues can still be checked. This
+allows obsolete issues to close even when another recipe later blocks preparation.
+A clean update proposed in a PR does not close the issue before it reaches the
+base branch. Closed issues are not reopened. Other failures, including missing
+baselines, copied package files, skipped or absent files, ignored affected paths,
+unexpected changes and paths outside the allowed application directories, stop the
+run before publication.
+
 Workflow and AI guidance changes require manual review. Other Flex warnings are
 also blockers. The workflow never uses forced installation. Issues are published
 only after preparation and the publication guard succeed; a later blocker means

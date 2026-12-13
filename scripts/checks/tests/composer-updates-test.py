@@ -1074,10 +1074,15 @@ class RecipeUpdatesTest(unittest.TestCase):
         ):
             run.return_value = subprocess.CompletedProcess([], 0, json.dumps(data), "")
             self.module.check_current("vendor/package", baseline)
+            self.assertEqual(self.module.current_recipe_state("vendor/package", baseline), "current")
+
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(dict(data, new_ref="b" * 40)), "")
+            self.assertEqual(self.module.current_recipe_state("vendor/package", baseline), "outdated")
 
             for changed in (
                 dict(data, old_ref="b" * 40),
                 dict(data, new_ref="b" * 40),
+                dict(data, new_ref="invalid"),
                 dict(data, name="vendor/other"),
             ):
                 run.return_value = subprocess.CompletedProcess([], 0, json.dumps(changed), "")
@@ -1088,6 +1093,25 @@ class RecipeUpdatesTest(unittest.TestCase):
                 run.return_value = subprocess.CompletedProcess([], returncode, output, error)
                 with self.subTest(returncode=returncode), self.assertRaises(RuntimeError):
                     self.module.check_current("vendor/package", baseline)
+
+    def test_current_state_cli_distinguishes_outdated_from_failed_verification(self):
+        for state in ("current", "outdated"):
+            with (
+                self.subTest(state=state),
+                mock.patch.object(sys, "argv", ["recipe-updates.py", "--current-state", "vendor/package", "a" * 40]),
+                mock.patch.object(self.module, "current_recipe_state", return_value=state),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                self.assertEqual(self.module.main(), 0)
+                self.assertEqual(stdout.getvalue(), state + "\n")
+
+        with (
+            mock.patch.object(sys, "argv", ["recipe-updates.py", "--current-state", "vendor/package", "a" * 40]),
+            mock.patch.object(self.module, "current_recipe_state", side_effect=RuntimeError("verification failed")),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            self.assertEqual(self.module.main(), 1)
+            self.assertIn("verification failed", stderr.getvalue())
 
     def test_inspection_blocks_ignored_missing_protected_and_copied_paths(self):
         def result(*args, **kwargs):
@@ -2055,9 +2079,13 @@ else:
                     self.assertIn("including any deletion", body)
                     self.assertIn("check that no unmerged paths remain", body)
 
-    def test_issue_phase_closes_only_current_installed_recipes_on_selected_base(self):
-        report = Path("build/recipe-updates")
-        report.mkdir(parents=True)
+    def test_closure_phase_checks_current_and_removed_recipes_before_updates(self):
+        Path("scripts/ci").mkdir(parents=True)
+        Path("scripts/ci/recipe-updates.sh").symlink_to(ROOT / "scripts/ci/recipe-updates.sh")
+        workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())
+        closure = next(
+            step for step in workflow["jobs"]["update"]["steps"] if step["name"] == "Close obsolete recipe conflict issues"
+        )
         Path("bin").mkdir()
         git = Path("bin/git")
         git.write_text("""#!/usr/bin/env python3
@@ -2066,6 +2094,14 @@ if sys.argv[1:] == ["show", "source:symfony.lock"]:
     print(os.environ["SYMFONY_LOCK"])
 elif sys.argv[1:] == ["show", "source:composer.lock"]:
     print(os.environ["COMPOSER_LOCK"])
+elif sys.argv[1:] == ["rev-parse", "HEAD"]:
+    print("source")
+elif sys.argv[1:] == ["status", "--porcelain", "--untracked-files=all"]:
+    if os.environ.get("FAIL_GIT"):
+        sys.exit(7)
+    print(os.environ.get("DIRTY", ""), end="")
+elif sys.argv[1:] == ["ls-remote", "--exit-code", "origin", "refs/heads/master"]:
+    print(os.environ.get("REMOTE_SHA", "source"))
 else:
     sys.exit(1)
 """)
@@ -2087,49 +2123,58 @@ else:
         docker = Path("bin/docker")
         docker.write_text("""#!/usr/bin/env python3
 import os, sys
-expected = ["--check-current", "vendor/current", "a" * 40]
-if sys.argv[-3:] != expected or os.environ.get("FAIL_VERIFY"):
+args = sys.argv[-3:]
+if args[0] != "--current-state" or args[2] != "a" * 40:
     sys.exit(1)
+if os.environ.get("FAIL_VERIFY") and args[1] == "vendor/current":
+    sys.exit(1)
+print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "current"))
 """)
         docker.chmod(0o755)
         calls = Path("calls").resolve()
 
         def issue(number, branch, package, pull_request=False):
             marker = hashlib.sha256(f"{branch}\0{package}".encode()).hexdigest()
-            result = {"number": number, "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
+            result = {"number": number, "title": f"Resolve Symfony recipe conflict: {package}",
+                      "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
             if pull_request:
                 result["pull_request"] = {}
             return result
 
-        packages = ["vendor/current", "vendor/outdated", "vendor/removed", "vendor/other"]
+        packages = ["vendor/current", "vendor/outdated", "vendor/removed", "vendor/other", "vendor/no-recipe"]
         lock = {name: {"recipe": {"ref": "a" * 40}} for name in packages}
+        lock.pop("vendor/no-recipe")
         composer = {"packages": [{"name": name} for name in packages if name != "vendor/removed"],
                     "packages-dev": []}
         pages = [[issue(1, "master", "vendor/current"), issue(2, "master", "vendor/outdated")],
                  [issue(3, "master", "vendor/removed"), issue(4, "other", "vendor/other"),
-                  issue(5, "master", "vendor/current", pull_request=True)]]
+                  issue(5, "master", "vendor/current", pull_request=True),
+                  issue(6, "master", "vendor/no-recipe"),
+                  {"number": 7, "title": "Resolve Symfony recipe conflict: vendor/manual", "body": "Manual issue"}]]
         environment = dict(
             os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
             GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
             GH_TOKEN="test-token", SOURCE_SHA="source", CALLS=str(calls),
             SYMFONY_LOCK=json.dumps(lock), COMPOSER_LOCK=json.dumps(composer), PAGES=json.dumps(pages),
         )
-        (report / "conflicts.json").write_text("[]")
-        (report / "outdated.json").write_text('["vendor/outdated"]')
-
         def run(**overrides):
             return subprocess.run(
-                ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), "issues"],
+                ["bash", "-euo", "pipefail", "-c", closure["run"]],
                 env=dict(environment, **overrides), capture_output=True, text=True, check=False,
             )
 
         result = run()
         self.assertEqual(result.returncode, 0, result.stderr)
         writes = [json.loads(line) for line in calls.read_text().splitlines()]
-        self.assertEqual(len(writes), 1)
+        self.assertEqual(len(writes), 3)
         self.assertIn("repos/owner/repo/issues/1", writes[0][0])
         self.assertEqual(writes[0][1], {"state": "closed", "state_reason": "completed"})
-        self.assertIn("Closed resolved conflict issue #1", result.stdout)
+        self.assertEqual(
+            {args[args.index("--method") + 2]: payload["state_reason"] for args, payload in writes},
+            {"repos/owner/repo/issues/1": "completed", "repos/owner/repo/issues/3": "not_planned",
+             "repos/owner/repo/issues/6": "not_planned"},
+        )
+        self.assertIn("Closed obsolete conflict issue #1", result.stdout)
 
         calls.unlink()
         result = run(PAGES=json.dumps([[issue(1, "master", "vendor/current")] * 2]))
@@ -2143,17 +2188,47 @@ if sys.argv[-3:] != expected or os.environ.get("FAIL_VERIFY"):
         calls.unlink()
         result = run(FAIL_VERIFY="1")
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(calls.exists())
+        self.assertIn("keeping issue #1 open", result.stderr)
+        writes = [json.loads(line) for line in calls.read_text().splitlines()]
+        self.assertEqual(len(writes), 2)
+        self.assertTrue(all("repos/owner/repo/issues/1" not in args for args, _ in writes))
 
+        calls.unlink()
         result = run(COMPOSER_LOCK="{}")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(calls.exists())
 
-        conflict = {"name": "vendor/current", "old_ref": "a" * 40, "new_ref": "b" * 40, "files": []}
-        (report / "conflicts.json").write_text(json.dumps([conflict]))
-        result = run()
+        for overrides in (
+            {"SYMFONY_LOCK": '{"vendor/current": {"recipe": null}}'},
+            {"SYMFONY_LOCK": '{"vendor/current": {"recipe": {"ref": "invalid"}}}'},
+            {"REMOTE_SHA": "moved"},
+            {"DIRTY": " M symfony.lock"},
+            {"FAIL_GIT": "1"},
+            {"PAGES": "{}"},
+        ):
+            with self.subTest(overrides=overrides):
+                result = run(**overrides)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(calls.exists())
+
+        result = run(PAGES=json.dumps([[issue(1, "master", "vendor/current")]]), STATE="unknown")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(calls.exists())
+
+        result = run(PAGES=json.dumps([[issue(1, "master", "vendor/current")]]), STATE="outdated")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(calls.exists())
+
+        result = run(PAGES="[]")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(calls.exists())
+
+        result = run(
+            PAGES=json.dumps([[issue(6, "master", "vendor/no-recipe")]]),
+            SYMFONY_LOCK='{"vendor/no-recipe": {"version": "1.0"}}',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(calls.read_text())[1]["state_reason"], "not_planned")
 
     def test_recipe_overview_reports_conflicts_publication_and_missing_results(self):
         Path("scripts/ci").mkdir(parents=True)
@@ -2176,16 +2251,19 @@ if sys.argv[-3:] != expected or os.environ.get("FAIL_VERIFY"):
             with self.subTest(data=data, issues=issues, pr=pr):
                 summary.unlink(missing_ok=True)
                 (report / "conflicts.json").write_text(json.dumps(data))
+                closure_state = "success" if recipes == "failure" else issues
                 result = subprocess.run(
                     ["bash", str(ROOT / "scripts/ci/recipe-update-overview.sh")],
                     env=dict(os.environ, GITHUB_STEP_SUMMARY=str(summary), EVENT_NAME="schedule",
                              PRIOR_STATUS="success" if issues == "success" else "failure", BOOTSTRAP="success",
                              RECIPES=recipes, VERIFY=verify, ISSUES=issues, HAS_UPDATES=updates,
+                             CLOSURE=closure_state,
                              PR_OUTCOME=pr, PR_URL=url), capture_output=True, text=True, check=False,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 body = summary.read_text()
                 self.assertIn(expected, body)
+                self.assertIn(f"| Obsolete recipe issue closure | {closure_state} |", body)
                 if data == conflict:
                     self.assertIn("<code>config/a&lt;&amp;.yaml</code>", body)
                 if url:
@@ -2198,6 +2276,11 @@ if sys.argv[-3:] != expected or os.environ.get("FAIL_VERIFY"):
         names = [step["name"] for step in steps]
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["jobs"]["update"]["permissions"], {"contents": "read", "issues": "write"})
+        self.assertLess(names.index("Close obsolete recipe conflict issues"), names.index("Inspect and update installed recipes"))
+        closure = next(step for step in steps if step["name"] == "Close obsolete recipe conflict issues")
+        self.assertEqual(closure["run"], "bash scripts/ci/recipe-updates.sh close-issues")
+        self.assertEqual(closure["env"]["SOURCE_SHA"], "${{ github.sha }}")
+        self.assertNotIn("continue-on-error", closure)
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Reconcile recipe conflict issues"))
         self.assertLess(names.index("Reconcile recipe conflict issues"), names.index("Create or update recipe pull request"))
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or update recipe pull request"))
