@@ -27,6 +27,7 @@ require 'phar://' . getenv('COMPOSER_PHAR') . '/vendor/autoload.php';
 require 'vendor/autoload.php';
 
 $name = $argv[1] ?? '';
+$install = ($argv[2] ?? '') === '--install';
 $input = new ArgvInput();
 $input->setInteractive(false);
 $io = new ConsoleIO($input, new ConsoleOutput(), new HelperSet());
@@ -36,17 +37,30 @@ $data = $lock->get($name);
 $ref = $data['recipe']['ref'] ?? null;
 $version = $data['recipe']['version'] ?? null;
 
-if (!is_string($ref) || !is_string($version)) {
+if ($install && isset($data['recipe'])) {
+    throw new RuntimeException("Recipe is already installed for {$name}");
+}
+
+if (!$install && (!is_string($ref) || !is_string($version))) {
     throw new RuntimeException("Recipe baseline is missing for {$name}");
 }
 
-$package = $composer->getRepositoryManager()->getLocalRepository()->findPackage($name, '*')
-    ?? new Package($name, $data['version'], $data['version']);
+$package = $composer->getRepositoryManager()->getLocalRepository()->findPackage($name, '*');
+
+if ($install && null === $package) {
+    throw new RuntimeException("Package is not installed for {$name}");
+}
+
+$package ??= new Package($name, $data['version'], $data['version']);
 $downloader = new Downloader($composer, $io, $composer->getLoop()->getHttpDownloader());
 $oldOperation = new InformationOperation($package);
-$oldOperation->setSpecificRecipeVersion($ref, $version);
+if (!$install) {
+    $oldOperation->setSpecificRecipeVersion($ref, $version);
+}
 $newOperation = new InformationOperation($package);
-$oldData = $downloader->getRecipes([$oldOperation]);
+$oldData = $install
+    ? ['manifests' => [$name => ['manifest' => []]], 'locks' => []]
+    : $downloader->getRecipes([$oldOperation]);
 $newData = $downloader->getRecipes([$newOperation]);
 
 if (!isset($oldData['manifests'][$name], $newData['manifests'][$name], $newData['locks'][$name]['recipe']['ref'])) {
@@ -98,4 +112,5 @@ echo json_encode([
     'paths' => $paths,
     'copy_from_package' => (bool)($old->getManifest()['copy-from-package'] ?? null)
         || (bool)($new->getManifest()['copy-from-package'] ?? null),
+    'manifest_keys' => array_keys($new->getManifest()),
 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . PHP_EOL;

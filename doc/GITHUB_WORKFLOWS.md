@@ -1064,8 +1064,13 @@ in the PHP development container. For each installed outdated recipe it compares
 the old and new recipe inputs, checks the affected paths and applies the update.
 Each recipe is attempted in a disposable runner-only clone. Successful updates
 are incorporated into one branch-scoped PR; the PR body identifies the old and
-new recipe references. Recipes that are not installed are not installed
-automatically.
+new recipe references. Missing recipes for installed packages are also proposed
+in isolated attempts. Installation supports file-copy recipes without
+overwriting existing files, and blocks other configurators for manual review.
+Flex's forced install runs only in the disposable checkout after these guards,
+with scripts disabled. Failed or unexpected changes are never published.
+Installation proposals require configuration and security review before merging;
+recipe defaults can change intentional application settings.
 
 Only runs on the repository default branch create, refresh or close issues.
 
@@ -1088,6 +1093,10 @@ reaches the base branch. Closed issues are not reopened. Other failures, includi
 missing baselines, copied package files, skipped or absent files, ignored affected
 paths, unexpected changes and paths outside the allowed application directories,
 stop the run before publication.
+
+Missing-recipe installation issues remain open while the package still needs a
+recipe. They close when the installation reaches the default branch and is
+current, or when the package is removed.
 
 Workflow and AI guidance changes require manual review. Other Flex warnings are
 also blockers. The workflow never uses forced installation. Issues are published

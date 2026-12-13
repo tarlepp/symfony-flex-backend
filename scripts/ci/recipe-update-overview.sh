@@ -18,7 +18,7 @@
 set -euo pipefail
 
 bash scripts/ci/ci-workflow-overview.sh \
-    'Conflicted recipes are excluded from the clean-update PR. Final validation awaits normal PR CI.' \
+    'Conflicted recipes are excluded from the recipe PR. Installations need configuration and security review. Final validation awaits normal PR CI.' \
     'Development container' "$BOOTSTRAP" \
     'Obsolete recipe issue closure' "${CLOSURE:-unavailable}" \
     'Recipe updates' "$RECIPES" \

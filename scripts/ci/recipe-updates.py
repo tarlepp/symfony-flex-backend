@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update Flex recipes locally or prepare a combined CI pull request."""
+"""Update Flex recipes locally or propose recipe updates and installations in CI."""
 
 #
 # Usage:
@@ -12,6 +12,8 @@
 #   Inspects both Flex recipe versions before each update, rejects paths that
 #   need manual review, and checkpoints each successful update for Flex.
 #   The workflow independently verifies the aggregate diff before publication.
+#   CI can install missing recipes in isolation, without overwriting existing
+#   files or running recipe scripts. Local Make usage remains update-only.
 #
 # Effects:
 #   Flex stages one recipe locally. CI additionally commits each recipe in its
@@ -62,7 +64,7 @@ def checked(*args):
     return result.stdout
 
 
-def discover():
+def discover(*, include_missing=False):
     result = run("composer", "recipes", "--outdated", "--no-interaction", "--no-ansi", "--no-scripts", check=False)
     lines = result.stdout.splitlines()
     rows = [ROW.fullmatch(line) for line in lines if line.startswith(" * ") and "(" in line]
@@ -76,20 +78,30 @@ def discover():
     if result.returncode == 0 and result.stdout.strip():
         raise RuntimeError(f"Unexpected recipe discovery result:\n{result.stdout}\n{result.stderr}")
 
-    return [row.group(1) for row in rows if row is not None and row.group(2) == "update available"]
+    return [
+        row.group(1) for row in rows
+        if row is not None and (include_missing or row.group(2) == "update available")
+    ]
 
 
-def inspect(package, phar, *, local=False):
+def inspect(package, phar, *, local=False, install=False):
     environment = dict(os.environ, COMPOSER_PHAR=str(phar), XDEBUG_MODE="off")
-    result = run("php", "scripts/ci/inspect-recipe.php", package, env=environment, check=False)
+    arguments = ("--install",) if install else ()
+    result = run("php", "scripts/ci/inspect-recipe.php", package, *arguments, env=environment, check=False)
 
     if result.returncode or result.stderr.strip():
         raise RuntimeError(f"Recipe inspection failed for {package}:\n{result.stdout}\n{result.stderr}")
 
     data = json.loads(result.stdout)
 
-    if data["name"] != package or not REF.fullmatch(data["old_ref"]) or not REF.fullmatch(data["new_ref"]):
+    if (
+        data["name"] != package or not REF.fullmatch(data["new_ref"]) or
+        (data["old_ref"] is not None if install else not REF.fullmatch(data["old_ref"]))
+    ):
         raise RuntimeError(f"Unexpected recipe references for {package}")
+
+    if install and not set(data["manifest_keys"]) <= {"copy-from-recipe", "aliases", "conflict"}:
+        raise RecipeConflict(data, f"{package} requires manual installation of recipe configurators")
 
     if data["copy_from_package"]:
         raise RecipeConflict(data, f"{package} copies package files and requires manual review")
@@ -122,6 +134,8 @@ def inspect(package, phar, *, local=False):
         if entry["old_present"] and not target.exists():
             raise RecipeConflict(data, f"Recipe changes an absent file: {path}", [path])
         if target.exists():
+            if install:
+                raise RecipeConflict(data, f"Recipe installation would overwrite an existing file: {path}", [path])
             tracked = run("git", "ls-files", "--error-unmatch", "--", f":(literal){path}", check=False)
 
             if tracked.returncode not in (0, 1):
@@ -132,6 +146,34 @@ def inspect(package, phar, *, local=False):
         paths.add(path)
 
     return data, paths
+
+
+def install_one(package, phar):
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("Recipe installations are restricted to the ephemeral GitHub Actions checkout")
+
+    data, paths = inspect(package, phar, install=True)
+    before = json.loads(Path("symfony.lock").read_text())
+
+    if before.get(package, {}).get("recipe") is not None:
+        raise RuntimeError(f"Recipe was installed during inspection for {package}")
+    if Path(".env").exists() and Path(".env.dist").exists() and not Path(".env.local").exists():
+        raise RecipeConflict(data, f"{package} installation would rename existing dotenv files")
+
+    result = run(
+        "composer", "recipes:install", package, "--force", "--verbose", "--no-interaction",
+        "--no-ansi", "--no-scripts", check=False,
+    )
+    log = result.stdout + result.stderr
+    print(log, flush=True)
+
+    if result.returncode or re.search(r"\bwarning\b|conflicts|NOTE:|might need to|not updated because", log, re.IGNORECASE):
+        raise RuntimeError(f"{package} installation requires manual review; isolated changes will not be published")
+
+    checked("git", "add", "--all", "--", ".")
+    modified = changes()
+    verify_recipe_changes(package, data, paths, before, modified)
+    return data, modified
 
 
 def changes(include_untracked=True):
@@ -268,8 +310,12 @@ def update_one(package, phar, include_untracked):
             print(details, flush=True)
 
     modified = changes(include_untracked)
-    after = json.loads(Path("symfony.lock").read_text())
+    verify_recipe_changes(package, data, paths, before, modified)
+    return data, modified
 
+
+def verify_recipe_changes(package, data, paths, before, modified):
+    after = json.loads(Path("symfony.lock").read_text())
     if (
         not modified <= paths | {"symfony.lock"} or
         checked("git", "ls-files", "--unmerged") or
@@ -292,7 +338,6 @@ def update_one(package, phar, include_untracked):
 
     checked("git", "diff", "--check")
     checked("git", "diff", "--cached", "--check")
-    return data, modified
 
 
 def composer_phar(directory):
@@ -481,7 +526,7 @@ def prepare():
         raise RuntimeError("Recipe update checkout is not clean")
 
     REPORT.mkdir(parents=True, exist_ok=True)
-    packages = discover()
+    packages = discover(include_missing=True)
     completed = []
     conflicts = []
     source = Path.cwd()
@@ -504,7 +549,10 @@ def prepare():
                     exclude.write_text(previous + "\n/vendor\n")
 
                     try:
-                        data, modified = update_one(package, phar, True)
+                        installed = json.loads(Path("symfony.lock").read_text()).get(package, {}).get("recipe")
+                        data, modified = (
+                            update_one(package, phar, True) if installed is not None else install_one(package, phar)
+                        )
                     except RecipeConflict as error:
                         conflicts.append({
                             "name": error.data["name"],
@@ -522,7 +570,7 @@ def prepare():
                     checked(
                         "git", "-c", "user.name=github-actions[bot]", "-c",
                         "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-                        "commit", "-m", f"Chore(deps): Update {package} recipe",
+                        "commit", "-m", f"Chore(deps): {'Update' if installed is not None else 'Install'} {package} recipe",
                         "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
                     )
                     commit = checked("git", "rev-parse", "HEAD").strip()
@@ -542,7 +590,7 @@ def prepare():
 
     template = Path(".github/pull_request_template.md").read_text()
     summary = "\n".join(
-        f"* `{item['name']}`: `{item['old_ref']}` → `{item['new_ref']}`" for item in completed
+        f"* `{item['name']}`: `{item['old_ref'] or 'not installed'}` → `{item['new_ref']}`" for item in completed
     )
     conflict_summary = ""
 
@@ -555,7 +603,7 @@ def prepare():
 
     template = template.replace(
         "* Describe the change\n* Explain why it is needed",
-        f"Update installed Symfony Flex recipes. Review upstream changes and project customizations.\n\n{summary}"
+        f"Update or install Symfony Flex recipes. Review upstream changes and project customizations.\n\n{summary}"
         f"{conflict_summary}\n\n**Before merging:** Review upstream recipe changes and project customizations, "
         "then confirm normal PR CI passes. Normal PR CI has not yet run.",
     )
