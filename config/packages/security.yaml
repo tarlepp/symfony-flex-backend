@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
@@ -17,7 +18,7 @@ security:
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
-            pattern: ^/(_profiler|_wdt|assets|build)/
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
         login:
             pattern: ^/v1/auth/get_token$
@@ -38,6 +39,8 @@ security:
             jwt: ~
             custom_authenticators:
                 - App\Security\Authenticator\ApiKeyAuthenticator
+
+            # user_checker_on_refresh: true
 
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
