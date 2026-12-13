@@ -1,15 +1,14 @@
-framework:
-    default_locale: '%locale%'
-    translator:
-        default_path: '%kernel.project_dir%/translations'
-        fallbacks:
-            - '%locale%'
-        providers:
-            #crowdin:
-            #    dsn: '%env(CROWDIN_DSN)%'
-            #loco:
-            #    dsn: '%env(LOCO_DSN)%'
-            #lokalise:
-            #    dsn: '%env(LOKALISE_DSN)%'
-            #phrase:
-            #    dsn: '%env(PHRASE_DSN)%'
+# yaml-language-server: $schema=../schema.json
+translation:
+    default_path: '%kernel.project_dir%/translations'
+    fallbacks:
+        - '%locale%'
+    providers:
+        #crowdin:
+        #    dsn: '%env(CROWDIN_DSN)%'
+        #loco:
+        #    dsn: '%env(LOCO_DSN)%'
+        #lokalise:
+        #    dsn: '%env(LOKALISE_DSN)%'
+        #phrase:
+        #    dsn: '%env(PHRASE_DSN)%'
