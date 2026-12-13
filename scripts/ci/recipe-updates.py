@@ -306,7 +306,7 @@ def composer_phar(directory):
     return phar
 
 
-def check_current(package, baseline):
+def current_recipe_state(package, baseline):
     if not NAME.fullmatch(package) or not REF.fullmatch(baseline):
         raise RuntimeError("Invalid recipe name or baseline reference")
 
@@ -320,7 +320,14 @@ def check_current(package, baseline):
 
     data = json.loads(result.stdout)
 
-    if data["name"] != package or data["old_ref"] != baseline or data["new_ref"] != baseline:
+    if data["name"] != package or data["old_ref"] != baseline or not REF.fullmatch(data["new_ref"]):
+        raise RuntimeError(f"Unexpected recipe references for {package}")
+
+    return "current" if data["new_ref"] == baseline else "outdated"
+
+
+def check_current(package, baseline):
+    if current_recipe_state(package, baseline) != "current":
         raise RuntimeError(f"Recipe {package} is not confirmed current on the base branch")
 
 
@@ -571,8 +578,13 @@ def main():
                 update_local(package)
         elif len(sys.argv) == 4 and sys.argv[1] == "--check-current":
             check_current(sys.argv[2], sys.argv[3])
+        elif len(sys.argv) == 4 and sys.argv[1] == "--current-state":
+            print(current_recipe_state(sys.argv[2], sys.argv[3]))
         else:
-            raise RuntimeError("Usage: recipe-updates.py [--local vendor/package | --check-current vendor/package ref]")
+            raise RuntimeError(
+                "Usage: recipe-updates.py [--local vendor/package | "
+                "--check-current vendor/package ref | --current-state vendor/package ref]"
+            )
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
         if sys.argv[1:2] == ["--local"]:
             prefix, reset = ("\033[31m", "\033[0m") if use_color(sys.stderr) else ("", "")

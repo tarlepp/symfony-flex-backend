@@ -61,6 +61,17 @@ jobs:
       - name: Install locked dependencies without plugins or scripts
         run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json php composer install --no-interaction --no-plugins --no-scripts --no-progress --prefer-dist
 
+      - name: Close obsolete recipe conflict issues
+        id: closure
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE_BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash scripts/ci/recipe-updates.sh close-issues
+
       - name: Inspect and update installed recipes
         id: recipes
         run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T -e GITHUB_ACTIONS=true -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off php python3 scripts/ci/recipe-updates.py
@@ -74,10 +85,12 @@ jobs:
 
       - name: Reconcile recipe conflict issues
         id: issues
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BASE_BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SOURCE_SHA: ${{ github.sha }}
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/ci/recipe-updates.sh issues
@@ -127,6 +140,7 @@ jobs:
           RECIPES: ${{ steps.recipes.outcome || 'skipped' }}
           VERIFY: ${{ steps.details.outcome || 'skipped' }}
           ISSUES: ${{ steps.issues.outcome || 'skipped' }}
+          CLOSURE: ${{ steps.closure.outcome || 'skipped' }}
           PR_OUTCOME: ${{ steps.pull-request.outcome || 'skipped' }}
           PR_URL: ${{ steps.pull-request.outputs.pull-request-url }}
           HAS_UPDATES: ${{ steps.details.outputs.has_updates }}
