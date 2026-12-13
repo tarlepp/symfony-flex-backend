@@ -2126,6 +2126,7 @@ import os, sys
 args = sys.argv[-3:]
 if args[0] != "--current-state" or args[2] != "a" * 40:
     sys.exit(1)
+sys.stdin.read()
 if os.environ.get("FAIL_VERIFY") and args[1] == "vendor/current":
     sys.exit(1)
 print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "current"))

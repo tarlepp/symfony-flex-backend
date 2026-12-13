@@ -74,9 +74,10 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/symfony-recipe-updates.yml`: daily/manual combined clean
   Flex recipe PRs and per-recipe conflict issues. Issue creation, refresh and
   closure run only on the repository default branch; other branches still
-  prepare PRs and reports without writing duplicate issues. Before updates,
-  close matching automation issues when the installed recipe is current on the
-  selected base or the package/recipe was removed. Keep uncertain issues open
+  prepare PRs and reports without writing duplicate issues. Disconnect container
+  verification stdin from the issue-list loop so every candidate is checked.
+  Before updates, close matching issues when the installed recipe is current on
+  the selected base or the package/recipe was removed. Keep uncertain issues open
   and fail their verification; proposed PR updates do not authorize closure.
   Isolate runner attempts; block skipped or ignored files, protected paths and
   base movement. Runner-local checkpoints do not authorize committing a developer
