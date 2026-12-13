@@ -20,16 +20,12 @@ trait CollectionTrait
     /**
      * Method to filter current collection.
      *
-     * @psalm-var class-string
-     *
      * @return Closure(mixed, mixed, \Iterator<mixed, mixed>): bool
      */
     abstract public function filter(string $className): Closure;
 
     /**
      * Method to process error message for current collection.
-     *
-     * @psalm-var class-string
      *
      * @throws InvalidArgumentException
      */

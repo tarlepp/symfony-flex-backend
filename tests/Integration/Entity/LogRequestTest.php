@@ -91,6 +91,7 @@ final class LogRequestTest extends EntityTestCase
             new ApiKey(),
         );
 
+        /** @var array<array-key, mixed>|bool|int|object|string|null $value */
         $value = $logRequest->{$getter}();
 
         if (!(array_key_exists('columnName', $meta) || array_key_exists('joinColumns', $meta))) {
@@ -99,14 +100,11 @@ final class LogRequestTest extends EntityTestCase
             self::assertInstanceOf($type, $value);
         }
 
-        /** @psalm-suppress MixedAssignment */
-        $returnValue = $value;
-
-        if (is_object($value)) {
-            $returnValue = $value::class;
-        } elseif (is_array($value)) {
-            $returnValue = 'array';
-        }
+        $returnValue = match (true) {
+            is_object($value) => $value::class,
+            is_array($value) => 'array',
+            default => $value,
+        };
 
         $message = sprintf(
             'Getter \'%s\' for field \'%s\' did not return expected type \'%s\' return value was \'%s\'',

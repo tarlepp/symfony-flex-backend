@@ -24,27 +24,10 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Throwable;
-use function array_intersect;
-use function array_key_exists;
-use function class_implements;
 use function in_array;
-use function spl_object_id;
 
 class ExceptionSubscriber implements EventSubscriberInterface
 {
-    /**
-     * @var array<int, bool>
-     */
-    private static array $cache = [];
-
-    /**
-     * @var array<int, class-string>
-     */
-    private static array $clientExceptions = [
-        HttpExceptionInterface::class,
-        ClientErrorInterface::class,
-    ];
-
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly UserTypeIdentification $userService,
@@ -193,14 +176,6 @@ class ExceptionSubscriber implements EventSubscriberInterface
      */
     private function isClientExceptions(Throwable $exception): bool
     {
-        $cacheKey = spl_object_id($exception);
-
-        if (!array_key_exists($cacheKey, self::$cache)) {
-            $intersect = array_intersect(class_implements($exception), self::$clientExceptions);
-
-            self::$cache[$cacheKey] = $intersect !== [];
-        }
-
-        return self::$cache[$cacheKey];
+        return $exception instanceof HttpExceptionInterface || $exception instanceof ClientErrorInterface;
     }
 }

@@ -219,7 +219,6 @@ abstract class EntityTestCase extends KernelTestCase
         $callable = [$entity, $getter];
 
         if (array_key_exists('columnName', $meta) || array_key_exists('joinColumns', $meta)) {
-            /** @psalm-suppress MixedAssignment */
             $value = PhpUnitUtil::getValidValueForType($type, $meta);
 
             $entity->{$setter}($value);

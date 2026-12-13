@@ -53,7 +53,7 @@ final class PhpUnitUtil
     final public const string TYPE_ENUM = 'ENUM';
 
     /**
-     * @var array<string, mixed>
+     * @var array<string, array<array-key, mixed>|bool|int|object|string>
      */
     private static array $validValueCache = [];
 
@@ -196,14 +196,15 @@ final class PhpUnitUtil
      *
      * @param array<array-key, mixed>|null $meta
      *
+     * @return array<array-key, mixed>|bool|int|object|string
+     *
      * @throws Throwable
      */
-    public static function getValidValueForType(string $type, ?array $meta = null): mixed
+    public static function getValidValueForType(string $type, ?array $meta = null): array|bool|int|object|string
     {
         $cacheKey = $type . serialize($meta);
 
         if (!array_key_exists($cacheKey, self::$validValueCache)) {
-            /** @psalm-suppress MixedAssignment */
             self::$validValueCache[$cacheKey] = self::getValidValue($meta, $type);
         }
 
@@ -255,12 +256,14 @@ final class PhpUnitUtil
     /**
      * @param array<array-key, mixed>|null $meta
      *
+     * @return array<array-key, mixed>|bool|int|object|string
+     *
      * @throws Throwable
      */
     private static function getValidValue(
         ?array $meta,
         string $type,
-    ): mixed {
+    ): array|bool|int|object|string {
         $meta ??= [];
 
         $class = stdClass::class;
@@ -284,7 +287,10 @@ final class PhpUnitUtil
             }
         }
 
-        /** @psalm-suppress MixedAssignment, MixedMethodCall, MixedArgument */
+        /**
+         * @var array<array-key, mixed>|bool|int|object|string|null $output
+         * @psalm-suppress MixedMethodCall, MixedArgument
+         */
         $output = match ($type) {
             self::TYPE_ENUM => current($class::cases()), // TODO: fix this
             self::TYPE_CUSTOM_CLASS => new $class(...$params),
@@ -298,7 +304,6 @@ final class PhpUnitUtil
         };
 
         if (str_contains($type, '|')) {
-            /** @psalm-suppress MixedAssignment */
             $output = self::getValidValueForType(explode('|', $type)[0], $meta);
         } elseif (str_contains($type, '[]')) {
             /** @var array<mixed, object> $output */
