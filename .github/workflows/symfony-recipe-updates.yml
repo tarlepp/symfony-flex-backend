@@ -63,10 +63,12 @@ jobs:
 
       - name: Close obsolete recipe conflict issues
         id: closure
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BASE_BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SOURCE_SHA: ${{ github.sha }}
         run: bash scripts/ci/recipe-updates.sh close-issues
 
@@ -83,10 +85,12 @@ jobs:
 
       - name: Reconcile recipe conflict issues
         id: issues
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BASE_BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SOURCE_SHA: ${{ github.sha }}
           UPDATE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/ci/recipe-updates.sh issues

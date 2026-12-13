@@ -2034,7 +2034,7 @@ else:
         issue = {"number": 17, "body": f"<!-- symfony-recipe-conflict:{marker} -->"}
         environment = dict(
             os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
-            GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
+            GH_REPO="owner/repo", BASE_BRANCH="master", DEFAULT_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
             CALLS=str(calls), PAYLOAD=str(payload), GH_TOKEN="test-token", SOURCE_SHA="source",
             SYMFONY_LOCK="{}", COMPOSER_LOCK='{"packages": [], "packages-dev": []}',
         )
@@ -2153,7 +2153,7 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
                   {"number": 7, "title": "Resolve Symfony recipe conflict: vendor/manual", "body": "Manual issue"}]]
         environment = dict(
             os.environ, PATH=f"{Path('bin').resolve()}:{os.environ['PATH']}",
-            GH_REPO="owner/repo", BASE_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
+            GH_REPO="owner/repo", BASE_BRANCH="master", DEFAULT_BRANCH="master", UPDATE_RUN_URL="https://example.test/run",
             GH_TOKEN="test-token", SOURCE_SHA="source", CALLS=str(calls),
             SYMFONY_LOCK=json.dumps(lock), COMPOSER_LOCK=json.dumps(composer), PAGES=json.dumps(pages),
         )
@@ -2269,6 +2269,27 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
                 if url:
                     self.assertIn(url, body)
 
+    def test_recipe_issue_modes_do_not_operate_on_nondefault_branches(self):
+        for mode in ("issues", "close-issues"):
+            for default_branch in ("master", "main"):
+                with self.subTest(mode=mode, default_branch=default_branch):
+                    environment = dict(os.environ, BASE_BRANCH="feature/recipe-fix", DEFAULT_BRANCH=default_branch)
+                    result = subprocess.run(
+                        ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), mode],
+                        env=environment, capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("restricted to the repository default branch", result.stdout)
+
+            environment = dict(os.environ, BASE_BRANCH="master")
+            environment.pop("DEFAULT_BRANCH", None)
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts/ci/recipe-updates.sh"), mode],
+                env=environment, capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("DEFAULT_BRANCH is required", result.stderr)
+
     def test_workflow_uses_scoped_credentials_and_verifies_before_publication(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/symfony-recipe-updates.yml").read_text())
         self.assertEqual(workflow[True]["schedule"], [{"cron": "13 6 * * *"}])
@@ -2281,6 +2302,10 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
         self.assertEqual(closure["run"], "bash scripts/ci/recipe-updates.sh close-issues")
         self.assertEqual(closure["env"]["SOURCE_SHA"], "${{ github.sha }}")
         self.assertNotIn("continue-on-error", closure)
+        for name in ("Close obsolete recipe conflict issues", "Reconcile recipe conflict issues"):
+            step = next(step for step in steps if step["name"] == name)
+            self.assertEqual(step["if"], "${{ github.ref_name == github.event.repository.default_branch }}")
+            self.assertEqual(step["env"]["DEFAULT_BRANCH"], "${{ github.event.repository.default_branch }}")
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Reconcile recipe conflict issues"))
         self.assertLess(names.index("Reconcile recipe conflict issues"), names.index("Create or update recipe pull request"))
         self.assertLess(names.index("Verify recipe diff and unchanged base"), names.index("Create or update recipe pull request"))

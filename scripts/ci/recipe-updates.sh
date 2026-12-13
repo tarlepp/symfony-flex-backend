@@ -16,6 +16,7 @@
 #   GH_TOKEN, BASE_BRANCH and UPDATE_RUN_URL.
 #   close-issues reads SOURCE_SHA, BASE_BRANCH, GH_REPO and GH_TOKEN, and checks
 #   installed recipe references in the PHP container before update preparation.
+#   Both issue modes require DEFAULT_BRANCH and only write on that branch.
 #
 # Callers:
 #   GitHub Actions:
@@ -23,6 +24,18 @@
 #
 
 set -euo pipefail
+
+case "${1:-}" in
+    issues|close-issues)
+        : "${DEFAULT_BRANCH:?DEFAULT_BRANCH is required for recipe issue updates}"
+        : "${BASE_BRANCH:?BASE_BRANCH is required for recipe issue updates}"
+
+        if [[ "$BASE_BRANCH" != "$DEFAULT_BRANCH" ]]; then
+            echo 'Recipe issue updates are restricted to the repository default branch.'
+            exit 0
+        fi
+        ;;
+esac
 
 case "${1:-}" in
     check-source)
