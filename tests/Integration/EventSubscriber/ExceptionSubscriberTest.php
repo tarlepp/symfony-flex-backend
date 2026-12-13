@@ -30,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -44,6 +45,45 @@ use function property_exists;
 
 final class ExceptionSubscriberTest extends KernelTestCase
 {
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that released exceptions do not affect subsequent response classification')]
+    public function testThatReleasedExceptionsDoNotAffectSubsequentResponses(): void
+    {
+        $subscriber = new ExceptionSubscriber(
+            self::createStub(LoggerInterface::class),
+            self::createStub(UserTypeIdentification::class),
+            'prod',
+        );
+        $kernel = self::createStub(HttpKernelInterface::class);
+        $request = new Request();
+
+        for ($iteration = 0; $iteration < 10; $iteration++) {
+            $exception = new Exception('Private server error');
+            $event = new ExceptionEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $exception);
+            $subscriber->onKernelException($event);
+            $response = $event->getResponse();
+
+            self::assertInstanceOf(Response::class, $response);
+            self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+            self::assertStringNotContainsString('Private server error', (string)$response->getContent());
+
+            unset($event, $exception);
+
+            $exception = new MethodNotAllowedHttpException(['GET'], 'Method not allowed');
+            $event = new ExceptionEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $exception);
+            $subscriber->onKernelException($event);
+            $response = $event->getResponse();
+
+            self::assertInstanceOf(Response::class, $response);
+            self::assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $response->getStatusCode());
+            self::assertStringContainsString('Method not allowed', (string)$response->getContent());
+
+            unset($event, $exception);
+        }
+    }
+
     /**
      * @throws Throwable
      */

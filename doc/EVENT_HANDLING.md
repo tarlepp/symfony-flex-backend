@@ -128,6 +128,9 @@ Its name does not make it a Doctrine event subscriber.
   mutation, exception handling, and propagation behavior when updating handlers.
   Stop propagation only when the event contract and required behavior call for
   it.
+* Classify exceptions by their interfaces, not by cached object IDs. PHP can
+  reuse object IDs after exceptions are released, changing response status codes
+  or exposing server-error messages when a cached classification is reused.
 * Events execute synchronously unless a separate asynchronous mechanism is
   explicitly configured. `kernel.terminate` is not a durable background job
   queue. Do not hide exceptions or add external side effects without defining
