@@ -18,6 +18,7 @@ diagrams and practical starting points.
 * [What is this](#what-is-this)
   * [Table of Contents](#table-of-contents)
     * [Using skills](#using-skills)
+    * [Choosing script skills](#choosing-script-skills)
     * [Available skills](#available-skills)
     * [Maintaining skills](#maintaining-skills)
 
@@ -88,26 +89,28 @@ references only for layers the task actually changes:
   catalogs, or timezone behavior, use [update-localization](update-localization/SKILL.md).
   User preferences, translator fallback, and storage timezone are distinct
   contracts.
-* For script readability reviews, repository scripts, Make targets, checker
-  behavior, container forwarding, or script regression tests, use
-  [maintain-development-tooling](maintain-development-tooling/SKILL.md). Use the
-  workflow and dependency skills for those separate contracts.
-* For shared script formatting, headers, comments and caller lists in any
-  language, use [maintain-repository-scripts](maintain-repository-scripts/SKILL.md).
-  It also covers responsibility placement, group-local tests and caller/path
-  updates under `scripts/`. Use maintain-development-tooling for behavior and
-  tooling contracts.
-* For shell-specific documentation details, use [document-shell-scripts](document-shell-scripts/SKILL.md)
-  as an adapter to the shared script conventions.
-* For Python-specific docstrings, function contracts and runner details, use
-  [document-python-scripts](document-python-scripts/SKILL.md) as an adapter to the
-  same shared conventions.
+* For scripts and developer tooling, see [choosing script skills](#choosing-script-skills).
 * For Docker build behavior, Compose services, entrypoints, runtime mounts, or
   Dev Container setup, use [update-docker-environment](update-docker-environment/SKILL.md).
   Image tag/digest-only changes remain in the image-update skill.
 * For OpenAPI metadata, model schemas, reusable responses, security
   descriptions, or generated documentation areas, use [update-api-documentation](update-api-documentation/SKILL.md).
   Documentation availability alone does not establish contract accuracy.
+
+## Choosing script skills [ᐞ](#table-of-contents)
+
+<a id="choosing-script-skills"></a>
+
+Start with the work being changed, then consult supporting skills for the
+affected boundaries. Adding or changing a script also calls for the shared
+script conventions, even when the main task is tooling behavior.
+
+| Task | Start with | Add when relevant |
+| --- | --- | --- |
+| Change a Make target, checker exit status, or shell/Python regression | [maintain-development-tooling](maintain-development-tooling/SKILL.md) | [maintain-repository-scripts](maintain-repository-scripts/SKILL.md) for changed scripts; workflow or dependency skills for those contracts. |
+| Move a script or update shared headers and caller lists | [maintain-repository-scripts](maintain-repository-scripts/SKILL.md) | The tooling skill for behavior, routing, and regression changes. |
+| Document a tracked shell script | [document-shell-scripts](document-shell-scripts/SKILL.md) | Shared script conventions; the tooling skill if executable behavior changes. |
+| Document a tracked Python script | [document-python-scripts](document-python-scripts/SKILL.md) | Shared script conventions; the tooling skill if executable behavior changes. |
 
 ## Available skills [ᐞ](#table-of-contents)
 
