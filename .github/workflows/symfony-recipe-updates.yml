@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   update:
-    name: Update installed Symfony recipes
+    name: Update or install Symfony recipes
     if: ${{ github.ref_type == 'branch' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -113,7 +113,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
           base: ${{ github.ref_name }}
           branch: ${{ steps.details.outputs.branch }}
-          title: Chore(deps) - Update Symfony recipes
+          title: Chore(deps) - Update or install Symfony recipes
           body-path: build/recipe-updates/pr.md
 
       - name: Publish recipe report

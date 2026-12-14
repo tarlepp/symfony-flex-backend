@@ -50,7 +50,7 @@ case "${1:-}" in
         report=build/recipe-updates
         jq -e 'type == "array" and (map(.name) | length == (unique | length)) and all(.[];
             (.name | type == "string" and test("^[a-z0-9_.-]+/[a-z0-9_.-]+$")) and
-            (.old_ref | type == "string" and test("^[a-f0-9]{40,64}$")) and
+            has("old_ref") and (.old_ref == null or (.old_ref | type == "string" and test("^[a-f0-9]{40,64}$"))) and
             (.new_ref | type == "string" and test("^[a-f0-9]{40,64}$")) and
             (.files | type == "array" and (length == (unique | length)) and all(.[];
                 type == "string" and length > 0 and (test("[[:cntrl:]]") | not))))' \
@@ -82,9 +82,18 @@ case "${1:-}" in
                 exit 1
             fi
 
+            operation=update
+            if jq -e --arg package "$package" '.[] | select(.name == $package) | .old_ref == null' \
+                "$report/conflicts.json" > /dev/null; then
+                operation=install
+            fi
+
             {
                 printf '%s\n\n' "$marker"
-                printf "The Symfony Flex recipe update for \`%s\` has conflicts and needs manual review.\n\n" "$package"
+                if [[ "$operation" == install ]]; then
+                    printf '%s\n\n' '<!-- symfony-recipe-installation -->'
+                fi
+                printf "The Symfony Flex recipe %s for \`%s\` has conflicts and needs manual review.\n\n" "$operation" "$package"
                 printf 'Base branch (JSON string): %s\n\n' "$(jq -Rn --arg branch "$BASE_BRANCH" '$branch')"
                 printf 'Latest workflow run: %s\n\n' "$UPDATE_RUN_URL"
                 printf '**Files requiring manual resolution:**\n\n'
@@ -98,11 +107,18 @@ case "${1:-}" in
                 printf '\n'
                 printf '**Resolution steps:**\n\n'
                 printf '1. On the base branch, ensure tracked changes are clean; inspect untracked files for collisions.\n'
-                printf '2. Run the recipe update below. Flex may stage partial changes.\n'
+                printf '2. Review and run the recipe command below. Flex may leave partial changes.\n'
                 printf '3. Resolve each unmerged file; preserve customizations and remove text conflict markers.\n'
                 printf '4. Stage each reviewed resolution, including any deletion, and review all staged and unstaged changes.\n'
                 printf '5. Run relevant validation and check that no unmerged paths remain before committing.\n\n'
-                printf "\`\`\`bash\nmake recipe-update RECIPE=%s\n\`\`\`\n\n" "$package"
+                if [[ "$operation" == install ]]; then
+                    printf 'Inspect the recipe and existing files before installing; --force can overwrite customizations.\n\n'
+                    printf "\`\`\`bash\nmake bash\n\`\`\`\n\n"
+                    printf 'Inside the PHP development container:\n\n'
+                    printf "\`\`\`bash\ncomposer recipes %s\ncomposer recipes:install %s --force -v\n\`\`\`\n\n" "$package" "$package"
+                else
+                    printf "\`\`\`bash\nmake recipe-update RECIPE=%s\n\`\`\`\n\n" "$package"
+                fi
                 printf 'This issue is refreshed by automation. Keep review notes in comments.\n'
             } > "$issue_dir/issue.md"
             jq -n --arg title "Resolve Symfony recipe conflict: $package" --rawfile body "$issue_dir/issue.md" \
@@ -166,28 +182,34 @@ case "${1:-}" in
                 reason=not_planned
 
                 if jq -e --arg package "$package" \
-                    'any((.packages + ."packages-dev")[]; .name == $package)' "$issue_dir/composer.lock" > /dev/null \
-                    && jq -e --arg package "$package" \
+                    'any((.packages + ."packages-dev")[]; .name == $package)' "$issue_dir/composer.lock" > /dev/null; then
+                    if ! jq -e --arg package "$package" \
                         '.[$package] // {} | has("recipe")' "$issue_dir/symfony.lock" > /dev/null; then
-                    baseline=$(jq -er --arg package "$package" '.[$package].recipe.ref' "$issue_dir/symfony.lock")
+                        if jq -e '.[0].body | contains("<!-- symfony-recipe-installation -->")' \
+                            "$issue_dir/matches.json" > /dev/null; then
+                            continue
+                        fi
+                    else
+                        baseline=$(jq -er --arg package "$package" '.[$package].recipe.ref' "$issue_dir/symfony.lock")
 
-                    if ! state=$(docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
-                        -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off \
-                        php python3 scripts/ci/recipe-updates.py --current-state "$package" "$baseline" < /dev/null); then
-                        printf '::error::Cannot verify %s; keeping issue #%s open.\n' "$package" "$number" >&2
-                        status=1
-                        continue
-                    fi
-
-                    case "$state" in
-                        current) reason=completed ;;
-                        outdated) continue ;;
-                        *)
-                            printf '::error::Unexpected recipe state for %s; keeping issue #%s open.\n' "$package" "$number" >&2
+                        if ! state=$(docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T \
+                            -e COMPOSER_HOME=/tmp/composer -e COMPOSER=composer.json -e XDEBUG_MODE=off \
+                            php python3 scripts/ci/recipe-updates.py --current-state "$package" "$baseline" < /dev/null); then
+                            printf '::error::Cannot verify %s; keeping issue #%s open.\n' "$package" "$number" >&2
                             status=1
                             continue
-                            ;;
-                    esac
+                        fi
+
+                        case "$state" in
+                            current) reason=completed ;;
+                            outdated) continue ;;
+                            *)
+                                printf '::error::Unexpected recipe state for %s; keeping issue #%s open.\n' "$package" "$number" >&2
+                                status=1
+                                continue
+                                ;;
+                        esac
+                    fi
                 fi
 
                 remote_sha=$(git ls-remote --exit-code origin "refs/heads/$BASE_BRANCH" | cut -f1)

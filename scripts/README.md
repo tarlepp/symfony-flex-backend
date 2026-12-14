@@ -174,6 +174,10 @@ language-specific details.
     Local preflight conflicts explicitly report that no changes were applied or
     staged and show manual inspection commands. Direct Composer updates bypass
     the guard and require review of protected paths.
+
+    CI also proposes missing file-copy recipes in isolated attempts without
+    overwriting existing files. Other installation configurators require manual
+    review. Local Make usage remains update-only.
 * [Kernel-free dependency command runner](checks/check-dependencies.php)
   * Registers the existing Symfony `check-dependencies` command for Make without
     requiring application configuration or Runtime plugin initialization. Root

@@ -1056,6 +1056,7 @@ class RecipeUpdatesTest(unittest.TestCase):
         with mock.patch.object(self.module, "run") as run:
             run.return_value = subprocess.CompletedProcess([], 1, output, "")
             self.assertEqual(self.module.discover(), ["vendor/package"])
+            self.assertEqual(self.module.discover(include_missing=True), ["vendor/package", "vendor/uninstalled"])
             run.return_value = subprocess.CompletedProcess([], 1, "network failed", "")
             with self.assertRaises(RuntimeError):
                 self.module.discover()
@@ -1694,6 +1695,88 @@ with (
             self.assertIn("discovery failed", stderr.getvalue())
             update.assert_not_called()
 
+    def test_missing_recipe_inspection_blocks_overwrites_and_unmodelled_configurators(self):
+        data = dict(self.data, old_ref=None, manifest_keys=["copy-from-recipe"],
+                    paths=[{"path": "config/new.yaml", "old_present": False}])
+        with mock.patch.object(self.module, "run") as run:
+            run.side_effect = [
+                subprocess.CompletedProcess([], 0, json.dumps(data), ""),
+                subprocess.CompletedProcess([], 1, "", ""),
+            ]
+            self.assertEqual(self.module.inspect("vendor/package", Path("/tmp/composer"), install=True),
+                             (data, {"config/new.yaml"}))
+            self.assertIn("--install", run.call_args_list[0].args)
+
+        for changed, message in (
+            (dict(data, paths=self.data["paths"]), "overwrite an existing file"),
+            (dict(data, manifest_keys=["env"]), "manual installation"),
+            (dict(data, manifest_keys=["copy-from-package"]), "manual installation"),
+        ):
+            with self.subTest(data=changed), mock.patch.object(self.module, "run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, json.dumps(changed), ""),
+                    subprocess.CompletedProcess([], 1, "", ""),
+                ]
+                with self.assertRaisesRegex(self.module.RecipeConflict, message):
+                    self.module.inspect("vendor/package", Path("/tmp/composer"), install=True)
+
+    def test_missing_recipe_installation_verifies_lock_paths_and_warnings(self):
+        data = dict(self.data, old_ref=None)
+        before = {"vendor/package": {"version": "1.0"}, "vendor/other": {"version": "1.0"}}
+        calls = []
+
+        for mode in ("success", "warning", "failure", "unexpected-path", "wrong-ref", "other-lock"):
+            Path("symfony.lock").write_text(json.dumps(before))
+
+            def execute(*args, **kwargs):
+                calls.append(args)
+                after: dict[str, object] = dict(before)
+                after["vendor/package"] = {"recipe": {"ref": "b" * 40 if mode != "wrong-ref" else "c" * 40}}
+                if mode == "other-lock":
+                    after["vendor/other"] = {}
+                Path("symfony.lock").write_text(json.dumps(after))
+                return subprocess.CompletedProcess(args, 1 if mode == "failure" else 0,
+                                                   "warning: skipped" if mode == "warning" else "installed", "")
+
+            with (
+                self.subTest(mode=mode),
+                mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}),
+                mock.patch.object(self.module, "inspect", return_value=(data, {"config/example.yaml"})),
+                mock.patch.object(self.module, "run", side_effect=execute),
+                mock.patch.object(self.module, "changes", return_value=(
+                    {"composer.json", "symfony.lock"} if mode == "unexpected-path" else {"symfony.lock"}
+                )),
+                mock.patch.object(self.module, "checked", return_value=""),
+                mock.patch("builtins.print"),
+            ):
+                if mode == "success":
+                    self.assertEqual(self.module.install_one("vendor/package", Path("/tmp/composer")),
+                                     (data, {"symfony.lock"}))
+                else:
+                    with self.assertRaises(RuntimeError):
+                        self.module.install_one("vendor/package", Path("/tmp/composer"))
+
+        self.assertTrue(all(args[1:3] == ("recipes:install", "vendor/package") for args in calls))
+        self.assertTrue(all("--no-scripts" in args for args in calls))
+        Path(".env").touch()
+        Path(".env.dist").touch()
+        Path("symfony.lock").write_text(json.dumps(before))
+        with (
+            mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}),
+            mock.patch.object(self.module, "inspect", return_value=(data, set())),
+            mock.patch.object(self.module, "run") as run,
+            self.assertRaisesRegex(self.module.RecipeConflict, "rename"),
+        ):
+            self.module.install_one("vendor/package", Path("/tmp/composer"))
+        run.assert_not_called()
+        with (
+            mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}),
+            mock.patch.object(self.module, "inspect") as inspect,
+            self.assertRaisesRegex(RuntimeError, "ephemeral"),
+        ):
+            self.module.install_one("vendor/package", Path("/tmp/composer"))
+        inspect.assert_not_called()
+
     def test_preparation_commits_only_clean_updates_and_fails_on_warning(self):
         Path(".github").mkdir()
         (Path(".github") / "pull_request_template.md").write_text(
@@ -1749,6 +1832,9 @@ with (
             calls.append(args)
             if args[:2] == ("git", "clone"):
                 Path(args[-1]).mkdir()
+                (Path(args[-1]) / "symfony.lock").write_text(json.dumps({
+                    name: {"recipe": {"ref": "a" * 40}} for name in packages
+                }))
             return "a" * 40 if args[:2] == ("git", "rev-parse") else ""
 
         def update(package, phar, include_untracked):
@@ -1783,8 +1869,10 @@ with (
         Path(".github/pull_request_template.md").write_text("* Describe the change\n* Explain why it is needed\n")
         Path(".gitignore").write_text("/build/\n/vendor/\n")
         Path("vendor").mkdir()
-        Path("symfony.lock").write_text("{}\n")
-        packages = ["vendor/first", "vendor/second", "vendor/third"]
+        packages = ["vendor/first", "vendor/second", "vendor/third", "vendor/missing"]
+        Path("symfony.lock").write_text(json.dumps({
+            name: {"recipe": {"ref": "a" * 40}} for name in packages if name != "vendor/missing"
+        }))
         environment = {"GITHUB_ACTIONS": "true", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
 
         def git(*args):
@@ -1809,19 +1897,29 @@ with (
             Path("config/clean.yaml").write_text("clean\n")
             return data, {"config/clean.yaml"}
 
+        def install(package, phar):
+            self.assertEqual(package, "vendor/missing")
+            self.assertTrue(Path("vendor").is_symlink())
+            self.assertEqual(self.module.changes(), set())
+            Path("config/missing.yaml").write_text("installed\n")
+            return dict(self.data, name=package, old_ref=None), {"config/missing.yaml"}
+
         with (
             mock.patch.dict(os.environ, environment),
             mock.patch.object(self.module, "discover", return_value=packages),
             mock.patch.object(self.module, "update_one", side_effect=update),
+            mock.patch.object(self.module, "install_one", side_effect=install),
             mock.patch.object(self.module.shutil, "which", return_value="/usr/bin/composer"),
             mock.patch("builtins.print"),
         ):
             self.module.prepare()
 
         self.assertEqual(Path("config/clean.yaml").read_text(), "clean\n")
+        self.assertEqual(Path("config/missing.yaml").read_text(), "installed\n")
         self.assertFalse(Path("config/conflict.yaml").exists())
         self.assertEqual(git("status", "--porcelain"), "")
-        self.assertEqual(git("log", "-1", "--format=%s").strip(), "Chore(deps): Update vendor/second recipe")
+        self.assertEqual(git("log", "-1", "--format=%s").strip(), "Chore(deps): Install vendor/missing recipe")
+        self.assertIn("`not installed`", Path("build/recipe-updates/pr.md").read_text())
         self.assertEqual(
             [item["name"] for item in json.loads(Path("build/recipe-updates/conflicts.json").read_text())],
             ["vendor/first", "vendor/third"],
@@ -2043,6 +2141,7 @@ else:
             ([], [], False, 0, None),
             ([package], [[], []], False, 0, "POST"),
             ([dict(package, files=[])], [[]], False, 0, "POST"),
+            ([dict(package, old_ref=None)], [[]], False, 0, "POST"),
             ([package], [[], [issue]], False, 0, "PATCH"),
             ([package], [[issue, issue]], False, 1, None),
             ([package, package], [], False, 1, None),
@@ -2078,6 +2177,10 @@ else:
                     self.assertIn("ensure tracked changes are clean", body)
                     self.assertIn("including any deletion", body)
                     self.assertIn("check that no unmerged paths remain", body)
+                    if data[0]["old_ref"] is None:
+                        self.assertIn("<!-- symfony-recipe-installation -->", body)
+                        self.assertIn("composer recipes:install vendor/package --force -v", body)
+                        self.assertNotIn("make recipe-update", body)
 
     def test_closure_phase_checks_current_and_removed_recipes_before_updates(self):
         Path("scripts/ci").mkdir(parents=True)
@@ -2230,6 +2333,22 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(calls.read_text())[1]["state_reason"], "not_planned")
+        calls.unlink()
+        installation = issue(6, "master", "vendor/no-recipe")
+        installation["body"] += "\n<!-- symfony-recipe-installation -->"
+        result = run(PAGES=json.dumps([[installation]]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(calls.exists())
+
+        result = run(PAGES=json.dumps([[installation]]),
+                     COMPOSER_LOCK='{"packages": [], "packages-dev": []}')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(calls.read_text())[1]["state_reason"], "not_planned")
+        calls.unlink()
+        result = run(PAGES=json.dumps([[installation]]),
+                     SYMFONY_LOCK=json.dumps({"vendor/no-recipe": {"recipe": {"ref": "a" * 40}}}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(calls.read_text())[1]["state_reason"], "completed")
 
     def test_recipe_overview_reports_conflicts_publication_and_missing_results(self):
         Path("scripts/ci").mkdir(parents=True)

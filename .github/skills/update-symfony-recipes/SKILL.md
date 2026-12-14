@@ -84,8 +84,11 @@ Check the installed command help rather than assuming flags exist. In
 particular, do not invent a dry-run option for `recipes:update`.
 
 The [Symfony recipe maintenance workflow](../../../doc/GITHUB_WORKFLOWS.md#symfony-recipe-updates)
-can propose a combined PR for clean updates during daily or manual runs and
-create one issue per conflicted recipe and base branch. Its job summary
+can propose a combined PR for clean updates and guarded missing-recipe
+installations during daily or manual runs. Missing installations support
+file-copy recipes without overwriting existing files; other configurators need
+manual review. Only default-branch runs create, refresh or close conflict issues.
+Installation proposals need configuration and security review. Its job summary
 highlights observed conflict paths and publication outcomes. Issues and combined
 PRs identify runner-observed unmerged paths; they do not include conflicted
 changes. Runner-only isolated attempts and automated publication do not
