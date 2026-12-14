@@ -20,6 +20,7 @@ workflow and client reference.
     * [Project skills](#project-skills)
     * [Approvals and repair loop](#approvals-and-repair-loop)
     * [Handoff context](#handoff-context)
+      * [Worked examples](#worked-examples)
     * [Conflict resolution](#conflict-resolution)
     * [CVE remediation](#cve-remediation)
     * [Using the agents](#using-the-agents)
@@ -164,6 +165,34 @@ See the [CVE-remediation payload](#cve-remediation).
 Preserve role-specific input and return requirements in the agent profiles. A
 worker outcome is not independent verification. Missing required approval,
 context, or evidence remains a blocker.
+
+### Worked examples [ᐞ](#table-of-contents)
+
+<a id="worked-examples"></a>
+
+These fictional excerpts illustrate what to carry; they are not complete
+payloads, approval evidence, or required templates. A real handoff includes the
+applicable context above and the receiving profile's requirements.
+
+* **Delivery handoff:** For an approved input-validation change, the lead passes
+  the confirmed brief, exact approved plan, references to the user's actual
+  brief and design approvals, acceptance criteria for valid and invalid input,
+  affected paths, and approved branch/base and existing-work handling to the
+  architect. The architect passes the complete approved context to the
+  implementer. No approval in this example authorizes a later Git operation.
+* **Blocked verification:** The verifier finds that a required check cannot run
+  because the development container is unavailable. It reports `BLOCKED`, the
+  attempted command and observed error, affected criteria, known findings, and
+  cumulative paths through the existing callers to the lead. Earlier passing
+  checks do not prove the blocked criterion. Resumption retains the original
+  baseline, approvals, findings, and repair history.
+* **Repair handoff:** The verifier finds an in-scope invalid-input regression and
+  sends the complete original approved context, reproduction evidence, expected
+  behavior, and round 1 of 2 to a repair-only implementer. The original
+  implementer stays paused. The repair worker returns changed paths and check
+  results to the same verifier without invoking another verifier. That verifier
+  independently reviews the repair and reruns affected checks; it reports `PASS`
+  only if all criteria and required checks pass.
 
 ## Conflict resolution [ᐞ](#table-of-contents)
 
