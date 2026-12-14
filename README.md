@@ -321,6 +321,8 @@ reading order for its guidance:
 * [`doc/FEATURE_AGENTS.md`](doc/FEATURE_AGENTS.md) for the feature lead, architect,
   implementer, verifier, conflict-resolver, and cve-fixer workflow and client
   requirements
+* [`doc/AI_AGENT_CLIENT_SETUP.md`](doc/AI_AGENT_CLIENT_SETUP.md) for IDE setup and
+  client tool-access diagnostics
 * [`.github/pull_request_template.md`](.github/pull_request_template.md) for the
   human review checklist when preparing pull requests
 

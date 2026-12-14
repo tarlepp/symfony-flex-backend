@@ -349,6 +349,7 @@ Use `make configuration` to view current application configuration.
 * `.github/copilot-instructions.md` - Copilot entry point for repository
   guidance
 * `doc/AI_RULES.md` - AI policy maintenance and CI strategy guidance
+* `doc/AI_AGENT_CLIENT_SETUP.md` - IDE and tool-access setup for feature agents
 * `doc/REQUIRED_CHECKS.md` - Required checks and branch protection; new
   `main.yml` jobs must be added to the `needs` of `ci-result`
 * `.github/skills/README.md` - Task-specific AI skills index

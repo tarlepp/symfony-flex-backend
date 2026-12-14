@@ -89,6 +89,7 @@ describes the implementation accurately.
 | Skill selection, inventory, and format | [Skills index](../.github/skills/README.md) | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for common starting points |
 | Task-specific workflows and safeguards | The relevant skill in the [skills index](../.github/skills/README.md) | Implementation, callers, tests, and configuration |
 | Feature-agent roles, routing, and handoffs | [Feature-agent reference and linked profiles](FEATURE_AGENTS.md#agents-and-routing) together | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for an overview; actual client capabilities must be verified |
+| Agent IDE setup and tool diagnostics | [Client setup reference](AI_AGENT_CLIENT_SETUP.md) | [Feature-agent reference](FEATURE_AGENTS.md#compatibility-and-limitations) for workflow limitations and evidence |
 | AI guidance maintenance and enforcement decisions | This document | [maintain-ai-guidance skill](../.github/skills/maintain-ai-guidance/SKILL.md) for the workflow |
 | CI execution and merge policy | Workflow files, including [core CI](../.github/workflows/main.yml), for execution; [required checks](REQUIRED_CHECKS.md) for merge policy | [CI guide](GITHUB_WORKFLOWS.md) for explanation and troubleshooting |
 
