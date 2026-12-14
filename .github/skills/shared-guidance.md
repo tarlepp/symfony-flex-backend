@@ -162,11 +162,12 @@ safeguards; do not replace them with generic assumptions.
   `docker compose exec -T php <command>`. Never silently run project tooling on
   the host when Docker is unavailable. Docker inspection, Compose validation,
   and image builds run from the host, as described by the relevant skill.
-* Add or update tests for behavior changes. Use [write-tests](write-tests/SKILL.md)
-  as the single source for test selection, fixtures, test doubles, runner
-  commands, and test-writing practice whenever adding or changing tests. Other
-  skills should state only task-specific behaviors, references, and boundaries
-  that tests must cover.
+* Add or update tests for behavior changes. For PHPUnit tests, use [write-tests](write-tests/SKILL.md)
+  for test selection, fixtures, test doubles, runner commands, and test-writing
+  practice.
+* For shell and Python tooling regressions, use [maintain-development-tooling](maintain-development-tooling/SKILL.md)
+  and the owning script's existing tests. Other skills should state only
+  task-specific behaviors, references, and boundaries that tests must cover.
 * Run the smallest relevant tests first. For wiring or registration changes,
   verify behavior through the real caller or configured component: direct method
   calls alone do not prove that wiring works. Preserve domain-specific

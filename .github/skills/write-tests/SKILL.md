@@ -7,8 +7,10 @@ description: Add or update PHPUnit tests using this repository's E2E, functional
 
 <a id="what-is-this"></a>
 
-Use this skill whenever adding or changing tests. Select the test category that
-matches the behavior boundary and dependencies under test.
+Use this skill when adding or changing PHPUnit tests. Select the test category
+that matches the behavior boundary and dependencies under test. For shell or
+Python tooling regressions, use [maintain-development-tooling](../maintain-development-tooling/SKILL.md)
+and the owning script's existing tests.
 
 Editing documentation about PHPUnit, AI instructions, or skill text does not
 itself require running PHPUnit. Use [the validation selection guide](../../../doc/TESTING.md#selecting-validation)

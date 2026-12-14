@@ -235,7 +235,7 @@ flowchart LR
     Architect["feature-architect"] -.-> Domain["Relevant task skills"]
     Writer["implementer"] -.-> Domain
     Check["verifier"] -.-> Domain
-    Domain -.-> Tests["write-tests when tests change"]
+    Domain -.-> Tests["write-tests for PHPUnit"]
     Resolver["conflict-resolver"] -.-> Git["resolve-git-conflicts"]
     Fixer["cve-fixer"] -.-> CVE["fix-cve"]
     Domain -.-> Shared["Shared workflow guidance"]
@@ -253,6 +253,9 @@ matter, and any host requirement for native skill invocation still applies.
 Consulting a skill does not require running every command mentioned in it;
 checks are selected from the actual changes and affected behavior.
 
+For shell and Python tooling regressions, use the [tooling skill](../.github/skills/maintain-development-tooling/SKILL.md)
+instead of treating the PHPUnit skill as the test runner for those scripts.
+
 ## Choose a starting skill [ᐞ](#table-of-contents)
 
 <a id="choose-a-starting-skill"></a>
@@ -265,7 +268,7 @@ its precise trigger.
 | --- | --- | --- |
 | Add a CRUD API resource | [add-rest-resource](../.github/skills/add-rest-resource/SKILL.md) | Entities/migrations, DTO mapping, queries, security, and tests. |
 | Add a non-CRUD endpoint | [add-custom-api-endpoint](../.github/skills/add-custom-api-endpoint/SKILL.md) | Input validation, authentication, response contract, and OpenAPI. |
-| Diagnose a failure | [debug](../.github/skills/debug/SKILL.md) | The affected subsystem and [write-tests](../.github/skills/write-tests/SKILL.md) for regression coverage. |
+| Diagnose a failure | [debug](../.github/skills/debug/SKILL.md) | The affected subsystem and the applicable PHPUnit or tooling regression guidance. |
 | Change authentication or permissions | [implement-api-authentication](../.github/skills/implement-api-authentication/SKILL.md) | [add-security-voter](../.github/skills/add-security-voter/SKILL.md) for subject-based decisions. |
 | Change developer scripts or Make targets | [maintain-development-tooling](../.github/skills/maintain-development-tooling/SKILL.md) | Container boundaries and script regressions. |
 | Change containers or CI behavior | [update-docker-environment](../.github/skills/update-docker-environment/SKILL.md) or [update-github-workflows](../.github/skills/update-github-workflows/SKILL.md) | Image-pin and Action-pin skills only when those inputs change. |

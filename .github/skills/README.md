@@ -51,8 +51,9 @@ references only for layers the task actually changes:
   [implement-api-authentication](implement-api-authentication/SKILL.md). For subject-based
   permissions, start with [add-security-voter](add-security-voter/SKILL.md).
 * For diagnosing unexpected application behavior, runtime errors, or failing
-  tests, use [debug](debug/SKILL.md). Use [write-tests](write-tests/SKILL.md) whenever
-  tests change.
+  tests, use [debug](debug/SKILL.md).
+* For PHPUnit tests, use [write-tests](write-tests/SKILL.md). For shell or Python
+  tooling regressions, use [maintain-development-tooling](maintain-development-tooling/SKILL.md).
 * For a reported CVE or failing vulnerability gate, start with [fix-cve](fix-cve/SKILL.md)
   to identify the affected artifact, choose the owning update workflow, and
   verify the fix with matching CI or focused local evidence. Routine upgrades
@@ -66,9 +67,8 @@ references only for layers the task actually changes:
 * For Action pins, use [update-github-actions](update-github-actions/SKILL.md).
 * For CI behavior and shared jobs, use [update-github-workflows](update-github-workflows/SKILL.md).
 * Use the relevant skills together for approved updates spanning multiple scopes.
-* Use [write-tests](write-tests/SKILL.md) whenever tests change. For event handlers,
-  use the [event-handling guide](../../doc/EVENT_HANDLING.md) to choose the listener
-  or subscriber skill.
+* For event handlers, use the [event-handling guide](../../doc/EVENT_HANDLING.md)
+  to choose the listener or subscriber skill.
 * For AI instructions, custom agent profiles, skill contracts, and their
   indexes, use [maintain-ai-guidance](maintain-ai-guidance/SKILL.md). Documentation
   checks do not prove live-client discovery or delegation.
