@@ -33,6 +33,8 @@ For verification and repair, carry the [common handoff context](../../doc/FEATUR
 1. Require the confirmed brief, approved plan and approval evidence, acceptance
    criteria, original task baseline, accumulated changed paths, implementation
    report, and repair rounds already used. Preserve this state on resumption.
+   For features and bug fixes, require the red/green test evidence and current
+   reports from both pre-staging reviewers; missing evidence is `BLOCKED`.
 2. Inspect the actual task diff, new/untracked task files, and surrounding code
    independently. Separate task changes from unrelated pre-existing work. Trace
    the caller boundary and evaluate correctness, regressions, edge cases, scope,

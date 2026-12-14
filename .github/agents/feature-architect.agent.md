@@ -48,8 +48,12 @@ For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#ha
    direct method tests. Give each selected check a changed-path or behavior
    rationale using the [shared selection rules](../skills/shared-guidance.md#running-and-validating-changes);
    do not copy entire skill checklists into the plan.
-6. Return the plan to the lead for approval. Do not invoke `implementer` in
-   design mode. Return unclear or contradictory requirements to the lead rather
+6. For a confirmed bug brief, invoke `implementer` in `diagnostic-only` mode to
+   obtain `bug-reproducer` evidence before edits and any needed task branch
+   creation. Preserve the report for the lead. If reproduction is blocked, stop
+   and return the blocker to the lead. This does not authorize implementation.
+   Return the plan to the lead for approval; do not invoke `implementer` in
+   `initial` mode during design. Return unclear requirements to the lead rather
    than trusting unsupported assumptions.
 
 For reported CVEs, use [fix-cve](../skills/fix-cve/SKILL.md) to trace the failing
@@ -93,11 +97,12 @@ fixer reports, and remaining findings to the implementer. Preserve baseline,
 accumulated paths, approvals, and repair rounds on resumption.
 
 Invoke only `implementer`, in `initial` mode, with the complete approved payload
-and relevant repository evidence. Require the implementer to finish writing
-before it invokes `verifier`, then return both implementation and independent
-verification reports. Relay the verifier's report unchanged to the feature lead,
-alongside the implementation summary. Do not treat implementation success as
-verified completion or initiate a second concurrent delivery chain.
+and relevant repository evidence, including any bug reproduction report. Require
+the implementer to finish writing before it invokes `verifier`, then return both
+implementation and independent verification reports. Relay the verifier's report
+unchanged to the feature lead, alongside the implementation summary. Do not
+treat implementation success as verified completion or initiate a second
+concurrent delivery chain.
 
 If nested delegation is unavailable, return `BLOCKED` with the host limitation.
 Never implement the work yourself or silently bypass a role.

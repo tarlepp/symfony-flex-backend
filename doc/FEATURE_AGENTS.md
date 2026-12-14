@@ -19,6 +19,7 @@ workflow and client reference.
     * [Agents and routing](#agents-and-routing)
     * [Project skills](#project-skills)
     * [Approvals and repair loop](#approvals-and-repair-loop)
+    * [TDD and review](#tdd-and-review)
     * [Handoff context](#handoff-context)
       * [Worked examples](#worked-examples)
     * [Conflict resolution](#conflict-resolution)
@@ -41,11 +42,14 @@ workflow and client reference.
 | Agent | Responsibility | Delegates to |
 | --- | --- | --- |
 | [feature-lead](../.github/agents/feature-lead.agent.md) | Only user-facing entry; requirements, approvals, final report. | feature-architect |
-| [feature-architect](../.github/agents/feature-architect.agent.md) | Evidence-based design; approved implementation handoff. | implementer |
-| [implementer](../.github/agents/implementer.agent.md) | Owns implementation, tests, documentation; pauses for bounded workers. | verifier in initial mode; conflict-resolver and cve-fixer in initial/repair-only mode |
+| [feature-architect](../.github/agents/feature-architect.agent.md) | Evidence-based design; approved implementation handoff. | implementer for bug diagnostics or delivery |
+| [implementer](../.github/agents/implementer.agent.md) | Owns implementation, tests, documentation; pauses for bounded workers. | verifier in initial mode; bounded workers and reviewers as applicable |
 | [verifier](../.github/agents/verifier.agent.md) | Independent checks; defect handoff; report addressed to lead. | implementer, repair-only mode |
 | [conflict-resolver](../.github/agents/conflict-resolver.agent.md) | Bounded writer for explicitly authorized Git rebase conflicts. | None; returns to calling implementer |
 | [cve-fixer](../.github/agents/cve-fixer.agent.md) | Bounded writer for approved CVE findings and artifact/scanner evidence. | None; returns to calling implementer |
+| [bug-reproducer](../.github/agents/bug-reproducer.agent.md) | Reproduces reported bugs without editing. | None; returns to calling implementer |
+| [code-reviewer](../.github/agents/code-reviewer.agent.md) | Reviews feature and bug diffs for defects. | None; returns to calling implementer |
+| [refactoring](../.github/agents/refactoring.agent.md) | Recommends behavior-preserving improvements without editing. | None; returns to calling implementer |
 
 The delivery chain is
 `feature-lead → feature-architect → implementer → verifier`. Results return
@@ -56,6 +60,9 @@ starting conversations with the user. The conflict resolver is an optional
 sequential worker, not a replacement delivery chain or a second verifier. The
 CVE fixer is another optional sequential worker under the same sole-writer and
 independent-verification rules, not a user-facing security review agent.
+
+The bug reproducer and two reviewers are bounded workers called by the
+implementer; their reports do not replace the independent verifier.
 
 ## Project skills [ᐞ](#table-of-contents)
 
@@ -131,6 +138,32 @@ run again.
 
 The feature lead follows the [shared handoff guidance](../.github/skills/shared-guidance.md#handoff)
 for when to include commit-message proposals and how to format them.
+
+## TDD and review [ᐞ](#table-of-contents)
+
+<a id="tdd-and-review"></a>
+
+For feature and bug implementation, apply the [test-first workflow](../.github/skills/shared-guidance.md#feature-and-bug-workflows).
+The implementer is the sole writer and calls the hidden `code-reviewer` and
+`refactoring` reviewers on the complete task diff before staging. Both review
+staged, unstaged, and new task files without editing. Address actionable
+findings, run affected tests, and rerun invalidated reviews before staging or
+committing. Independent verification and separate Git approvals still apply.
+
+For a bug, the lead gathers missing symptoms and expected behavior. After brief
+confirmation, the architect calls the implementer in `diagnostic-only` mode; the
+implementer calls `bug-reproducer` before branch creation or edits, then returns
+the reproduction evidence or blocker. An already authorized task branch may
+remain checked out. The architect includes the evidence in the plan and delivery
+handoff. This route does not authorize edits, Git mutations, or verification.
+
+The implementer can call the bounded workers in initial or repair-only mode; the
+initial implementer stays paused during verification, and the repair-only
+implementer returns to the existing verifier. Reviewers and reproducer never
+delegate or publish. Missing required evidence or unsupported delegation,
+including depth-five repair reviews, is `BLOCKED`, not a clean review or `PASS`.
+Keep reviewer findings, test outcomes, original baseline, cumulative paths, and
+repair rounds in the handoff. Do not silently substitute another agent.
 
 ## Handoff context [ᐞ](#table-of-contents)
 
@@ -460,6 +493,10 @@ profile file cannot enable unsupported nesting. If the host cannot perform the
 chain, the lead must report `BLOCKED`; it must not silently replace it with a
 different orchestration.
 
+The bug reproducer and reviewers are also at depth three in initial delivery and
+depth five when called by a repair-only implementer. Their tool access and
+nesting must be exercised in the intended client; unsupported depth is blocked.
+
 The lead includes `ask_user`, the question tool exposed in this JetBrains
 Copilot environment, and `vscode/askQuestions` for VS Code. It uses the
 available tool for requirement clarification, brief confirmation, design
@@ -478,6 +515,9 @@ path at depth five, and propagation of Git authorization and invalidated checks.
 Do not infer CLI or JetBrains nesting support from Local. For CVE routing, also
 verify caller suspension, fixer return, depth-five repairs, preserved scanner
 evidence, and the distinction between `FIXED` and `PASS`.
+
+For test-first routing, also verify diagnostic-only reproduction, both reviewer
+returns, review invalidation, and depth-five repair reviews.
 
 ### Recording compatibility evidence [ᐞ](#table-of-contents)
 

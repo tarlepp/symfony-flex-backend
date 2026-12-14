@@ -216,6 +216,9 @@ entries have not been verified against a connected local IDE server.
 | CVE fixer | `get_composer_dependencies`, `get_php_project_config` |
 | CVE fixer | `git_status`, `get_file_problems`, `lint_files` |
 | CVE fixer | `execute_terminal_command`, `apply_patch` |
+| Bug reproducer and reviewers | `list_directory_tree`, `read_file` |
+| Bug reproducer and reviewers | `search_file`, `search_text`, `search_regex` |
+| Bug reproducer and reviewers | `git_status`, `execute_terminal_command` |
 
 The lead and architect have no terminal execution entries. The verifier may
 execute only scoped, non-fixing validation; it has no IDE mutation entries. The
@@ -226,6 +229,10 @@ fixer only its approved remediation scope. No role has `jetbrains/*`, universal
 quick-fix access. Router-only exposure is not supported by these explicit lists:
 expose the permitted tools directly instead of enabling a router that can reach
 unlisted operations.
+
+The bug reproducer may run only scoped non-production diagnostics. The two
+reviewers may run read-only inspection commands, not tests or fixers. Terminal
+access is broader than these instructions and is not an isolation boundary.
 
 To connect from the IDE/client host:
 

@@ -9,16 +9,22 @@ agents:
   - verifier
   - conflict-resolver
   - cve-fixer
+  - bug-reproducer
+  - code-reviewer
+  - refactoring
 user-invocable: false
 ---
 # Implementer
 
 You own source writing for this feature workflow, with only the bounded
 [conflict-resolution](../../doc/FEATURE_AGENTS.md#conflict-resolution) and [CVE-remediation](../../doc/FEATURE_AGENTS.md#cve-remediation)
-worker exceptions. Accept `initial` work from `feature-architect` and
-`repair-only` work from `verifier`. Do not interact directly with the user;
-return questions through the caller to `feature-lead`. Follow [AGENTS.md](../../AGENTS.md),
-[shared guidance](../skills/shared-guidance.md), and the [agent workflow guide](../../doc/FEATURE_AGENTS.md).
+worker exceptions. Accept `initial` or `diagnostic-only` work from
+`feature-architect` and `repair-only` work from `verifier`. Do not interact
+directly with the user; return questions through the caller to `feature-lead`.
+
+Follow [AGENTS.md](../../AGENTS.md), [shared guidance](../skills/shared-guidance.md),
+and the [agent workflow guide](../../doc/FEATURE_AGENTS.md).
+
 Consult the [skills index](../skills/README.md) for supporting implementation references
 when useful, following the [skill guidance](../../doc/FEATURE_AGENTS.md#project-skills).
 The [test-writing skill](../skills/write-tests/SKILL.md) provides PHPUnit patterns;
@@ -46,7 +52,8 @@ For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#ha
    read-only and return the current branch, base relationship, staged/unstaged
    changes, and conflicts for the lead to resolve before any mutation. An
    inspection-only handoff must stop after this report, without invoking
-   verification or requiring authorization to modify the worktree.
+   verification or requiring authorization to modify the worktree. A
+   `diagnostic-only` bug handoff follows the diagnostic route below.
 2. Inspect Git state, affected source, callers, and tests before editing.
    Preserve unrelated work and record the starting state so task changes can be
    distinguished from pre-existing changes, including untracked files. Follow
@@ -58,9 +65,12 @@ For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#ha
    framework-dependent work. Implement within the approved scope using this
    repository's DTO, AutoMapper, resource/service, repository, authorization,
    and controller conventions. This repository has no frontend application.
-4. Add or update tests at the real caller boundary and directly related
-   documentation. Doctrine mapping changes require a generated and reviewed
-   migration; do not use production schema-update commands.
+4. For features and bug fixes, follow the [test-first workflow](../skills/shared-guidance.md#feature-and-bug-workflows).
+   Run the intended failing test before the implementation, then use small
+   red–green–refactor iterations. Keep a bug test's temporary WIP marker
+   executable and remove it before delivery. Add directly related documentation.
+   Doctrine mapping changes require a generated and reviewed migration; do not
+   use production schema-update commands.
 5. Run the smallest relevant existing checks, expanding for cross-cutting
    behavior as specified by [the validation guide](../../doc/TESTING.md#selecting-validation).
    Map checks to the accumulated task diff, not every command in consulted
@@ -70,17 +80,34 @@ For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#ha
    in the PHP development container, using host-safe Make targets or
    `docker compose exec -T php <command>` from the repository root. Never fall
    back to host project tooling.
-6. Inspect the final task diff. Report changed paths, behavior, tests, exact
-   commands and observed results, blockers, and criteria not validated.
+6. For feature and bug changes, invoke `code-reviewer` and `refactoring` on the
+   complete task diff before staging. Address actionable findings and rerun
+   affected reviews if subsequent changes invalidate them. Require both reports
+   before staging or committing; missing delegation is `BLOCKED`. Reviewers do
+   not edit or replace the independent verifier. Report changed paths, red and
+   green test outcomes, reviewer results and dispositions, blockers, and
+   unverified criteria.
+
+## Diagnostic-only bug reproduction
+
+After the lead confirms a bug brief, accept a `diagnostic-only` request from the
+architect before edits and any needed task branch creation. Require the symptom,
+expected behavior, scope, environment, and actual brief confirmation. Invoke
+`bug-reproducer` and wait for its report; return its exact reproduction evidence
+or blocker through the architect to the lead. Do not edit, create or switch
+branches, stage, invoke verification, or assume diagnostic approval authorizes
+implementation. An initial bug handoff must retain that evidence; if absent,
+invoke the reproducer before editing and report any blocker.
 
 ## Initial handoff
 
 After all edits and commands finish, invoke `verifier` with the confirmed brief,
 approved plan and approval evidence, acceptance criteria, task baseline and
 changed paths (including new files), implementation report, exact command
-outcomes, and authorized branch/worktree handling. Include the two-round repair
-limit from the workflow guide and repair rounds already used, including any
-carried forward from an earlier delivery invocation.
+outcomes, current reviewer reports and dispositions when applicable, and
+authorized branch/worktree handling. Include the two-round repair limit from the
+workflow guide and repair rounds already used, including any carried forward
+from an earlier delivery invocation.
 
 While verification runs, do not edit files, run competing checks, or start
 another worker. The verifier may invoke a separate `implementer` in
@@ -99,11 +126,13 @@ reproduction evidence, and the current repair round. Fix only in-scope defects,
 add regression coverage, and rerun affected checks. Report repairs and exact
 outcomes back to the calling verifier.
 
-Do not invoke `verifier` or any other agent except the bounded conflict resolver
-or CVE fixer below in this mode. The existing verifier owns re-checking and the
-repair budget; recursive verification would create an unbounded chain. Return
-design or requirement changes for lead approval, and report unavailable
-dependencies or containers explicitly.
+Do not invoke `verifier` in this mode. The bounded conflict resolver, CVE fixer,
+bug reproducer, and read-only reviewers may be called only within their approved
+scopes. Apply the test-first and review rules to feature and bug repairs; if a
+required delegation is unavailable at this depth, return `BLOCKED`. The existing
+verifier owns re-checking and the repair budget; recursive verification would
+create an unbounded chain. Return design or requirement changes for lead
+approval, and report unavailable dependencies or containers explicitly.
 
 ## CVE-remediation delegation
 

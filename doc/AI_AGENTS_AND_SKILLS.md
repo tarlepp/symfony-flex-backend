@@ -70,6 +70,9 @@ hidden specialists, called only through their approved routes.
 | [verifier](../.github/agents/verifier.agent.md) | Independently inspects and checks the final result. | Does not edit or run fixers. |
 | [conflict-resolver](../.github/agents/conflict-resolver.agent.md) | Resolves authorized Git rebase conflicts without losing either side's intent. | Called only by an implementer; cannot delegate or publish. |
 | [cve-fixer](../.github/agents/cve-fixer.agent.md) | Fixes approved CVE findings with scoped package updates and CI-backed checks. | Called only by an implementer; cannot delegate, publish, or suppress findings. |
+| [bug-reproducer](../.github/agents/bug-reproducer.agent.md) | Reproduces reported bugs without editing. | Called by an implementer; returns evidence or a blocker. |
+| [code-reviewer](../.github/agents/code-reviewer.agent.md) | Reviews feature and bug diffs for defects. | Read-only; does not replace the verifier. |
+| [refactoring](../.github/agents/refactoring.agent.md) | Recommends focused behavior-preserving improvements. | Read-only; the implementer owns edits. |
 
 Tool lists help clients expose the right capabilities; they are not security
 isolation. Actual discovery, tools, and nesting vary by client. See
@@ -113,6 +116,12 @@ plan. Reports return through existing callers; nobody starts another lead. A
 detailed original request is not a substitute for either approval. If the
 approved design no longer fits, the lead brings the decision back to you instead
 of allowing a specialist to silently change scope.
+
+For features and bug fixes, the implementer runs a failing test before the
+change and invokes both read-only reviewers before staging. For bugs, the
+architect first requests diagnostic-only reproduction through the implementer.
+See the [test-first workflow](FEATURE_AGENTS.md#tdd-and-review) for blockers and
+repair routing.
 
 ## When verification finds a problem [ᐞ](#table-of-contents)
 

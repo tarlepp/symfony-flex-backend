@@ -15,6 +15,7 @@ task-specific workflow and checks.
     * [Using repository instructions](#using-repository-instructions)
     * [Preparing a change](#preparing-a-change)
     * [Defining the contract](#defining-the-contract)
+    * [Feature and bug workflows](#feature-and-bug-workflows)
     * [Running and validating changes](#running-and-validating-changes)
     * [Updating documentation](#updating-documentation)
     * [Handoff](#handoff)
@@ -188,6 +189,47 @@ that alter API, CLI, schema, security, or deployment behavior. Preserve existing
 contracts and security guards unless the requested change explicitly requires an
 approved adjustment. Each skill lists its domain-specific decisions and
 safeguards; do not replace them with generic assumptions.
+
+## Feature and bug workflows [ᐞ](#table-of-contents)
+
+<a id="feature-and-bug-workflows"></a>
+
+For new features and bug fixes, use a test-driven red–green–refactor loop:
+
+1. Establish the expected behavior and acceptance criteria. For a bug with an
+   insufficient description, ask the user for the missing symptom and expected
+   result. Use the existing lead and approval route when applicable.
+2. For a bug, delegate focused non-production reproduction to `bug-reproducer`
+   and retain its observed commands and results. If reproduction or required
+   context is unavailable, report the blocker instead of inventing evidence.
+3. Before editing, follow the branch, base, and pre-existing-work rules above.
+   Reuse a task branch only when authorized; a new task normally needs a new
+   branch even when an unrelated branch is checked out.
+4. Write and run an executable failing test at the highest feasible behavior
+   boundary. Verify that it fails for the intended missing behavior or defect,
+   not a setup error. For a bug regression, mark it temporarily as WIP without
+   skipping it; remove the marker before delivery. If a valid red test cannot be
+   run, stop and report the evidence gap rather than claiming success.
+5. Make small changes until the test passes, then refactor while preserving
+   behavior. Run affected tests after each relevant change. Iterate with
+   `code-reviewer` and `refactoring` on actionable findings; the implementer
+   owns edits and the reviewers remain read-only.
+6. Before staging task changes, invoke both reviewers on the complete task diff,
+   including new files, and resolve actionable findings. If later changes
+   invalidate either review, rerun the affected review before staging or
+   committing. Report a blocker if a required review or delegation is unavailable.
+   These reviews do not replace independent verification, and staging and
+   committing still require separate user approvals.
+
+   Retain each final review's findings, disposition, and reviewed task contents.
+   Both reviewers must finish without unresolved actionable findings; explain
+   why any optional refactoring was not applied.
+
+For bounded delegation and return routes, follow the [agent workflow](../../doc/FEATURE_AGENTS.md#tdd-and-review).
+Outside that workflow, the implementation agent invokes the hidden workers
+directly when the client supports it. Preserve host and role restrictions; do
+not bypass them or claim a review that did not occur. Documentation-only
+guidance changes are not feature or bug implementation.
 
 ## Running and validating changes [ᐞ](#table-of-contents)
 
