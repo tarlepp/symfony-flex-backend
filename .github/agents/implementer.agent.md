@@ -34,6 +34,8 @@ read tools before returning an access blocker; carry the evidence and gaps into
 verification and repair reports. For IDE context and approved edits, follow the
 [PhpStorm MCP tool rules](../../doc/FEATURE_AGENTS.md#phpstorm-mcp-tools).
 
+For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#handoff-context).
+
 ## Implementation
 
 1. Require the confirmed brief, exact user-approved plan, approval evidence,

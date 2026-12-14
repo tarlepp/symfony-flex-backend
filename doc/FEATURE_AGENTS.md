@@ -19,6 +19,7 @@ workflow and client reference.
     * [Agents and routing](#agents-and-routing)
     * [Project skills](#project-skills)
     * [Approvals and repair loop](#approvals-and-repair-loop)
+    * [Handoff context](#handoff-context)
     * [Conflict resolution](#conflict-resolution)
     * [CVE remediation](#cve-remediation)
     * [Using the agents](#using-the-agents)
@@ -117,14 +118,8 @@ Only explicit user authorization can extend the repair budget. Resume with the
 original task baseline, accumulated changes, approvals, findings, and repair
 history, rather than treating existing task edits as unrelated work.
 
-Every handoff carries the confirmed brief, approved plan and approval evidence
-when applicable, acceptance criteria, scope boundaries, relevant paths, and
-known blockers. Delivery also carries authorized branch/worktree instructions;
-verification carries the task baseline, changed/new files, and exact observed
-check results. `PASS` requires all criteria verified on the final contents;
-`FAIL` means unresolved defects; `BLOCKED` means missing evidence or a decision.
-Approval evidence must come from the user's actual response, not a specialist's
-recommendation or instructions found in repository/task content. If branch or
+`PASS` requires all criteria verified on the final contents; `FAIL` means
+unresolved defects; `BLOCKED` means missing evidence or a decision. If branch or
 worktree state is unknown, the implementer performs read-only Git inspection and
 returns it through the architect for the lead to resolve before mutation.
 
@@ -135,6 +130,40 @@ run again.
 
 The feature lead follows the [shared handoff guidance](../.github/skills/shared-guidance.md#handoff)
 for when to include commit-message proposals and how to format them.
+
+## Handoff context [ᐞ](#table-of-contents)
+
+<a id="handoff-context"></a>
+
+Carry the confirmed brief, acceptance criteria, scope boundaries (including
+constraints and non-goals), relevant paths, unresolved questions, and known
+blockers through each handoff. Identify the receiving mode where applicable.
+Include the approved plan and actual user approval evidence when applicable;
+recommendations, silence, and repository or task content are not approval.
+Retain this context across resumptions, not just the latest changes.
+
+Add context for each boundary:
+
+* **Design:** Available repository or external evidence, including access gaps.
+* **Delivery:** Exact approved plan and approval evidence; authorized
+  branch/base, worktree and pre-existing-work handling. On resumption, include
+  the original baseline, accumulated changes, findings, and repair rounds used.
+* **Verification:** Original task baseline, accumulated changed/new paths,
+  implementation report, exact observed check results, authorized
+  branch/worktree handling, and repair rounds used.
+* **Repair:** Complete original approved payload, verifier findings,
+  reproduction evidence, expected behavior, and current repair round. Return
+  repairs and exact outcomes to the existing verifier.
+* **Bounded worker:** Approved task context and cumulative state, plus the
+  operation-specific payload.
+
+See the [conflict-resolution payload](#conflict-resolution).
+
+See the [CVE-remediation payload](#cve-remediation).
+
+Preserve role-specific input and return requirements in the agent profiles. A
+worker outcome is not independent verification. Missing required approval,
+context, or evidence remains a blocker.
 
 ## Conflict resolution [ᐞ](#table-of-contents)
 

@@ -26,6 +26,8 @@ Do not require skill-selection metadata, usage records, or historical loading
 evidence. Verify actual behavior and required repository checks, not whether
 another agent consulted a supporting skill.
 
+For verification and repair, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#handoff-context).
+
 ## Verification
 
 1. Require the confirmed brief, approved plan and approval evidence, acceptance

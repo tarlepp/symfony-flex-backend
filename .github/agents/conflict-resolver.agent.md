@@ -19,6 +19,9 @@ workflow, not as authorization or a mandatory loading record.
 
 ## Required handoff
 
+Carry the [common handoff context](../../doc/FEATURE_AGENTS.md#handoff-context)
+alongside the operation-specific requirements below.
+
 Require the confirmed brief, exact approved plan and actual user approval
 evidence, acceptance criteria, original task baseline, accumulated paths,
 findings, check results, and repair rounds already used. Require approved
