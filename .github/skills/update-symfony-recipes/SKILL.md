@@ -1,16 +1,17 @@
 ---
 name: update-symfony-recipes
-description: Inspect and update Symfony Flex recipes with Composer, preserving project customizations, reviewing staged changes and conflicts, and validating affected configuration.
+description: Inspect Symfony Flex recipe status and missing-recipe proposals or update installed recipes, preserving project customizations and validating affected configuration.
 ---
 
 # What is this?
 
 <a id="what-is-this"></a>
 
-Use this skill when inspecting recipe status or updating already-installed
-Symfony Flex recipes. Recipe updates change application scaffolding and
-`symfony.lock`; they are separate from upgrading Composer package versions. Do
-not perform dependency upgrades unless separately requested.
+Use this skill when inspecting recipe status, reviewing missing-recipe
+installation proposals, or updating already-installed Symfony Flex recipes.
+Recipe changes affect application scaffolding and `symfony.lock`; they are
+separate from upgrading Composer package versions. Do not perform dependency
+upgrades unless separately requested.
 
 Follow the [shared skill guidance](../shared-guidance.md), including
 [repository instructions](../../copilot-instructions.md) and [AI rules](../../../doc/AI_RULES.md).

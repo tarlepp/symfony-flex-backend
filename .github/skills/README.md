@@ -146,7 +146,7 @@ references only for layers the task actually changes:
 | [update-localization](update-localization/SKILL.md) | Changing supported languages/locales, locale selection, translations, localization preferences, or timezone behavior. |
 | [update-php-runtime](update-php-runtime/SKILL.md) | Changing the supported PHP version or coordinated PHP runtime baseline. |
 | [update-request-logging](update-request-logging/SKILL.md) | Changing request/login logging, redaction, stored metadata, ignored paths, or diagnostic sink interactions. |
-| [update-symfony-recipes](update-symfony-recipes/SKILL.md) | Inspecting or updating installed Symfony Flex recipes with Composer. |
+| [update-symfony-recipes](update-symfony-recipes/SKILL.md) | Inspecting recipe status, reviewing missing-recipe proposals, or updating installed Symfony Flex recipes. |
 | [write-tests](write-tests/SKILL.md) | Adding or changing PHPUnit tests and choosing the appropriate test boundary. |
 
 ## Maintaining skills [ᐞ](#table-of-contents)
