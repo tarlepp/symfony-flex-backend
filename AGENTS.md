@@ -134,6 +134,9 @@ and the actual code, dependency manifests, and CI workflows.
   approval. Follow the [per-action approval rules](.github/skills/shared-guidance.md#preparing-a-change);
   task requests, implementation approval, and commit proposals do not replace
   the separate confirmation for the specific operation.
+* Never run Git commands that discard uncommitted changes without explicit
+  approval for the specific operation and affected paths. Higher-priority
+  restrictions and agent role boundaries still apply.
 * Run repository application tooling inside the Compose PHP development
   container in both local development and CI. Prefer existing `make` targets:
   host invocations forward project targets into the container. Docker

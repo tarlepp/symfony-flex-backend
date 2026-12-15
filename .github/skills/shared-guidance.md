@@ -66,6 +66,11 @@ rules alongside the task-specific workflow in the skill.
   boundary and cannot enforce compliance in every client. CI automatically
   triggered by an approved operation is a side effect to disclose, not a
   separate AI-initiated action.
+* Never run destructive Git commands that discard uncommitted changes, such as
+  `git checkout -- .`, `git reset --hard`, or `git clean -fd`, without explicit
+  user approval immediately before the specific command. Describe the affected
+  paths and possible data loss. Approval does not override higher-priority
+  restrictions or permit an agent to exceed its role.
 * Before making task changes, propose the pull request title and create a new
   task branch following the [repository naming conventions](../../doc/DEVELOPMENT.md#branch-names-and-pull-request-titles).
   The branch and title use the same type, scope, and change summary in their
@@ -77,6 +82,24 @@ rules alongside the task-specific workflow in the skill.
   branch, or stop. Explain the current branch, proposed base, and relevant
   existing work; never silently reuse or overwrite a branch. An explicit reuse
   decision applies only to that task and does not authorize commits or pushes.
+* Create a new task branch from the approved, up-to-date local base branch,
+  including when the base is a stacked parent. Verify the local base against its
+  relevant remote when one exists; remote-tracking refs may be stale. Obtain
+  separate approval before fetching, switching, or updating the base.
+
+  Follow the rebase and worktree safeguards below; do not use `git pull` as a
+  shortcut. If the base has no remote or cannot be verified, report that state
+  and ask before proceeding.
+
+  Once the approved local base is checked out, create the branch with
+  `git checkout -b <name>` after separate approval. Do not pass a remote ref as
+  the start point, because it can configure the task branch to track the base
+  instead of its own remote branch.
+
+  Before the first push, confirm the intended remote is `origin`, then obtain
+  approval for that specific push. Use `git push -u origin HEAD` to publish the
+  new branch and set its upstream. If another remote is intended, ask before
+  using it. Branch creation and push approval remain separate decisions.
 * When a change touches only documentation (Markdown files and docs-only
   guidance text, with no code, workflow, configuration, or script changes), the
   branch must be named `chore(docs)/<short-kebab-case-description>` and the pull
