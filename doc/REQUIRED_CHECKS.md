@@ -53,9 +53,9 @@ does not refresh the original event's base.
 
 <a id="current-state"></a>
 
-Inspected through the public GitHub API on 2026-10-29; bypass actors and
-organization rulesets are not visible without admin access, so verify those in
-the GitHub settings.
+The public GitHub API reports the following branch-protection settings. Bypass
+actors and organization rulesets are not visible without admin access, so verify
+those in the GitHub settings.
 
 * No repository rulesets exist; `master` uses classic branch protection with
   enforcement for non-admins.
@@ -68,7 +68,7 @@ the GitHub settings.
   matrix, `Check Docker image versions`, `PHPUnit tests`, the Docker builds and
   `External reporting`. `CodeQL` and the scheduled workflows are not required.
 
-Re-inspect and update this date whenever the settings change.
+Re-inspect and update this section whenever the settings change.
 
 ## Required checks [ᐞ](#table-of-contents)
 
