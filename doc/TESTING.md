@@ -344,10 +344,16 @@ installation.
 
 <a id="own-environment-for-testing"></a>
 
-If you need to use your own environment for testing, eg. change database or
-another stuff you need to create `.env.local.test` file to define your testing
-environment - if needed. This file has the same content as the main `.env.test`
-file, just change database and others to match your testing environment.
+To override test environment variables locally, create `.env.test.local`.
+Symfony loads `.env.test.local` after `.env.test`; the root `.env` file lists
+the loading order, and Git ignores `.env.*.local` files.
+
+The test database settings come from the JSON file selected by
+`APPLICATION_CONFIG` in `.env.test`. To use a different test database, create a
+local test configuration file and point `APPLICATION_CONFIG` to it from
+`.env.test.local` rather than editing the tracked defaults.
+
+See the [custom configuration guide](CUSTOM_CONFIGURATION.md) for details.
 
 ## Metrics [ᐞ](#table-of-contents)
 
