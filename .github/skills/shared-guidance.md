@@ -126,6 +126,22 @@ rules alongside the task-specific workflow in the skill.
   switching branches or changing files and ask the user how to continue. State
   what you found and offer safe choices appropriate to the situation; do not
   stash, commit, reset, or move existing work without approval.
+
+  For example, unrelated untracked files still require this decision even when
+  they do not overlap the task. If the user chooses to preserve them and
+  continue, leave them untouched and verify that the intended branch switch is
+  safe. Ask separately for approval immediately before the switch.
+
+  If unrelated changes are staged, keep them out of the task commit. Ask how to
+  proceed; do not unstage them without separate approval. Before a commit,
+  inspect the index and ensure it contains only changes authorized for that
+  commit. Approval to preserve existing work does not authorize staging or
+  committing it.
+
+  If existing edits overlap a task file and cannot be separated safely, stop and
+  ask for a decision rather than overwriting them or guessing which parts belong
+  to the task. On a resumed task, retain its original baseline and accumulated
+  task changes; do not treat earlier task edits as unrelated work.
 * Before framework-dependent work, check `composer.json` for supported PHP and
   package constraints, `composer.lock` for locked versions, and `symfony.lock`
   for Flex recipe metadata. Do not treat recipe versions as installed package
