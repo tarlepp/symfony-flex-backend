@@ -71,7 +71,9 @@ The main points to make this from scratch are following things;
 * Provide common tools for development process that are easy to use
 * Role based REST actions - this will cover like 99% use cases in real world
 * DTO usage
-* Automatic API documentation _(work in progress...)_
+* OpenAPI documentation through Nelmio API Doc is served at `/api/doc.json`,
+  with Swagger UI at `/api/doc`. Coverage follows the configured API areas and
+  operation attributes.
 * Total control how your database queries are executed (avoiding `n+1` problem,
   etc.)
 * And the main thing - to learn how to use Symfony
