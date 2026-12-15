@@ -319,8 +319,7 @@ reading order for its guidance:
 * [`doc/AI_RULES.md`](doc/AI_RULES.md) for AI guidance maintenance
 * [`.github/skills/README.md`](.github/skills/README.md) for task workflows
 * [`doc/FEATURE_AGENTS.md`](doc/FEATURE_AGENTS.md) for the feature lead, architect,
-  implementer, verifier, conflict-resolver, and cve-fixer workflow and client
-  requirements
+  implementer, verifier, bounded workers, and client requirements
 * [`doc/AI_AGENT_CLIENT_SETUP.md`](doc/AI_AGENT_CLIENT_SETUP.md) for IDE setup and
   client tool-access diagnostics
 * [`.github/pull_request_template.md`](.github/pull_request_template.md) for the

@@ -33,8 +33,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 <a id="workflow"></a>
 
 1. Establish the exact symptom, expected result, reproduction steps, and
-   affected boundary. Distinguish a request, console command, and test failure;
-   note the environment and relevant recent changes without assuming a cause.
+   affected boundary. Ask for the missing description if needed. Distinguish a
+   request, console command, and test failure; note the environment and relevant
+   recent changes without assuming a cause.
 2. Reproduce the problem using the narrowest applicable existing test or
    command. Inspect the entry point, code path, configuration, and nearby tests
    that participate in that behavior. Follow the actual implementation rather
@@ -47,10 +48,12 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    environment, and local IDE configuration problems. Do not mask failures by
    weakening assertions, disabling security checks, swallowing exceptions, or
    introducing success-shaped fallbacks.
-5. If fixing the defect is in scope, make the smallest change that addresses the
-   verified cause and add or update a regression test at the affected boundary.
-   Follow [write-tests](../write-tests/SKILL.md) for test selection and conventions.
-   Avoid unrelated cleanup.
+5. If fixing the defect is in scope, follow the [bug workflow](../shared-guidance.md#feature-and-bug-workflows),
+   including reproduction, a failing regression before the fix, and the required
+   reviews.
+
+   Follow [write-tests](../write-tests/SKILL.md) for PHPUnit conventions. Avoid
+   unrelated cleanup.
 6. If the behavior cannot be reproduced or evidence is incomplete, report what
    was observed, what was checked, and what remains uncertain. Do not present a
    hypothesis as a confirmed root cause or claim a fix is verified without

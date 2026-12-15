@@ -98,6 +98,9 @@ Use `Request::METHOD_*` constants for HTTP methods in provider data.
 1. Inspect nearby tests in the matching category, including their test case,
    fixture setup, and database lifecycle. Follow existing helpers and
    conventions.
+
+   For features and bug fixes, apply the [test-first workflow](../shared-guidance.md#feature-and-bug-workflows)
+   and verify the intended failing test before implementing the behavior.
 2. Test observable behavior and meaningful edge cases at the narrowest
    appropriate category. For API behavior, cover response status and shape,
    validation, authentication, and authorization as relevant.

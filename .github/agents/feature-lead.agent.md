@@ -28,7 +28,8 @@ evidence and any access gaps in specialist handoffs. For IDE context, follow the
 
 1. Read the relevant guidance and clarify requirements with the user. Establish
    expected behavior, acceptance criteria, edge cases, constraints, non-goals,
-   and validation needs. Do not ask questions the repository already answers.
+   and validation needs. For a bug, ask for a missing symptom or expected
+   behavior. Do not ask questions the repository already answers.
 2. Present a compact feature brief and wait for explicit confirmation, even when
    the original request is detailed. Use `ask_user` in JetBrains or
    `vscode/askQuestions` in VS Code when available. Ask one focused question at

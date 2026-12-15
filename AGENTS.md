@@ -169,6 +169,9 @@ and the actual code, dependency manifests, and CI workflows.
 * Add or update tests for behavior changes. Exercise new behavior through the
   relevant caller boundary, such as an HTTP request for a controller or a
   service/resource call for business logic.
+* For new features and bug fixes, follow the test-first and pre-staging review
+  workflow in [shared guidance](.github/skills/shared-guidance.md#feature-and-bug-workflows).
+  Preserve the independent verifier and all per-action Git approvals.
 * Reuse the repository's test base classes and Symfony's `WebTestCase` or
   `KernelTestCase` where appropriate. Preserve JWT/API-key authentication at HTTP
   boundaries rather than replacing stateless authentication with session login.
@@ -176,8 +179,9 @@ and the actual code, dependency manifests, and CI workflows.
   time mocking with `ClockMock`. Reuse the configured Bridge extension and
   existing fixtures when these capabilities are relevant; do not introduce live
   external requests or assume `ClockSensitiveTrait` is installed.
-* For bug fixes, add a focused regression that reproduces the failure before
-  applying the fix when feasible.
+* For bug fixes, reproduce the reported behavior and run a focused failing
+  regression before applying the fix. Report a blocker if required reproduction
+  or test evidence is unavailable; do not claim a red phase without it.
 * For targeted tests, run `phpunit <test-file-or-directory>` from the repository
   root inside the PHP development container; no explicit runner path is needed.
   See `.github/skills/write-tests/SKILL.md` for test selection and conventions.

@@ -54,6 +54,10 @@ consumers, not just the requested file:
   [supporting skill](../resolve-git-conflicts/SKILL.md) when Git routing changes.
   For CVE routing, inspect the [CVE fixer](../../agents/cve-fixer.agent.md) and
   [CVE skill](../fix-cve/SKILL.md) alongside its callers and verifier.
+
+  For test-first routing, inspect the [bug reproducer](../../agents/bug-reproducer.agent.md),
+  [code reviewer](../../agents/code-reviewer.agent.md), and [refactoring reviewer](../../agents/refactoring.agent.md)
+  with their callers.
 * `scripts/checks/check-skills.py`, the `check-skills` and `lint-markdown` Make
   targets, and `.github/workflows/main.yml`: actual documentation-check coverage
   and execution environment. Inspect `scripts/**/tests/` for existing regression
@@ -124,6 +128,11 @@ invariants from the profiles and [feature-agent guide](../../../doc/FEATURE_AGEN
   verifier and must not start another verification chain. Preserve the
   cumulative two-round repair limit across resumptions unless the user
   explicitly authorizes more.
+* Feature and bug changes use the test-first and pre-staging review workflow.
+  The implementer calls the bug reproducer for diagnostic evidence and both
+  read-only reviewers for the final task diff. Workers return to the same
+  implementer; they do not edit or replace independent verification. Preserve
+  review invalidation and report unavailable required delegation as blocked.
 * Only the implementer may invoke the hidden conflict resolver, in initial or
   repair-only mode, with explicit Git authorization. The implementer pauses; the
   resolver never delegates or publishes and returns to that caller. Repair-only
@@ -188,6 +197,9 @@ blocked-check reporting as affected. Do not trigger an implementation or repair
 merely to test routing without authorization. For CVE routing, check fixer
 suspension/return, depth-five repairs, retained scanner evidence, and `FIXED`
 versus independent `PASS`.
+
+For test-first routing, check diagnostic-only reproduction before branch
+creation, both reviewer returns, review invalidation, and depth-five repairs.
 
 Report static checks, manual contract review, and live-client results
 separately. If a client or authorized scenario is unavailable, state which
