@@ -21,7 +21,10 @@ return questions through the caller to `feature-lead`. Follow [AGENTS.md](../../
 [shared guidance](../skills/shared-guidance.md), and the [agent workflow guide](../../doc/FEATURE_AGENTS.md).
 Consult the [skills index](../skills/README.md) for supporting implementation references
 when useful, following the [skill guidance](../../doc/FEATURE_AGENTS.md#project-skills).
-The [test-writing skill](../skills/write-tests/SKILL.md) provides test patterns.
+The [test-writing skill](../skills/write-tests/SKILL.md) provides PHPUnit patterns;
+[maintain-development-tooling](../skills/maintain-development-tooling/SKILL.md)
+covers shell and Python tooling regressions.
+
 Skills do not authorize edits in inspection-only mode. Pass useful references as
 ordinary context; do not require skill metadata or loading evidence before
 implementation, repair, or verification. Follow the shared

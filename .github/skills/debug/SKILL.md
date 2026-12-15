@@ -9,8 +9,12 @@ description: Diagnose unexpected behavior, runtime errors, and failing tests in 
 
 Use this skill when diagnosing an application error, unexpected behavior, or a
 failing test in this repository. It covers finding and verifying a root cause;
-use the relevant feature skill when implementing a broader feature, and use
-[write-tests](../write-tests/SKILL.md) when adding or changing tests.
+use the relevant feature skill when implementing a broader feature.
+
+Use [write-tests](../write-tests/SKILL.md) for PHPUnit tests.
+
+Use [maintain-development-tooling](../maintain-development-tooling/SKILL.md) for
+shell and Python tooling regressions.
 
 Follow the [shared skill guidance](../shared-guidance.md), including
 [repository instructions](../../copilot-instructions.md) and [AI rules](../../../doc/AI_RULES.md).
