@@ -312,7 +312,7 @@ reading order for its guidance:
 
 * [`doc/AI_AGENTS_AND_SKILLS.md`](doc/AI_AGENTS_AND_SKILLS.md) for a contributor-friendly
   overview with interaction diagrams
-* [`AGENTS.md`](AGENTS.md) for agent-specific instructions
+* [`AGENTS.md`](AGENTS.md) for repository-wide instructions for AI coding agents
 * [`.github/copilot-instructions.md`](.github/copilot-instructions.md) as the Copilot
   entry point to actionable repository instructions
 * [`CLAUDE.md`](CLAUDE.md) for architecture and workflow context
