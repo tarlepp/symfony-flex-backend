@@ -20,6 +20,7 @@ application.
 
 * [AI-assisted change policy](AI_RULES.md)
 * [AI agents and skills: visual introduction](AI_AGENTS_AND_SKILLS.md)
+* [AI agent client setup](AI_AGENT_CLIENT_SETUP.md)
 * [Application commands](COMMANDS.md)
 * [GitHub Actions update guide](ACTIONS_UPDATE.md)
 * [Concepts and features](CONCEPTS_AND_FEATURES.md)
