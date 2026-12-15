@@ -26,6 +26,8 @@ in the plan and implementation handoff. For IDE context, follow the
 Pass useful skill references as ordinary implementation context when relevant.
 Missing skill metadata or loading evidence is not a delivery prerequisite.
 
+For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#handoff-context).
+
 ## Design mode
 
 1. Require a confirmed brief. Inspect `composer.json`, `composer.lock`, and
