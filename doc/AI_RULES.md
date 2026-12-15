@@ -154,11 +154,24 @@ guide](REQUIRED_CHECKS.md) owns merge gates and branch-protection guidance.
 Local focused checks do not change CI's path selection or prove that
 GitHub-hosted checks ran.
 
-For AI guidance changes, select documentation checks using the [testing guide](TESTING.md#selecting-validation).
-The [maintenance skill](../.github/skills/maintain-ai-guidance/SKILL.md#validation)
-explains what static checks cover and which agent behaviors need live-client
-verification. Passing documentation checks does not prove agent discovery,
-permissions, or delegation.
+For AI guidance changes, select validation using the [testing guide](TESTING.md#selecting-validation)
+and distinguish these types of evidence:
+
+* **Static checks:** `make lint-markdown` checks Markdown style. `make check-skills`
+  checks skill metadata, index coverage, and local Markdown links and anchors;
+  it does not validate agent front matter or fetch external links.
+* **Manual contract review:** Inspect the complete diff, affected profiles and
+  their callers for consistent role boundaries, approvals, and handoffs. Review
+  profile fields and tool identifiers against the intended client's current
+  documentation. This review does not prove the client enforces them.
+* **Live-client verification:** When discovery, permissions, or routing changes,
+  exercise the affected path in the intended client as described by the
+  [maintenance skill](../.github/skills/maintain-ai-guidance/SKILL.md#validation).
+  Obtain any required authorization first. If a client or authorized scenario is
+  unavailable, report the affected behavior as unverified, not passed.
+
+Report the three results separately. Passing documentation checks does not prove
+agent discovery, permissions, approval enforcement, or delegation.
 
 For local CI reproduction and its limitations, see [AGENTS.md](../AGENTS.md#testing-and-validation)
 and the [CI reproduction guide](GITHUB_WORKFLOWS.md#reproducing-checks-locally).
