@@ -1099,15 +1099,18 @@ recipe. They close when the installation reaches the default branch and is
 current, or when the package is removed.
 
 Workflow and AI guidance changes require manual review. Other Flex warnings are
-also blockers. The workflow never uses forced installation. Issues are published
-only after preparation and the publication guard succeed; a later blocker means
-earlier conflicts remain in the run log and are not reported as issues. The
-selected base must remain unchanged until publication. CI on the resulting PR
-and human review of upstream changes, security settings and local customizations
-remain essential; a successful update is not proof of application correctness.
-The job summary highlights observed conflict paths when preparation completes,
-distinguishes issue publication from unavailable results, and links to a returned
-PR. If issue publication fails, consult the run and rerun after fixing the blocker.
+also blockers. Forced installation is limited to guarded missing-recipe attempts
+in disposable checkouts, as described above. Issues are published only after
+preparation and the publication guard succeed; a later blocker means earlier
+conflicts remain in the run log and are not reported as issues. The selected
+base must remain unchanged until publication.
+
+CI on the resulting PR and human review of upstream changes, security settings
+and local customizations remain essential; a successful update is not proof of
+application correctness. The job summary highlights observed conflict paths when
+preparation completes, distinguishes issue publication from unavailable results,
+and links to a returned PR. If issue publication fails, consult the run and
+rerun after fixing the blocker.
 
 The seven-day `symfony-recipe-update-report` artifact records successful
 preparation; failed runs retain diagnostics in their logs. This workflow does
