@@ -343,28 +343,15 @@ Use `make configuration` to view current application configuration.
 
 <a id="documentation-structure"></a>
 
-* `README.md` - Project overview and installation
-* `AGENTS.md` - Repository instructions for AI coding agents
-* `CLAUDE.md` - This file - long-form AI assistant context
-* `.github/copilot-instructions.md` - Copilot entry point for repository
-  guidance
-* `doc/AI_RULES.md` - AI policy maintenance and CI strategy guidance
-* `doc/AI_AGENT_CLIENT_SETUP.md` - IDE and tool-access setup for feature agents
-* `doc/REQUIRED_CHECKS.md` - Required checks and branch protection; new
-  `main.yml` jobs must be added to the `needs` of `ci-result`
-* `.github/skills/README.md` - Task-specific AI skills index
-* `doc/README.md` - Documentation index
-* `doc/COMMANDS.md` - Complete command reference (Makefile + Console)
-* `doc/DEVELOPMENT.md` - Development best practices and workflow
-* `doc/TESTING.md` - Testing strategies and guidelines
-* `doc/CONCEPTS_AND_FEATURES.md` - Architecture concepts and features
-* `doc/CUSTOM_CONFIGURATION.md` - Configuration management
-* `doc/DOCKER_MULTI_PLATFORM.md` - Multi-platform Docker base image pinning
-* `doc/PHPSTORM.md` - PhpStorm IDE setup
-* `doc/XDEBUG.md` - Debugging setup and usage
-* `doc/INSTALLATION_WITHOUT_DOCKER.md` - Non-Docker installation
-* `doc/SPEED_UP_DOCKER_COMPOSE.md` - Performance optimization
-* `doc/USAGE_CHECKLIST.md` - Pre-deployment checklist
+* [`README.md`](README.md) - Project overview and setup
+* [`AGENTS.md`](AGENTS.md) - Repository instructions for AI coding agents
+* [`CLAUDE.md`](CLAUDE.md) - Long-form AI assistant context
+* [Copilot instructions](.github/copilot-instructions.md) - Copilot guidance
+* [Documentation index](doc/README.md) - Topic documentation
+* [AI guidance](README.md#ai-assisted-development) - Canonical reading order
+* [Skills index](.github/skills/README.md) - Task-specific AI workflows
+* [Scripts guide](scripts/README.md) - Development and CI scripts
+* [Dev Container guide](.devcontainer/README.md) - Dev Container setup
 
 ## Practical Guidance for AI Assistants [⇩](#table-of-contents)
 
