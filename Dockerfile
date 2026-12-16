@@ -296,6 +296,8 @@ RUN apt-get update \
         libunbound8 \
         libzstd1 \
         linux-libc-dev \
+        login.defs \
+        passwd \
     && rm -rf /var/lib/apt/lists/*
 
 RUN chmod 777 -R /home/dev /tmp \
@@ -320,6 +322,8 @@ RUN apt-get update \
         libunbound8 \
         libzstd1 \
         linux-libc-dev \
+        login.defs \
+        passwd \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --exclude=./docker/* . /app
