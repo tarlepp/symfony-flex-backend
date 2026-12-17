@@ -127,15 +127,15 @@ replacement for their actual event filters and conditions:
    preserve existing source and base checks for runs that wait.
 
    Core CI, Dependency Review and CodeQL handle PR opens, new commits, reopens,
-   ready-for-review and conversion-to-draft events, not `edited` events;
-   title/body edits must not create duplicate skipped checks. Draft PRs skip
-   substantive checks but both required jobs fail explicitly, since GitHub
-   accepts skipped required jobs as successful. Ready PRs must run fresh checks.
-   Keep the final job named `Validate CI result`. After a PR base change,
-   require a new commit or close/reopen event to validate against the new base
-   before merging; rerunning an old run reuses its original event. Path filters
-   or job renames can affect required checks; confirm repository rules when
-   relevant rather than assuming they are defined in YAML.
+   edits, ready-for-review and conversion-to-draft events. All edits, including
+   title and body changes, run normal validation and can cancel previous runs.
+   Draft PRs skip substantive checks but both required jobs fail explicitly,
+   since GitHub accepts skipped required jobs as successful. Ready PRs must run
+   fresh checks. Keep the final job named `Validate CI result`. After a PR base
+   change, wait for new required checks against that base before merging;
+   rerunning an old run reuses its original event. Path filters or job renames
+   can affect required checks; confirm repository rules when relevant rather
+   than assuming they are defined in YAML.
 3. Maintain the job dependency graph. In `main.yml`, `ci-summary` runs with
    `!cancelled()` and explicitly requires successful prerequisite results
    (skipped only for non-periodic jobs on `schedule` or explicit successful
