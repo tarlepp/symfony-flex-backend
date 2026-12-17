@@ -578,176 +578,19 @@ details.
 
 <a id="makefile"></a>
 
-Symfony Flex comes with `Makefile` configuration so that you can easily run some
-generic commands via `make` command. Below is a list of currently supported
-(main commands) make commands, note that you can get this same list with just
-running `make` command. This is a command inventory, not a runnable shell block.
-Use the host-only classification above; other project targets run inside PHP,
-either directly or through automatic host forwarding:
+The current command inventory is generated from target metadata. From the
+repository root, run:
 
-```text
-bash                        # Get bash inside PHP container
-application-info            # Display Symfony application information
-cache-clear                 # Clear the application cache
-cache-warmup                # Clear and warm up the application cache
-check-dependencies-latest   # Check vendor dependencies for latest updates
-check-dependencies-minor    # Check vendor dependencies for minor updates
-check-dependencies-patch    # Check vendor dependencies for patch updates
-check-licenses              # Check vendor licenses
-check-security              # Check installed dependencies for known vulnerabilities
-pre-pr-checks               # [OVERWRITE] Run checks selected for the PR commit
-                            # range; may overwrite reports and image tags (host only)
-pre-pr-checks-all           # [OVERWRITE] Run all local core PR checks; may
-                            # overwrite reports; builds images overwriting local pre-PR tags
-check-action-updates        # Check pinned GitHub Actions and available updates
-show-action-pins            # Print current Action and workflow-tool pins as Markdown offline
-show-workflow-tool-pins     # Print validated workflow-tool pins as TSV (TOOL_PINS_FILE=manifest)
-check-workflow-tool-updates # Check workflow tools only; fail on updates or lookup errors
-check-action-updates-strict # Check Actions and workflow tools; fail on updates or lookup errors
-check-skills                # Validate skills and Markdown links inside Docker
-check-requirements          # Check application runtime requirements
-ci-start                    # Start development command container (CI host)
-ci-stop                     # Stop and remove CI containers and networks;
-                            # retain named volumes (CI host)
-clear                       # Remove application and tool dependencies
-clear-tools                 # Remove tool dependencies
-composer-normalize          # Normalize composer.json
-composer-require-checker    # Check declared Composer dependencies against code
-composer-unused             # Find unused Composer packages
-composer-validate           # Validate composer.json
-recipe-update               # [OVERWRITE] Select one recipe (optional RECIPE=vendor/package)
-configuration               # Display the current application configuration
-configure-ci                # [OVERWRITE] Configure application and JWT keys
-                            # (GitHub Actions only)
-daemon                      # Start development in background; may install
-                            # dependencies, replace JWT keys and run migrations
-daemon-build                # Build and start development in background; may
-                            # install dependencies, replace JWT keys and run migrations
-daemon-prod                 # Build and start local production in background;
-                            # may replace JWT keys and run migrations
-docker-build-multi-platform # Build and push multi-platform image (asks
-                            # PLATFORMS, DOCKERFILE, TARGET, TAG, BUILDER)
-docker-build-platform       # Build image for single platform (asks
-                            # PLATFORM, DOCKERFILE, TARGET, TAG)
-docker-build-pre-pr-development # OVERWRITE: build and load the pre-PR
-                                # development image
-docker-build-pre-pr-production  # OVERWRITE: build and load the pre-PR
-                                # production image, without production cache
-docker-builder-platforms    # Show platforms supported by current buildx
-                            # builder
-docker-image-check-updates  # Report newer stable Docker Hub image versions
-                            # (optional IMAGE; otherwise external Dockerfile images)
-docker-image-check-updates-advisory # Report updates as warnings; errors still fail (IMAGE optional)
-docker-check-php-minor      # Check next PHP minor with a temporary development image
-docker-image-digest         # Show multi-platform index digest for image
-                            # (asks IMAGE)
-docker-image-verify-pins    # Verify external FROM and COPY image pins are
-                            # multi-platform and match their tags
-docker-image-update-pins    # OVERWRITE: apply same-major minor/patch updates
-                            # and refresh existing Dockerfile digest pins
-docker-kill-containers      # Kill running Docker containers across the host,
-                            # including other projects
-docker-prune                # Kill running containers across the host and prune
-                            # unused Docker resources, including eligible volumes
-                            # (data loss)
-docker-remove-containers    # Remove Docker containers across the host,
-                            # including other projects
-docker-remove-images        # Remove Docker images across the host,
-                            # including other projects
-docker-setup-qemu           # Install QEMU emulators for cross-platform
-                            # builds (asks PLATFORMS)
-ecs-fix                     # Fix PHP coding style with ECS
-ecs                         # Check PHP coding style with ECS
-fish                        # Get fish inside PHP container
-generate-jwt-keys           # Generate JWT authentication keys
-generate-ssl-cert           # Generate self-signed SSL certificates in the PHP container
-infection                   # [DESTRUCTIVE] Run Infection mutation tests;
-                            # clear test cache and overwrite reports in build/infection
-install-tools               # Install Composer tool dependencies
-install                     # Install project Composer dependencies
-lint-configuration          # Validate the configured application JSON
-lint-markdown               # Lint Markdown files
-lint-python                 # Lint Python files with Ruff
-lint-workflows              # Validate GitHub workflows, shell, and action metadata
-lint-compose                # Validate Compose variants and Dev Container JSON (CI PHP required)
-ci-diagnostics              # Inspect bounded CI PHP state without logs or environment
-check-composer-cache        # Check configured cache path and write access (COMPOSER_CACHE_DIR required)
-lint-composite-action-shell # Check one action's shell (ACTION_FILE and SHELLCHECK required)
-lint-yaml                   # Lint config YAML files
-local-configuration         # [OVERWRITE] Overwrite .env.local and
-                            # secrets/application.local.json from templates
-logs                        # Follow PHP, nginx and MariaDB container logs
-phpcs                       # Check PHP coding standards with PHP CodeSniffer
-phpinsights                 # Analyze PHP code quality with PHP Insights
-phplint                     # Lint PHP files with PHPLint
-phploc                      # [OVERWRITE] Generate a PHPLOC JSON report
-phpmetrics                  # [OVERWRITE] Generate a PhpMetrics HTML report;
-                            # if build/logs/junit.xml is missing, run tests
-                            # that clear build/logs and test cache
-php-parallel-lint           # Lint PHP files with `php-parallel-lint`
-phpstan-github              # [DESTRUCTIVE] Analyze PHP with PHPStan using GitHub
-                            # output; clear application cache
-phpstan                     # [DESTRUCTIVE] Analyze PHP code with PHPStan;
-                            # clear application cache
-prepare-sonar-reports       # Prepare relative report paths for host-side Sonar
-project-stats               # Display project statistics
-psalm                       # [DESTRUCTIVE] Analyze PHP code with Psalm;
-                            # clear application cache and overwrite build/psalm.json
-psalm-github                # [DESTRUCTIVE] Analyze PHP with Psalm using GitHub
-                            # output and Shepherd; clear application cache and
-                            # overwrite build/psalm.json
-psalm-shepherd              # [DESTRUCTIVE] Analyze PHP with Psalm and submit to
-                            # Shepherd; clear application cache and overwrite
-                            # build/psalm.json
-report-coveralls            # Upload coverage to Coveralls
-validate-junit-report       # Validate existing JUnit input for PhpMetrics
-verify-test-reports         # Verify existing XML and HTML test reports
-test-report-summary         # Print existing PHPUnit totals and coverage as Markdown
-run-tests-phpdbg            # [DESTRUCTIVE] Run PHPUnit tests with phpdbg;
-                            # clear build/logs and test cache
-run-tests-php               # [DESTRUCTIVE] Run PHPUnit tests with PHP;
-                            # clear build/logs and test cache
-run-tests                   # [DESTRUCTIVE] Run PHPUnit tests with phpdbg if
-                            # available; clear build/logs and test cache
-start                       # Start and attach to development; may install
-                            # dependencies, replace JWT keys and run migrations
-start-build                 # Build, start and attach to development; may install
-                            # dependencies, replace JWT keys and run migrations
-start-prod                  # Build, start and attach to local production;
-                            # may replace JWT keys and run migrations
-stop                        # Stop and remove application containers and
-                            # networks; retain named volumes
-test-make-routing           # Test local and CI Make command forwarding
-test-docker-images          # Test Docker helpers offline with mocks (live pins:
-                            # docker-image-verify-pins)
-test-workflow-tool-updates   # Test Action and workflow-tool update discovery offline
-test-command-output-core    # Test shared command output and streaming offline
-test-make-launcher           # Test Make launcher and shell integration offline
-test-make-check-output       # Test Make check command output offline
-test-make-quality-output     # Test Make quality and maintenance command output offline
-test-make-lifecycle-output   # Test Make lifecycle and Docker entrypoint output offline
-test-make-information-output # Test Make help, information and report output offline
-test-pre-pr-checks           # Test pre-PR check selection and routing offline
-test-check-outcomes          # Test informational and blocking checker outcomes offline
-test-workflow-output         # Test workflow validator output and caching offline
-test-composer-updates        # Test Composer update automation offline
-test-composite-action-shell  # Test composite action shell validation (SHELLCHECK=executable)
-test-ci-gates               # Test CI gate decisions and summaries offline
-test-analyzer-workflow      # Test analyzer job wiring, gates and reports offline
-test-composer-cache         # Test Composer cache path and writability checks offline
-test-ci-workflow-steps      # Test core CI workflow callers offline
-test-standalone-workflow-steps # Test standalone workflow callers offline
-test-docker-image-workflow  # Test Docker image maintenance workflow offline
-test-cve-remediation        # Test CVE remediation boundaries offline
-tool-versions               # Display installed runtimes and development tool versions
-tool-versions-production    # Inspect running production Compose PHP runtime
-tool-versions-stack-production # Inspect Docker and production Compose service versions
-typecheck-python            # Check Python types with Pyright
-update                      # Update Composer dependencies
-update-tools                # Update Composer tool dependencies
-sync-composer-php           # [OVERWRITE] Synchronize PHP patch manifests/locks;
-                            # OLD_DOCKERFILE requires a readable container path
+```bash
+make help
 ```
+
+Help groups commands by purpose, identifies host-only targets with `[HOST]`, and
+marks commands that overwrite files or remove resources. Filter with a group,
+for example `make help GROUP=quality`, or use the compact layout with
+`make help HELP_COMPACT=1`. See above for supported groups and execution
+contexts. Generated help is the source of truth for available Make targets;
+avoid duplicating a static target list here.
 
 `check-skills`, `lint-workflows`, `check-requirements`, `test-make-routing`, and
 `docker-image-verify-pins` show blue `[RUN]` status messages followed by green
