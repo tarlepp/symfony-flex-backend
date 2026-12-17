@@ -192,7 +192,7 @@ classify_path() {
         scripts/checks/lint-workflows.sh|scripts/tests/run-workflow-tests.py|\
         scripts/checks/workflow-validator-pins.py|scripts/checks/workflow-validators.json|\
         scripts/checks/download-workflow-validator.sh|\
-        scripts/checks/check-composite-action-shell.py|\
+        scripts/checks/check-composite-action-shell.py|scripts/checks/check-workflow-concurrency.py|\
         scripts/ci/ci-prerequisite-gate.sh|scripts/ci/ci-result-gate.sh|\
         scripts/ci/ci-gate-common.sh|scripts/ci/ci-workflow-overview.sh|\
         scripts/ci/ci-job-overview.sh|scripts/ci/ci-block-draft.sh|\

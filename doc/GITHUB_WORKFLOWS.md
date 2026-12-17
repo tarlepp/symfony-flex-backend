@@ -516,9 +516,14 @@ failure remains blocking.
 Core CI cancels older runs in the same workflow/ref concurrency group. Schedules
 have a separate `-schedule` group and cannot cancel ordinary validation on the
 same ref. PR edits do not create runs or cancel validation. CodeQL has its own
-workflow/ref cancellation group. Docker image maintenance serializes runs per
-selected branch without cancelling an active update. The other workflows do not
-declare concurrency groups.
+workflow/ref cancellation group. Docker image, Composer and CVE maintenance
+serialize runs per selected branch without cancelling an active update. Each
+allows up to 100 pending runs; further arrivals are cancelled when the queue is
+full. Irrelevant `workflow_run` events also occupy the queue until their job
+conditions are evaluated. Waiting runs retain their original event and must
+still pass the existing source and base checks. Action and recipe maintenance
+also serialize runs per selected branch, using GitHub's default single pending
+slot, where a newer pending run replaces the previous one.
 
 ## Containers and test setup [ᐞ](#table-of-contents)
 
