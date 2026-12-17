@@ -1325,6 +1325,16 @@ extra mounts or environment forwarding are needed. Unlike `var/`, `build/` is no
 hidden by the PHP container's tmpfs. Warm local `make lint-workflows` runs reuse
 the same verified files.
 
+The pinned actionlint does not yet support GitHub's concurrency `queue` key
+([upstream pull request](https://github.com/rhysd/actionlint/pull/654)). Before
+actionlint runs, `scripts/checks/check-workflow-concurrency.py` checks queue
+values at workflow and job scope, rejects duplicate mapping keys, and requires
+`cancel-in-progress` to be absent or `false` with `queue: max`. Other queue
+expressions are not supported by this compatibility check. Actionlint ignores
+only its exact unsupported-key diagnostic and still checks the remaining
+workflow syntax and expressions. Remove this compatibility layer when a released
+actionlint supports the key.
+
 After metadata validation, `scripts/checks/check-composite-action-shell.py`
 parses all local composite actions with PyYAML and sends each Bash/sh `run` body
 to the same pinned ShellCheck. Diagnostics identify the action and step; scripts

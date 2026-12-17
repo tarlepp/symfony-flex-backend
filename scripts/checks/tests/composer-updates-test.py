@@ -43,6 +43,20 @@ WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/composer-updates.yml").read
 
 
 class ComposerUpdatesTest(unittest.TestCase):
+    def test_maintenance_workflows_queue_recovery_without_replacing_pending_runs(self):
+        for name in ("docker-image-updates", "composer-updates", "cve-remediation"):
+            with self.subTest(workflow=name):
+                workflow = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
+
+                self.assertEqual(workflow["concurrency"], {
+                    "group": (
+                        f"{name}-${{{{ github.event_name == 'workflow_run' "
+                        "&& github.event.repository.default_branch || github.ref_name }}"
+                    ),
+                    "cancel-in-progress": False,
+                    "queue": "max",
+                })
+
     def test_ci_failure_recovery_is_scoped_to_trusted_generated_prs(self):
         recovery = WORKFLOW["jobs"]["recovery"]
         update = WORKFLOW["jobs"]["update"]

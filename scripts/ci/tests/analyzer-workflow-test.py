@@ -2719,6 +2719,7 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/ci/ci-validate-compose.sh": {"compose", "workflows"},
             "scripts/ci/ci-failure-diagnostics.sh": {"workflows"},
             "scripts/checks/check-composite-action-shell.py": {"workflows", "tooling"},
+            "scripts/checks/check-workflow-concurrency.py": {"workflows", "tooling"},
             "scripts/checks/tests/composite-action-shell-test.py": {"workflows"},
             "scripts/ci/ci-prerequisite-gate.sh": {"workflows", "tooling"},
             "scripts/ci/ci-result-gate.sh": {"workflows", "tooling"},
