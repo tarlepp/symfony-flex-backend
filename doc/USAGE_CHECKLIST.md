@@ -29,10 +29,9 @@ have started to use this template.
         `version`, `license`, `authors`, `support.issues` and
         `extra.projectTitle`
 * [ ] Application configuration / setup
-  * [ ] [.env](../.env) Change `APP_SECRET` value with new one, you can use eg.
-        [this](http://nux.net/secret) tool for that. Also remember to change that
-        `APP_SECRET` value in [.env.test](../.env.test) and in [.env.gh-actions](../.env.gh-actions)
-        files.
+  * [ ] [.env](../.env) Generate a new `APP_SECRET` locally with a cryptographically
+        secure random-number generator. Do not use a web-based secret generator.
+        Also change `APP_SECRET` in [.env.test](../.env.test) and [.env.gh-actions](../.env.gh-actions).
   * [ ] [application.json](../secrets/application.json) Change file contents to
         match your application configuration - specially you need to generate
         new `JWT_PASSPHRASE` value. Also remember to do those changes to
