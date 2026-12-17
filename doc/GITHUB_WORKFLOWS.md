@@ -26,6 +26,7 @@ application or publishes application images.
       * [Gates and cancellation](#gates-and-cancellation)
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
+      * [Overlapping dependency updates](#overlapping-dependency-updates)
       * [CVE remediation](#manual-cve-remediation)
       * [Composer package updates](#composer-package-updates)
       * [Symfony recipe updates](#symfony-recipe-updates)
@@ -863,6 +864,50 @@ image checks, workflow validation and tooling checks. Registry/checker errors,
 invalid pins and helper regression failures still fail. Pin verification and
 vulnerability enforcement remain blocking. See [Docker image maintenance](DOCKER_MULTI_PLATFORM.md)
 for update procedures.
+
+### Overlapping dependency updates [ᐞ](#table-of-contents)
+
+<a id="overlapping-dependency-updates"></a>
+
+The weekly [Dependabot configuration](../.github/dependabot.yml) and the custom
+maintenance workflows can propose updates to the same dependencies. Both remain
+configured in the repository; their PRs can overlap and run separate CI. They do
+not have identical coverage:
+
+* **GitHub Actions:** Dependabot groups updates for configured workflows. The
+  custom workflow proposes Action SHA pin updates, including major versions and
+  moved tags; workflow-tool updates are advisory. It uses the repository's
+  Action update checker and PR preparation scripts to resolve candidates and
+  update pins.
+* **Composer:** Dependabot groups root production dependencies and each
+  configured tool project. The custom workflow proposes compatible non-major
+  application and tool updates and tracks major candidates in an issue. Its
+  repository maintenance scripts discover, resolve and validate the changes
+  before preparing the PR.
+* **Docker:** Dependabot groups production image updates in the configured
+  directories. The custom workflow updates supported Dockerfile pins within the
+  current major, with PHP patch-only, and separately checks PHP minor readiness.
+  The repository's `scripts/docker/docker-images.sh` resolves multi-platform
+  index digests, preserves existing runnable platforms, and verifies that the
+  resulting pins match their tags. Separate scripts synchronize the CI MariaDB
+  image and Doctrine version. See the [image update coverage and commands](DOCKER_MULTI_PLATFORM.md#automatic-update-coverage)
+  for supported references and manual verification.
+
+When proposals overlap, compare their target branches, dependency versions and
+changed files before choosing which PR to review. A grouped PR may contain
+additional changes that another proposal does not cover. Review release notes,
+compatibility, security implications and required CI for the selected changes;
+do not assume that one passing PR validates another. In particular, check image
+tag and digest parity and multi-platform coverage for either source; the custom
+workflow's checks do not automatically validate a separate Dependabot PR. After
+merging, check remaining proposals against the updated base and close or refresh
+redundant PRs only after confirming that no distinct updates would be lost.
+
+Dependabot security alerts and security-update PRs depend on repository settings
+and ecosystem support. They are separate from scheduled version-update PRs and
+from the bounded [CVE remediation workflow](#manual-cve-remediation). Check the
+repository's security settings and alerts rather than assuming either mechanism
+covers every vulnerability.
 
 ### CVE remediation [ᐞ](#table-of-contents)
 

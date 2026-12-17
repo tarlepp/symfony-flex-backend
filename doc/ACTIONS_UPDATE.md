@@ -254,17 +254,19 @@ grep -r "v6.0.3" .github/workflows/
 
 <a id="method-1-dependabot-notifications"></a>
 
-Dependabot can suggest action updates, but you still need to verify and update
-the SHA manually.
-
-Dependabot updates version tags in references. It does not select and verify the
-new commit SHA for you.
+Dependabot can propose Action updates alongside the custom update workflow. The
+proposals can overlap, but their coverage may differ. Verify every proposed SHA
+against the intended upstream release before merging, whether the proposal
+already changes the SHA or needs a manual update.
 
 Typical flow:
 
-1. Review the Dependabot PR suggestion.
-2. Fetch the SHA for that version.
-3. Update the SHA in workflow files.
+1. Compare the Dependabot proposal with any custom update PR.
+2. Review release notes and verify the SHA for the proposed version.
+3. Keep the workflow references and version comments consistent, and check CI.
+
+See [overlapping dependency updates](GITHUB_WORKFLOWS.md#overlapping-dependency-updates)
+for the Composer and Docker workflows and how to handle redundant proposals.
 
 ### Method 2: Automated check script (recommended) [ᐞ](#table-of-contents)
 
