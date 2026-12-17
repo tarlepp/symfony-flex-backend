@@ -87,8 +87,8 @@ For pull requests, start with the **Checks** tab:
   checks. The first summarizes core CI; the second is a separate workflow.
 * If the aggregate gate fails, inspect the failed upstream job, not just the
   aggregate's final `test` command.
-* Markdown-only PRs intentionally skip application tests and image builds.
-  Editing only a PR title or body does not repeat core validation.
+* Markdown-only PRs intentionally skip application tests and image builds. A PR
+  title or body edit repeats the selected validation.
 * A green PR does not imply the daily image scan or external uploads ran. The
   scan has separate triggers; uploads require tokens, and Markdown-only PRs skip
   reporting. Eligible reporting is enforced by the core gate.
@@ -130,16 +130,17 @@ cross-workflow dependency on core CI.
 [composer-updates]: ../.github/workflows/composer-updates.yml
 [symfony-recipe-updates]: ../.github/workflows/symfony-recipe-updates.yml
 
-Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new commits),
-`reopened`, `ready_for_review` and `converted_to_draft` events. Drafts skip
-substantive checks, but both required jobs run briefly and fail deliberately to
-prevent skipped checks from satisfying branch protection. Marking a PR ready
-triggers fresh validation; conversion to draft cancels superseded runs within
-each workflow's concurrency group. Runs triggered before the updated workflow
-reaches the PR's base may still use the old behavior. These workflows do not run
-on title, body or base edits, avoiding duplicate checks for unchanged commits.
-Both core CI and Dependency Review handle `merge_group: checks_requested` for
-merge-queue validation. Scorecard also handles `branch_protection_rule` events.
+Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new
+commits), `reopened`, `edited`, `ready_for_review` and `converted_to_draft`
+events. Title, body and base changes all trigger `edited`, so even metadata-only
+edits repeat selected checks. Drafts skip substantive checks, but both required
+jobs run briefly and fail deliberately to prevent skipped checks from satisfying
+branch protection. Marking a PR ready triggers fresh validation; conversion to
+draft cancels superseded runs within each workflow's concurrency group. Runs
+triggered before the updated workflow reaches the PR's base may still use the
+old behavior. Both core CI and Dependency Review handle
+`merge_group: checks_requested` for merge-queue validation. Scorecard also
+handles `branch_protection_rule` events.
 
 Draft status alone does not disable GitHub Actions, and there is no documented
 repository-wide draft-PR switch. This behavior is configured in the workflows;
@@ -275,11 +276,10 @@ validation event; separate security workflows keep their own policies. Daily
 dependency-security and image-update checks remain enabled even without file
 changes.
 
-PR edits do not create a CI run; existing validation remains authoritative for
-an unchanged base and head. After changing a PR's base branch, push a new commit
-or close and reopen the PR to validate against the new base before merging.
-Rerunning an old run reuses its original event and is not a substitute for
-validation against a changed base.
+PR edits trigger fresh validation, including edits that change the base. Wait
+for the new required checks against the updated base before merging. Rerunning
+an old run reuses its original event and is not a substitute for validation
+against a changed base. The updated workflow must be present on the PR's base.
 
 ### Job dependency graph [ᐞ](#table-of-contents)
 
@@ -515,7 +515,7 @@ failure remains blocking.
 
 Core CI cancels older runs in the same workflow/ref concurrency group. Schedules
 have a separate `-schedule` group and cannot cancel ordinary validation on the
-same ref. PR edits do not create runs or cancel validation. CodeQL has its own
+same ref. PR edits create runs and can cancel older validation. CodeQL has its own
 workflow/ref cancellation group. Docker image, Composer and CVE maintenance
 serialize runs per selected branch without cancelling an active update. Each
 allows up to 100 pending runs; further arrivals are cancelled when the queue is
@@ -1293,8 +1293,8 @@ surfaces; a skipped or cancelled job may not publish a summary.
 
 For an unexpected skip, open `Detect changed files` and inspect the
 `CI validation preview` in its log or summary. On schedules the detection job
-itself is intentionally skipped. PR edits do not trigger CI. Retitling a PR never
-repairs a failed validation.
+itself is intentionally skipped. PR edits trigger fresh checks, but retitling a
+PR does not fix a validation failure.
 
 To retry a transient failure, open the run under **Actions** and use **Re-run
 failed jobs**. If the failure is reproducible, fix its cause and push the

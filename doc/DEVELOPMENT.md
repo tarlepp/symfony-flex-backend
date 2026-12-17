@@ -342,12 +342,11 @@ separate `dependency-review` check. The [GitHub workflow guide](GITHUB_WORKFLOWS
 explains events, job dependencies, reports and troubleshooting with execution
 graphs. [REQUIRED_CHECKS.md](REQUIRED_CHECKS.md) covers branch protection.
 
-PR edits do not trigger core CI, so changing a title or body does not create
-duplicate skipped checks or cancel validation. Existing validation remains
-authoritative for an unchanged base and head. After changing a PR's base branch,
-push a new commit or close and reopen the PR to validate against the new base
-before merging. Rerunning an old run reuses its original event rather than the
-new base. Other workflows keep their own event filters.
+PR edits trigger core CI, Dependency Review and CodeQL, including title, body
+and base changes. Even metadata-only edits repeat the selected checks and can
+cancel older runs. After retargeting a PR, wait for the new required checks on
+the updated base before merging. Rerunning an old run reuses its original event
+rather than the new base. Other workflows keep their own event filters.
 
 PRs, pushes and merge groups select checks using the [CI selection table](GITHUB_WORKFLOWS.md#choosing-the-validation-path).
 Markdown-only changes run documentation checks and Gitleaks; analyzer-only
@@ -374,9 +373,8 @@ returning nonzero for either updates or failed checks.
 CI concurrency is scoped to the workflow and Git ref, with a `-schedule` suffix
 only for scheduled runs. Pushes and manual runs on `master` cannot cancel daily
 checks, nor can daily checks cancel them. New runs still cancel older runs in
-their own group, including superseded PR runs and overlapping schedules. Other
-validation events keep their existing shared groups; PR edits do not create
-runs.
+their own group, including superseded PR runs and overlapping schedules. PR
+edits also create runs in the same group and can cancel earlier validation.
 
 PHPUnit and Docker builds start after successful change detection, in parallel
 with lint, security and analyzer jobs. They no longer wait for
