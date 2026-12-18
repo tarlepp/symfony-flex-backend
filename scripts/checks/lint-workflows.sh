@@ -125,10 +125,16 @@ fi
 printf '\n' >&2
 OUTPUT_STATUS_INDENT='' output_status RUN '3/5 - Validate workflows'
 
+output_run "Validate workflow concurrency queues" \
+    python3 scripts/checks/check-workflow-concurrency.py "${workflows[@]}"
+
+# actionlint does not yet support GitHub's queue key: rhysd/actionlint#654.
 output_run "Workflow syntax and embedded shell (${#workflows[@]} files)" \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/output/native-output.py --indent \
-    "$tools/actionlint" -shellcheck "$tools/shellcheck" "${workflows[@]}"
+    "$tools/actionlint" -shellcheck "$tools/shellcheck" \
+    -ignore '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$' \
+    "${workflows[@]}"
 
 # Offline mode skips audits that need the GitHub API, so no token is needed.
 output_run 'Workflow and action security audit (zizmor)' \

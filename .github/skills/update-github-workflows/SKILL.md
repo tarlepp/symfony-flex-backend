@@ -120,6 +120,12 @@ replacement for their actual event filters and conditions:
    expressions, and concurrency groups/cancellation. Do not assume the default
    branch is named `main`. Consider same-repository PRs, fork PRs, pushes, and
    non-PR events explicitly; not every event supplies a pull-request payload.
+
+   Docker, Composer and CVE maintenance use bounded `queue: max` concurrency per
+   branch so later completion events do not replace pending recoveries. Queues
+   hold at most 100 pending runs, including ineligible completion events;
+   preserve existing source and base checks for runs that wait.
+
    Core CI, Dependency Review and CodeQL handle PR opens, new commits, reopens,
    ready-for-review and conversion-to-draft events, not `edited` events;
    title/body edits must not create duplicate skipped checks. Draft PRs skip

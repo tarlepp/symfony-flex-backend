@@ -73,6 +73,7 @@ class WorkflowOutputTest(unittest.TestCase):
 
         for name in (
             "checks/lint-workflows.sh",
+            "checks/check-workflow-concurrency.py",
             "checks/check-composite-action-shell.py",
             "checks/download-workflow-validator.sh",
             "checks/workflow-validator-pins.py",
@@ -235,6 +236,44 @@ esac
 
         return result, calls.read_text() if calls.exists() else ""
 
+    def test_invalid_queue_fails_workflow_validation(self):
+        workflow = self.root / ".github/workflows/composer-updates.yml"
+        workflow.write_text(workflow.read_text().replace("  queue: max\n", "  queue: invalid\n"))
+
+        result, calls = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid concurrency queue", result.stderr)
+        self.assertNotIn("actionlint -shellcheck", calls)
+
+    def test_queue_validation_handles_workflow_and_job_declarations(self):
+        workflow = self.root / "fixture.yml"
+        cases = (
+            ("concurrency: group\n", True),
+            ("concurrency:\n  group: a\n  queue: single\n", True),
+            ("concurrency:\n  group: a\n  queue: max\n", True),
+            ("jobs:\n  test:\n    concurrency:\n      group: a\n      queue: max\n"
+             "      cancel-in-progress: false\n", True),
+            ("concurrency:\n  group: a\n  queue: invalid\n", False),
+            ("jobs:\n  test:\n    concurrency:\n      group: a\n      queue: true\n", False),
+            ("jobs:\n  test:\n    concurrency:\n      group: a\n      queue: invalid\n", False),
+            ("concurrency:\n  group: a\n  queue: max\n  cancel-in-progress: true\n", False),
+            ("concurrency:\n  group: a\n  queue: max\n  cancel-in-progress: ${{ true }}\n", False),
+            ("concurrency:\n  group: a\n  queue: max\n  queue: single\n", False),
+            ("concurrency: a\nconcurrency:\n  group: b\n  queue: invalid\n", False),
+            ("concurrency: [\n", False),
+        )
+
+        for contents, valid in cases:
+            with self.subTest(contents=contents):
+                workflow.write_text(contents)
+                result = subprocess.run(
+                    ["python3", "scripts/checks/check-workflow-concurrency.py", str(workflow)],
+                    cwd=self.root, text=True, capture_output=True, check=False,
+                )
+
+                self.assertEqual(result.returncode == 0, valid, result.stderr)
+
     def test_named_stages_keep_warnings_and_native_audit_summary(self):
         result, calls = self.run_script(REAL_GATE_SUITE="1")
 
@@ -242,6 +281,7 @@ esac
 
         for label in (
             "CI gate regressions (offline)",
+            "Validate workflow concurrency queues",
             f"Prepare and verify actionlint {FIXTURE_TAGS['ACTIONLINT']}",
             f"Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}",
             f"Prepare and verify action-validator {FIXTURE_TAGS['VALIDATOR']}",
@@ -268,6 +308,11 @@ esac
         self.assertEqual(calls.count("sha256sum --check --quiet"), 4)
         self.assertIn("zizmor --no-progress --offline --min-severity low", calls)
         self.assertIn("RUST_LOG=warn", calls)
+        self.assertIn(
+            '-ignore ^unexpected key "queue" for "concurrency" section\\. '
+            'expected one of "cancel-in-progress", "group"$',
+            calls,
+        )
 
         script_call = next(line for line in calls.splitlines()
                            if "shellcheck -- scripts/" in line)
