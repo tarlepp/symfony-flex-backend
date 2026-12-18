@@ -528,14 +528,30 @@ failure remains blocking.
 Core CI cancels older runs in the same workflow/ref concurrency group. Schedules
 have a separate `-schedule` group and cannot cancel ordinary validation on the
 same ref. PR edits create runs and can cancel older validation. CodeQL has its own
-workflow/ref cancellation group. Docker image, Composer and CVE maintenance
-serialize runs per selected branch without cancelling an active update. Each
-allows up to 100 pending runs; further arrivals are cancelled when the queue is
-full. Irrelevant `workflow_run` events also occupy the queue until their job
-conditions are evaluated. Waiting runs retain their original event and must
-still pass the existing source and base checks. Action and recipe maintenance
-also serialize runs per selected branch, using GitHub's default single pending
-slot, where a newer pending run replaces the previous one.
+workflow/ref cancellation group. Docker image, Composer and CVE maintenance use
+separate concurrency groups per selected base branch without cancelling an
+active run. Scheduled and manual runs share the default-branch group with
+`workflow_run` events when they target the default branch. Each group allows up
+to 100 pending runs; further arrivals are cancelled when the queue is full.
+Events can wait in that queue before their job conditions are evaluated,
+including events that later prove ineligible. GitHub processes waiting runs in
+order of entry into the concurrency group, not necessarily event creation or
+dispatch order. Waiting runs retain their original event and must still pass the
+existing source and base checks.
+
+The three maintenance workflows subscribe to completed upstream workflows.
+GitHub creates a `workflow_run` entry before the job-level guards check whether
+the upstream event, result and branch qualify for fallback or recovery. Most
+entries can therefore finish as skipped without performing maintenance. A skipped
+entry is not evidence that recovery succeeded, and a failed entry needs
+inspection of its jobs and source run. In **Actions**, open the maintenance run
+and its triggering upstream run to check their results. Changing the event filters
+to hide skipped entries could also exclude eligible recovery events.
+
+Action and recipe maintenance use separate per-branch groups with GitHub's
+default single pending slot. A newer pending run replaces the previous pending
+run, but does not cancel the active run. For queue limits and ordering, see
+[GitHub's concurrency documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
 
 ## Containers and test setup [ᐞ](#table-of-contents)
 
