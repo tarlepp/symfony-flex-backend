@@ -32,10 +32,12 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 
 1. Confirm the requested target PHP version and scope. Check the current PHP
    requirement and `config.platform.php` in the root `composer.json` and every
-   `tools/*/composer.json`, along with their lockfiles. Ask before changing the
-   minimum supported PHP version, crossing a PHP major/minor line, or widening
-   dependency constraints when the request does not specify the intended
-   compatibility policy.
+   `tools/*/composer.json`, along with their lockfiles and the pinned PHP image.
+   A security advisory can reject the simulated Composer platform even when the
+   image already uses a fixed patch. Distinguish that baseline drift from an
+   image update. Ask before changing the minimum supported PHP version, crossing
+   a PHP major/minor line, or widening dependency constraints when the request
+   does not specify the intended compatibility policy.
 2. Check package and extension compatibility for the target PHP version,
    including root and tool Composer dependencies, Symfony and PHPUnit support,
    required PHP extensions, and project PHP configuration in `Dockerfile`,
@@ -47,14 +49,27 @@ Follow the [shared skill guidance](../shared-guidance.md), including
      `config.platform.php` values to the approved baseline.
    * Refresh each affected lockfile with Composer in the development container.
      Do not hand-edit lockfiles or use a broad dependency update unless required
-     and approved.
+     and approved. Preserve solver metadata such as `prefer-stable`, as well as
+     locked package versions and source/dist references. When regenerating locks,
+     inspect the resulting metadata against the original; use Composer's
+     `--prefer-stable` when needed to preserve an existing stable preference.
+   * When changing the image for a same-minor patch, inspect
+     `scripts/sync-composer-php.sh` and use the existing `make sync-composer-php`
+     entry point with a readable previous Dockerfile inside the container. The
+     script can leave partial changes on failure and checks package versions and
+     references, not all solver metadata. Review the complete diff. If the image
+     tag is unchanged, the script validates the baseline and fails on drift; it
+     does not repair the manifests. Resolve approved drift with scoped Composer
+     commands instead of supplying a fabricated previous image version.
    * Preserve the different purposes of version fields: `require.php` defines
      the supported constraint, `config.platform.php` simulates the Composer
      platform, and the PHP image uses a concrete patch tag shared by local
      development and CI.
-   * Update the PHP base image tag and digest in `Dockerfile`, following
+   * If the approved runtime target differs from the pinned image, update the
+     PHP base image tag and digest in `Dockerfile`, following
      [update-docker-images](../update-docker-images/SKILL.md) for multi-platform
-     digest resolution and pin verification.
+     digest resolution and pin verification. Do not refresh an already matching
+     image solely to repair Composer baseline drift.
    * Review `.github/actions/php-bootstrap/action.yml` and
      `docker/ci-compose.yaml`. CI uses the Compose development image rather than
      selecting a separate runner PHP version; keep that shared runtime.
@@ -78,9 +93,21 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 * Run `make composer-validate` for the root Composer manifest and
   `composer validate --no-check-version` in every changed tool manifest
   directory. Confirm each lockfile is consistent with its manifest.
-* Run `make check-security` when Composer dependencies change, plus relevant
-  static-analysis and application test checks. Use `make run-tests-php` to
-  reproduce CI's application test runner.
+* Run `make check-security` when Composer dependencies or the simulated PHP
+  platform change, plus relevant static-analysis and application test checks.
+  Distinguish a passing advisory constraint check from an optional installed
+  dependency scanner that was skipped. Check affected tool lockfiles separately
+  when the selected security check does not cover them. Use `make run-tests-php`
+  to reproduce CI's application test runner.
+* When the image is unchanged, run the synchronization guard against the current
+  Dockerfile to verify all Composer baselines and lockfiles. Report any drift
+  rather than treating the guard as an automatic repair. From the repository
+  root on the Docker host with the PHP development service running:
+
+  ```bash
+  make sync-composer-php OLD_DOCKERFILE=/app/Dockerfile
+  ```
+
 * When the PHP base image changes, run `make docker-image-verify-pins`, validate
   affected Compose files with `docker compose config --quiet`, and build both
   PHP `development` and `production` targets. Follow [update-docker-images](../update-docker-images/SKILL.md)

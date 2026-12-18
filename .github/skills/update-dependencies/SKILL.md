@@ -53,6 +53,11 @@ necessary dependencies; do not upgrade unrelated tools first. If both tool and
 application changes are required, preserve their separate-commit rule and obtain
 commit approval before proceeding past that boundary.
 
+For a coordinated PHP baseline change, follow [update-php-runtime](../update-php-runtime/SKILL.md)
+instead of splitting the root and tool platform definitions into inconsistent
+intermediate commits. This exception does not combine unrelated tool and
+application package upgrades.
+
 Standalone Symfony Flex recipe updates are configuration/scaffolding updates,
 not Composer package upgrades; this tool-first ordering does not apply to them.
 Follow [update-symfony-recipes](../update-symfony-recipes/SKILL.md) without upgrading

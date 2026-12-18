@@ -46,6 +46,7 @@ Trace the package to its owning input:
 | --- | --- | --- |
 | Application Composer package | Root manifests/locks, installed metadata, `symfony.lock`, `scripts/checks/check-security.sh` | [update-dependencies](../update-dependencies/SKILL.md) |
 | Composer tool package | Affected `tools/*/composer.json` and lock, bin-plugin forwarding | [update-dependencies](../update-dependencies/SKILL.md) |
+| Composer PHP platform rejected by advisory | Root and tool PHP requirements and platform overrides, lockfiles, pinned PHP image | [update-php-runtime](../update-php-runtime/SKILL.md) |
 | Standalone workflow validator | `scripts/checks/workflow-validators.json`, release commit and both platform asset checksums | [update-github-actions](../update-github-actions/SKILL.md) |
 | OS package or bundled library | Pinned upstream, Docker stages, package sources, effective image contents | [update-docker-environment](../update-docker-environment/SKILL.md), [update-docker-images](../update-docker-images/SKILL.md) |
 | Node/Python developer dependency | Docker toolchain install, `requirements.txt`, nested installed metadata | [update-docker-environment](../update-docker-environment/SKILL.md) |
