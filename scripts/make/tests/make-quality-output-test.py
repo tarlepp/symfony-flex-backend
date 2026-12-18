@@ -286,6 +286,26 @@ done
 
         return result, calls.read_text()
 
+    def assert_final_success_suffix(self, stderr, label):
+        expected_suffix = f"\n[OK] {label}\n"
+        self.assertTrue(
+            stderr.endswith(expected_suffix),
+            f"Expected stderr to end with {expected_suffix!r}; captured stderr: {stderr!r}",
+        )
+
+    def test_final_success_suffix_failure_reports_escaped_output(self):
+        label = "Lint PHP files parallel (make php-parallel-lint)"
+        stderr = f"[RUN] {label}\n\n[OK] {label}\r\nextra\n"
+        expected_suffix = f"\n[OK] {label}\n"
+
+        self.assert_final_success_suffix(f"[RUN] {label}\n{expected_suffix}", label)
+
+        with self.assertRaises(AssertionError) as failure:
+            self.assert_final_success_suffix(stderr, label)
+
+        self.assertIn(repr(expected_suffix), str(failure.exception))
+        self.assertIn(repr(stderr), str(failure.exception))
+
     def test_every_target_has_one_final_success_after_native_output(self):
         for target in TARGETS:
             with self.subTest(target=target):
@@ -297,7 +317,10 @@ done
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stderr.count(f"[RUN] {make_label}\n"), 1)
+                self.assertEqual(
+                    result.stderr.count(f"[RUN] {make_label}\n"), 1,
+                    f"Captured stderr: {result.stderr!r}",
+                )
 
                 completion = ("Psalm analysis completed; local report: build/psalm.json; Shepherd upload success is not verified"
                               if target in ("psalm-shepherd", "psalm-github") else label)
@@ -306,10 +329,11 @@ done
                     else make_label
                 )
 
-                self.assertEqual(result.stderr.count(f"[OK] {completion_label}\n"), 1)
-                self.assertTrue(
-                    result.stderr.endswith(f"\n[OK] {completion_label}\n")
+                self.assertEqual(
+                    result.stderr.count(f"[OK] {completion_label}\n"), 1,
+                    f"Captured stderr: {result.stderr!r}",
                 )
+                self.assert_final_success_suffix(result.stderr, completion_label)
                 self.assertIn("  native progress\n", result.stdout)
                 self.assertIn("::notice file=src/Example.php", result.stderr)
                 self.assertNotIn("  ::notice file=src/Example.php", result.stderr)
