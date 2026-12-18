@@ -62,6 +62,8 @@ those in the GitHub settings.
 * The required checks match the recommended set below and are both from the
   GitHub Actions app (`app_id` 15368): `Validate CI result` and
   `dependency-review`. The earlier per-job contexts were removed.
+* Strict required status checks are enabled: a PR branch must be up to date with
+  `master` before merging.
 * Everything else is covered through `Validate CI result` or intentionally not
   required: `Detect changed files`, `Validate CI prerequisites`, the lint and
   security jobs, `Validate GitHub workflows`, the `Static analyzers (...)`
@@ -150,10 +152,10 @@ Rules for this set:
   If one is ever needed, allow force pushes and deletion for it, and verify that
   ordinary pushes, rebases, and Dependabot or other automation still work on a
   throwaway branch before relying on it.
-* Do not require branches to be up to date before merging. Pull request CI
-  already runs against the merge result, and strict mode would force a rebase
-  and a full CI run for each child after every parent merge. Revisit this if the
-  merge queue is enabled.
+* Require branches to be up to date before merging into `master`. This ensures
+  required checks cover the current base, but base updates can require another
+  branch update and CI run. CI selects validation categories from the changed
+  paths; it does not necessarily run every job.
 
 ## Stacked pull requests [ᐞ](#table-of-contents)
 
@@ -174,7 +176,8 @@ Rules for this set:
 5. Mark the child ready for review when it is next in line. Wait for fresh
    successful `Validate CI result` and `dependency-review` runs on the rebased
    child and current base before merging it. Do not rely on skipped checks,
-   earlier runs, or the absence of a pending check.
+   earlier runs, or the absence of a pending check. If `master` advances before
+   the merge, rebase and push the child again, then wait for the required checks.
 6. Repeat for the next child, keeping later PRs draft until their turn.
 
 Never merge a child into its parent's branch as a substitute for retargeting.
