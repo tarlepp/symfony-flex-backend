@@ -16,6 +16,7 @@ use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -53,7 +54,7 @@ final class AttachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-root'];
 
         $client = $this->getTestClient();
-        $client->request('POST', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -73,7 +74,7 @@ final class AttachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-root'];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('POST', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -93,7 +94,7 @@ final class AttachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-root'];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('POST', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_POST, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();

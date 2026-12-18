@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -32,7 +33,7 @@ final class UserCreateInvalidUserTest extends WebTestCase
         ];
 
         $client = $this->getTestClient();
-        $client->request('POST', '/v1/user', [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_POST, '/v1/user', [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -56,7 +57,7 @@ final class UserCreateInvalidUserTest extends WebTestCase
         ];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('POST', '/v1/user', [], [], [], JSON::encode($data));
+        $client->request(Request::METHOD_POST, '/v1/user', [], [], [], JSON::encode($data));
 
         $response = $client->getResponse();
         $content = $response->getContent();
