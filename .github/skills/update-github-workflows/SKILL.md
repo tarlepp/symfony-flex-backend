@@ -165,13 +165,14 @@ replacement for their actual event filters and conditions:
    prerequisite, update its `needs` entry and result checks/messages together.
    Development and production image builds have separate scan jobs. Each scan
    depends on its own successful build, so a failed sibling cannot prevent
-   scanning. The final gate checks both builds and both scans independently;
-   failed builds remain blocking and missing archives after successful builds
-   remain scan failures. Check failure, cancellation, and skipped-job paths, not
-   only success. Do not use `continue-on-error` or permissive result checks to
-   make a failure appear green. Reporting upload failures must fail `report` and
-   the required merge gate on eligible events. Only the informational job summary
-   may be non-blocking.
+   scanning. Use static target-specific job names so skipped jobs remain
+   identifiable without matrix expansion. The final gate checks both builds and
+   both scans independently; failed builds remain blocking and missing archives
+   after successful builds remain scan failures. Check failure, cancellation,
+   and skipped-job paths, not only success. Do not use `continue-on-error` or
+   permissive result checks to make a failure appear green. Reporting upload
+   failures must fail `report` and the required merge gate on eligible events.
+   Only the informational job summary may be non-blocking.
 4. Preserve shared setup contracts. Inspect all callers before changing
    `php-bootstrap` defaults or input names. Its boolean-like inputs are strings
    compared with `'true'`; preserve compatible caller values. The test job

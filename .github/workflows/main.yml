@@ -943,7 +943,7 @@ jobs:
         run: bash scripts/make/make.sh ci-stop
 
   docker-build-development:
-    name: Build application Docker image (${{ matrix.target }})
+    name: Build application Docker image (development)
     runs-on: *ubuntu_runner
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docker == 'true' }}
     timeout-minutes: 15
@@ -1007,7 +1007,7 @@ jobs:
         run: bash scripts/ci/ci-job-overview.sh docker-build
 
   docker-build-production:
-    name: Build application Docker image (${{ matrix.target }})
+    name: Build application Docker image (production)
     runs-on: *ubuntu_runner
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docker == 'true' }}
     timeout-minutes: 15
@@ -1019,7 +1019,7 @@ jobs:
     steps: *docker_build_steps
 
   docker-scan-development:
-    name: Scan application Docker image with Trivy (${{ matrix.target }})
+    name: Scan application Docker image with Trivy (development)
     runs-on: *ubuntu_runner
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.docker == 'true' && needs.docker-build-development.result == 'success' }}
     timeout-minutes: 15
@@ -1096,7 +1096,7 @@ jobs:
         run: bash scripts/ci/ci-job-overview.sh docker-scan
 
   docker-scan-production:
-    name: Scan application Docker image with Trivy (${{ matrix.target }})
+    name: Scan application Docker image with Trivy (production)
     runs-on: *ubuntu_runner
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.docker == 'true' && needs.docker-build-production.result == 'success' }}
     timeout-minutes: 15
