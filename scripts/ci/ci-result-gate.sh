@@ -96,8 +96,19 @@ write_summary() {
     queue_summary_row "$(summary_row "Static analyzer matrix" "$STATIC_ANALYZERS" "$php_selection" "PHP validation inputs")" selected "$php_selection" "$STATIC_ANALYZERS"
     queue_summary_row "$(summary_row "Lightweight analyzers" "$LIGHTWEIGHT_ANALYZERS" "$php_selection" "PHP validation inputs")" selected "$php_selection" "$LIGHTWEIGHT_ANALYZERS"
     queue_summary_row "$(summary_row "PHPUnit" "$TEST" "$tests_selection" "application tests")" selected "$tests_selection" "$TEST"
-    queue_summary_row "$(summary_row "Docker builds" "$DOCKER_BUILD" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_BUILD"
-    queue_summary_row "$(summary_row "Trivy image scans" "$DOCKER_SCAN" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_SCAN"
+    queue_summary_row "$(summary_row "Development Docker build" "$DOCKER_BUILD_DEVELOPMENT" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_BUILD_DEVELOPMENT"
+    queue_summary_row "$(summary_row "Production Docker build" "$DOCKER_BUILD_PRODUCTION" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_BUILD_PRODUCTION"
+    if [ "$docker_selection" = true ] && [ "$DOCKER_BUILD_DEVELOPMENT" = failure ] && [ "$DOCKER_SCAN_DEVELOPMENT" = skipped ]; then
+        queue_summary_row "| Development Trivy scan | skipped | The development build did not succeed. |" independent "" ""
+    else
+        queue_summary_row "$(summary_row "Development Trivy scan" "$DOCKER_SCAN_DEVELOPMENT" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_SCAN_DEVELOPMENT"
+    fi
+
+    if [ "$docker_selection" = true ] && [ "$DOCKER_BUILD_PRODUCTION" = failure ] && [ "$DOCKER_SCAN_PRODUCTION" = skipped ]; then
+        queue_summary_row "| Production Trivy scan | skipped | The production build did not succeed. |" independent "" ""
+    else
+        queue_summary_row "$(summary_row "Production Trivy scan" "$DOCKER_SCAN_PRODUCTION" "$docker_selection" "application images")" selected "$docker_selection" "$DOCKER_SCAN_PRODUCTION"
+    fi
 
     if [ "$EVENT_NAME" = "schedule" ]; then
         queue_summary_row "| Project statistics | skipped | Not collected on scheduled runs. |" independent "" ""
@@ -152,8 +163,10 @@ echo "Prerequisite gate result: $CI_SUMMARY"
 echo "Static analyzer matrix result: $STATIC_ANALYZERS"
 echo "Lightweight analyzer result: $LIGHTWEIGHT_ANALYZERS"
 echo "PHPUnit result: $TEST"
-echo "Docker build matrix result: $DOCKER_BUILD"
-echo "Docker scan matrix result: $DOCKER_SCAN"
+echo "Development Docker build result: $DOCKER_BUILD_DEVELOPMENT"
+echo "Production Docker build result: $DOCKER_BUILD_PRODUCTION"
+echo "Development Trivy scan result: $DOCKER_SCAN_DEVELOPMENT"
+echo "Production Trivy scan result: $DOCKER_SCAN_PRODUCTION"
 echo "External reporting result: $REPORT"
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -182,6 +195,8 @@ expect_result "Prerequisite gate" success "$CI_SUMMARY"
 expect_selected "Static analyzer matrix" "$PHP_CHANGED" "$STATIC_ANALYZERS"
 expect_selected "Lightweight analyzers" "$PHP_CHANGED" "$LIGHTWEIGHT_ANALYZERS"
 expect_selected "PHPUnit" "$TESTS_CHANGED" "$TEST"
-expect_selected "Docker builds" "$DOCKER_CHANGED" "$DOCKER_BUILD"
-expect_selected "Trivy image scans" "$DOCKER_CHANGED" "$DOCKER_SCAN"
+expect_selected "Development Docker build" "$DOCKER_CHANGED" "$DOCKER_BUILD_DEVELOPMENT"
+expect_selected "Production Docker build" "$DOCKER_CHANGED" "$DOCKER_BUILD_PRODUCTION"
+expect_selected "Development Trivy scan" "$DOCKER_CHANGED" "$DOCKER_SCAN_DEVELOPMENT"
+expect_selected "Production Trivy scan" "$DOCKER_CHANGED" "$DOCKER_SCAN_PRODUCTION"
 expect_result "External reporting" "$report_expected" "$REPORT"

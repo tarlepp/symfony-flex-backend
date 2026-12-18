@@ -411,7 +411,8 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             self.assertIn("::error::", result.stdout)
 
         for name in ("lint-configuration", "docker-image-verify-pins",
-                     "lightweight-analyzers", "static-analyzers", "test", "docker-build"):
+                     "lightweight-analyzers", "static-analyzers", "test",
+                     "docker-build-development", "docker-build-production"):
             self.assertRegex(job(name), r"    needs:(?: changes\n|\n      - changes\n)")
             self.assertNotIn("always()", job(name).split("    steps:", 1)[0])
 
@@ -456,20 +457,58 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         self.assertIn("${{ job.services.mariadb.ports['3306'] }}", section)
 
     def test_tests_and_builds_start_after_change_detection_only(self):
-        for name, output in (("test", "tests"), ("docker-build", "docker")):
+        for name, output in (("test", "tests"), ("docker-build-development", "docker"),
+                             ("docker-build-production", "docker")):
             section = job(name)
-            needs = re.search(r"^    needs:\n((?:      - .+\n)+)", section, re.MULTILINE)
-
-            assert needs is not None
-
-            self.assertEqual(needs.group(1), "      - changes\n")
+            self.assertEqual(dependencies(name), {"changes"})
             self.assertIn(
                 "    if: ${{ github.event_name != 'schedule' && "
                 f"needs.changes.outputs.{output} == 'true' }}}}\n", section,
             )
 
+    def test_scan_jobs_follow_their_own_build(self):
+        for target in ("development", "production"):
+            scan = job(f"docker-scan-{target}")
+            condition = re.search(r"^    if: \$\{\{ (.+) \}\}$", scan, re.MULTILINE)
+
+            self.assertIsNotNone(condition)
+            assert condition is not None
+            for own, sibling in (("success", "failure"), ("failure", "success"),
+                                 ("success", "success"), ("cancelled", "success")):
+                expression = condition.group(1).replace(
+                    "!cancelled()", "True",
+                ).replace("github.event_name", "'pull_request'").replace(
+                    "needs.changes.result", "'success'",
+                ).replace("needs.changes.outputs.docker", "'true'").replace(
+                    f"needs.docker-build-{target}.result", repr(own),
+                ).replace("&&", "and").replace("||", "or")
+
+                with self.subTest(target=target, own=own, sibling=sibling):
+                    self.assertEqual(eval(expression, {"__builtins__": {}}), own == "success")
+            self.assertEqual(dependencies(f"docker-scan-{target}"),
+                             {"changes", f"docker-build-{target}"})
+
+    def test_failed_build_skips_only_its_scan_and_still_blocks_gate(self):
+        for target in ("development", "production"):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
+                upper = target.upper()
+                summary = Path(directory) / "summary"
+                result = self.run_gate(
+                    "ci-result", GITHUB_STEP_SUMMARY=str(summary),
+                    **{f"DOCKER_BUILD_{upper}": "failure", f"DOCKER_SCAN_{upper}": "skipped"},
+                )
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"{target.capitalize()} Docker build", result.stderr)
+                self.assertIn(f"The {target} build did not succeed.",
+                              summary.read_text())
+
+                for scan in ("failure", "skipped", "cancelled", "", "unknown"):
+                    result = self.run_gate("ci-result", **{f"DOCKER_SCAN_{upper}": scan})
+                    self.assertNotEqual(result.returncode, 0, scan)
+
     def test_image_scans_survive_sibling_build_failure_without_weakening_gates(self):
-        section = job("docker-scan")
+        section = job("docker-scan-development")
         condition = re.search(r"^    if: \$\{\{ (.+) \}\}$", section, re.MULTILINE)
 
         assert condition is not None
@@ -478,9 +517,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             condition.group(1),
             "!cancelled() && github.event_name != 'schedule' && "
             "needs.changes.result == 'success' && needs.changes.outputs.docker == 'true' && "
-            "(needs.docker-build.result == 'success' || needs.docker-build.result == 'failure')",
+            "needs.docker-build-development.result == 'success'",
         )
-        self.assertEqual(dependencies("docker-scan"), {"changes", "docker-build"})
+        self.assertEqual(dependencies("docker-scan-development"), {"changes", "docker-build-development"})
 
         for event in ("pull_request", "push", "merge_group", "workflow_dispatch", "schedule"):
             for detection in ("success", "failure", "skipped", "cancelled"):
@@ -492,7 +531,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                             ).replace("github.event_name", repr(event)).replace(
                                 "needs.changes.result", repr(detection),
                             ).replace("needs.changes.outputs.docker", repr(selected)).replace(
-                                "needs.docker-build.result", repr(build),
+                                "needs.docker-build-development.result", repr(build),
                             ).replace("&&", "and").replace("||", "or")
 
                             with self.subTest(event=event, detection=detection,
@@ -502,7 +541,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                                     eval(expression, {"__builtins__": {}}),
                                     not cancelled and event != "schedule"
                                     and detection == "success" and selected == "true"
-                                    and build in ("success", "failure"),
+                                    and build == "success",
                                 )
 
         self.assertIn("      fail-fast: false\n", section)
@@ -534,7 +573,8 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "        if: ${{ !cancelled() && steps.sarif.outcome == 'success' }}\n", section,
         )
         self.assertIn("          category: trivy-${{ matrix.target }}\n", section)
-        self.assertTrue({"docker-build", "docker-scan"} <= dependencies("ci-result"))
+        self.assertTrue({f"docker-{kind}-{target}" for kind in ("build", "scan")
+                         for target in ("development", "production")} <= dependencies("ci-result"))
 
     def test_reporting_still_requires_prerequisites_and_tests(self):
         section = job("report")
@@ -897,7 +937,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
     def test_early_test_or_build_success_cannot_bypass_failed_gate(self):
         for event in ("pull_request", "push", "merge_group", "workflow_dispatch"):
-            for variable in ("CI_SUMMARY", "TEST", "DOCKER_BUILD"):
+            for variable in ("CI_SUMMARY", "TEST", "DOCKER_BUILD_DEVELOPMENT",
+                             "DOCKER_BUILD_PRODUCTION", "DOCKER_SCAN_DEVELOPMENT",
+                             "DOCKER_SCAN_PRODUCTION"):
                 for result in ("failure", "cancelled", "skipped", ""):
                     with self.subTest(event=event, variable=variable, result=result):
                         outcome = self.run_gate("ci-result", event, **{variable: result})
@@ -906,7 +948,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
         section = job("ci-result")
 
-        for name in ("ci-summary", "test", "docker-build", "report"):
+        for name in ("ci-summary", "test", "docker-build-development",
+                     "docker-build-production", "docker-scan-development",
+                     "docker-scan-production", "report"):
             self.assertIn(f"      - {name}\n", section)
 
     def test_scheduled_concurrency_is_isolated_without_changing_other_events(self):
@@ -1385,7 +1429,8 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def test_only_matrix_jobs_have_a_strategy_and_keep_fail_fast_disabled(self):
         names = re.findall(r"^  ([a-z][a-z-]*):$", CONTENT.split("jobs:\n", 1)[1],
                            re.MULTILINE)
-        matrix_jobs = {"static-analyzers", "docker-build", "docker-scan"}
+        matrix_jobs = {"static-analyzers", *(f"docker-{kind}-{target}"
+                        for kind in ("build", "scan") for target in ("development", "production"))}
 
         for name in names:
             with self.subTest(job=name):
@@ -1513,8 +1558,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def documentation_gate(self, name, **overrides):
         variables = (
             "SECURITY_CHECK", "DOCKER_UPDATES", "DOCKER_PINS", "LINT_CONFIGURATION",
-            "STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS", "TEST", "DOCKER_BUILD",
-            "DOCKER_SCAN", "REPORT",
+            "STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS", "TEST",
+            "DOCKER_BUILD_DEVELOPMENT", "DOCKER_BUILD_PRODUCTION",
+            "DOCKER_SCAN_DEVELOPMENT", "DOCKER_SCAN_PRODUCTION", "REPORT",
             "LINT_WORKFLOWS",
         )
         environment: dict[str, str] = dict.fromkeys(variables, "skipped")
@@ -1540,8 +1586,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
                 expected = "skipped" if variable in (
                     "SECURITY_CHECK", "DOCKER_UPDATES", "DOCKER_PINS", "LINT_CONFIGURATION",
-                    "STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS", "TEST", "DOCKER_BUILD",
-                    "DOCKER_SCAN", "REPORT",
+                    "STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS", "TEST",
+                    "DOCKER_BUILD_DEVELOPMENT", "DOCKER_BUILD_PRODUCTION",
+                    "DOCKER_SCAN_DEVELOPMENT", "DOCKER_SCAN_PRODUCTION", "REPORT",
                     "LINT_WORKFLOWS",
                 ) else "success"
 
@@ -1665,7 +1712,8 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "ci-result": {
                 "PHP_CHANGED": ("STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS"),
                 "TESTS_CHANGED": ("TEST",),
-                "DOCKER_CHANGED": ("DOCKER_BUILD", "DOCKER_SCAN"),
+                "DOCKER_CHANGED": ("DOCKER_BUILD_DEVELOPMENT", "DOCKER_BUILD_PRODUCTION",
+                                   "DOCKER_SCAN_DEVELOPMENT", "DOCKER_SCAN_PRODUCTION"),
             },
         }
 
@@ -2358,7 +2406,9 @@ class ChangeDetectionTest(unittest.TestCase):
             "lint-configuration": "configuration", "lint-documentation": "documentation",
             "lint-workflows": "workflows", "docker-image-verify-pins": "images",
             "lightweight-analyzers": "php", "static-analyzers": "php",
-            "test": "tests", "docker-build": "docker", "docker-scan": "docker",
+            "test": "tests", **{f"docker-{kind}-{target}": "docker"
+                                for kind in ("build", "scan")
+                                for target in ("development", "production")},
         }
 
         for job_id, category in categories.items():
@@ -2376,10 +2426,10 @@ class ChangeDetectionTest(unittest.TestCase):
             ["Psalm", "PHPStan", "PHP Insights"],
         )
 
-        for job_id in ("docker-build", "docker-scan"):
-            self.assertIn("target: [development, production]", job(job_id))
-
-        self.assertIn("      - docker-build\n", job("docker-scan"))
+        for target in ("development", "production"):
+            for kind in ("build", "scan"):
+                self.assertIn(f"target: [{target}]", job(f"docker-{kind}-{target}"))
+            self.assertIn(f"      - docker-build-{target}\n", job(f"docker-scan-{target}"))
         self.assertIn("github.event_name == 'pull_request'", job("report"))
         self.assertIn("github.ref == 'refs/heads/master'", job("report"))
 
@@ -2425,7 +2475,7 @@ class ChangeDetectionTest(unittest.TestCase):
         result = self.detect()
 
         self.assertEqual(self.jobs["lint-documentation"], "eligible")
-        self.assertEqual(self.jobs["docker-build"], "not enabled")
+        self.assertEqual(self.jobs["docker-build-development"], "not enabled")
         self.assertEqual(self.jobs["report"], "not enabled")
         self.assertEqual(self.jobs["gitleaks"], "eligible")
         self.assertEqual(self.jobs["ci-result"], "conditional")
@@ -2441,8 +2491,9 @@ class ChangeDetectionTest(unittest.TestCase):
 
         result = self.detect(GITHUB_STEP_SUMMARY=str(summary))
 
-        self.assertEqual(self.jobs["docker-build"], "eligible")
-        self.assertEqual(self.jobs["docker-scan"], "eligible")
+        for target in ("development", "production"):
+            self.assertEqual(self.jobs[f"docker-build-{target}"], "eligible")
+            self.assertEqual(self.jobs[f"docker-scan-{target}"], "eligible")
         self.assertEqual(self.jobs["report"], "conditional")
         self.assertIn("Docker build and scan: development and production; scans require target archives.", result.stdout)
         self.assertIn("Static analyzers: Psalm, PHPStan, PHP Insights.", result.stdout)

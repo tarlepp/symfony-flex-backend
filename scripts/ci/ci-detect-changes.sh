@@ -412,10 +412,14 @@ prepare_jobs() {
     fi
 
     add_job report 'External reporting' "$reporting" "$reporting_note"
-    add_category_job docker-build 'Build application Docker image' docker \
-        'Matrix: development, production'
-    add_category_job docker-scan 'Scan application Docker image with Trivy' docker \
-        'Matrix: development, production; scans available archives after builds finish'
+    add_category_job docker-build-development 'Build development Docker image' docker \
+        'Build and upload the development image'
+    add_category_job docker-build-production 'Build production Docker image' docker \
+        'Build and upload the production image'
+    add_category_job docker-scan-development 'Scan development Docker image with Trivy' docker \
+        'Requires the development build to succeed'
+    add_category_job docker-scan-production 'Scan production Docker image with Trivy' docker \
+        'Requires the production build to succeed'
     add_job ci-result 'Validate CI result' conditional 'Runs unless cancelled'
 }
 
