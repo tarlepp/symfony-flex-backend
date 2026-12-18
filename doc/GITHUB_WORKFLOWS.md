@@ -150,16 +150,19 @@ and [required-check guidance](https://docs.github.com/en/pull-requests/how-tos/m
 
 All cron times below are **UTC**, not local time. GitHub schedules run on the
 default branch and may be delayed or dropped; they are not exact-time guarantees.
-Docker pin and Composer package maintenance each run twice daily to provide a
-second opportunity if a scheduled event is missed. Both runs perform full
-discovery and may refresh an existing PR; the second run is not conditional on
-the first run's outcome and cannot guarantee recovery from failures.
+Core CI and image scans avoid the start of the hour to reduce exposure to
+[periods of high Actions load](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule);
+off-hour schedules can still be delayed or dropped. Docker pin and Composer
+package maintenance each run twice daily to provide a second opportunity if a
+scheduled event is missed. Both runs perform full discovery and may refresh an
+existing PR; the second run is not conditional on the first run's outcome and
+cannot guarantee recovery from failures.
 
 | Workflow | Schedule | Work performed |
 | --- | --- | --- |
-| CI | Daily, 00:00 (`0 0 * * *`) | Dependency advisories, image updates |
+| CI | Daily, 00:23 (`23 0 * * *`) | Dependency advisories, image updates |
 | Docker pins | Daily, 04:17 and 16:17 | Image PR<br>PHP check<br>Recovery |
-| Vulnerability Scan | Daily, 12:00 (`0 12 * * *`) | Both image builds/scans |
+| Vulnerability Scan | Daily, 12:37 (`37 12 * * *`) | Both image builds/scans |
 | CodeQL | Monday, 03:30 (`30 3 * * 1`) | GitHub Actions analysis |
 | Scorecard | Friday, 09:29 (`29 9 * * 5`) | Supply-chain assessment |
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action PR<br>Tool report |
@@ -749,7 +752,7 @@ verified pins and platforms, or explicit current/skipped/failed results in the
 core CI run summary. Major upgrades require manual review and are never applied
 by `update-pins` or included in its automatic PR. A no-change PR result
 therefore does not mean there are no newer major versions. Reporting runs daily
-at 00:00 UTC and on manually dispatched core CI runs (which also run the other
+at 00:23 UTC and on manually dispatched core CI runs (which also run the other
 core checks). Confirmed updates are advisory; lookup and pin-validation errors
 still fail core CI, but cannot block the independently running updater. No
 required-check context is added, and the updater does not repeat the broad
