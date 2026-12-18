@@ -74,7 +74,7 @@
 	"require-dev": {
 		"bamarni/composer-bin-plugin": "1.9.1",
 		"doctrine/doctrine-fixtures-bundle": "4.3.1",
-		"phpunit/php-code-coverage": "14.6.3",
+		"phpunit/php-code-coverage": "14.6.4",
 		"phpunit/phpunit": "13.5.4",
 		"roave/security-advisories": "dev-latest",
 		"symfony/browser-kit": "8.2.2",
