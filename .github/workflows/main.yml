@@ -22,7 +22,7 @@ on:
   schedule:
     # Periodic checks only: dependency advisories and Docker image updates.
     # Production and development image scans run in vulnerability-scan.yml.
-    - cron: '0 0 * * *'
+    - cron: '23 0 * * *'
   workflow_dispatch:
 permissions:
   contents: read
