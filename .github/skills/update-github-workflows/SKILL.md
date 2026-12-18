@@ -57,8 +57,9 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/cve-remediation.yml`: manual same-commit evidence validation
   and automatic detection of failed scheduled/manual default-branch security
   steps, followed by fresh Composer/image discovery and bounded package-only
-  PRs. It also rediscovers findings when core CI fails on its own generated PR.
-  Keep supported scopes and blockers aligned with the operator guide.
+  PRs. Trivy discovery caches outside the checkout so its files cannot block the
+  package-only guard. It also rediscovers findings when core CI fails on its own
+  generated PR. Keep supported scopes and blockers aligned with the operator guide.
 * `.github/workflows/action-updates.yml`: daily/manual Action and workflow-tool
   discovery inside the development container. Action candidates, including major
   upgrades and moved tags, create a reviewable PR; tool updates are advisory and

@@ -975,7 +975,9 @@ separately before application updates.
 
 Both PHP targets, including Composer updates, are rebuilt without cache and
 scanned with current Trivy data using the existing fixable HIGH/CRITICAL OS and
-library scope. Debian findings generate targeted upgrade blocks before each
+library scope. Trivy stores its database cache in the runner's temporary directory,
+outside the checkout, so cache files do not interfere with the package-only
+publication guard. Debian findings generate targeted upgrade blocks before each
 affected target's entrypoint, after source copies, with minimum-version checks.
 Only affected installed packages and required apt dependencies are upgraded,
 using configured repositories. No package names, CVEs or fixed versions are
