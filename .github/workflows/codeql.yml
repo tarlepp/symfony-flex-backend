@@ -10,6 +10,7 @@ on:
       - opened
       - synchronize
       - reopened
+      - edited
       - ready_for_review
       - converted_to_draft
   schedule:

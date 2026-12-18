@@ -41,13 +41,12 @@ is enforced through `Validate CI result`, not a separate required context.
 Scheduled maintenance, Scorecard and CodeQL are not additional required checks
 under the current policy.
 
-PR title/body edits do not trigger CI or replace existing required validation.
-The final job always uses `Validate CI result`; a metadata edit does not repair
-failed CI. Draft PRs deliberately fail both required jobs rather than letting
-GitHub treat skipped jobs as successful. Marking a draft ready triggers fresh
-checks. After changing the base branch, push a new commit or close and reopen
-the PR to validate against its new base before merging. Rerunning an old run
-does not refresh the original event's base.
+PR edits trigger fresh CI and Dependency Review, including title, body and base
+changes. A metadata edit does not fix a validation failure. Draft PRs
+deliberately fail both required jobs rather than letting GitHub treat skipped
+jobs as successful. Marking a draft ready triggers fresh checks. After changing
+the base branch, wait for new required checks against the updated base before
+merging. Rerunning an old run does not refresh the original event's base.
 
 ## Current state [ᐞ](#table-of-contents)
 

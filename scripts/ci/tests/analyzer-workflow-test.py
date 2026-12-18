@@ -39,7 +39,7 @@ WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/main.yml"
 CONTENT = WORKFLOW.read_text()
 DRAFT_GUARD = "(github.event_name != 'pull_request' || !github.event.pull_request.draft)"
 PR_TYPES = (
-    "    types:\n      - opened\n      - synchronize\n      - reopened\n"
+    "    types:\n      - opened\n      - synchronize\n      - reopened\n      - edited\n"
     "      - ready_for_review\n      - converted_to_draft\n"
 )
 
@@ -357,15 +357,20 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                         self.assertEqual(outcome.returncode == 0, result == expected,
                                          outcome.stdout)
 
-    def test_pr_edits_do_not_create_duplicate_skipped_checks(self):
-        events = CONTENT.split("  pull_request:\n", 1)[1].split("  merge_group:", 1)[0]
-
-        self.assertEqual(
-            events,
-            PR_TYPES,
+    def test_pr_edits_run_normal_validation_in_all_three_workflows(self):
+        workflows = (
+            CONTENT,
+            (WORKFLOW.parent / "dependency-review.yml").read_text(),
+            (WORKFLOW.parent / "codeql.yml").read_text(),
         )
-        self.assertNotIn("github.event.action", CONTENT)
-        self.assertNotIn("github.event.changes", CONTENT)
+
+        for workflow in workflows:
+            with self.subTest(workflow=workflow.splitlines()[0]):
+                self.assertIn(f"  pull_request:\n{PR_TYPES}", workflow)
+                self.assertNotIn("github.event.action", workflow)
+                self.assertNotIn("github.event.changes", workflow)
+                self.assertIn("  cancel-in-progress: true\n", workflow)
+
         self.assertIn("    name: Validate CI result\n", job("ci-result"))
 
     def test_draft_guards_preserve_validation_for_other_events(self):
