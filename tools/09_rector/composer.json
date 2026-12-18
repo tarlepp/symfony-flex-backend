@@ -6,7 +6,7 @@
 		"php": "^8.5.14"
 	},
 	"require-dev": {
-		"rector/rector": "2.9.6",
+		"rector/rector": "2.9.7",
 		"roave/security-advisories": "dev-latest"
 	},
 	"config": {
