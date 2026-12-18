@@ -49,6 +49,11 @@ code is not an HTTP status. Use
 in request setup, client calls, and data providers. Keep literals that are not
 HTTP methods or independently verify a serialized contract.
 
+Use `App\Enum\Role` values for known application roles in test setup where the
+exact backing string is not the subject of the test. Keep explicit role strings
+when verifying public values, serialized input or output, or role hierarchy
+expectations independently from the enum.
+
 Name a data provider used by one test with the `dataProvider` prefix followed by
 the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`
 for `testThatDecodeWorksLikeExpected`. For a provider shared by multiple tests,

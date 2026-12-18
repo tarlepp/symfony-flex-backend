@@ -12,6 +12,7 @@ use App\Entity\Role;
 use App\Entity\UserGroup;
 use App\Enum\Language;
 use App\Enum\Locale;
+use App\Enum\Role as RoleEnum;
 use App\Form\DataTransformer\UserGroupTransformer;
 use App\Form\Type\Console\UserType;
 use App\Resource\UserGroupResource;
@@ -42,7 +43,7 @@ final class UserTypeTest extends TypeTestCase
         $localizationMock = $this->getLocalizationMock();
 
         // Create new role entity for testing
-        $roleEntity = new Role('ROLE_ADMIN');
+        $roleEntity = new Role(RoleEnum::ADMIN->value);
 
         // Create new user group entity
         $userGroupEntity = new UserGroup()
