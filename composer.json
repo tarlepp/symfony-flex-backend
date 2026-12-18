@@ -35,7 +35,7 @@
 		"gedmo/doctrine-extensions": "3.22.2",
 		"lexik/jwt-authentication-bundle": "3.2.0",
 		"mark-gerarts/automapper-plus-bundle": "1.6.0",
-		"matomo/device-detector": "6.5.2",
+		"matomo/device-detector": "6.6.0",
 		"matthiasnoback/symfony-console-form": "7.0.0",
 		"nelmio/api-doc-bundle": "5.14.0",
 		"nelmio/cors-bundle": "2.6.1",
