@@ -61,6 +61,17 @@ class CiGatesTest(unittest.TestCase):
             steps = cls.jobs[development].split(f"    steps: &docker_{kind}_steps\n", 1)[1]
             cls.expanded_jobs[production] += "\n" + steps
 
+    def test_daily_security_schedules_avoid_the_start_of_the_hour(self):
+        for filename, cron in (
+            ("main.yml", "23 0 * * *"),
+            ("vulnerability-scan.yml", "37 12 * * *"),
+        ):
+            with self.subTest(workflow=filename):
+                workflow = yaml.safe_load((WORKFLOWS / filename).read_text())
+
+                self.assertEqual(workflow[True]["schedule"], [{"cron": cron}])
+                self.assertIn("workflow_dispatch", workflow[True])
+
     def test_workflow_shell_logic_stays_in_scripts(self):
         def check_steps(steps, path):
             for step in steps:
