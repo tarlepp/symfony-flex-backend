@@ -300,8 +300,10 @@ flowchart TD
     Images["docker-image-verify-pins + docker-image-check-updates"]
     Analyzers["lightweight-analyzers + static-analyzers matrix"]
     Tests["test: PHPUnit tests"]
-    Builds["docker-build: development + production"]
-    Scans["docker-scan: Trivy development + production"]
+    DevelopmentBuild["docker-build-development"]
+    ProductionBuild["docker-build-production"]
+    DevelopmentScan["docker-scan-development: Trivy"]
+    ProductionScan["docker-scan-production: Trivy"]
     Prereq["ci-summary: Validate CI prerequisites"]
     Final["ci-result: Validate CI result"]
     Report["report: External reporting (PRs + master pushes)"]
@@ -310,9 +312,12 @@ flowchart TD
     Changes --> Images
     Changes --> Analyzers
     Changes --> Tests
-    Changes --> Builds
-    Changes --> Scans
-    Builds --> Scans
+    Changes --> DevelopmentBuild
+    Changes --> ProductionBuild
+    Changes --> DevelopmentScan
+    Changes --> ProductionScan
+    DevelopmentBuild --> DevelopmentScan
+    ProductionBuild --> ProductionScan
     Changes --> Prereq
     Independent --> Prereq
     Documentation --> Prereq
@@ -323,8 +328,10 @@ flowchart TD
     Prereq --> Final
     Analyzers --> Final
     Tests --> Final
-    Builds --> Final
-    Scans --> Final
+    DevelopmentBuild --> Final
+    ProductionBuild --> Final
+    DevelopmentScan --> Final
+    ProductionScan --> Final
     Prereq --> Report
     Tests --> Report
     Report --> Final
@@ -362,8 +369,8 @@ Display names appear in GitHub's run graph and logs.
 | `lightweight-analyzers` | CodeSniffer, ECS, PHPLint, Parallel Lint, PHPLoc |
 | `static-analyzers` | Separate Psalm, PHPStan and PHP Insights matrix jobs |
 | `test` | PHPUnit, coverage and PhpMetrics reports |
-| `docker-build` | Build and archive development and production images |
-| `docker-scan` | Trivy-scan the images produced by `docker-build` |
+| `docker-build-*` | Build and archive each image |
+| `docker-scan-*` | Scan each matching image |
 | `ci-summary` | Validate expected prerequisite results |
 | `report` | Coveralls/SonarCloud uploads; eligible job must succeed |
 | `ci-result` | Validate the combined core CI result |
@@ -422,14 +429,15 @@ their job's bootstrap. Later checks still run after earlier check failures if
 bootstrap succeeded and the job was not cancelled; failed, skipped or cancelled
 bootstrap prevents these checks from running. Each failure remains blocking, and
 container cleanup still runs unconditionally. Commands within a single check
-retain fail-fast behavior. Analyzer, image-build and image-scan matrices use
-`fail-fast: false`, so one failing variant does not cancel the others. The
-analyzer matrix declares Make targets, not shell commands. Its fixed
-`scripts/make/make.sh` invocation receives the target through a quoted environment
-variable, preserving one argument and the analyzer's failure status.
+retain fail-fast behavior. Analyzer matrices use `fail-fast: false`, so one
+failing variant does not cancel the others. Image builds and scans use separate
+jobs for each target. The analyzer matrix declares Make targets, not shell
+commands. Its fixed `scripts/make/make.sh` invocation receives the target through
+a quoted environment variable, preserving one argument and the analyzer's failure
+status.
 
-Image scans wait for the build matrix to succeed and download its per-target
-Docker image archives; they do not rebuild or publish images to a registry. Core
+Each image scan waits for its corresponding build to succeed and downloads its
+Docker image archive; scans do not rebuild or publish images to a registry. Core
 CI tags each local image as
 `symfony-flex-backend:ci-<github.sha>-<development|production>`. The SHA is the
 workflow's tested revision (the merge revision for PR events); branch names are
@@ -455,11 +463,11 @@ to the same fixable `CRITICAL,HIGH` findings as the blocking scan.
 
 `ci-summary` checks every prerequisite result. `ci-result` checks change
 detection, the prerequisite gate, both analyzer jobs, PHPUnit, both Docker
-matrices and external reporting. Selected jobs must succeed; a skip is accepted
-only after successful detection explicitly emits `false` for that category, or
-under the existing schedule policy. Unknown or empty selection outputs fail the
-gates. Reporting must succeed on PRs and `master` pushes when tests are
-selected; it must skip on schedules, manual runs, merge groups and
+builds, both scans and external reporting. Selected jobs must succeed; a skip is
+accepted only after successful detection explicitly emits `false` for that
+category, or under the existing schedule policy. Unknown or empty selection
+outputs fail the gates. Reporting must succeed on PRs and `master` pushes when
+tests are selected; it must skip on schedules, manual runs, merge groups and
 test-unaffected changes. A skipped job is not general permission to merge.
 
 Failed comparisons produce error annotations naming the check, expected result
@@ -840,19 +848,18 @@ SARIF report use only `CRITICAL,HIGH`. Both reports ignore unfixed findings.
 
 Neither workflow pushes images to a registry (`push: false`). Core CI exports
 image archives for the separate scan jobs; scheduled/manual vulnerability scans
-load images into the runner's Docker daemon. Core scans wait for the build
-matrix to finish but also run after a sibling build fails. Each scan downloads
-its own target archive without rebuilding: available images are scanned, while
-missing archives fail explicitly. Failed builds and scans still fail the final
-merge gate. Cancelled or skipped build matrices do not start scans; successful
-change detection must explicitly select Docker validation. Core PR SARIF
-generation still requires a downloaded image and a same-repository PR; fork PRs
-run the blocking scan without SARIF uploads. Core builds read target-specific
-GitHub Actions caches and write them only on `master` pushes. Scheduled
-vulnerability scans disable build cache; manual scans may read core image
-caches. Builds pull base images and bypass the production stage cache. Bootstrap
-similarly disables cache on schedules and writes its own cache only on `master`
-pushes.
+load images into the runner's Docker daemon. Each core scan starts after its own
+build succeeds, even if the sibling build fails. A failed or skipped build does
+not start its scan. Each scan downloads its own target archive without
+rebuilding; a missing archive after a successful build fails the scan. Failed
+builds and scans still fail the final merge gate. Successful change detection
+must explicitly select Docker validation. Core PR SARIF generation still
+requires a downloaded image and a same-repository PR; fork PRs run the blocking
+scan without SARIF uploads. Core builds read target-specific GitHub Actions
+caches and write them only on `master` pushes. Scheduled vulnerability scans
+disable build cache; manual scans may read core image caches. Builds pull base
+images and bypass the production stage cache. Bootstrap similarly disables cache
+on schedules and writes its own cache only on `master` pushes.
 
 Docker **update availability** in core CI is advisory: newer stable images
 produce warnings and a maintenance summary, not a failing gate. On `master`

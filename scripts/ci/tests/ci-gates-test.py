@@ -49,6 +49,17 @@ class CiGatesTest(unittest.TestCase):
             r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)",
             cls.workflow, re.MULTILINE | re.DOTALL,
         ))
+        cls.parsed_jobs = yaml.safe_load(cls.workflow)["jobs"]
+        cls.expanded_jobs = cls.jobs.copy()
+
+        for kind in ("build", "scan"):
+            development = f"docker-{kind}-development"
+            production = f"docker-{kind}-production"
+            if cls.parsed_jobs[development]["steps"] != cls.parsed_jobs[production]["steps"]:
+                raise AssertionError(f"{production} must use the shared {kind} steps")
+
+            steps = cls.jobs[development].split(f"    steps: &docker_{kind}_steps\n", 1)[1]
+            cls.expanded_jobs[production] += "\n" + steps
 
     def test_workflow_shell_logic_stays_in_scripts(self):
         def check_steps(steps, path):
@@ -365,8 +376,17 @@ class CiGatesTest(unittest.TestCase):
         }
 
         for job, outcomes in jobs.items():
-            with self.subTest(job=job), tempfile.TemporaryDirectory() as directory:
-                content = self.jobs[job]
+            job_names = (
+                (f"{job}-development", f"{job}-production")
+                if job in ("docker-build", "docker-scan") else (job,)
+            )
+            for job_name in job_names:
+                self.check_core_job_overview(job, job_name, outcomes)
+
+    def check_core_job_overview(self, job, job_name, outcomes):
+        with self.subTest(job=job_name):
+            with tempfile.TemporaryDirectory() as directory:
+                content = self.expanded_jobs[job_name]
                 matches = re.findall(
                     r"^      - name: Publish job overview\n(.*?)(?=^      - |\Z)",
                     content, re.MULTILINE | re.DOTALL,
@@ -457,7 +477,7 @@ class CiGatesTest(unittest.TestCase):
 
                 shell = command[1]
                 variants = (
-                    ("development", "production") if job in ("docker-build", "docker-scan")
+                    (job_name.rsplit("-", 1)[1],) if job in ("docker-build", "docker-scan")
                     else ("Psalm", "PHPStan", "PHP Insights") if job == "static-analyzers"
                     else ("",)
                 )
@@ -1399,47 +1419,30 @@ class CiGatesTest(unittest.TestCase):
                     )
 
     def test_full_history_is_limited_to_history_consumers(self):
-        anchors = dict(re.findall(
-            r"^      - &(checkout\w+)\n(.*?)(?=^      - |\Z)",
-            self.workflow, re.MULTILINE | re.DOTALL,
-        ))
-
+        anchors = re.findall(r"^      - &(checkout\w+)\n", self.workflow, re.MULTILINE)
         self.assertEqual(set(anchors), {"checkout_step", "checkout_full_history_step"})
 
         history_consumers = {"changes", "gitleaks", "lightweight-analyzers", "report", "statistics"}
 
         self.assertTrue(history_consumers <= self.jobs.keys())
 
-        job_names = re.findall(
-            r"^  ([\w-]+):$", self.workflow.split("jobs:\n", 1)[1], re.MULTILINE,
-        )
-
-        for name in job_names:
-            body = self.jobs[name]
-
+        for name, job in self.parsed_jobs.items():
             with self.subTest(job=name):
-                checkouts = []
-
-                for step in re.findall(
-                    r"^      - (.*?)(?=^      - |\Z)", body, re.MULTILINE | re.DOTALL,
-                ):
-                    if step.strip().startswith("*checkout"):
-                        step = anchors[step.strip()[1:]]
-
-                    if "uses: actions/checkout@" in step:
-                        checkouts.append(step)
+                checkouts = [
+                    step for step in job["steps"]
+                    if step.get("uses", "").startswith("actions/checkout@")
+                ]
 
                 self.assertEqual(len(checkouts), 1)
 
-                depth = "0" if name in history_consumers else "1"
-
-                self.assertIn(f"          fetch-depth: '{depth}'\n", checkouts[0])
-                self.assertIn("          persist-credentials: false\n", checkouts[0])
-                self.assertRegex(checkouts[0], r"uses: actions/checkout@[a-f0-9]{40}\b")
+                checkout = checkouts[0]
+                self.assertEqual(checkout["with"]["fetch-depth"], "0" if name in history_consumers else "1")
+                self.assertFalse(checkout["with"]["persist-credentials"])
+                self.assertRegex(checkout["uses"], r"^actions/checkout@[a-f0-9]{40}$")
 
                 if name == "report":
-                    self.assertIn("          ref: ${{ github.sha }}\n", checkouts[0])
-                    self.assertNotIn("        if:", checkouts[0])
+                    self.assertEqual(checkout["with"]["ref"], "${{ github.sha }}")
+                    self.assertNotIn("if", checkout)
 
     def test_missing_shared_helper_or_required_inputs_fail_explicitly(self):
         for script in ("ci/ci-prerequisite-gate.sh", "ci/ci-result-gate.sh"):
@@ -1473,45 +1476,115 @@ class CiGatesTest(unittest.TestCase):
                 self.assertIn("EVENT_NAME: unbound variable", missing_inputs.stderr)
 
     def test_image_scans_consume_build_artifacts_without_rebuilding(self):
-        build = self.jobs["docker-build"]
-        scan = self.jobs["docker-scan"]
+        for target in ("development", "production"):
+            with self.subTest(target=target):
+                build_name = f"docker-build-{target}"
+                scan_name = f"docker-scan-{target}"
+                build = self.expanded_jobs[build_name]
+                scan = self.expanded_jobs[scan_name]
+                build_job = self.parsed_jobs[build_name]
+                scan_job = self.parsed_jobs[scan_name]
+                needs = scan_job["needs"]
 
-        self.assertNotIn("aquasecurity/trivy-action@", build)
-        self.assertIn("outputs: type=docker,dest=${{ runner.temp }}/docker-image.tar", build)
-        self.assertIn("uses: actions/upload-artifact@", build)
-        self.assertIn("path: ${{ runner.temp }}/docker-image.tar", build)
-        self.assertIn("if-no-files-found: error", build)
-        self.assertNotIn("uses: docker/build-push-action@", scan)
-        self.assertIn("uses: actions/download-artifact@", scan)
-        self.assertIn("path: ${{ runner.temp }}/docker-image", scan)
-        self.assertIn("input: ${{ runner.temp }}/docker-image/docker-image.tar", scan)
-        self.assertIn("uses: aquasecurity/trivy-action@", scan)
-        self.assertIn("exit-code: '1'", scan)
-        self.assertIn("severity: 'CRITICAL,HIGH'", scan)
-        self.assertIn("ignore-unfixed: true", scan)
-        self.assertIn("vuln-type: 'os,library'", scan)
-        self.assertIn("    needs:\n      - changes\n      - docker-build\n", scan)
-        self.assertIn("      - docker-scan\n", self.jobs["ci-result"])
+                self.assertEqual(set(needs), {"changes", build_name})
+                self.assertIn(build_name, self.parsed_jobs["ci-result"]["needs"])
+                self.assertIn(scan_name, self.parsed_jobs["ci-result"]["needs"])
+                gate = next(step for step in self.parsed_jobs["ci-result"]["steps"]
+                            if step.get("name") == "Validate final job results")
+                for kind in ("build", "scan"):
+                    variable = f"DOCKER_{kind.upper()}_{target.upper()}"
+                    self.assertEqual(gate["env"][variable],
+                                     f"${{{{ needs.docker-{kind}-{target}.result }}}}")
+                for job in (build_job, scan_job):
+                    self.assertEqual(job["strategy"]["matrix"]["target"], [target])
+                    self.assertFalse(job["strategy"]["fail-fast"])
 
-        for job in (build, scan):
-            self.assertIn("name: docker-image-${{ matrix.target }}", job)
-            self.assertIn("target: [development, production]", job)
-            self.assertIn("fail-fast: false", job)
-            self.assertIn("needs.changes.outputs.docker == 'true'", job)
+                self.assertNotIn("aquasecurity/trivy-action@", build)
+                self.assertIn("outputs: type=docker,dest=${{ runner.temp }}/docker-image.tar", build)
+                self.assertIn("uses: actions/upload-artifact@", build)
+                self.assertIn("path: ${{ runner.temp }}/docker-image.tar", build)
+                self.assertIn("if-no-files-found: error", build)
+                self.assertNotIn("uses: docker/build-push-action@", scan)
+                self.assertIn("uses: actions/download-artifact@", scan)
+                self.assertIn("path: ${{ runner.temp }}/docker-image", scan)
+                self.assertIn("input: ${{ runner.temp }}/docker-image/docker-image.tar", scan)
+                self.assertIn("uses: aquasecurity/trivy-action@", scan)
+                self.assertIn("exit-code: '1'", scan)
+                self.assertIn("severity: 'CRITICAL,HIGH'", scan)
+                self.assertIn("ignore-unfixed: true", scan)
+                self.assertIn("vuln-type: 'os,library'", scan)
+                for content in (build, scan):
+                    self.assertIn("name: docker-image-${{ matrix.target }}", content)
 
-        self.assertIn(
-            "if: ${{ github.event_name != 'schedule' && "
-            "needs.changes.outputs.docker == 'true' }}", build,
-        )
-        self.assertIn(
-            "if: ${{ !cancelled() && github.event_name != 'schedule' && "
-            "needs.changes.result == 'success' && needs.changes.outputs.docker == 'true' && "
-            "(needs.docker-build.result == 'success' || needs.docker-build.result == 'failure') }}",
-            scan,
-        )
+                self.assertEqual(
+                    build_job["if"],
+                    "${{ github.event_name != 'schedule' && needs.changes.outputs.docker == 'true' }}",
+                )
+                self.assertEqual(
+                    scan_job["if"],
+                    "${{ !cancelled() && github.event_name != 'schedule' && "
+                    "needs.changes.result == 'success' && needs.changes.outputs.docker == 'true' && "
+                    f"needs.{build_name}.result == 'success' }}}}",
+                )
+                download = next(step for step in scan_job["steps"] if step.get("id") == "image")
+                self.assertNotIn("if", download)
+                self.assertNotIn("continue-on-error", download)
+                self.assertNotIn("continue-on-error", scan_job)
+
+                for own_result in ("success", "failure", "cancelled", "skipped"):
+                    expression = (
+                        scan_job["if"][4:-3].replace("!cancelled()", "True")
+                        .replace("github.event_name", repr("pull_request"))
+                        .replace("needs.changes.result", repr("success"))
+                        .replace("needs.changes.outputs.docker", repr("true"))
+                        .replace(f"needs.{build_name}.result", repr(own_result))
+                        .replace("&&", "and")
+                    )
+                    self.assertEqual(eval(expression, {"__builtins__": {}}), own_result == "success")
+
+    def test_split_docker_gate_rejects_build_and_scan_failures(self):
+        baseline = {
+            "EVENT_NAME": "pull_request", "REF": "refs/heads/master",
+            "CHANGES": "success", "CI_SUMMARY": "success",
+            "PHP_CHANGED": "true", "TESTS_CHANGED": "true", "DOCKER_CHANGED": "true",
+            "STATIC_ANALYZERS": "success", "LIGHTWEIGHT_ANALYZERS": "success",
+            "TEST": "success", "REPORT": "success",
+            "DOCKER_BUILD_DEVELOPMENT": "success", "DOCKER_BUILD_PRODUCTION": "success",
+            "DOCKER_SCAN_DEVELOPMENT": "success", "DOCKER_SCAN_PRODUCTION": "success",
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / "summary"
+            baseline["GITHUB_STEP_SUMMARY"] = str(summary)
+
+            for target, sibling in (("development", "production"), ("production", "development")):
+                build = f"DOCKER_BUILD_{target.upper()}"
+                scan = f"DOCKER_SCAN_{target.upper()}"
+
+                with self.subTest(target=target, scenario="build failure"):
+                    summary.write_text("")
+                    result = self.run_gate("ci-result", {**baseline, build: "failure", scan: "skipped"})
+
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"::error::{target.capitalize()} Docker build:", result.stderr)
+                    output = summary.read_text()
+                    self.assertIn(f"| {target.capitalize()} Trivy scan | skipped | "
+                                  f"The {target} build did not succeed. |", output)
+                    self.assertIn(f"| {sibling.capitalize()} Docker build | success |", output)
+                    self.assertIn(f"| {sibling.capitalize()} Trivy scan | success |", output)
+
+                for scan_result in ("failure", "skipped"):
+                    with self.subTest(target=target, scenario="missing or failed scan", result=scan_result):
+                        summary.write_text("")
+                        result = self.run_gate("ci-result", {**baseline, scan: scan_result})
+
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn(f"::error::{target.capitalize()} Trivy scan: expected result "
+                                      f"'success', got '{scan_result}'.", result.stderr)
+                        self.assertNotIn(f"The {target} build failed", summary.read_text())
 
     def test_pr_image_sarif_is_scoped_and_independent_of_scan_result(self):
-        scan = self.jobs["docker-scan"]
+        scan = self.expanded_jobs["docker-scan-development"]
 
         self.assertIn("    permissions:\n      contents: read\n      security-events: write\n", scan)
         steps = dict(re.findall(
@@ -1586,7 +1659,7 @@ class CiGatesTest(unittest.TestCase):
 
     def test_trivy_policies_across_image_workflows(self):
         workflows = {
-            "core": self.jobs["docker-scan"],
+            "core": self.expanded_jobs["docker-scan-development"],
             "periodic": (WORKFLOWS / "vulnerability-scan.yml").read_text(),
         }
         names = {
@@ -1635,7 +1708,7 @@ class CiGatesTest(unittest.TestCase):
         self.assertEqual(len(trivy_actions), 1)
 
     def test_image_tags_are_valid_and_independent_of_git_ref_names(self):
-        build = self.jobs["docker-build"]
+        build = self.expanded_jobs["docker-build-development"]
         tags = re.findall(r"^          tags: (.+)$", build, re.MULTILINE)
 
         self.assertEqual(tags, [
@@ -1687,8 +1760,10 @@ class CiGatesTest(unittest.TestCase):
             "LIGHTWEIGHT_ANALYZERS": "Lightweight analyzers",
             "CI_SUMMARY": "Prerequisite gate",
             "TEST": "PHPUnit",
-            "DOCKER_BUILD": "Docker builds",
-            "DOCKER_SCAN": "Trivy image scans",
+            "DOCKER_BUILD_DEVELOPMENT": "Development Docker build",
+            "DOCKER_BUILD_PRODUCTION": "Production Docker build",
+            "DOCKER_SCAN_DEVELOPMENT": "Development Trivy scan",
+            "DOCKER_SCAN_PRODUCTION": "Production Trivy scan",
             "REPORT": "External reporting",
         }
 
