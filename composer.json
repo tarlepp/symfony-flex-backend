@@ -19,7 +19,7 @@
 		}
 	],
 	"require": {
-		"php": "^8.5.13",
+		"php": "^8.5.14",
 		"ext-apcu": "*",
 		"ext-filter": "*",
 		"ext-iconv": "*",
@@ -96,7 +96,7 @@
 	"config": {
 		"allow-plugins": true,
 		"platform": {
-			"php": "8.5.13"
+			"php": "8.5.14"
 		},
 		"sort-packages": true
 	},
