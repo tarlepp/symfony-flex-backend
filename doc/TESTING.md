@@ -54,6 +54,13 @@ exact backing string is not the subject of the test. Keep explicit role strings
 when verifying public values, serialized input or output, or role hierarchy
 expectations independently from the enum.
 
+For other test setup, use constants belonging to the API under test when they
+represent the intended value, such as `SearchTermInterface::OPERAND_OR` for a
+search operand or `JsonEncoder::FORMAT` for Symfony serializer input. Preserve
+literal expected values and serialized inputs when they verify a contract
+independently; do not substitute unrelated constants merely because their values
+match.
+
 Name a data provider used by one test with the `dataProvider` prefix followed by
 the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`
 for `testThatDecodeWorksLikeExpected`. For a provider shared by multiple tests,

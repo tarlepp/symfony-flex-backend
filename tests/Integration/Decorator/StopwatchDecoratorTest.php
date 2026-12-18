@@ -126,10 +126,10 @@ final class StopwatchDecoratorTest extends KernelTestCase
 
         $result = $decorator->decorate($service);
 
-        self::assertSame('{"value":"test"}', $result->serialize($data, 'json'));
+        self::assertSame('{"value":"test"}', $result->serialize($data, JsonEncoder::FORMAT));
         self::assertEquals(
             $data,
-            $result->deserialize('{"value":"test"}', FluentService::class, 'json'),
+            $result->deserialize('{"value":"test"}', FluentService::class, JsonEncoder::FORMAT),
         );
         self::assertSame($service, $result);
     }

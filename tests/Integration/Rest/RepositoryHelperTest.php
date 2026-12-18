@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Tests\Integration\Rest;
 
 use App\Repository\UserRepository;
+use App\Rest\Interfaces\SearchTermInterface;
 use App\Rest\RepositoryHelper;
 use App\Tests\Utils\StringableArrayObject;
 use Generator;
@@ -451,7 +452,7 @@ DQL;
             /* @lang text */
             'SELECT entity FROM App\Entity\User entity WHERE entity.username LIKE ?1 AND entity.firstName LIKE ?2 AND entity.lastName LIKE ?3 AND entity.email LIKE ?4',
             new StringableArrayObject([
-                'and' => ['foo'],
+                SearchTermInterface::OPERAND_AND => ['foo'],
             ]),
         ];
 
@@ -459,7 +460,7 @@ DQL;
             /* @lang text */
             'SELECT entity FROM App\Entity\User entity WHERE entity.username LIKE ?1 OR entity.firstName LIKE ?2 OR entity.lastName LIKE ?3 OR entity.email LIKE ?4',
             new StringableArrayObject([
-                'or' => ['foo'],
+                SearchTermInterface::OPERAND_OR => ['foo'],
             ]),
         ];
 
@@ -467,7 +468,7 @@ DQL;
             /* @lang text */
             'SELECT entity FROM App\Entity\User entity WHERE entity.username LIKE ?1 AND entity.firstName LIKE ?2 AND entity.lastName LIKE ?3 AND entity.email LIKE ?4 AND entity.username LIKE ?5 AND entity.firstName LIKE ?6 AND entity.lastName LIKE ?7 AND entity.email LIKE ?8',
             new StringableArrayObject([
-                'and' => ['foo', 'bar'],
+                SearchTermInterface::OPERAND_AND => ['foo', 'bar'],
             ]),
         ];
 
@@ -475,7 +476,7 @@ DQL;
             /* @lang text */
             'SELECT entity FROM App\Entity\User entity WHERE entity.username LIKE ?1 OR entity.firstName LIKE ?2 OR entity.lastName LIKE ?3 OR entity.email LIKE ?4 OR entity.username LIKE ?5 OR entity.firstName LIKE ?6 OR entity.lastName LIKE ?7 OR entity.email LIKE ?8',
             new StringableArrayObject([
-                'or' => ['foo', 'bar'],
+                SearchTermInterface::OPERAND_OR => ['foo', 'bar'],
             ]),
         ];
 
@@ -483,8 +484,8 @@ DQL;
             /* @lang text */
             'SELECT entity FROM App\Entity\User entity WHERE (entity.username LIKE ?1 AND entity.firstName LIKE ?2 AND entity.lastName LIKE ?3 AND entity.email LIKE ?4) AND (entity.username LIKE ?5 OR entity.firstName LIKE ?6 OR entity.lastName LIKE ?7 OR entity.email LIKE ?8)',
             new StringableArrayObject([
-                'and' => ['foo'],
-                'or' => ['bar'],
+                SearchTermInterface::OPERAND_AND => ['foo'],
+                SearchTermInterface::OPERAND_OR => ['bar'],
             ]),
         ];
         // @codingStandardsIgnoreEnd
