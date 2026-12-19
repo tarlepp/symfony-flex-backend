@@ -1486,6 +1486,18 @@ class CiGatesTest(unittest.TestCase):
                 self.assertNotEqual(missing_inputs.returncode, 0)
                 self.assertIn("EVENT_NAME: unbound variable", missing_inputs.stderr)
 
+    def test_docker_job_names_identify_target_when_skipped(self):
+        for target in ("development", "production"):
+            with self.subTest(target=target):
+                self.assertEqual(
+                    self.parsed_jobs[f"docker-build-{target}"]["name"],
+                    f"Build application Docker image ({target})",
+                )
+                self.assertEqual(
+                    self.parsed_jobs[f"docker-scan-{target}"]["name"],
+                    f"Scan application Docker image with Trivy ({target})",
+                )
+
     def test_image_scans_consume_build_artifacts_without_rebuilding(self):
         for target in ("development", "production"):
             with self.subTest(target=target):
