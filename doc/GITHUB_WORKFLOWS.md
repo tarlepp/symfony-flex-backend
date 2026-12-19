@@ -412,9 +412,13 @@ Core CI uses depth-one checkouts for ordinary validation, Docker builds/scans
 and result gates. Full history is retained only for change detection (base/head
 comparisons), Gitleaks (history scanning), project statistics (PR merge-base
 comparisons), lightweight analyzers (`parallel-lint --blame` diagnostics), and
-external reporting (SonarCloud SCM analysis). Reporting still checks out the
-tested SHA only when an upload token is available. All checkouts disable
-credential persistence.
+external reporting (SonarCloud SCM analysis). Reporting checks out the tested SHA
+before selecting uploads. All checkouts disable credential persistence.
+
+If a core CI checkout fails, the job waits 30 seconds and retries it once with
+the same inputs. A failed retry still fails the job. The checkout action also
+has its own internal fetch retries; this additional retry cannot prevent longer
+outages or failures before the checkout step starts.
 
 Before cleanup, all PHP-bootstrap consumers in core CI, the standalone Action
 update checker and Docker image PR maintenance run failure-only container

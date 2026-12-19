@@ -664,7 +664,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "      - name: Prepare reports for host-side SonarQube scan\n"
             "        id: prepare-sonar\n", section,
         )
-        self.assertNotIn("continue-on-error", without_overview(section))
+        self.assertEqual(without_overview(section).count("continue-on-error: true"), 1)
         self.assertNotIn("|| true", section)
         self.assertIn(
             "        if: ${{ always() && steps.bootstrap.outcome != 'skipped' }}\n"
@@ -683,7 +683,8 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         for name, expected in (
             ("Prepare reports for host-side SonarQube scan",
              "!cancelled() && env.SONAR_TOKEN != '' && "
-             "steps.checkout-report.outcome == 'success' && "
+             "(steps.checkout_primary.outcome == 'success' || "
+             "steps.checkout_retry.outcome == 'success') && "
              "steps.clover.outcome == 'success' && steps.junit.outcome == 'success' && "
              "steps.bootstrap.outcome == 'success'"),
             ("SonarQube Scan",
@@ -708,13 +709,15 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
         for coveralls_token in ("", "coveralls-fixture"):
             for sonar_token in ("", "sonar-fixture"):
-                for failed_input in (None, "checkout-report", "clover", "junit", "bootstrap"):
+                for failed_input in (None, "checkout_primary", "clover", "junit", "bootstrap"):
                     for outcome in ("success", "failure", "skipped", "cancelled"):
                         for coveralls_result in ("success", "failure", "skipped"):
                             for cancelled in (False, True):
                                 inputs = dict.fromkeys(
-                                    ("checkout-report", "clover", "junit", "bootstrap"), "success",
+                                    ("checkout_primary", "checkout_retry", "clover", "junit", "bootstrap"),
+                                    "success",
                                 )
+                                inputs["checkout_retry"] = "skipped"
 
                                 if failed_input:
                                     inputs[failed_input] = outcome
@@ -736,11 +739,34 @@ class AnalyzerWorkflowTest(unittest.TestCase):
                                     coveralls_result=coveralls_result, cancelled=cancelled,
                                 ):
                                     self.assertEqual(
-                                        eval(expression.replace("&&", "and"),
+                                        eval(expression.replace("&&", "and").replace("||", "or"),
                                              {"__builtins__": {}}),
                                         not cancelled and bool(sonar_token)
-                                        and all(value == "success" for value in inputs.values()),
+                                        and inputs["checkout_primary"] == "success"
+                                        and all(inputs[key] == "success"
+                                                for key in ("clover", "junit", "bootstrap")),
                                     )
+
+        for primary, retry in (
+            ("success", "skipped"), ("failure", "success"),
+            ("failure", "failure"), ("skipped", "skipped"),
+        ):
+            expression = conditions["Prepare reports for host-side SonarQube scan"]
+            for value, replacement in {
+                "!cancelled()": "True",
+                "env.SONAR_TOKEN": repr("token"),
+                "steps.checkout_primary.outcome": repr(primary),
+                "steps.checkout_retry.outcome": repr(retry),
+                "steps.clover.outcome": repr("success"),
+                "steps.junit.outcome": repr("success"),
+                "steps.bootstrap.outcome": repr("success"),
+            }.items():
+                expression = expression.replace(value, replacement)
+
+            self.assertEqual(
+                eval(expression.replace("&&", "and").replace("||", "or"), {"__builtins__": {}}),
+                primary == "success" or retry == "success",
+            )
 
         for outcome in ("success", "failure", "skipped", "cancelled"):
             for token in ("", "sonar-fixture"):
@@ -1789,10 +1815,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "        id: bootstrap\n"
             "        uses: ./.github/actions/php-bootstrap\n", section,
         )
-        self.assertNotIn("continue-on-error", blocking_checks)
+        self.assertEqual(blocking_checks.count("continue-on-error: true"), 1)
         self.assertNotIn("|| true", blocking_checks)
 
         conditions = re.findall(r"^        if: \$\{\{ (.+) \}\}$", without_overview(section), re.MULTILINE)
+        self.assertEqual(
+            conditions.pop(0),
+            "!cancelled() && steps.checkout_primary.outcome == 'failure'",
+        )
 
         self.assertEqual(len(conditions), 9)
         self.assertEqual(conditions[-1], "always()")

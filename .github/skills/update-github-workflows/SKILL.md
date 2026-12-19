@@ -197,12 +197,16 @@ replacement for their actual event filters and conditions:
    dependencies, and `make ci-stop` must run with `always()` after consumers.
    Docker/Compose checks and GitHub platform actions run on the host. Preserve
    YAML anchors and aliases in `main.yml`; changing an anchored checkout or
-   hardening step affects every alias. Retain suitable timeouts and intentional
-   matrix `fail-fast` behavior; inspect all matrix variants affected by a shared
-   change. Repository scripts require checkout first, including draft rejection
-   and reporting selection. Keep checkout credentials disabled and leave
-   dependency installation, downloads and uploads behind their existing gates.
-   Review extracted scripts against the [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
+   hardening step affects every alias. Core CI retries a failed checkout once
+   after a 30-second delay using identical inputs; the retry remains blocking.
+   Preserve full-history and reporting ref requirements, cancellation handling,
+   and reporting's successful-checkout conditions. Retain suitable timeouts and
+   intentional matrix `fail-fast` behavior; inspect all matrix variants affected
+   by a shared change. Repository scripts require checkout first, including
+   draft rejection and reporting selection. Keep checkout credentials disabled
+   and leave dependency installation, downloads and uploads behind their
+   existing gates. Review extracted scripts against the
+   [shared script conventions](../maintain-repository-scripts/SKILL.md#shared-script-conventions)
    and applicable language adapter, not only their workflow callers.
 6. Preserve trust boundaries and least-privilege intent. Keep external actions
    SHA-pinned and runner hardening in place. Review permissions at workflow and

@@ -59,10 +59,24 @@ jobs:
 
       - &checkout_full_history_step
         name: Check out repository with full history
+        id: checkout_primary
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        with: &checkout_full_history_inputs
           fetch-depth: '0'
           persist-credentials: false
+
+      - &checkout_retry_wait_step
+        name: Wait before retrying checkout
+        if: ${{ !cancelled() && steps.checkout_primary.outcome == 'failure' }}
+        run: sleep 30
+
+      - &checkout_full_history_retry_step
+        name: Retry checkout with full history
+        id: checkout_retry
+        if: ${{ !cancelled() && steps.checkout_primary.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: *checkout_full_history_inputs
 
       - name: Detect affected validation
         id: detect
@@ -83,10 +97,21 @@ jobs:
 
       - &checkout_step
         name: Check out repository with shallow history
+        id: checkout_primary
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        with: &checkout_inputs
           fetch-depth: '1'
           persist-credentials: false
+
+      - *checkout_retry_wait_step
+
+      - &checkout_retry_step
+        name: Retry checkout with shallow history
+        id: checkout_retry
+        if: ${{ !cancelled() && steps.checkout_primary.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: *checkout_inputs
 
       - name: Bootstrap PHP project
         id: bootstrap
@@ -171,6 +196,10 @@ jobs:
 
       - *checkout_step
 
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
+
       - name: Bootstrap development container
         id: bootstrap
         uses: ./.github/actions/php-bootstrap
@@ -215,6 +244,10 @@ jobs:
 
       - *checkout_step
 
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
+
       - name: Cache verified workflow validator downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -257,6 +290,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Bootstrap PHP project
         id: bootstrap
@@ -304,6 +341,10 @@ jobs:
 
       - *checkout_full_history_step
 
+      - *checkout_retry_wait_step
+
+      - *checkout_full_history_retry_step
+
       - name: Gitleaks scan
         id: scan
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
@@ -334,11 +375,11 @@ jobs:
       - *harden_runner_step
 
       # Pin verification needs repository files and scripts, not Git history.
-      - name: Check out repository with shallow history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: '1'
-          persist-credentials: false
+      - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       # Failures are reported as pull request annotations and job summary
       - name: Verify multi-platform base images
@@ -368,11 +409,11 @@ jobs:
     steps:
       - *harden_runner_step
 
-      - name: Check out repository with shallow history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: '1'
-          persist-credentials: false
+      - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Authenticate to Docker Hub when credentials are available
         id: authentication
@@ -432,6 +473,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_full_history_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_full_history_retry_step
 
       - name: Bootstrap PHP project
         id: bootstrap
@@ -507,6 +552,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_full_history_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_full_history_retry_step
 
       - name: Bootstrap PHP project
         id: bootstrap
@@ -601,6 +650,10 @@ jobs:
 
       - *checkout_step
 
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
+
       - name: Bootstrap PHP project
         id: bootstrap
         uses: ./.github/actions/php-bootstrap
@@ -665,6 +718,10 @@ jobs:
 
       - *checkout_step
 
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
+
       - name: Validate prerequisite job results
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -706,6 +763,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Bootstrap PHP project
         id: bootstrap
@@ -839,12 +900,21 @@ jobs:
       - *harden_runner_step
 
       - name: Checkout tested source
-        id: checkout-report
+        id: checkout_primary
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        with: &checkout_report_inputs
           ref: ${{ github.sha }}
           fetch-depth: '0'
           persist-credentials: false
+
+      - *checkout_retry_wait_step
+
+      - name: Retry checkout of tested source
+        id: checkout_retry
+        if: ${{ !cancelled() && steps.checkout_primary.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: *checkout_report_inputs
 
       - name: Select external reporting
         id: reporting
@@ -896,7 +966,7 @@ jobs:
 
       - name: Prepare reports for host-side SonarQube scan
         id: prepare-sonar
-        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && steps.checkout-report.outcome == 'success' && steps.clover.outcome == 'success' && steps.junit.outcome == 'success' && steps.bootstrap.outcome == 'success' }}
+        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (steps.checkout_primary.outcome == 'success' || steps.checkout_retry.outcome == 'success') && steps.clover.outcome == 'success' && steps.junit.outcome == 'success' && steps.bootstrap.outcome == 'success' }}
         run: bash scripts/make/make.sh prepare-sonar-reports
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -914,7 +984,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Publish job overview
-        if: ${{ !cancelled() && steps.checkout-report.outcome == 'success' && steps.reporting.outputs.enabled == 'true' }}
+        if: ${{ !cancelled() && (steps.checkout_primary.outcome == 'success' || steps.checkout_retry.outcome == 'success') && steps.reporting.outputs.enabled == 'true' }}
         continue-on-error: true
         env:
           OVERVIEW_TITLE: External reporting
@@ -958,6 +1028,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Set up Docker Buildx
         id: buildx
@@ -1038,6 +1112,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Download Docker image for scanning
         id: image
@@ -1132,6 +1210,10 @@ jobs:
       - *harden_runner_step
 
       - *checkout_step
+
+      - *checkout_retry_wait_step
+
+      - *checkout_retry_step
 
       - name: Block draft pull requests
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}

@@ -410,7 +410,8 @@ class CiGatesTest(unittest.TestCase):
 
                 if job == "report":
                     condition += (
-                        " && steps.checkout-report.outcome == 'success'"
+                        " && (steps.checkout_primary.outcome == 'success' || "
+                        "steps.checkout_retry.outcome == 'success')"
                         " && steps.reporting.outputs.enabled == 'true'"
                     )
 
@@ -1397,6 +1398,8 @@ class CiGatesTest(unittest.TestCase):
                     steps.split("        env:\n", 1)[0],
                     "      - *harden_runner_step\n\n"
                     "      - *checkout_step\n\n"
+                    "      - *checkout_retry_wait_step\n\n"
+                    "      - *checkout_retry_step\n\n"
                     f"      - name: Validate {'prerequisite' if job == 'ci-summary' else 'final'} job results\n",
                 )
                 self.assertEqual(
@@ -1429,9 +1432,51 @@ class CiGatesTest(unittest.TestCase):
                         "      - *failure_diagnostics_step\n      - *stop_php_step\n", body,
                     )
 
+    def test_core_checkouts_retry_once_without_weakening_failure(self):
+        for name, job in self.parsed_jobs.items():
+            with self.subTest(job=name):
+                steps = job["steps"]
+                checkouts = [
+                    step for step in steps
+                    if step.get("uses", "").startswith("actions/checkout@")
+                ]
+
+                self.assertEqual(len(checkouts), 2)
+                primary, retry = checkouts
+                self.assertEqual(primary["id"], "checkout_primary")
+                self.assertTrue(primary["continue-on-error"])
+                self.assertEqual(retry["id"], "checkout_retry")
+                self.assertEqual(
+                    retry["if"],
+                    "${{ !cancelled() && steps.checkout_primary.outcome == 'failure' }}",
+                )
+                self.assertNotIn("continue-on-error", retry)
+                self.assertEqual(primary["uses"], retry["uses"])
+                self.assertEqual(primary["with"], retry["with"])
+                wait = steps[steps.index(primary) + 1]
+                self.assertEqual(wait["run"], "sleep 30")
+                self.assertEqual(wait["if"], retry["if"])
+                self.assertIs(steps[steps.index(primary) + 2], retry)
+
+                condition = retry["if"][4:-3]
+                for cancelled in (False, True):
+                    for outcome in ("success", "failure", "skipped", "cancelled"):
+                        expression = (
+                            condition.replace("!cancelled()", repr(not cancelled))
+                            .replace("steps.checkout_primary.outcome", repr(outcome))
+                            .replace("&&", "and")
+                        )
+                        self.assertEqual(
+                            eval(expression, {"__builtins__": {}}),
+                            not cancelled and outcome == "failure",
+                        )
+
     def test_full_history_is_limited_to_history_consumers(self):
         anchors = re.findall(r"^      - &(checkout\w+)\n", self.workflow, re.MULTILINE)
-        self.assertEqual(set(anchors), {"checkout_step", "checkout_full_history_step"})
+        self.assertEqual(set(anchors), {
+            "checkout_step", "checkout_full_history_step", "checkout_retry_wait_step",
+            "checkout_retry_step", "checkout_full_history_retry_step",
+        })
 
         history_consumers = {"changes", "gitleaks", "lightweight-analyzers", "report", "statistics"}
 
@@ -1444,16 +1489,17 @@ class CiGatesTest(unittest.TestCase):
                     if step.get("uses", "").startswith("actions/checkout@")
                 ]
 
-                self.assertEqual(len(checkouts), 1)
+                self.assertEqual(len(checkouts), 2)
 
-                checkout = checkouts[0]
-                self.assertEqual(checkout["with"]["fetch-depth"], "0" if name in history_consumers else "1")
-                self.assertFalse(checkout["with"]["persist-credentials"])
-                self.assertRegex(checkout["uses"], r"^actions/checkout@[a-f0-9]{40}$")
+                for checkout in checkouts:
+                    self.assertEqual(
+                        checkout["with"]["fetch-depth"], "0" if name in history_consumers else "1",
+                    )
+                    self.assertFalse(checkout["with"]["persist-credentials"])
+                    self.assertRegex(checkout["uses"], r"^actions/checkout@[a-f0-9]{40}$")
 
-                if name == "report":
-                    self.assertEqual(checkout["with"]["ref"], "${{ github.sha }}")
-                    self.assertNotIn("if", checkout)
+                    if name == "report":
+                        self.assertEqual(checkout["with"]["ref"], "${{ github.sha }}")
 
     def test_missing_shared_helper_or_required_inputs_fail_explicitly(self):
         for script in ("ci/ci-prerequisite-gate.sh", "ci/ci-result-gate.sh"):
