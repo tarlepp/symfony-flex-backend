@@ -122,6 +122,12 @@ replacement for their actual event filters and conditions:
    branch is named `main`. Consider same-repository PRs, fork PRs, pushes, and
    non-PR events explicitly; not every event supplies a pull-request payload.
 
+   When triggers or recovery conditions change, compare the affected row in the
+   [workflow trigger table](../../../doc/GITHUB_WORKFLOWS.md#when-workflows-run)
+   and the detailed workflow guide with workflow events, job conditions, and
+   recovery guard scripts. Update both documentation surfaces as needed;
+   distinguish workflow runs from jobs that pass their eligibility checks.
+
    Docker, Composer and CVE maintenance use bounded `queue: max` concurrency per
    branch so later completion events do not replace pending recoveries. Queues
    hold at most 100 pending runs, including ineligible completion events;

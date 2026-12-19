@@ -116,7 +116,7 @@ cross-workflow dependency on core CI.
 | [Vulnerability Scan][vulnerability-scan] | Daily | Yes |
 | [Update Docker image pins][docker-image-updates] | Twice daily; default-branch CI fallback; PR recovery | Yes |
 | [Update GitHub Action pins][action-updates] | Daily | Yes |
-| [Prepare CVE fix pull request][cve-remediation] | CI recovery on generated PRs | Yes |
+| [Prepare CVE fix pull request][cve-remediation] | Failed scheduled/manual default-branch security scans; CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 
