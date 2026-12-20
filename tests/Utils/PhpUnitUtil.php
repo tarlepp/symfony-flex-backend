@@ -21,6 +21,7 @@ use Ramsey\Uuid\UuidInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
+use ReflectionEnum;
 use ReflectionException;
 use ReflectionMethod;
 use RegexIterator;
@@ -31,9 +32,11 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Throwable;
+use UnitEnum;
 use function array_key_exists;
-use function current;
+use function class_exists;
 use function explode;
+use function is_string;
 use function ltrim;
 use function serialize;
 use function sprintf;
@@ -268,17 +271,23 @@ final class PhpUnitUtil
 
         $class = stdClass::class;
         $params = [null];
+        $enumValue = null;
 
         if (substr_count($type, '\\') > 1 && !str_contains($type, '|')) {
-            /** @var class-string $class */
             $class = $meta !== [] && array_key_exists('targetEntity', $meta) ? $meta['targetEntity'] : $type;
+
+            if (!is_string($class) || !class_exists($class)) {
+                throw new LogicException('Target entity must be an existing class name.');
+            }
 
             $type = self::TYPE_CUSTOM_CLASS;
 
             if (new ReflectionClass($class)->isEnum()) {
                 $type = self::TYPE_ENUM;
+                /** @var class-string<UnitEnum> $enumClass */
+                $enumClass = $class;
+                $enumValue = self::getFirstEnumCase(new ReflectionEnum($enumClass));
             } else {
-                /** @var class-string $class */
                 $class = $class[0] === '\\' ? ltrim($class, '\\') : $class;
             }
 
@@ -287,12 +296,8 @@ final class PhpUnitUtil
             }
         }
 
-        /**
-         * @var array<array-key, mixed>|bool|int|object|string|null $output
-         * @psalm-suppress MixedMethodCall, MixedArgument
-         */
         $output = match ($type) {
-            self::TYPE_ENUM => current($class::cases()), // TODO: fix this
+            self::TYPE_ENUM => $enumValue,
             self::TYPE_CUSTOM_CLASS => new $class(...$params),
             self::TYPE_INT, self::TYPE_INTEGER => 666,
             self::TYPE_STRING => 'Some text here',
@@ -311,5 +316,13 @@ final class PhpUnitUtil
         }
 
         return $output ?? throw new LogicException(sprintf("Cannot create valid value for type '%s'.", $type));
+    }
+
+    private static function getFirstEnumCase(ReflectionEnum $enum): UnitEnum
+    {
+        $enumCase = $enum->getCases()[0] ?? null;
+
+        return $enumCase?->getValue()
+            ?? throw new LogicException(sprintf("Enum '%s' has no cases.", $enum->getName()));
     }
 }
