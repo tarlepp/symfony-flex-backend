@@ -8,12 +8,16 @@ declare(strict_types = 1);
 namespace App\Rest\Traits\Methods;
 
 use App\DTO\RestDtoInterface;
+use App\Entity\Interfaces\EntityInterface;
+use App\Rest\Interfaces\RestResourceInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 trait PatchMethod
 {
+    use WriteExistingMethod;
+
     /**
      * Generic 'patchMethod' method for REST resources.
      *
@@ -27,15 +31,11 @@ trait PatchMethod
         string $id,
         ?array $allowedHttpMethods = null,
     ): Response {
-        $resource = $this->getResourceForMethod($request, $allowedHttpMethods ?? [Request::METHOD_PATCH]);
-
-        try {
-            $data = $resource->patch($id, $restDto, true);
-
-            return $this->getResponseHandler()
-                ->createResponse($request, $data, $resource);
-        } catch (Throwable $exception) {
-            throw $this->handleRestMethodException($exception, $id);
-        }
+        return $this->writeExistingMethod(
+            $request,
+            $id,
+            $allowedHttpMethods ?? [Request::METHOD_PATCH],
+            static fn (RestResourceInterface $resource): EntityInterface => $resource->patch($id, $restDto, true),
+        );
     }
 }
