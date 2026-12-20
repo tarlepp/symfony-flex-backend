@@ -8,14 +8,9 @@ declare(strict_types = 1);
 namespace App\Rest;
 
 use Ramsey\Uuid\Codec\OrderedTimeCodec;
-use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
-use Ramsey\Uuid\Doctrine\UuidBinaryType;
-use Ramsey\Uuid\Exception\InvalidUuidStringException;
-use Ramsey\Uuid\Rfc4122\FieldsInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\UuidInterface;
-use function syslog;
 
 class UuidHelper
 {
@@ -27,30 +22,6 @@ class UuidHelper
     public static function getFactory(): UuidFactory
     {
         return self::$cache ??= self::initCache();
-    }
-
-    /**
-     * Method to get proper doctrine parameter type for
-     * UuidBinaryOrderedTimeType values.
-     */
-    public static function getType(string $value): ?string
-    {
-        $factory = self::getFactory();
-        $output = null;
-
-        try {
-            $fields = $factory->fromString($value)
-                ->getFields();
-
-            if ($fields instanceof FieldsInterface) {
-                $output = $fields->getVersion() === 1 ? UuidBinaryOrderedTimeType::NAME : UuidBinaryType::NAME;
-            }
-        } catch (InvalidUuidStringException $exception) {
-            // ok, so now we know that value isn't uuid
-            syslog(LOG_INFO, $exception->getMessage());
-        }
-
-        return $output;
     }
 
     /**

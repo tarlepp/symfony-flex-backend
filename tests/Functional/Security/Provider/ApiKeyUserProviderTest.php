@@ -9,8 +9,8 @@ namespace App\Tests\Functional\Security\Provider;
 
 use App\Entity\ApiKey;
 use App\Repository\ApiKeyRepository;
-use App\Rest\Criteria\ExpressionRenderer;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use App\Security\ApiKeyUser;
 use App\Security\Provider\ApiKeyUserProvider;
 use App\Security\RolesService;
@@ -19,7 +19,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
@@ -121,7 +120,11 @@ final class ApiKeyUserProviderTest extends KernelTestCase
         $repository = ApiKeyRepository::class;
 
         return new ApiKeyUserProvider(
-            new $repository($managerRegistry, self::getContainer()->get(RepositoryHelper::class)),
+            new $repository(
+                $managerRegistry,
+                self::getContainer()->get(RepositoryHelper::class),
+                self::getContainer()->get(UuidTypeResolver::class),
+            ),
             $rolesService,
         );
     }
@@ -174,7 +177,8 @@ final class ApiKeyUserProviderTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerRegistry,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
 
         $iterator = static fn (ApiKey $apiKey): array => [

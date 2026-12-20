@@ -8,9 +8,11 @@ declare(strict_types = 1);
 namespace App\Tests\Unit\Rest;
 
 use App\Rest\UuidHelper;
+use App\Rest\UuidTypeResolver;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\NullLogger;
 use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
 use Ramsey\Uuid\Doctrine\UuidBinaryType;
 use Ramsey\Uuid\Exception\InvalidUuidStringException;
@@ -31,10 +33,10 @@ final class UuidHelperTest extends KernelTestCase
     }
 
     #[DataProvider('dataProviderTestThatGetTypeReturnsExpected')]
-    #[TestDox('test that `UuidHelper::getType` method returns `$expected` when using `$value` as an input')]
+    #[TestDox('UUID type resolution returns `$expected` when using `$value` as an input')]
     public function testThatGetTypeReturnsExpected(?string $expected, string $value): void
     {
-        self::assertSame($expected, UuidHelper::getType($value));
+        self::assertSame($expected, (new UuidTypeResolver(new NullLogger()))->getType($value));
     }
 
     #[TestDox('Test that `UuidHelper::getBytes` method throws expected exception with non UUID value')]

@@ -9,7 +9,6 @@ namespace App\Repository\Traits;
 
 use App\Entity\Interfaces\EntityInterface;
 use App\Rest\RepositoryHelper;
-use App\Rest\UuidHelper;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\QueryBuilder;
@@ -57,7 +56,7 @@ trait RepositoryMethodsTrait
 
         $queryBuilder
             ->where('entity.id = :id')
-            ->setParameter('id', $id, UuidHelper::getType($id));
+            ->setParameter('id', $id, $this->uuidTypeResolver->getType($id));
 
         /**
          * This is just to help debug queries
