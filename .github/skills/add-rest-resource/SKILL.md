@@ -62,7 +62,11 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    role-specific action traits, map create/update/patch methods to their DTO
    classes, and apply explicit route and authorization attributes. Keep access
    checks at least as restrictive as the intended API policy. Use a custom
-   `__invoke` controller only when that matches the endpoint's existing style.
+   `__invoke` controller only when that matches the endpoint's existing style. The
+   action wrappers retain per-method route and authorization attributes so a
+   controller can mix permissions by action. Preserve those attributes and public
+   trait names when reducing duplication; see the action contract tests in
+   `tests/Unit/Rest/ActionTraitContractTest.php`.
 8. Exercise the changed actions through HTTP. Assert successful response status,
    shape, and field exposure, plus validation failures and permitted/denied
    callers where affected. For writes, verify persisted state and
