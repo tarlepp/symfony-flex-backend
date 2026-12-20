@@ -33,6 +33,8 @@ export XDEBUG_SESSION=PHPSTORM
 # Install and audit development dependencies.
 COMPOSER_MEMORY_LIMIT=-1 composer install --optimize-autoloader
 
+make ensure-config-schema
+
 composer audit --abandoned=report
 
 # Prepare authentication keys.

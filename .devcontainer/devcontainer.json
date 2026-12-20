@@ -45,7 +45,7 @@
             "onAutoForward": "silent"
         }
     },
-    "postCreateCommand": "bash -lc 'if [ ! -d vendor ]; then composer install; fi'",
+    "postCreateCommand": "bash -lc 'if [ ! -d vendor ]; then composer install; fi && make ensure-config-schema'",
     "customizations": {
         "vscode": {
             "settings": {

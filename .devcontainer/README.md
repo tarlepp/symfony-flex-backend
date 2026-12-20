@@ -51,6 +51,11 @@ docker compose exec -T php python3 -m json.tool .devcontainer/devcontainer.json 
 2. Run **Dev Containers: Reopen in Container**.
 3. The container attaches to the `php` service with workspace at `/app`.
 
+The post-create hook installs Composer dependencies when `vendor/` is missing,
+then runs `make ensure-config-schema`. If `config/schema.json` is missing, that
+target rebuilds the development cache and may update tracked
+`config/reference.php`. An existing schema is not changed by the target.
+
 ## Python tooling [ᐞ](#table-of-contents)
 
 <a id="python-tooling"></a>

@@ -1,6 +1,7 @@
 ifeq ($(TARGET_FRAGMENT_PHASE),registry)
 # Setup, dependencies and application maintenance
 $(call REGISTER_TARGET,install,setup,wrapped,,Install application dependencies)
+$(call REGISTER_TARGET,ensure-config-schema,setup,wrapped,DESTRUCTIVE,Ensure Symfony configuration schema exists)
 $(call REGISTER_TARGET,install-tools,setup,wrapped,,Install tool dependencies)
 $(call REGISTER_TARGET,update,setup,wrapped,,Update application dependencies)
 $(call REGISTER_TARGET,update-tools,setup,wrapped,,Update tool dependencies)
@@ -21,6 +22,23 @@ install: ## Install project Composer dependencies
 	$(call MUTATION_WARNING,Installing application dependencies and rebuilding autoloaders; Composer hooks may modify cache)
 
 	@composer install --no-progress --optimize-autoloader $(ANSI_FLAG)
+
+	@$(MAKE) ensure-config-schema
+
+ensure-config-schema: ## Generate missing Symfony configuration schema
+	@if [ -e config/schema.json ] || [ -L config/schema.json ]; then \
+		if [ ! -f config/schema.json ]; then \
+			printf '%s\n' 'config/schema.json exists but is not a regular file.' >&2; \
+			exit 1; \
+		fi; \
+	else \
+		bash scripts/output/command-output.sh --status WARN "Rebuilding the development cache may update config/reference.php"; \
+		APP_ENV=dev APP_DEBUG=1 bin/console cache:clear --no-warmup $(ANSI_FLAG) || exit $$?; \
+		if [ ! -s config/schema.json ]; then \
+			printf '%s\n' 'Symfony did not generate config/schema.json.' >&2; \
+			exit 1; \
+		fi; \
+	fi
 
 install-tools: ## Install Composer tool dependencies
 	$(call MUTATION_WARNING,Installing tool dependencies and rebuilding their autoloaders)

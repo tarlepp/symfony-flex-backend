@@ -5,6 +5,7 @@
 /config/secrets/*/*.decrypt.private.php
 !/config/secrets/dev/dev.decrypt.private.php
 !/config/secrets/test/test.decrypt.private.php
+/config/schema.json
 /public/bundles/
 /var/
 /vendor/
@@ -42,3 +43,6 @@ phpunit.xml
 ### PHPLint
 .phplint-cache
 .phplint.cache
+
+### Python bytecode cache
+__pycache__/

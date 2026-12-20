@@ -122,13 +122,15 @@ Inspect every affected variant, including effective override behavior:
    not prove compatibility. Use [fix-cve](../fix-cve/SKILL.md) for equivalent final-image
    scanner coverage when the replacement remediates a CVE.
 7. Treat entrypoints as mutating operations. The development entrypoint installs
-   dependencies, generates JWT keys, creates the database, and runs migrations
-   before `exec`. Production initialization runs when the command is `php-fpm`,
-   generates keys, migrates, installs assets, and refreshes the nginx shared
-   application directory. Preserve command gating, failure propagation,
-   ownership, and signal handling; do not run initialization merely to validate
-   syntax. Obtain approval before startup that can replace keys, apply
-   migrations, or modify existing data.
+   dependencies, ensures the generated configuration schema exists, generates
+   JWT keys, creates the database, and runs migrations before `exec`. The Dev
+   Container post-create hook also ensures the schema after dependency setup.
+   Production initialization runs when the command is `php-fpm`, generates keys,
+   migrates, installs assets, and refreshes the nginx shared application
+   directory. Preserve command gating, failure propagation, ownership, and
+   signal handling; do not run initialization merely to validate syntax. Obtain
+   approval before startup that can replace keys, apply migrations, or modify
+   existing data.
 8. Keep CI startup distinct from application startup. Its override skips
    entrypoint initialization and keeps the development service available for
    explicit bootstrap commands. Preserve coverage settings, cache mounts,
