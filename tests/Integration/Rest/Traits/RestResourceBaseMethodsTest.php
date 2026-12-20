@@ -12,7 +12,12 @@ use App\Entity\Interfaces\EntityInterface;
 use App\Repository\Interfaces\BaseRepositoryInterface;
 use Override;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Validator\ConstraintViolationList;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+use function func_num_args;
 
 final class RestResourceBaseMethodsTest extends TestCase
 {
@@ -250,6 +255,153 @@ final class RestResourceBaseMethodsTest extends TestCase
         self::assertSame($entity, $resource->patch('raw-id', $dto, skipValidation: true));
         self::assertTrue($resource->capturedPatchFlag);
         self::assertSame('normalized-id', $resource->capturedAfterPatchId);
+    }
+
+    #[TestDox('$operation preserves lifecycle and validation order with skipValidation=$skipValidation')]
+    #[TestWith(['update', false])]
+    #[TestWith(['patch', false])]
+    #[TestWith(['update', true])]
+    #[TestWith(['patch', true])]
+    public function testWriteLifecycleOrderAndOptions(string $operation, bool $skipValidation): void
+    {
+        $entity = self::createStub(EntityInterface::class);
+        $input = self::createStub(RestDtoInterface::class);
+        $dto = $this->createMock(RestDtoInterface::class);
+        $repository = $this->createMock(BaseRepositoryInterface::class);
+        $validator = $this->createMock(ValidatorInterface::class);
+        $order = [];
+
+        $repository->expects($this->once())->method('find')->with('raw-id')
+            ->willReturnCallback(static function () use (&$order, $entity): EntityInterface {
+                $order[] = 'find';
+
+                return $entity;
+            });
+        $dto->expects($this->once())->method('update')->with($entity)
+            ->willReturnCallback(static function () use (&$order, $entity): EntityInterface {
+                $order[] = 'dto-update';
+
+                return $entity;
+            });
+        $repository->expects($this->once())->method('save')->with($entity, false)
+            ->willReturnCallback(static function () use (&$order, $repository): BaseRepositoryInterface {
+                $order[] = 'repository-save';
+
+                return $repository;
+            });
+        $validator->expects($skipValidation ? $this->never() : $this->exactly(2))->method('validate')
+            ->willReturnCallback(
+                static function (mixed $value) use (&$order, $dto, $entity): ConstraintViolationListInterface {
+                    if ($value === $dto) {
+                        $order[] = 'validate-dto';
+                    } elseif ($value === $entity) {
+                        $order[] = 'validate-entity';
+                    } else {
+                        self::fail('Unexpected object validated');
+                    }
+
+                    return new ConstraintViolationList();
+                },
+            );
+
+        $resource = new class($repository, $dto, $order) extends EntityRestResource {
+            public ?bool $patchFlag = null;
+            public int $dtoArgumentCount = 0;
+            public string $dtoId = '';
+            public string $dtoClass = '';
+            public ?RestDtoInterface $inputDto = null;
+            public string $afterId = '';
+
+            /** @param array<int, string> $order */
+            public function __construct(
+                BaseRepositoryInterface $repository,
+                private readonly RestDtoInterface $dto,
+                public array &$order,
+            ) {
+                parent::__construct($repository);
+            }
+
+            #[Override]
+            public function getDtoForEntity(
+                string $id,
+                string $dtoClass,
+                RestDtoInterface $dto,
+                ?bool $patch = null,
+            ): RestDtoInterface {
+                $this->order[] = 'prepare-dto';
+                $this->dtoArgumentCount = func_num_args();
+                $this->dtoId = $id;
+                $this->dtoClass = $dtoClass;
+                $this->inputDto = $dto;
+                $this->patchFlag = $patch;
+
+                return $this->dto;
+            }
+
+            #[Override]
+            public function beforeUpdate(string &$id, RestDtoInterface $restDto, EntityInterface $entity): void
+            {
+                $this->order[] = 'before-update';
+                $id = 'changed-id';
+            }
+
+            #[Override]
+            public function afterUpdate(string &$id, RestDtoInterface $restDto, EntityInterface $entity): void
+            {
+                $this->order[] = 'after-update';
+                $this->afterId = $id;
+            }
+
+            #[Override]
+            public function beforePatch(string &$id, RestDtoInterface $restDto, EntityInterface $entity): void
+            {
+                $this->order[] = 'before-patch';
+                $id = 'changed-id';
+            }
+
+            #[Override]
+            public function afterPatch(string &$id, RestDtoInterface $dto, EntityInterface $entity): void
+            {
+                $this->order[] = 'after-patch';
+                $this->afterId = $id;
+            }
+
+            #[Override]
+            public function beforeSave(EntityInterface $entity): void
+            {
+                $this->order[] = 'before-save';
+            }
+
+            #[Override]
+            public function afterSave(EntityInterface $entity): void
+            {
+                $this->order[] = 'after-save';
+            }
+        };
+        $resource->setValidator($validator);
+
+        self::assertSame($entity, $resource->{$operation}('raw-id', $input, false, $skipValidation));
+        self::assertSame($operation === 'patch' ? true : null, $resource->patchFlag);
+        self::assertSame($operation === 'patch' ? 4 : 3, $resource->dtoArgumentCount);
+        self::assertSame('raw-id', $resource->dtoId);
+        self::assertSame($input::class, $resource->dtoClass);
+        self::assertSame($input, $resource->inputDto);
+        self::assertSame('changed-id', $resource->afterId);
+        self::assertSame(
+            [
+                'find',
+                'prepare-dto',
+                'before-' . $operation,
+                ...($skipValidation ? [] : ['validate-dto']),
+                'dto-update',
+                'before-save',
+                ...($skipValidation ? [] : ['validate-entity']),
+                'repository-save',
+                'after-save',
+                'after-' . $operation,
+            ],
+            $order,
+        );
     }
 
     #[TestDox('Test that `find` lifecycle hooks can modify query arguments and returned entities by reference')]

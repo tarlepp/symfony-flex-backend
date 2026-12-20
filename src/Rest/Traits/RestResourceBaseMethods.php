@@ -183,32 +183,7 @@ trait RestResourceBaseMethods
         ?bool $flush = null,
         ?bool $skipValidation = null,
     ): EntityInterface {
-        $flush ??= true;
-        $skipValidation ??= false;
-
-        // Fetch entity
-        $entity = $this->getEntity($id);
-
-        /**
-         * Determine used dto class and create new instance of that and load
-         * entity to that. And after that patch that dto with given partial OR
-         * whole dto class.
-         */
-        $restDto = $this->getDtoForEntity($id, $dto::class, $dto);
-
-        // Before callback method call
-        $this->beforeUpdate($id, $restDto, $entity);
-
-        // Validate DTO
-        $this->validateDto($restDto, $skipValidation);
-
-        // Create or update entity
-        $this->persistEntity($entity, $restDto, $flush, $skipValidation);
-
-        // After callback method call
-        $this->afterUpdate($id, $restDto, $entity);
-
-        return $entity;
+        return $this->writeExistingEntity($id, $dto, $flush, $skipValidation, false);
     }
 
     /**
@@ -220,32 +195,7 @@ trait RestResourceBaseMethods
         ?bool $flush = null,
         ?bool $skipValidation = null,
     ): EntityInterface {
-        $flush ??= true;
-        $skipValidation ??= false;
-
-        // Fetch entity
-        $entity = $this->getEntity($id);
-
-        /**
-         * Determine used dto class and create new instance of that and load
-         * entity to that. And after that patch that dto with given partial OR
-         * whole dto class.
-         */
-        $restDto = $this->getDtoForEntity($id, $dto::class, $dto, true);
-
-        // Before callback method call
-        $this->beforePatch($id, $restDto, $entity);
-
-        // Validate DTO
-        $this->validateDto($restDto, $skipValidation);
-
-        // Create or update entity
-        $this->persistEntity($entity, $restDto, $flush, $skipValidation);
-
-        // After callback method call
-        $this->afterPatch($id, $restDto, $entity);
-
-        return $entity;
+        return $this->writeExistingEntity($id, $dto, $flush, $skipValidation, true);
     }
 
     /**
@@ -351,6 +301,42 @@ trait RestResourceBaseMethods
 
         if ($entity === null) {
             throw new NotFoundHttpException('Not found');
+        }
+
+        return $entity;
+    }
+
+    /**
+     * @return TEntity
+     */
+    private function writeExistingEntity(
+        string $id,
+        RestDtoInterface $dto,
+        ?bool $flush,
+        ?bool $skipValidation,
+        bool $patch,
+    ): EntityInterface {
+        $flush ??= true;
+        $skipValidation ??= false;
+
+        $entity = $this->getEntity($id);
+        $restDto = $patch
+            ? $this->getDtoForEntity($id, $dto::class, $dto, true)
+            : $this->getDtoForEntity($id, $dto::class, $dto);
+
+        if ($patch) {
+            $this->beforePatch($id, $restDto, $entity);
+        } else {
+            $this->beforeUpdate($id, $restDto, $entity);
+        }
+
+        $this->validateDto($restDto, $skipValidation);
+        $this->persistEntity($entity, $restDto, $flush, $skipValidation);
+
+        if ($patch) {
+            $this->afterPatch($id, $restDto, $entity);
+        } else {
+            $this->afterUpdate($id, $restDto, $entity);
         }
 
         return $entity;
