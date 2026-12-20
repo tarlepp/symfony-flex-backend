@@ -253,6 +253,10 @@ guidance changes are not feature or bug implementation.
   verify behavior through the real caller or configured component: direct method
   calls alone do not prove that wiring works. Preserve domain-specific
   assertions and negative cases specified by the skill.
+* PHPStan and Psalm Make targets serialize their shared cache and report work
+  inside one PHP container. Do not run direct analyzers or other cache-clearing
+  commands concurrently with them, and do not delete their lock file during a
+  run. Separate containers sharing reports are not covered by this lock.
 * Select checks from the complete task diff against its original baseline,
   including staged, unstaged, and new task files; exclude unrelated work. Map
   each check to changed behavior or an affected consumer before running it.

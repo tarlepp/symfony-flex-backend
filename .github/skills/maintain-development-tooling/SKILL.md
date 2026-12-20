@@ -77,6 +77,12 @@ Inspect the implementation and its actual callers:
    affected invocations and capture their baseline before editing. Rerun them
    after the final edit and report the differences using the [Make comparison guide](../../../doc/TESTING.md#comparing-make-commands).
 
+   The PHPStan and Psalm Make targets hold the same `var/.static-analyzers.lock`
+   through cache clearing, analysis, and report checks in one PHP container.
+   Preserve this serialization and lock-failure handling. The lock does not
+   cover direct analyzers, other cache-clearing commands, or separate containers
+   sharing reports. Never remove the lock file while an analyzer is running.
+
    For an approved tool replacement, trace executable names, arguments, shell
    initialization, and output assumptions through Make targets, direct scripts,
    CI callers, inventory reporting, fixtures, missing-tool diagnostics, and
