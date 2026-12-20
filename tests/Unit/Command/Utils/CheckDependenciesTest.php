@@ -10,6 +10,7 @@ namespace App\Tests\Unit\Command\Utils;
 use App\Command\Utils\CheckDependencies;
 use App\DTO\Command\OutdatedPackage;
 use App\Tests\Utils\PhpUnitUtil;
+use App\Utils\DependencyTableFormatter;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
@@ -27,6 +28,7 @@ use function json_encode;
 use function putenv;
 use function str_repeat;
 use function strlen;
+use function strpos;
 use function sys_get_temp_dir;
 use const PHP_BINARY;
 
@@ -41,9 +43,9 @@ final class CheckDependenciesTest extends TestCase
     {
         $output = new BufferedOutput();
         $table = new Table($output);
-        $command = new CheckDependencies('/project');
+        $formatter = new DependencyTableFormatter();
 
-        PhpUnitUtil::callMethod($command, 'setTableColumnWidths', [$length, $table]);
+        PhpUnitUtil::callMethod($formatter, 'setTableColumnWidths', [$length, $table]);
 
         $expected = [23, $packageWidth, $descriptionWidth, 10, 11];
         self::assertSame($expected, PhpUnitUtil::getProperty('configuredColumnWidths', $table));
@@ -80,7 +82,7 @@ final class CheckDependenciesTest extends TestCase
 
         self::assertSame(
             [$groupPath, 'vendor/package', 'Example package', '1.0.0', '<fg=yellow>1.1.0</>'],
-            PhpUnitUtil::callMethod(new CheckDependencies('/project'), 'getPackageRow', [$groupPath, $package]),
+            PhpUnitUtil::callMethod(new DependencyTableFormatter(), 'getPackageRow', [$groupPath, $package]),
         );
     }
 
@@ -396,6 +398,87 @@ final class CheckDependenciesTest extends TestCase
             }
         } finally {
             putenv($originalPath === false ? 'PATH' : 'PATH=' . $originalPath);
+            $filesystem->remove($projectDir);
+        }
+    }
+
+    #[TestDox('The table groups packages by project and shows warnings and incompatible versions')]
+    public function testTableReportsGroupedPackagesAndWarnings(): void
+    {
+        $filesystem = new Filesystem();
+        $projectDir = $filesystem->tempnam(sys_get_temp_dir(), 'dependency-table-');
+        $filesystem->remove($projectDir);
+        $originalPath = getenv('PATH');
+
+        try {
+            $filesystem->mkdir([$projectDir . '/tools/empty', $projectDir . '/tools/other', $projectDir . '/bin']);
+            $filesystem->dumpFile($projectDir . '/tools/empty/composer.json', '{}');
+            $filesystem->dumpFile($projectDir . '/tools/other/composer.json', '{}');
+            $filesystem->dumpFile(
+                $projectDir . '/bin/composer',
+                <<<'SHELL'
+#!/bin/sh
+case "$PWD" in
+    */tools/empty) printf '%s' '{"installed":[]}' ;;
+    */tools/other) printf '%s' '{"installed":[{"name":"vendor/other","version":"2.0","latest":"2.1"}]}' ;;
+    *)
+        printf '%s' '{"installed":[{"name":"vendor/first","version":"1.0","latest":"1.1",' \
+            '"description":"Example package"},{"name":"vendor/second","version":"3.0",' \
+            '"warning":"Review this package"}]}'
+        ;;
+esac
+SHELL
+                ,
+            );
+
+            $filesystem->chmod($projectDir . '/bin/composer', 0755);
+
+            putenv('PATH=' . $projectDir . '/bin:' . ($originalPath === false ? '' : $originalPath));
+
+            $tester = new CommandTester(new CheckDependencies($projectDir));
+
+            self::assertSame(Command::SUCCESS, $tester->execute([], [
+                'decorated' => true,
+            ]));
+
+            $display = $tester->getDisplay();
+
+            self::assertStringContainsString('Path', $display);
+            self::assertStringContainsString('Dependency', $display);
+            self::assertStringContainsString('Description', $display);
+            self::assertStringContainsString('New version', $display);
+            self::assertStringContainsString('Example package', $display);
+            self::assertStringContainsString('Review this package', $display);
+            self::assertStringContainsString(
+                "There is newer version, but it's not compatible with current setup",
+                $display,
+            );
+            self::assertStringContainsString('tools/other', $display);
+            self::assertStringContainsString('Vendor dependency updates are available', $display);
+            $rootProgress = strpos($display, 'Checking vendor dependencies: ./composer.json');
+            $emptyProgress = strpos($display, 'Checking vendor dependencies: tools/empty/composer.json');
+            $otherProgress = strpos($display, 'Checking vendor dependencies: tools/other/composer.json');
+            $finishedProgress = strpos($display, 'Finished checking all vendor dependencies');
+            self::assertIsInt($rootProgress);
+            self::assertIsInt($emptyProgress);
+            self::assertIsInt($otherProgress);
+            self::assertIsInt($finishedProgress);
+            self::assertLessThan($emptyProgress, $rootProgress);
+            self::assertLessThan($otherProgress, $emptyProgress);
+            self::assertLessThan($finishedProgress, $otherProgress);
+
+            $first = strpos($display, 'vendor/first');
+            $second = strpos($display, 'vendor/second');
+            $other = strpos($display, 'vendor/other');
+
+            self::assertIsInt($first);
+            self::assertIsInt($second);
+            self::assertIsInt($other);
+            self::assertLessThan($second, $first);
+            self::assertLessThan($other, $second);
+        } finally {
+            putenv($originalPath === false ? 'PATH' : 'PATH=' . $originalPath);
+
             $filesystem->remove($projectDir);
         }
     }

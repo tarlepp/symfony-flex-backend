@@ -10,6 +10,7 @@ namespace App\Command\Utils;
 use App\Command\Traits\SymfonyStyleTrait;
 use App\DTO\Command\OutdatedPackage;
 use App\Utils\ComposerOutdatedParser;
+use App\Utils\DependencyTableFormatter;
 use InvalidArgumentException;
 use JsonException;
 use LogicException;
@@ -19,7 +20,6 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Helper\ProgressBar;
-use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Helper\TableSeparator;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -32,7 +32,6 @@ use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Throwable;
 use Traversable;
-use function array_filter;
 use function array_map;
 use function array_unshift;
 use function count;
@@ -42,11 +41,8 @@ use function is_file;
 use function is_finite;
 use function iterator_to_array;
 use function json_encode;
-use function max;
-use function min;
 use function sort;
 use function sprintf;
-use function strlen;
 use const DIRECTORY_SEPARATOR;
 use const FILTER_VALIDATE_FLOAT;
 
@@ -182,29 +178,13 @@ class CheckDependencies extends Command
 
         array_unshift($directories, $this->projectDir);
 
-        $rows = $this->determineTableRows($io, $directories, $level, $timeout, $options);
-
-        $packageNameLength = max(
-            array_map(
-                static fn (array $row): int => isset($row[1]) ? strlen($row[1]) : 0,
-                array_filter($rows, static fn (mixed $row): bool => !$row instanceof TableSeparator),
-            ) + [0],
-        );
-
-        $style = clone Table::getStyleDefinition('box');
-        $style->setCellHeaderFormat('<info>%s</info>');
-
-        $table = new Table($output);
-        $table->setHeaders($this->getHeaders());
-        $table->setRows($rows);
-        $table->setStyle($style);
-
-        $this->setTableColumnWidths($packageNameLength, $table);
+        $formatter = new DependencyTableFormatter();
+        $rows = $this->determineTableRows($io, $directories, $level, $timeout, $options, $formatter);
 
         if ($rows === []) {
             $io->success('Good news, no vendor dependency updates were found for the selected level!');
         } else {
-            $table->render();
+            $formatter->render($output, $rows);
             $io->warning(
                 'Vendor dependency updates are available for the selected level. This check is informational.',
             );
@@ -258,6 +238,7 @@ class CheckDependencies extends Command
         string $level,
         float $timeout,
         array $options,
+        DependencyTableFormatter $formatter,
     ): array {
         // Initialize progress bar for process
         $progressBar = $this->getProgressBar($io, count($directories), 'Checking all vendor dependencies');
@@ -265,7 +246,14 @@ class CheckDependencies extends Command
         // Initialize output rows
         $rows = [];
 
-        $iterator = function (string $directory) use ($level, $timeout, $options, $progressBar, &$rows): void {
+        $iterator = function (string $directory) use (
+            $level,
+            $timeout,
+            $options,
+            $progressBar,
+            &$rows,
+            $formatter,
+        ): void {
             $groupPath = $this->getGroupPath($directory);
 
             $progressBar->setMessage(sprintf(
@@ -274,37 +262,11 @@ class CheckDependencies extends Command
             ));
             $progressBar->display();
 
-            foreach ($this->processNamespacePath($directory, $level, $timeout, $options) as $row => $data) {
-                $relativePath = '';
-
-                // First row of current library
-                if ($row === 0) {
-                    // We want to add table separator between different libraries
-                    if ($rows !== []) {
-                        $rows[] = new TableSeparator();
-                    }
-
-                    $relativePath = $groupPath;
-                } else {
-                    $rows[] = [''];
-                }
-
-                $rows[] = $this->getPackageRow($relativePath, $data);
-
-                if (isset($data->warning)) {
-                    $rows[] = [''];
-                    $rows[] = ['', '', '<fg=red>' . $data->warning . '</>'];
-                }
-
-                if ($data->latest === null) {
-                    $rows[] = [''];
-                    $rows[] = [
-                        '',
-                        '',
-                        '<fg=yellow>There is newer version, but it\'s not compatible with current setup</>',
-                    ];
-                }
-            }
+            $formatter->appendGroup(
+                $rows,
+                $groupPath,
+                $this->processNamespacePath($directory, $level, $timeout, $options),
+            );
 
             $progressBar->advance();
         };
@@ -420,57 +382,10 @@ class CheckDependencies extends Command
         return $progress;
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private function getHeaders(): array
-    {
-        return [
-            'Path',
-            'Dependency',
-            'Description',
-            'Version',
-            'New version',
-        ];
-    }
-
-    /**
-     * @return array{0: string, 1: string, 2: string, 3: string, 4: string}
-     */
-    private function getPackageRow(string $relativePath, OutdatedPackage $data): array
-    {
-        return [
-            $relativePath,
-            $data->name,
-            $data->description ?? '',
-            $data->version,
-            '<fg=yellow>' . ($data->latest ?? $data->version) . '</>',
-        ];
-    }
-
     private function getGroupPath(string $directory): string
     {
         $relativePath = Path::makeRelative($directory, $this->projectDir);
 
         return $relativePath === '' ? '.' : $relativePath;
-    }
-
-    private function setTableColumnWidths(int $packageNameLength, Table $table): void
-    {
-        $headers = $this->getHeaders();
-        $packageNameLength = max(strlen($headers[1]), min($packageNameLength, 95 - strlen($headers[2])));
-
-        $widths = [
-            23,
-            $packageNameLength,
-            95 - $packageNameLength,
-            10,
-            11,
-        ];
-
-        foreach ($widths as $columnIndex => $width) {
-            $table->setColumnWidth($columnIndex, $width);
-            $table->setColumnMaxWidth($columnIndex, $width);
-        }
     }
 }
