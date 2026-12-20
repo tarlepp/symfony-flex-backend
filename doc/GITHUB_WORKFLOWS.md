@@ -577,6 +577,9 @@ setup details across jobs; inspect the bootstrap step logs for build failures.
 Application image builds retain their Docker build summaries.
 
 By default, bootstrap installs Composer dependencies and prints tool versions.
+After installation, `make install` ensures that the ignored `config/schema.json`
+exists, rebuilding the debug container only if needed. Deferred installs use the
+same target. Bootstrap jobs that skip installation do not run this step.
 Documentation/workflow checks and image-update checks disable both. Docker PR
 maintenance and core image-update checks opt into `build-target: maintenance`, a
 minimal PHP target containing Composer and the Bash, Make, jq and Python tools

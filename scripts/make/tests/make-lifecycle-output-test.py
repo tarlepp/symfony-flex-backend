@@ -25,10 +25,12 @@
 #     - `scripts/tests/command-output-contract-test.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py`.
 
+import json
 import os
 from pathlib import Path
 import pty
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -137,6 +139,7 @@ esac
             "ip <route>",
             "composer <install> <--optimize-autoloader>",
             "environment <192.0.2.1> <PHPSTORM> <-1>",
+            "make <ensure-config-schema>",
             "composer <audit> <--abandoned=report>",
             "environment <192.0.2.1> <PHPSTORM> <>",
             "make <generate-jwt-keys>",
@@ -189,6 +192,42 @@ esac
         self.assertEqual(status, 0, stderr)
         self.assertEqual(calls, ["payload <argument with spaces> <>"])
         self.assertEqual(stdout, f"payload pid={pid}\n")
+
+    def test_devcontainer_post_create_installs_if_needed_and_ensures_schema(self):
+        config = json.loads((ROOT / ".devcontainer/devcontainer.json").read_text())
+        command = shlex.split(config["postCreateCommand"])
+
+        self.assertEqual(command[:2], ["bash", "-lc"])
+
+        for vendor_exists, failure in (
+            (False, ""), (True, ""), (False, "composer install"),
+            (False, "make ensure-config-schema"), (True, "make ensure-config-schema"),
+        ):
+            with self.subTest(vendor_exists=vendor_exists, failure=failure):
+                vendor = self.root / "vendor"
+                if vendor.exists():
+                    vendor.rmdir()
+                if vendor_exists:
+                    vendor.mkdir()
+                self.calls.write_text("")
+                environment = dict(
+                    os.environ, PATH=str(self.root / "bin"), CALLS=str(self.calls), FAIL_CALL=failure,
+                    DOCKER_IP="", XDEBUG_SESSION="", COMPOSER_MEMORY_LIMIT="",
+                )
+
+                result = subprocess.run(
+                    ["/bin/bash", "-c", command[2]], cwd=self.root, env=environment,
+                    text=True, capture_output=True, check=False,
+                )
+                calls = self.calls.read_text().splitlines()
+                expected = [] if vendor_exists else ["composer <install>"]
+                if not vendor_exists and failure != "composer install":
+                    expected.append("environment <> <> <>")
+                if failure != "composer install":
+                    expected.append("make <ensure-config-schema>")
+
+                self.assertEqual(calls, expected)
+                self.assertEqual(result.returncode, 7 if failure else 0, result.stderr)
 
     def test_startup_failures_stop_before_later_steps_and_exec(self):
         for script, expected in (

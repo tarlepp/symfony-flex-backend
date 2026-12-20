@@ -408,6 +408,76 @@ done
                 self.assertNotIn("make[1]: ***", result.stderr)
                 self.assertNotIn("[OK]", result.stderr)
 
+    def test_schema_setup_generates_only_when_missing_and_fails_explicitly(self):
+        config = self.root / "config"
+        config.mkdir()
+        console = self.root / "bin/console"
+        console.write_text(
+            '#!/usr/bin/env bash\n'
+            'printf "%s %s %s\\n" "$APP_ENV" "$APP_DEBUG" "$*" >> "$CALLS"\n'
+            'if [ "${FAIL_SCHEMA:-}" = 1 ]; then exit 7; fi\n'
+            'if [ "${OMIT_SCHEMA:-}" != 1 ]; then printf "{}\\n" > config/schema.json; fi\n'
+        )
+        console.chmod(0o755)
+
+        result, calls = self.run_target("ensure-config-schema")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dev 1 cache:clear --no-warmup", calls)
+        self.assertTrue((config / "schema.json").is_file())
+
+        result, calls = self.run_target("ensure-config-schema")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, "")
+
+        (config / "schema.json").write_text("")
+        result, calls = self.run_target("ensure-config-schema")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, "")
+        self.assertEqual((config / "schema.json").read_text(), "")
+
+        (config / "schema.json").unlink()
+        for overrides in ({"FAIL_SCHEMA": "1"}, {"OMIT_SCHEMA": "1"}):
+            with self.subTest(overrides=overrides):
+                result, _ = self.run_target("ensure-config-schema", **overrides)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("[OK]", result.stderr)
+
+        console.unlink()
+        result, _ = self.run_target("ensure-config-schema")
+        self.assertNotEqual(result.returncode, 0)
+
+        (config / "schema.json").mkdir()
+        result, _ = self.run_target("ensure-config-schema")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not a regular file", result.stderr)
+
+    def test_install_checks_schema_only_after_successful_composer(self):
+        config = self.root / "config"
+        config.mkdir()
+        console = self.root / "bin/console"
+        console.write_text(
+            '#!/usr/bin/env bash\n'
+            'printf "console %s\\n" "$*" >> "$CALLS"\n'
+            'if [ "${FAIL_SCHEMA:-}" = 1 ]; then exit 7; fi\n'
+            'printf "{}\\n" > config/schema.json\n'
+        )
+        console.chmod(0o755)
+
+        result, calls = self.run_target("install")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(calls.index("composer install"), calls.index("console cache:clear"))
+        self.assertTrue((config / "schema.json").is_file())
+
+        (config / "schema.json").unlink()
+        result, calls = self.run_target("install", FAIL_COMMAND="composer")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("console cache:clear", calls)
+
+        result, calls = self.run_target("install", FAIL_SCHEMA="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("console cache:clear", calls)
+        self.assertNotIn("[OK] Install application dependencies", result.stderr)
+
     def test_analyzers_do_not_overlap_cache_or_report_access(self):
         stub = """#!/usr/bin/python3
 import os
@@ -833,6 +903,8 @@ if name == "phpstan" and "-v" in sys.argv:
 
     def test_mutation_warnings_precede_completion_only_success(self):
         self.prepare_mutation_fixtures()
+        (self.root / "config").mkdir(exist_ok=True)
+        (self.root / "config/schema.json").write_text("{}\n")
 
         targets = (
             ("install", "Install application dependencies", "composer"),
@@ -867,6 +939,8 @@ if name == "phpstan" and "-v" in sys.argv:
                     self.assertEqual(calls.count("openssl "), 1)
 
     def test_cache_warmup_without_console_is_an_explicit_skip(self):
+        (self.root / "config").mkdir(exist_ok=True)
+        (self.root / "config/schema.json").write_text("{}\n")
         result, _ = self.run_target("cache-warmup", "CONSOLE=")
 
         self.assertEqual(result.returncode, 0, result.stderr)

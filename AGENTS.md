@@ -83,8 +83,11 @@ and the actual code, dependency manifests, and CI workflows.
 * `config/reference.php` describes installed bundle options, and
   `config/schema.json` provides their editor schema. These files are generated
   when the container is rebuilt in debug mode; inspect them when available and
-  do not hand-edit generated output. `lint:yaml` can validate configuration
-  against schemas when the required schema-validation dependency is installed.
+  do not hand-edit generated output. The reference is tracked; the schema is
+  Git-ignored. Development setup and `make install` ensure a missing schema is
+  generated; an existing schema is not refreshed by that check. `lint:yaml` can
+  validate configuration against schemas when the required schema-validation
+  dependency is installed.
 * Avoid setting defaults redundantly, but retain explicit values that document
   intentional security or application behavior. Do not enable unused features
   such as sessions merely because a recipe includes them.

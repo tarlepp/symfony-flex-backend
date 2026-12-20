@@ -185,10 +185,13 @@ replacement for their actual event filters and conditions:
    deliberately defers dependency installation and version reporting until after
    copying `.env.gh-actions` and generating JWT keys. The PHP runtime,
    extensions, and coverage driver come from the development Dockerfile, not
-   runner PHP setup. Keep service health checks and the dynamically assigned
-   MariaDB host port reachable via `host.docker.internal` and forwarded into the
-   PHP container. Do not copy CI environment files over a developer's local
-   configuration merely to validate a workflow edit.
+   runner PHP setup. `make install` ensures the generated configuration schema
+   after dependency installation; bootstrap paths that skip installation must
+   not invoke that check before dependencies exist. Keep service health checks
+   and the dynamically assigned MariaDB host port reachable via
+   `host.docker.internal` and forwarded into the PHP container. Do not copy CI
+   environment files over a developer's local configuration merely to validate a
+   workflow edit.
 5. Keep runner and command assumptions explicit. Check PHP requirements in
    `composer.json` and actual tools/extensions in the bootstrap. Inspect
    Makefile environment detection: local and hosted project commands execute

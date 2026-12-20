@@ -650,13 +650,20 @@ The application-test recipe retains its existing test-cache cleanup and
 regenerates `build/logs/clover.xml` and `build/logs/junit.xml`.
 
 Setup and mutation targets also use completion-only status messages: `install`,
-`install-tools`, `update`, `update-tools`, `cache-clear`, `cache-warmup`,
-`local-configuration`, `configure-ci`, `generate-jwt-keys`, `generate-ssl-cert`,
-`clear`, `clear-tools`, and `phpmetrics`. Yellow warnings describe what will
-change before cleanup, overwrites, or dependency operations. `ecs-fix` and
-`composer-normalize` also warn before rewriting files. These warnings do not
-introduce new confirmation prompts; existing Composer hooks and OpenSSL
-questions remain unchanged.
+`ensure-config-schema`, `install-tools`, `update`, `update-tools`,
+`cache-clear`, `cache-warmup`, `local-configuration`, `configure-ci`,
+`generate-jwt-keys`, `generate-ssl-cert`, `clear`, `clear-tools`, and
+`phpmetrics`. Yellow warnings describe what will change before cleanup,
+overwrites, or dependency operations. `ecs-fix` and `composer-normalize` also
+warn before rewriting files. These warnings do not introduce new confirmation
+prompts; existing Composer hooks and OpenSSL questions remain unchanged.
+
+`make install`, the development entrypoint, and the Dev Container post-create
+hook call `make ensure-config-schema` after installing dependencies. The target
+leaves an existing schema file untouched. If the schema is missing, it rebuilds
+the development cache, which can update the tracked `config/reference.php`, and
+fails if Symfony does not produce the schema. This does not enable schema
+validation or guarantee that an existing schema is current.
 
 Configuration creation warns before replacing local/CI environment files; JWT
 regeneration warns that existing tokens may become invalid. Warnings never
