@@ -56,7 +56,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
      *
      * @var array<string, array<array<int, scalar>>>
      */
-    private static array $joins = [
+    private array $joins = [
         self::INNER_JOIN => [],
         self::LEFT_JOIN => [],
     ];
@@ -64,7 +64,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
     /**
      * @var array<string, array<int, string>>
      */
-    private static array $processedJoins = [
+    private array $processedJoins = [
         self::INNER_JOIN => [],
         self::LEFT_JOIN => [],
     ];
@@ -72,12 +72,12 @@ abstract class BaseRepository implements BaseRepositoryInterface
     /**
      * @var array<int, array{0: callable, 1: array<mixed>}>
      */
-    private static array $callbacks = [];
+    private array $callbacks = [];
 
     /**
      * @var array<int, string>
      */
-    private static array $processedCallbacks = [];
+    private array $processedCallbacks = [];
 
     /**
      * @psalm-return class-string
@@ -132,11 +132,11 @@ abstract class BaseRepository implements BaseRepositoryInterface
     public function processQueryBuilder(QueryBuilder $queryBuilder): void
     {
         // Reset processed joins and callbacks
-        self::$processedJoins = [
+        $this->processedJoins = [
             self::INNER_JOIN => [],
             self::LEFT_JOIN => [],
         ];
-        self::$processedCallbacks = [];
+        $this->processedCallbacks = [];
 
         $this->processJoins($queryBuilder);
         $this->processCallbacks($queryBuilder);
@@ -168,9 +168,9 @@ abstract class BaseRepository implements BaseRepositoryInterface
         $args ??= [];
         $hash = hash('sha256', serialize([spl_object_id((object)$callable), ...$args]));
 
-        if (!in_array($hash, self::$processedCallbacks, true)) {
-            self::$callbacks[] = [$callable, $args];
-            self::$processedCallbacks[] = $hash;
+        if (!in_array($hash, $this->processedCallbacks, true)) {
+            $this->callbacks[] = [$callable, $args];
+            $this->processedCallbacks[] = $hash;
         }
 
         return $this;
@@ -181,12 +181,16 @@ abstract class BaseRepository implements BaseRepositoryInterface
      */
     protected function processJoins(QueryBuilder $queryBuilder): void
     {
-        foreach (self::$joins as $joinType => $joins) {
+        $queuedJoins = $this->joins;
+        $this->joins = [
+            self::INNER_JOIN => [],
+            self::LEFT_JOIN => [],
+        ];
+
+        foreach ($queuedJoins as $joinType => $joins) {
             foreach ($joins as $joinParameters) {
                 $queryBuilder->{$joinType}(...$joinParameters);
             }
-
-            self::$joins[$joinType] = [];
         }
     }
 
@@ -195,13 +199,14 @@ abstract class BaseRepository implements BaseRepositoryInterface
      */
     protected function processCallbacks(QueryBuilder $queryBuilder): void
     {
-        foreach (self::$callbacks as [$callback, $args]) {
+        $callbacks = $this->callbacks;
+        $this->callbacks = [];
+
+        foreach ($callbacks as [$callback, $args]) {
             array_unshift($args, $queryBuilder);
 
             $callback(...$args);
         }
-
-        self::$callbacks = [];
     }
 
     /**
@@ -223,10 +228,10 @@ abstract class BaseRepository implements BaseRepositoryInterface
     {
         $comparison = implode('|', $parameters);
 
-        if (!in_array($comparison, self::$processedJoins[$type], true)) {
-            self::$joins[$type][] = $parameters;
+        if (!in_array($comparison, $this->processedJoins[$type], true)) {
+            $this->joins[$type][] = $parameters;
 
-            self::$processedJoins[$type][] = $comparison;
+            $this->processedJoins[$type][] = $comparison;
         }
     }
 }
