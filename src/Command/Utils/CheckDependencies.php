@@ -9,12 +9,12 @@ namespace App\Command\Utils;
 
 use App\Command\Traits\SymfonyStyleTrait;
 use App\DTO\Command\OutdatedPackage;
+use App\Utils\ComposerOutdatedParser;
 use InvalidArgumentException;
 use JsonException;
 use LogicException;
 use Override;
 use SplFileInfo;
-use stdClass;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException;
@@ -33,22 +33,17 @@ use Symfony\Component\Process\Process;
 use Throwable;
 use Traversable;
 use function array_filter;
-use function array_is_list;
 use function array_map;
 use function array_unshift;
 use function count;
 use function filter_var;
 use function in_array;
-use function is_array;
 use function is_file;
 use function is_finite;
-use function is_string;
 use function iterator_to_array;
-use function json_decode;
 use function json_encode;
 use function max;
 use function min;
-use function property_exists;
 use function sort;
 use function sprintf;
 use function strlen;
@@ -372,7 +367,7 @@ class CheckDependencies extends Command
 
         $this->runProcess($process);
 
-        return $this->decodeComposerOutput($process->getOutput(), $path, $options['locked'] ? 'locked' : 'installed');
+        return ComposerOutdatedParser::parse($process->getOutput(), $path, $options['locked'] ? 'locked' : 'installed');
     }
 
     private function runProcess(Process $process): void
@@ -388,110 +383,6 @@ class CheckDependencies extends Command
         }
 
         $this->ensureProcessSucceeded($process);
-    }
-
-    /**
-     * @throws JsonException
-     *
-     * @return list<OutdatedPackage>
-     */
-    private function decodeComposerOutput(string $output, string $path, string $key = 'installed'): array
-    {
-        try {
-            /** @var mixed $decoded */
-            $decoded = json_decode($output, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new JsonException(
-                sprintf("Invalid Composer JSON in '%s': %s", $path, $exception->getMessage()),
-                previous: $exception,
-            );
-        }
-
-        $installed = [];
-
-        if ($decoded !== [] || $key === 'locked') {
-            $installed = $this->validateComposerResponse($decoded, $path, $key);
-        }
-
-        return $installed;
-    }
-
-    /**
-     * @return list<OutdatedPackage>
-     */
-    private function validateComposerResponse(mixed $decoded, string $path, string $key): array
-    {
-        /** @var mixed $packages */
-        $packages = $decoded instanceof stdClass ? ($decoded->{$key} ?? null) : null;
-
-        if (!is_array($packages) || !array_is_list($packages)) {
-            throw new RuntimeException(sprintf(
-                "Invalid Composer response in '%s': expected an object with a '%s' package list.",
-                $path,
-                $key,
-            ));
-        }
-
-        $installed = [];
-
-        foreach ($packages as $index => $package) {
-            if (!$package instanceof stdClass) {
-                throw new RuntimeException(sprintf(
-                    "Invalid Composer response in '%s': package at index %d must be an object.",
-                    $path,
-                    $index,
-                ));
-            }
-
-            $installed[] = $this->validateComposerPackage($package, $index, $path);
-        }
-
-        return $installed;
-    }
-
-    private function validateComposerPackage(stdClass $package, int $index, string $path): OutdatedPackage
-    {
-        return new OutdatedPackage(
-            name: $this->getRequiredPackageField($package, 'name', $index, $path),
-            version: $this->getRequiredPackageField($package, 'version', $index, $path),
-            description: $this->getOptionalPackageField($package, 'description', $index, $path),
-            latest: $this->getOptionalPackageField($package, 'latest', $index, $path),
-            warning: $this->getOptionalPackageField($package, 'warning', $index, $path),
-        );
-    }
-
-    private function getRequiredPackageField(stdClass $package, string $field, int $index, string $path): string
-    {
-        $value = $package->{$field} ?? null;
-
-        if (!is_string($value) || $value === '') {
-            throw new RuntimeException(sprintf(
-                "Invalid Composer response in '%s': package at index %d requires a non-empty string '%s'.",
-                $path,
-                $index,
-                $field,
-            ));
-        }
-
-        return $value;
-    }
-
-    private function getOptionalPackageField(stdClass $package, string $field, int $index, string $path): ?string
-    {
-        $value = $package->{$field} ?? null;
-
-        if (($value !== null && !is_string($value))
-            || ($value === null && $field !== 'description' && property_exists($package, $field))
-        ) {
-            throw new RuntimeException(sprintf(
-                "Invalid Composer response in '%s': package at index %d has an invalid '%s' field.",
-                $path,
-                $index,
-                $field,
-            ));
-        }
-
-        return $value;
     }
 
     private function ensureProcessSucceeded(Process $process): void
