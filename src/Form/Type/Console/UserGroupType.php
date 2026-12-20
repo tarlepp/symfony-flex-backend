@@ -9,7 +9,6 @@ namespace App\Form\Type\Console;
 
 use App\DTO\UserGroup\UserGroup;
 use App\Entity\Role;
-use App\Form\DataTransformer\RoleTransformer;
 use App\Form\Type\FormTypeLabelInterface;
 use App\Form\Type\Traits\AddBasicFieldToForm;
 use App\Resource\RoleResource;
@@ -49,7 +48,6 @@ class UserGroupType extends AbstractType
     public function __construct(
         private readonly RolesService $rolesService,
         private readonly RoleResource $roleResource,
-        private readonly RoleTransformer $roleTransformer,
     ) {
     }
 
@@ -71,13 +69,11 @@ class UserGroupType extends AbstractType
                 Type\ChoiceType::class,
                 [
                     FormTypeLabelInterface::LABEL => 'Role',
-                    FormTypeLabelInterface::CHOICES => $this->getRoleChoices(),
+                    FormTypeLabelInterface::CHOICES => $this->getRoleEntityChoices(),
+                    'choice_value' => static fn (?Role $role): string => $role?->getId() ?? '',
                     FormTypeLabelInterface::REQUIRED => true,
                 ],
             );
-
-        $builder->get('role')
-            ->addModelTransformer($this->roleTransformer);
     }
 
     #[Override]
@@ -99,11 +95,20 @@ class UserGroupType extends AbstractType
      */
     public function getRoleChoices(): array
     {
-        // Initialize output
+        return array_map(static fn (Role $role): string => $role->getId(), $this->getRoleEntityChoices());
+    }
+
+    /**
+     * @return array<string, Role>
+     *
+     * @throws Throwable
+     */
+    private function getRoleEntityChoices(): array
+    {
         $choices = [];
 
         $iterator = function (Role $role) use (&$choices): void {
-            $choices[$this->rolesService->getRoleLabel($role->getId())] = $role->getId();
+            $choices[$this->rolesService->getRoleLabel($role->getId())] = $role;
         };
 
         array_map($iterator, $this->roleResource->find());
