@@ -76,7 +76,7 @@ final class BodySubscriberTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expectedParameters
+     * @param StringableArrayObject<string> $expectedParameters
      *
      * @throws JsonException
      */
@@ -137,8 +137,7 @@ final class BodySubscriberTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: string, 2:  string}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: string, 2:  string}>
+     * @return Generator<int, array{0: StringableArrayObject<string>, 1: string, 2: string}>
      */
     public static function dataProviderTestThatJsonContentReplaceParametersAsExpected(): Generator
     {

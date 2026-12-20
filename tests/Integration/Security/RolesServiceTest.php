@@ -65,10 +65,8 @@ final class RolesServiceTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $expected
-     * @phpstan-param StringableArrayObject<string> $roles
-     * @psalm-param StringableArrayObject $expected
-     * @psalm-param StringableArrayObject $roles
+     * @param StringableArrayObject<string> $expected
+     * @param StringableArrayObject<string> $roles
      */
     #[DataProvider('dataProviderTestThatGetInheritedRolesReturnsExpected')]
     #[TestDox('Test that `RolesService::getInheritedRoles` method returns `$expected` when using `$roles` as input')]
@@ -118,8 +116,7 @@ final class RolesServiceTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{0: StringableArrayObject<string>, 1: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatGetInheritedRolesReturnsExpected(): Generator
     {

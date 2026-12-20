@@ -24,8 +24,7 @@ use Throwable;
 final class ApiKeyUserTest extends KernelTestCase
 {
     /**
-     * @phpstan-param StringableArrayObject<string> $expectedRoles
-     * @psalm-param StringableArrayObject $expectedRoles
+     * @param StringableArrayObject<string> $expectedRoles
      *
      * @throws Throwable
      */
@@ -41,8 +40,7 @@ final class ApiKeyUserTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: ApiKey, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: ApiKey, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{0: ApiKey, 1: StringableArrayObject<string>}>
      *
      * @throws Throwable
      */

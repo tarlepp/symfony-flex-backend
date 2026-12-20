@@ -179,8 +179,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $parameters
-     * @psalm-param StringableArrayObject $parameters
+     * @param StringableArrayObject<string> $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
      * @throws Throwable
@@ -203,8 +202,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $parameters
-     * @psalm-param StringableArrayObject $parameters
+     * @param StringableArrayObject<string> $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
      * @throws Throwable
@@ -227,8 +225,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $parameters
-     * @psalm-param StringableArrayObject $parameters
+     * @param StringableArrayObject<string> $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
      * @throws Throwable
@@ -253,8 +250,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $parameters
-     * @psalm-param StringableArrayObject $parameters
+     * @param StringableArrayObject<string> $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
      * @throws Throwable
@@ -536,8 +532,7 @@ final class GenericRepositoryTest extends KernelTestCase
      * - testThatAddLeftJoinWorksAsExpected
      * - testThatAddLeftJoinAddsJoinJustOnce
      *
-     * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatAddLeftJoinWorksAsExpected(): Generator
     {
@@ -567,8 +562,7 @@ final class GenericRepositoryTest extends KernelTestCase
      * - testThatAddInnerJoinWorksAsExpected
      * - testThatAddInnerJoinAddsJoinJustOnce
      *
-     * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatAddInnerJoinWorksAsExpected(): Generator
     {
