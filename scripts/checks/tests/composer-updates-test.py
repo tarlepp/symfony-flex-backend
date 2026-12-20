@@ -145,7 +145,32 @@ data = json.loads(lock.read_text())
 if os.environ["MODE"] == "command-failure":
     print("fixture network error", file=sys.stderr)
     sys.exit(7)
-if "require" in args:
+if "outdated" in args:
+    if os.environ["MODE"] == "invalid-json":
+        print("{")
+    elif os.environ["MODE"] == "invalid-inventory":
+        print(json.dumps({"installed": []}))
+    elif os.environ["MODE"] == "duplicate-package":
+        package = data["packages"][0]
+        item = {"name": package["name"], "version": package["version"], "latest": "2.0.0"}
+        print(json.dumps({"locked": [item, item]}))
+    elif os.environ["MODE"] == "invalid-latest":
+        print(json.dumps({"locked": [{"name": "vendor/package", "latest": 2}]}))
+    else:
+        items = []
+        if os.environ["MODE"] != "clean":
+            package = data["packages"][0]
+            latest = "2.0.0"
+            if "--minor-only" in args:
+                latest = "1.4.0"
+            elif "--patch-only" in args:
+                latest = "1.2.4"
+            items.append({"name": package["name"], "version": package["version"], "latest": latest})
+            if "--all" in args:
+                items.extend({"name": item["name"], "version": item["version"], "latest": item["version"]}
+                             for item in data["packages"][1:])
+        print(json.dumps({"locked": items}))
+elif "require" in args:
     payload = json.loads(manifest.read_text())
     section = "require-dev" if "--dev" in args else "require"
     payload[section]["vendor/package"] = "1.2.4" if os.environ["MODE"] == "symfony" else "1.4.0"
@@ -185,30 +210,25 @@ else:
             capture_output=True, text=True, check=False, timeout=30,
         )
 
-    def write_discovery(self, mode=""):
-        for level, latest in (("latest", "2.0.0"), ("minor", "1.4.0"), ("patch", "1.2.4")):
-            projects = []
-
-            for name in (".", "tools/analyzer"):
-                manifest = json.loads((self.root / name / "composer.json").read_text())
-                requirements = manifest.get("require", {}) | manifest.get("require-dev", {})
-                package = "symfony/package" if "symfony/package" in requirements else "vendor/package"
-
-                projects.append({"path": name, "packages": [] if mode == "clean" else [
-                    {"name": package, "version": "1.2.3", "latest": latest},
-                ]})
-
-            (self.reports / f"{level}.json").write_text(json.dumps({"projects": projects}))
-
     def discover(self, **environment):
-        self.write_discovery(environment.get("MODE", ""))
-
         result = self.run_helper("discover", **environment)
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_exact_pins_minor_updates_major_inventory_and_tool_order(self):
         self.discover()
+
+        discovery = [
+            json.loads(line) for line in (self.root / "calls").read_text().splitlines()
+            if "outdated" in json.loads(line)
+        ]
+
+        self.assertEqual(len(discovery), 6)
+        self.assertTrue(all("--locked" in args and "--format=json" in args for args in discovery))
+        self.assertEqual(sum("--all" in args for args in discovery), 2)
+        self.assertEqual(sum("--minor-only" in args for args in discovery), 2)
+        self.assertEqual(sum("--patch-only" in args for args in discovery), 2)
+        self.assertTrue(all(("--ignore-platform-reqs" in args) == ("--all" in args) for args in discovery))
 
         majors = json.loads((self.reports / "majors.json").read_text())
 
@@ -388,19 +408,13 @@ else:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("automation failed", result.stderr)
 
-    def test_missing_partial_duplicate_and_invalid_discovery_never_mean_no_updates(self):
-        for payload in ({}, {"projects": []}, {"projects": [{"path": ".", "packages": []}]},
-                        {"projects": [{"path": ".", "packages": []}, {"path": ".", "packages": []}]}):
-            with self.subTest(payload=payload):
-                (self.reports / "latest.json").write_text(json.dumps(payload))
-
-                result = self.run_helper("discover")
+    def test_invalid_composer_discovery_never_means_no_updates(self):
+        for mode in ("invalid-json", "invalid-inventory", "duplicate-package", "invalid-latest", "command-failure"):
+            with self.subTest(mode=mode):
+                result = self.run_helper("discover", MODE=mode)
 
                 self.assertNotEqual(result.returncode, 0)
-
-        (self.reports / "latest.json").unlink()
-
-        self.assertNotEqual(self.run_helper("discover").returncode, 0)
+                self.assertIn("Composer package automation failed", result.stderr)
 
     def test_missing_locks_and_drift_after_discovery_are_blockers(self):
         self.discover()
@@ -758,9 +772,13 @@ if layer == os.environ["FAIL_LAYER"]:
         self.assertEqual(check["run"], "bash scripts/ci/package-maintenance.sh composer check-source")
         self.assertLess(names.index("Verify the selected commit"), names.index("Select Composer PR authentication"))
 
-        discovery = next(item["run"] for item in steps if item["name"] == "Discover updates through existing Make checks")
+        discovery = next(
+            item for item in steps if item["name"] == "Discover and plan updates directly with Composer"
+        )
 
-        self.assertEqual(discovery, "bash scripts/ci/package-maintenance.sh composer discover")
+        self.assertEqual(discovery["run"], "bash scripts/ci/package-maintenance.sh composer discover")
+        self.assertEqual(discovery["id"], "plan")
+        self.assertFalse(any("Install dependency checker" in name for name in names))
         self.assertLess(names.index("Commit tool updates separately"),
                         names.index("Update and validate application packages"))
 
@@ -831,7 +849,7 @@ print('{"projects":[]}')
 """)
         docker.chmod(0o755)
 
-    def test_extracted_discovery_calls_existing_make_targets_and_stops_on_failure(self):
+    def test_extracted_discovery_runs_updater_in_container_and_stops_on_failure(self):
         self.mock_docker()
 
         result = self.run_phase("composer", "discover")
@@ -840,19 +858,15 @@ print('{"projects":[]}')
 
         calls = [json.loads(line) for line in (self.root / "docker-calls").read_text().splitlines()]
 
-        self.assertEqual(len(calls), 3)
-
-        for args, level in zip(calls, ("latest", "minor", "patch"), strict=True):
-            self.assertEqual(args[:7], ["compose", "-f", "compose.yaml", "-f", "docker/ci-compose.yaml", "exec", "-T"])
-            self.assertIn(f"check-dependencies-{level}", args)
-            self.assertIn("COMPOSER_HOME=/tmp/composer", args)
-
-            options = args[-1]
-
-            self.assertIn("--format=json --locked --timeout=600", options)
-            self.assertEqual("--ignore-platform-reqs" in options, level == "latest")
-            self.assertEqual("--all" in options, level == "latest")
-            self.assertEqual(json.loads((self.reports / f"{level}.json").read_text()), {"projects": []})
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(
+            calls[0],
+            [
+                "compose", "-f", "compose.yaml", "-f", "docker/ci-compose.yaml", "exec", "-T",
+                "-e", "COMPOSER_HOME=/tmp/composer", "-e", "COMPOSER=composer.json", "php",
+                "python3", "scripts/checks/update-composer-packages.py", "discover",
+            ],
+        )
 
         (self.root / "docker-calls").unlink()
 
@@ -865,9 +879,7 @@ print('{"projects":[]}')
         self.mock_docker()
 
         for mode, phase, suffix in (
-            ("composer", "install", ["composer", "--no-interaction", "--no-plugins", "--no-scripts",
-                                     "install", "--no-progress", "--prefer-dist"]),
-            ("composer", "plan", ["python3", "scripts/checks/update-composer-packages.py", "discover"]),
+            ("composer", "discover", ["python3", "scripts/checks/update-composer-packages.py", "discover"]),
             ("composer", "tools", ["python3", "scripts/checks/update-composer-packages.py", "tools"]),
             ("composer", "application", ["python3", "scripts/checks/update-composer-packages.py", "application"]),
             ("composer", "prepare", ["python3", "scripts/checks/update-composer-packages.py", "report"]),
@@ -897,8 +909,8 @@ print('{"projects":[]}')
 
                 self.assertEqual(result.returncode, 7)
 
-        for mode, phase in (("bad", "tools"), ("cve", "install"), ("cve", "discover"),
-                            ("cve", "plan"), ("composer", "bad")):
+        for mode, phase in (("bad", "tools"), ("cve", "discover"), ("composer", "install"),
+                            ("composer", "plan"), ("composer", "bad")):
             self.assertEqual(self.run_phase(mode, phase).returncode, 2)
 
     def test_extracted_commit_phase_limits_paths_skips_empty_and_propagates_errors(self):

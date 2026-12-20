@@ -890,10 +890,12 @@ make check-dependencies-patch
 make check-dependencies-patch DEPENDENCY_OPTIONS='--timeout=120'
 ```
 
-Automation uses the same targets with `--format=json --locked` to inspect
+Automation can use the same targets with `--format=json --locked` to inspect
 lockfiles without installing tool dependencies. Add `--all` for transitive
 packages. `--ignore-platform-reqs` is supported only for discovery of future
-work, never for resolving updates. For example, on either execution surface:
+work, never for resolving updates. The Composer package update workflow invokes
+Composer `outdated` directly instead of using these Make targets. For example,
+on either execution surface:
 
 ```bash
 make check-dependencies-minor DEPENDENCY_OPTIONS='--format=json --locked'

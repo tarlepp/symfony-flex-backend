@@ -109,15 +109,9 @@ jobs:
           install-dependencies: 'false'
           print-versions: 'false'
 
-      - name: Install dependency checker without application hooks
-        run: bash scripts/ci/package-maintenance.sh composer install
-
-      - name: Discover updates through existing Make checks
-        run: bash scripts/ci/package-maintenance.sh composer discover
-
-      - name: Plan non-major and future major updates
+      - name: Discover and plan updates directly with Composer
         id: plan
-        run: bash scripts/ci/package-maintenance.sh composer plan
+        run: bash scripts/ci/package-maintenance.sh composer discover
 
       - name: Create or refresh consolidated major-upgrade issue
         id: issues
