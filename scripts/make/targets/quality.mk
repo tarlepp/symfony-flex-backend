@@ -43,7 +43,7 @@ composer-require-checker: ## Check declared Composer dependencies against code
 	@XDEBUG_MODE=off php /app/vendor/bin/composer-require-checker $(ANSI_FLAG)
 
 composer-unused: ## Find unused Composer packages
-	@XDEBUG_MODE=off php /app/vendor/bin/composer-unused $(ANSI_FLAG)
+	@XDEBUG_MODE=off php /app/vendor/bin/composer-unused --configuration=/app/composer-unused.php $(ANSI_FLAG)
 
 composer-validate: ## Validate composer.json
 	@composer validate --no-check-version $(ANSI_FLAG)
