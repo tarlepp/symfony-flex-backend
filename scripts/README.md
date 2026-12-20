@@ -769,6 +769,13 @@ finished and directs the reader to native HTTP status for upload confirmation,
 rather than inferring success from JSON creation or dry-run completion. No
 payload is dumped by the shared output helpers.
 
+The PHPStan and Psalm Make targets use `flock` and the persistent
+`var/.static-analyzers.lock` file to serialize cache clearing, analysis, and
+report checks in the PHP development container. A concurrent analyzer waits
+until the preceding target finishes. Do not remove the lock file during an
+analyzer run. Direct commands, other cache-clearing targets, and separate
+containers sharing `build/psalm.json` do not participate in this lock.
+
 `prepare-sonar-reports` checks both nonempty source reports first, prepares
 relative-path copies in temporary files, then replaces the local copies. It
 names `build/sonar/clover.xml` and `build/sonar/junit.xml` and explicitly states

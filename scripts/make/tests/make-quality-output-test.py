@@ -408,6 +408,121 @@ done
                 self.assertNotIn("make[1]: ***", result.stderr)
                 self.assertNotIn("[OK]", result.stderr)
 
+    def test_analyzers_do_not_overlap_cache_or_report_access(self):
+        stub = """#!/usr/bin/python3
+import os
+from pathlib import Path
+import sys
+import time
+
+def event(action):
+    fd = os.open(os.environ["EVENTS"], os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.write(fd, (action + " " + os.environ["TARGET"] + "\\n").encode())
+    os.close(fd)
+
+target = os.environ["TARGET"]
+name = Path(sys.argv[0]).name
+marker = Path(os.environ["EVENTS"]).parent / (target + ".started")
+if name == "console" and not marker.exists():
+    marker.touch()
+    event("start")
+time.sleep(0.25)
+for argument in sys.argv:
+    if argument.startswith("--report="):
+        Path(argument.removeprefix("--report=")).write_text("{}\\n")
+if name == "phpstan" and "-v" in sys.argv:
+    event("end")
+"""
+        for name in (
+            "bin/console", "bin/php", "vendor/bin/phpstan",
+            "tools/02_phpstan/vendor/phpstan/phpstan/phpstan",
+        ):
+            path = self.root / name
+            path.write_text(stub)
+            path.chmod(0o755)
+
+        report = self.root / "scripts/output/report-output.sh"
+        report.rename(report.with_name("report-output-real.sh"))
+        report.write_text(
+            '#!/usr/bin/env bash\n'
+            'bash scripts/output/report-output-real.sh "$@" || exit $?\n'
+            '/bin/sleep 0.25\n'
+            'printf "end %s\\n" "$TARGET" >> "$EVENTS"\n'
+        )
+
+        targets = (
+            ("phpstan", "phpstan"), ("phpstan-github", "phpstan-github"),
+            ("psalm", "psalm"), ("psalm-again", "psalm"),
+            ("psalm-github", "psalm-github"), ("psalm-shepherd", "psalm-shepherd"),
+        )
+        environment = dict(
+            os.environ, PATH=f"{self.root / 'bin'}:{os.environ['PATH']}",
+            CALLS=str(self.root / "calls"), EVENTS=str(self.root / "events"),
+            COLOR="never", NO_COLOR="", FAIL_COMMAND="", REAL_PYTHON=sys.executable,
+            HOME=str(self.root / "home"), OUTPUT_RUN_TARGET_ACTIVE="", PROGRESS="never",
+        )
+        environment.pop("MAKEFLAGS", None)
+        command = [
+            "bash", "scripts/make/make.sh", "--no-print-directory",
+            "APPLICATION_CONFIG=fixture.json", "INSIDE_DOCKER_CONTAINER=1",
+        ]
+        processes = [
+            subprocess.Popen(
+                command + [goal], cwd=self.root, env=dict(environment, TARGET=target),
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            for target, goal in targets
+        ]
+
+        for (target, _), process in zip(targets, processes, strict=True):
+            stdout, stderr = process.communicate(timeout=60)
+            self.assertEqual(process.returncode, 0, f"{target}: {stdout}\n{stderr}")
+
+        active = set()
+        completed = set()
+        overlaps = []
+
+        for line in (self.root / "events").read_text().splitlines():
+            action, target = line.split()
+
+            if action == "start":
+                self.assertNotIn(target, active)
+                if active:
+                    overlaps.append((target, sorted(active)))
+                active.add(target)
+            else:
+                active.remove(target)
+                completed.add(target)
+
+        self.assertFalse(active)
+        self.assertEqual(completed, {target for target, _ in targets})
+        self.assertFalse(overlaps, f"Analyzer commands overlapped: {overlaps}")
+
+    def test_analyzer_lock_failure_and_dry_run_do_not_run_tools(self):
+        flock = self.root / "bin/flock"
+        flock.write_text("#!/usr/bin/env bash\nprintf 'lock failure\\n' >&2\nexit 7\n")
+        flock.chmod(0o755)
+
+        result, calls = self.run_target("phpstan")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("lock failure", result.stderr)
+        self.assertNotIn("[OK]", result.stderr)
+        self.assertEqual(calls, "")
+
+        result, calls = self.run_target("psalm", "-n")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("lock failure", result.stderr)
+        self.assertEqual(calls, "")
+
+    def test_analyzer_lock_is_released_after_failure(self):
+        result, _ = self.run_target("phpstan", FAIL_COMMAND="console")
+        self.assertNotEqual(result.returncode, 0)
+
+        result, _ = self.run_target("psalm")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_runner_selection_report_paths_and_github_flags(self):
         for target in ("run-tests-php", "run-tests-phpdbg"):
             result, calls = self.run_target(target)

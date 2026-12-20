@@ -130,6 +130,12 @@ trace callers and expand validation rather than assuming no tests are needed.
 Rerun affected checks after the final edit; earlier passing results only cover
 the content tested then.
 
+The PHPStan and Psalm Make targets serialize their cache clearing and analysis
+within the same PHP development container. Concurrent invocations wait for the
+running analyzer to finish. The lock does not cover direct analyzer commands,
+other cache-clearing commands, or different containers sharing report files. Do
+not delete `var/.static-analyzers.lock` while an analyzer is running.
+
 For example, `config/services.yaml` needs Symfony YAML/wiring checks and
 affected application tests even when no PHP file changed; a workflow YAML file
 needs `make lint-workflows`, not `make lint-yaml`. An ECS/PHPStan/Psalm

@@ -131,6 +131,7 @@ phpcs: ## Check PHP coding standards with PHP CodeSniffer
 phpinsights: ## Analyze PHP code quality with PHP Insights
 	@php -d error_reporting=0 ./vendor/bin/phpinsights analyse $(ANSI_FLAG) --no-interaction --min-quality=95 --min-complexity=85 --min-architecture=100 --min-style=100
 
+ifeq ($(ANALYZER_LOCK_HELD),1)
 phpstan: ## Analyze PHP code with PHPStan; clear application cache
 	@@bin/console cache:clear $(ANSI_FLAG)
 	@bin/console cache:clear $(ANSI_FLAG)
@@ -178,6 +179,15 @@ psalm-shepherd: ## Analyze PHP with Psalm and submit to Shepherd; clear applicat
 	@php ./vendor/bin/psalm --no-cache --shepherd --show-info=true --report=./build/psalm.json $(PSALM_COLOR_FLAG)
 
 	$(call REPORT_PATHS,Local JSON report: build/psalm.json; Shepherd submission status is reported by Psalm; upload success is not verified,build/psalm.json)
+else
+phpstan phpstan-github psalm psalm-github psalm-shepherd:
+ifneq ($(findstring n,$(filter-out --%,$(firstword $(MAKEFLAGS)))),)
+	+@$(MAKE) ANALYZER_LOCK_HELD=1 $@
+else
+	@mkdir -p var
+	+@flock var/.static-analyzers.lock $(MAKE) ANALYZER_LOCK_HELD=1 $@
+endif
+endif
 
 composer-normalize: ## Normalize composer.json
 	$(call MUTATION_WARNING,Rewriting composer.json into normalized formatting)
