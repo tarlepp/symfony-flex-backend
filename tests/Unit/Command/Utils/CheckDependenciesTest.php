@@ -10,7 +10,7 @@ namespace App\Tests\Unit\Command\Utils;
 use App\Command\Utils\CheckDependencies;
 use App\DTO\Command\OutdatedPackage;
 use App\Tests\Utils\PhpUnitUtil;
-use JsonException;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -230,15 +230,41 @@ final class CheckDependenciesTest extends TestCase
         ]);
     }
 
-    #[TestWith(['[]'])]
-    #[TestWith(['{"installed":[]}'])]
-    #[TestWith(['{"locked":null}'])]
-    public function testLockedDiscoveryRejectsMissingLockedPackageInventory(string $response): void
-    {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIsOrContains("expected an object with a 'locked' package list.");
+    #[TestDox('The command reports invalid $inventory Composer output for $format output')]
+    #[TestWith([false, 'table', '{"installed":[{}]}', 'installed'])]
+    #[TestWith([true, 'json', '{"locked":[{}]}', 'locked'])]
+    public function testCommandRejectsMalformedComposerPackage(
+        bool $locked,
+        string $format,
+        string $response,
+        string $inventory,
+    ): void {
+        $filesystem = new Filesystem();
+        $projectDir = $filesystem->tempnam(sys_get_temp_dir(), 'dependency-invalid-');
+        $filesystem->remove($projectDir);
+        $originalPath = getenv('PATH');
 
-        PhpUnitUtil::callMethod(new CheckDependencies(__DIR__), 'decodeComposerOutput', [$response, __DIR__, 'locked']);
+        try {
+            $filesystem->mkdir([$projectDir . '/tools', $projectDir . '/bin']);
+            $filesystem->dumpFile($projectDir . '/composer.lock', '{}');
+            $filesystem->dumpFile($projectDir . '/bin/composer', "#!/bin/sh\nprintf '%s' '" . $response . "'\n");
+            $filesystem->chmod($projectDir . '/bin/composer', 0755);
+            putenv('PATH=' . $projectDir . '/bin:' . ($originalPath === false ? '' : $originalPath));
+
+            $tester = new CommandTester(new CheckDependencies($projectDir));
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageIs(
+                "Invalid Composer response in '" . $projectDir
+                . "': package at index 0 requires a non-empty string 'name'.",
+            );
+            $tester->execute([
+                '--format' => $format,
+                '--locked' => $locked,
+            ]);
+        } finally {
+            putenv($originalPath === false ? 'PATH' : 'PATH=' . $originalPath);
+            $filesystem->remove($projectDir);
+        }
     }
 
     public function testTimeoutDefaultsToSixtySeconds(): void
@@ -406,157 +432,6 @@ final class CheckDependenciesTest extends TestCase
 
         self::assertNull(
             PhpUnitUtil::callMethod(new CheckDependencies(__DIR__), 'ensureProcessSucceeded', [$process]),
-        );
-    }
-
-    #[TestWith(['[]'])]
-    #[TestWith(['{"installed":[]}'])]
-    public function testEmptyComposerResultsAreAccepted(string $output): void
-    {
-        self::assertSame(
-            [],
-            PhpUnitUtil::callMethod(new CheckDependencies(__DIR__), 'decodeComposerOutput', [$output, __DIR__]),
-        );
-    }
-
-    #[TestWith([
-        '{"name":"vendor/package","version":"1.0.0","description":"Example","latest":"1.1.0","warning":"Warning"}',
-        'Example',
-        '1.1.0',
-        'Warning',
-    ])]
-    #[TestWith(['{"name":"vendor/package","version":"1.0.0"}'])]
-    #[TestWith(['{"name":"vendor/package","version":"1.0.0","description":null}'])]
-    #[TestWith([
-        '{"name":"vendor/package","version":"1.0.0","description":"","latest":"","warning":""}',
-        '',
-        '',
-        '',
-    ])]
-    public function testValidComposerPackagesArePreserved(
-        string $package,
-        ?string $description = null,
-        ?string $latest = null,
-        ?string $warning = null,
-    ): void {
-        self::assertEquals(
-            [new OutdatedPackage('vendor/package', '1.0.0', $description, $latest, $warning)],
-            PhpUnitUtil::callMethod(
-                new CheckDependencies(__DIR__),
-                'decodeComposerOutput',
-                ['{"installed":[' . $package . ']}', __DIR__],
-            ),
-        );
-    }
-
-    #[TestWith(['null'])]
-    #[TestWith(['true'])]
-    #[TestWith(['42'])]
-    #[TestWith(['"unexpected"'])]
-    #[TestWith(['[{}]'])]
-    #[TestWith(['{}'])]
-    #[TestWith(['{"installed":null}'])]
-    #[TestWith(['{"installed":"unexpected"}'])]
-    #[TestWith(['{"installed":{}}'])]
-    #[TestWith(['{"installed":[null]}'])]
-    #[TestWith(['{"installed":[{}]}'])]
-    #[TestWith(['{"installed":[{"name":"","version":"1.0.0"}]}'])]
-    #[TestWith(['{"installed":[{"name":42,"version":"1.0.0"}]}'])]
-    #[TestWith(['{"installed":[{"name":"vendor/package","version":null}]}'])]
-    #[TestWith(['{"installed":[{"name":"vendor/package","version":"1.0.0","description":[]}]}'])]
-    #[TestWith(['{"installed":[{"name":"vendor/package","version":"1.0.0","latest":null}]}'])]
-    #[TestWith(['{"installed":[{"name":"vendor/package","version":"1.0.0","warning":false}]}'])]
-    public function testInvalidComposerResponsesAreRejected(string $output): void
-    {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIsOrContains("Invalid Composer response in '/project/tools/example':");
-
-        PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            [$output, '/project/tools/example'],
-        );
-    }
-
-    #[TestWith(['name', null, true])]
-    #[TestWith(['name', null, false])]
-    #[TestWith(['name', ''])]
-    #[TestWith(['name', 42])]
-    #[TestWith(['version', null, true])]
-    #[TestWith(['version', null, false])]
-    #[TestWith(['version', ''])]
-    #[TestWith(['version', []])]
-    public function testRequiredPackageFieldErrorsIdentifyTheField(
-        string $field,
-        mixed $value,
-        bool $missing = false,
-    ): void {
-        /** @var array<string, mixed> $package */
-        $package = [
-            'name' => 'vendor/package',
-            'version' => '1.0.0',
-        ];
-
-        if ($missing) {
-            unset($package[$field]);
-        } else {
-            /** @psalm-suppress MixedAssignment Intentional malformed response value. */
-            $package[$field] = $value;
-        }
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIs(
-            "Invalid Composer response in '/project/tools/example': package at index 0"
-            . " requires a non-empty string '" . $field . "'.",
-        );
-
-        PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            [json_encode([
-                'installed' => [$package],
-            ], JSON_THROW_ON_ERROR), '/project/tools/example'],
-        );
-    }
-
-    #[TestWith(['description', []])]
-    #[TestWith(['description', false])]
-    #[TestWith(['latest', null])]
-    #[TestWith(['latest', 42])]
-    #[TestWith(['warning', null])]
-    #[TestWith(['warning', []])]
-    public function testOptionalPackageFieldErrorsIdentifyTheField(string $field, mixed $value): void
-    {
-        $package = [
-            'name' => 'vendor/package',
-            'version' => '1.0.0',
-            $field => $value,
-        ];
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIs(
-            "Invalid Composer response in '/project/tools/example': package at index 0"
-            . " has an invalid '" . $field . "' field.",
-        );
-
-        PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            [json_encode([
-                'installed' => [$package],
-            ], JSON_THROW_ON_ERROR), '/project/tools/example'],
-        );
-    }
-
-    public function testMalformedComposerJsonIdentifiesTheGroup(): void
-    {
-        $this->expectException(JsonException::class);
-        $this->expectExceptionMessageIsOrContains("Invalid Composer JSON in '/project/tools/example':");
-
-        PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            ['{"installed":', '/project/tools/example'],
         );
     }
 }

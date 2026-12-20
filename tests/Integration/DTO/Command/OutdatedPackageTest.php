@@ -7,9 +7,8 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\DTO\Command;
 
-use App\Command\Utils\CheckDependencies;
 use App\DTO\Command\OutdatedPackage;
-use App\Tests\Utils\PhpUnitUtil;
+use App\Utils\ComposerOutdatedParser;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -27,11 +26,7 @@ final class OutdatedPackageTest extends KernelTestCase
                 latest: null,
                 warning: null,
             ),
-        ], PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            ['{"installed":[' . $package . ']}', __DIR__],
-        ));
+        ], ComposerOutdatedParser::parse('{"installed":[' . $package . ']}', __DIR__));
     }
 
     public function testComposerResponseIsMappedToOutdatedPackages(): void
@@ -50,10 +45,6 @@ final class OutdatedPackageTest extends KernelTestCase
                 warning: 'Warning',
             ),
             new OutdatedPackage(name: 'vendor/second', version: '2.0.0'),
-        ], PhpUnitUtil::callMethod(
-            new CheckDependencies(__DIR__),
-            'decodeComposerOutput',
-            [$output, __DIR__],
-        ));
+        ], ComposerOutdatedParser::parse($output, __DIR__));
     }
 }
