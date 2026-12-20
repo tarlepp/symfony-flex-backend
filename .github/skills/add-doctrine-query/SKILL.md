@@ -77,7 +77,11 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    `BaseRepository::processQueryBuilder()`: queued customizations are consumed
    during processing, not automatically applied by every repository method.
    Ensure required restrictions reach each related list, count, and ID query; do
-   not assume one queued callback persists across those calls.
+   not assume one queued callback persists across those calls. Queues belong to
+   each repository instance. Processing consumes the current callback batch
+   before invoking it, so nested queries use only newly queued callbacks. Work
+   queued by a callback remains for the next query unless a nested query consumes
+   it. A callback failure propagates and does not replay the consumed batch.
 8. Preserve sorting and pagination contracts.
    `RepositoryHelper::processOrderBy()` handles string directions and
    `SortDirection`; resource normalization may affect what reaches it.
