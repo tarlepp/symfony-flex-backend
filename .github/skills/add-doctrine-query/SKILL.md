@@ -85,15 +85,19 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    Nested queries can reset `RepositoryHelper`'s public parameter counter. When
    adding criteria to an existing query builder, preserve its numeric bindings
    and allocate new positions above them, including both bounds of `BETWEEN`.
-8. Preserve sorting and pagination contracts.
-   `RepositoryHelper::processOrderBy()` handles string directions and
-   `SortDirection`; resource normalization may affect what reaches it.
-   `findByAdvanced()` currently returns an empty array for a non-positive limit,
-   uses no paginator when the limit is absent, and uses `OffsetPaginator` with a
-   `Window` when a limit is supplied. Do not replace this with row-level limits
-   on collection fetch joins, which can truncate pages or associations. Use
-   deterministic ordering for new paged queries, with a stable tie-breaker where
-   needed, without changing existing ordering implicitly.
+   Inject `RepositoryHelper` for criteria, search and ordering instead of calling
+   those methods statically. Its `Criteria\ExpressionRenderer` uses the shared
+   counter by reference and logs UUID-list conversion fallback using the injected
+   PSR logger. Preserve the counter reference across reentrant conversions.
+8. Preserve sorting and pagination contracts. `RepositoryHelper`'s
+   `processOrderBy()` handles string directions and `SortDirection`; resource
+   normalization may affect what reaches it. `findByAdvanced()` currently
+   returns an empty array for a non-positive limit, uses no paginator when the
+   limit is absent, and uses `OffsetPaginator` with a `Window` when a limit is
+   supplied. Do not replace this with row-level limits on collection fetch
+   joins, which can truncate pages or associations. Use deterministic ordering
+   for new paged queries, with a stable tie-breaker where needed, without
+   changing existing ordering implicitly.
 9. Keep count and ID results aligned with the matching root entities.
    `countAdvanced()` counts distinct root IDs and `findIds()` selects distinct
    IDs; joins must not inflate totals. For custom aggregates or grouped queries,

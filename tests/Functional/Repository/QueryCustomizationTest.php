@@ -8,9 +8,12 @@ use App\Rest\RepositoryHelper;
 use App\Tests\DataFixtures\ORM\LoadUserData;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Stringable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -23,13 +26,38 @@ final class QueryCustomizationTest extends KernelTestCase
     /**
      * @throws Throwable
      */
+    #[TestDox('Repository list criteria use the configured logger for non-UUID fallback')]
+    public function testRepositoryLogsNonUuidListFallback(): void
+    {
+        /** @var Logger $logger */
+        $logger = self::getContainer()->get(LoggerInterface::class);
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        try {
+            $repository = self::getContainer()->get(UserRepository::class);
+            $ids = $repository->findIds([
+                'username' => ['john'],
+            ]);
+
+            self::assertSame([LoadUserData::$uuids['john']], array_map(strval(...), $ids));
+            self::assertTrue($handler->hasInfoRecords());
+        } finally {
+            $logger->popHandler();
+        }
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[TestDox('Queued joins and filters remain isolated between repository instances and are consumed once')]
     public function testQueuedCustomizationsAreIsolatedBetweenInstances(): void
     {
         /** @var ManagerRegistry $registry */
         $registry = self::getContainer()->get('doctrine');
-        $first = new UserRepository($registry, 'test');
-        $second = new UserRepository($registry, 'test');
+        $helper = self::getContainer()->get(RepositoryHelper::class);
+        $first = new UserRepository($registry, $helper, 'test');
+        $second = new UserRepository($registry, $helper, 'test');
         $first->addInnerJoin(['entity.userGroups', 'groups']);
         $first->addCallback(static function (QueryBuilder $queryBuilder): void {
             $queryBuilder->andWhere('entity.username = :username')->setParameter('username', 'john-admin');
@@ -91,9 +119,10 @@ final class QueryCustomizationTest extends KernelTestCase
     public function testNestedQueryPreservesOuterCriteriaBindings(string $operation, string $operator): void
     {
         $repository = self::getContainer()->get(UserRepository::class);
-        $repository->addCallback(static function (QueryBuilder $queryBuilder) use ($repository, $operator): void {
+        $helper = self::getContainer()->get(RepositoryHelper::class);
+        $repository->addCallback(static function (QueryBuilder $queryBuilder) use ($repository, $operator, $helper): void {
             $repository->countAdvanced();
-            RepositoryHelper::processCriteria($queryBuilder, [
+            $helper->processCriteria($queryBuilder, [
                 'and' => [['entity.firstName', $operator, $operator === 'between' ? ['John', 'John'] : 'John']],
             ]);
         });
@@ -144,7 +173,7 @@ final class QueryCustomizationTest extends KernelTestCase
         $queryBuilder = $repository->createQueryBuilder('entity');
 
         RepositoryHelper::resetParameterCount();
-        RepositoryHelper::processCriteria($queryBuilder, [
+        self::getContainer()->get(RepositoryHelper::class)->processCriteria($queryBuilder, [
             'and' => [['entity.username', 'between', [$bound, 'john-admin']]],
         ]);
 

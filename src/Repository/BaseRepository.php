@@ -11,6 +11,7 @@ use App\Entity\Interfaces\EntityInterface;
 use App\Repository\Interfaces\BaseRepositoryInterface;
 use App\Repository\Traits\RepositoryMethodsTrait;
 use App\Repository\Traits\RepositoryWrappersTrait;
+use App\Rest\RepositoryHelper;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -50,6 +51,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
     protected static EntityManager $entityManager;
 
     protected ManagerRegistry $managerRegistry;
+    protected RepositoryHelper $repositoryHelper;
 
     /**
      * Joins that need to attach to queries, this is needed for to prevent duplicate joins on those.

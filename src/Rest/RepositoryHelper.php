@@ -7,32 +7,23 @@ declare(strict_types = 1);
 
 namespace App\Rest;
 
-use App\Rest\Criteria\Comparison;
+use App\Rest\Criteria\ExpressionRenderer;
 use App\Rest\Criteria\Group;
 use Doctrine\ORM\Query\Expr\Composite;
-use Doctrine\ORM\Query\Expr\Literal;
 use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
-use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use SortDirection;
-use Stringable;
-use function array_map;
-use function call_user_func_array;
-use function is_array;
-use function is_numeric;
-use function max;
-use function preg_match;
 use function sprintf;
 use function str_contains;
 use function strtolower;
-use function syslog;
 
-/**
- * @phpstan-import-type Operand from Comparison
- * @phpstan-type ExpressionParameters list<string|array<array-key, Literal>>
- */
 class RepositoryHelper
 {
+    public function __construct(
+        private readonly ExpressionRenderer $expressionRenderer,
+    ) {
+    }
+
     /**
      * Parameter count in current query, this is used to track parameters which
      * are bind to current query.
@@ -87,7 +78,7 @@ class RepositoryHelper
      *
      * @throws InvalidArgumentException
      */
-    public static function processCriteria(QueryBuilder $queryBuilder, ?array $criteria = null): void
+    public function processCriteria(QueryBuilder $queryBuilder, ?array $criteria = null): void
     {
         $criteria ??= [];
 
@@ -97,7 +88,7 @@ class RepositoryHelper
 
         $expression = $queryBuilder->expr()->andX();
 
-        self::processExpression($queryBuilder, $expression, Group::fromFilters($criteria));
+        $this->expressionRenderer->append($queryBuilder, $expression, Group::fromFilters($criteria), self::$parameterCount);
 
         $queryBuilder->andWhere($expression);
     }
@@ -114,7 +105,7 @@ class RepositoryHelper
      *
      * @throws InvalidArgumentException
      */
-    public static function processSearchTerms(QueryBuilder $queryBuilder, array $columns, ?array $terms = null): void
+    public function processSearchTerms(QueryBuilder $queryBuilder, array $columns, ?array $terms = null): void
     {
         $terms ??= [];
 
@@ -127,7 +118,7 @@ class RepositoryHelper
             $criteria = SearchTerm::getCriteria($columns, $search, $operand);
 
             if ($criteria !== null) {
-                $queryBuilder->andWhere(self::getExpression($queryBuilder, $queryBuilder->expr()->andX(), $criteria));
+                $queryBuilder->andWhere($this->getExpression($queryBuilder, $queryBuilder->expr()->andX(), $criteria));
             }
         }
     }
@@ -138,7 +129,7 @@ class RepositoryHelper
      * @param array<string, string|SortDirection>|null $orderBy Sort directions indexed by entity field;
      *                                                          null adds no sorting.
      */
-    public static function processOrderBy(QueryBuilder $queryBuilder, ?array $orderBy = null): void
+    public function processOrderBy(QueryBuilder $queryBuilder, ?array $orderBy = null): void
     {
         $orderBy ??= [];
 
@@ -239,163 +230,13 @@ class RepositoryHelper
      *
      * @throws InvalidArgumentException
      */
-    public static function getExpression(
+    public function getExpression(
         QueryBuilder $queryBuilder,
         Composite $expression,
         array $criteria,
     ): Composite {
-        self::processExpression($queryBuilder, $expression, Group::fromArray($criteria));
+        $this->expressionRenderer->append($queryBuilder, $expression, Group::fromArray($criteria), self::$parameterCount);
 
         return $expression;
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    private static function processExpression(QueryBuilder $queryBuilder, Composite $expression, Group $criteria): void
-    {
-        foreach ($criteria->children as $comparison) {
-            if ($comparison instanceof Group) {
-                $nestedExpression = $comparison->conjunction
-                    ? $queryBuilder->expr()->andX()
-                    : $queryBuilder->expr()->orX();
-
-                self::processExpression($queryBuilder, $nestedExpression, $comparison);
-
-                $expression->add($nestedExpression);
-            } else {
-                self::buildExpression($queryBuilder, $expression, $comparison);
-            }
-        }
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    private static function buildExpression(
-        QueryBuilder $queryBuilder,
-        Composite $expression,
-        Comparison $comparison,
-    ): void {
-        $parameters = self::determineComparisonAndParameters($queryBuilder, $comparison);
-
-        /** @var callable(string|array<array-key, Literal>...): (string|Stringable) $callable */
-        $callable = [$queryBuilder->expr(), $comparison->operator];
-
-        $expression->add(call_user_func_array($callable, $parameters));
-    }
-
-    /**
-     * @return ExpressionParameters
-     *
-     * @throws InvalidArgumentException
-     */
-    private static function determineComparisonAndParameters(QueryBuilder $queryBuilder, Comparison $comparison): array
-    {
-        self::reserveParameter($queryBuilder);
-
-        // Initialize used callback parameters
-        $parameters = [$comparison->field];
-
-        $lowercaseOperator = strtolower($comparison->operator);
-
-        if ($lowercaseOperator !== 'isnull' && $lowercaseOperator !== 'isnotnull') {
-            $parameters = self::getComparisonParameters(
-                $queryBuilder,
-                $comparison,
-                $lowercaseOperator,
-                $parameters,
-            );
-        }
-
-        return $parameters;
-    }
-
-    /**
-     * @param list<string> $parameters Expression arguments already containing the field name.
-     * @param array<array-key, Operand> $value BETWEEN bounds or the elements of an IN/NOT IN comparison.
-     *
-     * @return ExpressionParameters
-     */
-    private static function getParameters(
-        QueryBuilder $queryBuilder,
-        string $lowercaseOperator,
-        array $parameters,
-        array $value,
-    ): array {
-        // Operator is between, so we need to add third parameter for Expr method
-        if ($lowercaseOperator === 'between') {
-            $parameters[] = '?' . self::$parameterCount;
-            $queryBuilder->setParameter(self::$parameterCount, $value[0], UuidHelper::getType((string)$value[0]));
-
-            self::reserveParameter($queryBuilder);
-
-            $parameters[] = '?' . self::$parameterCount;
-            $queryBuilder->setParameter(self::$parameterCount, $value[1], UuidHelper::getType((string)$value[1]));
-        } else {
-            // Otherwise this must be IN or NOT IN expression
-            $value = array_map(
-                static fn (string|int|float|bool|Stringable $element): string => (string)$element,
-                $value,
-            );
-
-            try {
-                $value = array_map(static fn (string $value): string => UuidHelper::getBytes($value), $value);
-            } catch (InvalidUuidStringException $exception) {
-                // Ok so value isn't list of UUIDs
-                syslog(LOG_INFO, $exception->getMessage());
-            }
-
-            $parameters[] = array_map(
-                static fn (string $value): Literal => $queryBuilder->expr()
-                    ->literal(
-                        is_numeric($value) ? (int)$value : $value,
-                    ),
-                $value,
-            );
-        }
-
-        return $parameters;
-    }
-
-    private static function reserveParameter(QueryBuilder $queryBuilder): void
-    {
-        foreach ($queryBuilder->getParameters() as $parameter) {
-            $name = $parameter->getName();
-
-            if (preg_match('/^[0-9]+$/D', $name) === 1) {
-                self::$parameterCount = max(self::$parameterCount, (int)$name);
-            }
-        }
-
-        self::$parameterCount++;
-    }
-
-    /**
-     * @param list<string> $parameters Expression arguments already containing the field name.
-     *
-     * @return ExpressionParameters
-     */
-    private static function getComparisonParameters(
-        QueryBuilder $queryBuilder,
-        Comparison $comparison,
-        string $lowercaseOperator,
-        array $parameters,
-    ): array {
-        if (is_array($comparison->value)) {
-            $value = $comparison->value;
-
-            $parameters = self::getParameters($queryBuilder, $lowercaseOperator, $parameters, $value);
-        } else {
-            $parameters[] = '?' . self::$parameterCount;
-
-            $queryBuilder->setParameter(
-                self::$parameterCount,
-                $comparison->value,
-                UuidHelper::getType((string)$comparison->value),
-            );
-        }
-
-        return $parameters;
     }
 }

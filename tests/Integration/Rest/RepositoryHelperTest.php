@@ -8,12 +8,14 @@ declare(strict_types = 1);
 namespace App\Tests\Integration\Rest;
 
 use App\Repository\UserRepository;
+use App\Rest\Criteria\ExpressionRenderer;
 use App\Rest\RepositoryHelper;
 use App\Tests\Utils\StringableArrayObject;
 use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\LoggerInterface;
 use SortDirection;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,7 +37,7 @@ final class RepositoryHelperTest extends KernelTestCase
         $qb = $this->getRepository()
             ->createQueryBuilder('entity');
 
-        RepositoryHelper::processCriteria($qb, $input->getArrayCopy());
+        $this->getRepositoryHelper()->processCriteria($qb, $input->getArrayCopy());
 
         $message = 'processCriteria did not return expected DQL.';
 
@@ -51,7 +53,7 @@ final class RepositoryHelperTest extends KernelTestCase
         $qb = $this->getRepository()
             ->createQueryBuilder('entity');
 
-        RepositoryHelper::processCriteria($qb, []);
+        $this->getRepositoryHelper()->processCriteria($qb, []);
 
         $expected = <<<'DQL'
 SELECT entity FROM App\Entity\User entity
@@ -70,7 +72,7 @@ DQL;
         $qb = $this->getRepository()
             ->createQueryBuilder('entity');
 
-        RepositoryHelper::processSearchTerms(
+        $this->getRepositoryHelper()->processSearchTerms(
             $qb,
             [],
             [
@@ -104,7 +106,7 @@ DQL;
             ->createQueryBuilder('entity');
 
         /** @psalm-suppress MixedArgumentTypeCoercion */
-        RepositoryHelper::processSearchTerms($qb, $this->getRepository()->getSearchColumns(), $terms->getArrayCopy());
+        $this->getRepositoryHelper()->processSearchTerms($qb, $this->getRepository()->getSearchColumns(), $terms->getArrayCopy());
 
         $message = 'processSearchTerms did not return expected DQL.';
 
@@ -122,7 +124,7 @@ DQL;
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/^Invalid sort direction "asdf".$/');
 
-        RepositoryHelper::processOrderBy($qb, [
+        $this->getRepositoryHelper()->processOrderBy($qb, [
             '.foo' => 'asdf',
         ]);
     }
@@ -135,7 +137,7 @@ DQL;
     {
         $qb = $this->getRepository()->createQueryBuilder('entity');
 
-        RepositoryHelper::processOrderBy($qb, [
+        $this->getRepositoryHelper()->processOrderBy($qb, [
             'foo' => SortDirection::Ascending,
         ]);
 
@@ -159,7 +161,7 @@ DQL;
             ->createQueryBuilder('entity');
 
         /** @psalm-suppress MixedArgumentTypeCoercion */
-        RepositoryHelper::processOrderBy($qb, $input->getArrayCopy());
+        $this->getRepositoryHelper()->processOrderBy($qb, $input->getArrayCopy());
 
         $message = 'processOrderBy did not return expected DQL.';
 
@@ -177,7 +179,7 @@ DQL;
         $expression = $queryBuilder->expr()
             ->andX();
 
-        $output = RepositoryHelper::getExpression($queryBuilder, $expression, []);
+        $output = $this->getRepositoryHelper()->getExpression($queryBuilder, $expression, []);
 
         $message = 'getExpression method did modify expression with no criteria - this should not happen';
 
@@ -192,7 +194,7 @@ DQL;
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
         $expression = $queryBuilder->expr()->andX();
 
-        $output = RepositoryHelper::getExpression($queryBuilder, $expression, [
+        $output = $this->getRepositoryHelper()->getExpression($queryBuilder, $expression, [
             [
                 'and' => [],
                 'or' => [],
@@ -216,7 +218,7 @@ DQL;
         $queryBuilder->setParameter(4, 'fourth');
         $queryBuilder->setParameter('named', 'named-value');
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'and' => [['entity.username', 'between', ['a', 'z']]],
         ]);
 
@@ -226,6 +228,41 @@ DQL;
         self::assertSame('named-value', $queryBuilder->getParameter('named')?->getValue());
         self::assertSame('a', $queryBuilder->getParameter(5)?->getValue());
         self::assertSame('z', $queryBuilder->getParameter(6)?->getValue());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Criteria, search and direct expressions share the public counter and preserve expression identity')]
+    public function testExpressionEntryPointsShareThePublicCounter(): void
+    {
+        $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
+        RepositoryHelper::$parameterCount = 4;
+
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
+            'username' => 'john',
+        ]);
+        $this->getRepositoryHelper()->processSearchTerms($queryBuilder, ['firstName'], [
+            'and' => 'John',
+        ]);
+        $expression = $queryBuilder->expr()->orX();
+        $result = $this->getRepositoryHelper()->getExpression($queryBuilder, $expression, [
+            ['entity.lastName', 'eq', 'Doe'],
+        ]);
+        $queryBuilder->andWhere($result);
+
+        self::assertSame($expression, $result);
+        self::assertSame(
+            'SELECT entity FROM App\Entity\User entity WHERE entity.username = ?5'
+                . ' AND entity.firstName LIKE ?6 AND entity.lastName = ?7',
+            $queryBuilder->getDQL(),
+        );
+        self::assertSame('john', $queryBuilder->getParameter(5)?->getValue());
+        self::assertSame('%John%', $queryBuilder->getParameter(6)?->getValue());
+        self::assertSame('Doe', $queryBuilder->getParameter(7)?->getValue());
+        self::assertSame(7, RepositoryHelper::$parameterCount);
+        RepositoryHelper::resetParameterCount();
+        self::assertSame(0, RepositoryHelper::$parameterCount);
     }
 
     /**
@@ -241,7 +278,7 @@ DQL;
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs($message);
 
-        RepositoryHelper::getExpression($queryBuilder, $queryBuilder->expr()->andX(), $criteria);
+        $this->getRepositoryHelper()->getExpression($queryBuilder, $queryBuilder->expr()->andX(), $criteria);
     }
 
     /**
@@ -254,7 +291,7 @@ DQL;
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('Criteria AND/OR groups must be arrays.');
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'and' => 'invalid',
         ]);
     }
@@ -266,7 +303,7 @@ DQL;
     {
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'foo' => 123,
             'bar' => false,
             'baz' => [1, true, false, 2.5, 'text'],
@@ -289,7 +326,7 @@ DQL;
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
         $value = new StringableArrayObject([1]);
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'foo' => $value,
             'bar' => [$value],
         ]);
@@ -309,7 +346,7 @@ DQL;
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
         $uuid = '12345678-1234-1234-9234-123456789abc';
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'id' => [$uuid],
         ]);
 
@@ -330,7 +367,7 @@ DQL;
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
         $uuid = '12345678-1234-1234-9234-123456789abc';
 
-        RepositoryHelper::processCriteria($queryBuilder, [
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
             'id' => [$uuid, 'text'],
         ]);
 
@@ -339,6 +376,53 @@ DQL;
             $queryBuilder->getDQL(),
         );
         self::assertCount(0, $queryBuilder->getParameters());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('A non-UUID list is logged at info level and remains a literal list')]
+    public function testNonUuidListIsLoggedAndPreserved(): void
+    {
+        $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('info')->with(
+            self::callback(static fn (string $message): bool => $message !== ''),
+        );
+        $helper = new RepositoryHelper(new ExpressionRenderer($logger));
+
+        $helper->processCriteria($queryBuilder, [
+            'username' => ['john', 'jane'],
+        ]);
+
+        self::assertSame(
+            "SELECT entity FROM App\Entity\User entity WHERE entity.username IN('john', 'jane')",
+            $queryBuilder->getDQL(),
+        );
+        self::assertCount(0, $queryBuilder->getParameters());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('A UUID list is converted without logging a conversion failure')]
+    public function testUuidListDoesNotLogConversionFailure(): void
+    {
+        $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('info');
+        $helper = new RepositoryHelper(new ExpressionRenderer($logger));
+
+        $helper->processCriteria($queryBuilder, [
+            'id' => ['12345678-1234-1234-9234-123456789abc'],
+        ]);
+
+        $bytes = hex2bin('12341234123456789234123456789abc');
+        self::assertNotFalse($bytes);
+        self::assertSame(
+            "SELECT entity FROM App\Entity\User entity WHERE entity.id IN('" . $bytes . "')",
+            $queryBuilder->getDQL(),
+        );
     }
 
     /**
@@ -362,7 +446,7 @@ DQL;
             ->andX();
 
         $queryBuilder->andWhere(
-            RepositoryHelper::getExpression($queryBuilder, $expression, [$criteria->getArrayCopy()]),
+            $this->getRepositoryHelper()->getExpression($queryBuilder, $expression, [$criteria->getArrayCopy()]),
         );
 
         self::assertSame($dql, $queryBuilder->getQuery()->getDQL());
@@ -387,6 +471,11 @@ DQL;
         RepositoryHelper::resetParameterCount();
 
         return $userRepository;
+    }
+
+    private function getRepositoryHelper(): RepositoryHelper
+    {
+        return self::getContainer()->get(RepositoryHelper::class);
     }
 
     /**

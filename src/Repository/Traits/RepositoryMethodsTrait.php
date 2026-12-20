@@ -256,9 +256,9 @@ trait RepositoryMethodsTrait
         $queryBuilder = $this->createQueryBuilder();
 
         // Process normal and search term criteria
-        RepositoryHelper::processCriteria($queryBuilder, $criteria);
-        RepositoryHelper::processSearchTerms($queryBuilder, $this->getSearchColumns(), $search);
-        RepositoryHelper::processOrderBy($queryBuilder, $orderBy);
+        $this->repositoryHelper->processCriteria($queryBuilder, $criteria);
+        $this->repositoryHelper->processSearchTerms($queryBuilder, $this->getSearchColumns(), $search);
+        $this->repositoryHelper->processOrderBy($queryBuilder, $orderBy);
 
         // Process limit and offset
         $queryBuilder->setMaxResults($limit);

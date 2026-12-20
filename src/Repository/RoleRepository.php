@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Repository;
 
 use App\Entity\Role as Entity;
+use App\Rest\RepositoryHelper;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
@@ -36,6 +37,8 @@ class RoleRepository extends BaseRepository
     public function __construct(
         #[Override]
         protected ManagerRegistry $managerRegistry,
+        #[Override]
+        protected RepositoryHelper $repositoryHelper,
     ) {
     }
 }

@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Repository;
 
 use App\Entity\LogRequest as Entity;
+use App\Rest\RepositoryHelper;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -40,6 +41,8 @@ class LogRequestRepository extends BaseRepository
     public function __construct(
         #[Override]
         protected ManagerRegistry $managerRegistry,
+        #[Override]
+        protected RepositoryHelper $repositoryHelper,
     ) {
     }
 

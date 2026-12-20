@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Repository;
 
 use App\Entity\User as Entity;
+use App\Rest\RepositoryHelper;
 use App\Rest\UuidHelper;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\NonUniqueResultException;
@@ -47,6 +48,8 @@ class UserRepository extends BaseRepository
     public function __construct(
         #[Override]
         protected ManagerRegistry $managerRegistry,
+        #[Override]
+        protected RepositoryHelper $repositoryHelper,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
     ) {
