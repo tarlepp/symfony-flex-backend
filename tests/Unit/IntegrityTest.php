@@ -485,7 +485,7 @@ FORMAT;
     }
 
     /**
-     * @phpstan-return array<int, array{0: string, 1: string, 2: StringableArrayObject<array<int, string>>}>
+     * @phpstan-return array<int, array{0: string, 1: string, 2: StringableArrayObject<string>}>
      * @psalm-return array<int, array{0: string, 1: string, 2: StringableArrayObject}>
      */
     public static function dataProviderTestThatRepositoryHaveFunctionalTests(): array
@@ -514,7 +514,7 @@ FORMAT;
         };
 
         /**
-         * @phpstan-return array{0: string, 1: string, 2: StringableArrayObject<array<int, string>>}
+         * @phpstan-return array{0: string, 1: string, 2: StringableArrayObject<string>}
          * @psalm-return array{0: string, 1: string, 2: StringableArrayObject}
          */
         $formatter = static function (ReflectionClass $reflectionClass) use (

@@ -72,8 +72,7 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $roles
-     * @psalm-param StringableArrayObject $roles
+     * @param StringableArrayObject<string> $roles
      *
      * @throws Throwable
      */
@@ -168,8 +167,8 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     /**
      * @throws Throwable
      *
-     * @psalm-return array<int, array{0: string, 1: StringableArrayObject}>
-     * @phpstan-return array<int, array{0: string, 1: StringableArrayObject<array<int, string>>}>
+     * @psalm-return array<int, array{0: string, 1: StringableArrayObject<string>}>
+     * @phpstan-return array<int, array{0: string, 1: StringableArrayObject<covariant string>}>
      */
     public static function dataProviderTestThatLoadUserByIdentifierWorksAsExpected(): array
     {

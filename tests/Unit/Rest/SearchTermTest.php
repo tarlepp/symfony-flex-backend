@@ -29,10 +29,8 @@ final class SearchTermTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array> $inputArguments
-     * @phpstan-param StringableArrayObject<array> | null $expected
-     * @psalm-param StringableArrayObject $inputArguments
-     * @psalm-param StringableArrayObject | null $expected
+     * @param StringableArrayObject<mixed> $inputArguments
+     * @param StringableArrayObject<mixed>|null $expected
      */
     #[DataProvider('dataProviderTestThatReturnedCriteriaIsExpected')]
     #[TestDox('Test that `getCriteria` method returns `$expected` with given `$inputArguments` arguments')]

@@ -35,7 +35,7 @@ final class SecurityUserFactoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $roles
+     * @phpstan-param StringableArrayObject<string> $roles
      * @psalm-param StringableArrayObject $roles
      *
      * @throws Throwable

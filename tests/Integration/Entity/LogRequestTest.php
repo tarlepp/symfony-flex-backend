@@ -127,9 +127,9 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $properties
-     * @phpstan-param StringableArrayObject<array<string, string>> $headers
-     * @phpstan-param StringableArrayObject<array<string, string>> $expected
+     * @phpstan-param StringableArrayObject<string> $properties
+     * @phpstan-param StringableArrayObject<mixed> $headers
+     * @phpstan-param StringableArrayObject<mixed> $expected
      * @psalm-param StringableArrayObject $properties
      * @psalm-param StringableArrayObject $headers
      * @psalm-param StringableArrayObject $expected
@@ -154,9 +154,9 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $properties
-     * @phpstan-param StringableArrayObject<array<string, string>> $parameters
-     * @phpstan-param StringableArrayObject<array<string, string>> $expected
+     * @phpstan-param StringableArrayObject<string> $properties
+     * @phpstan-param StringableArrayObject<mixed> $parameters
+     * @phpstan-param StringableArrayObject<mixed> $expected
      * @psalm-param StringableArrayObject $properties
      * @psalm-param StringableArrayObject $parameters
      * @psalm-param StringableArrayObject $expected
@@ -215,7 +215,7 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<string, string>> $expected
+     * @phpstan-param StringableArrayObject<mixed> $expected
      * @psalm-param StringableArrayObject $expected
      *
      * @throws Throwable
