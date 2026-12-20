@@ -24,7 +24,7 @@ use function array_column;
 trait RepositoryMethodsTrait
 {
     /**
-     * @psalm-return TEntity|null
+     * @return TEntity|null
      */
     public function find(string $id, LockMode|int|null $lockMode = null, ?int $lockVersion = null): ?EntityInterface
     {
@@ -44,7 +44,7 @@ trait RepositoryMethodsTrait
     /**
      * @psalm-param string|AbstractQuery::HYDRATE_*|null $hydrationMode
      *
-     * @psalm-return TEntity|array<int|string, mixed>|null
+     * @return TEntity|array<int|string, mixed>|null
      */
     public function findAdvanced(string $id, string|int|null $hydrationMode = null): null|array|EntityInterface
     {
@@ -69,9 +69,7 @@ trait RepositoryMethodsTrait
     }
 
     /**
-     * @return EntityInterface|null
-     *
-     * @psalm-return TEntity|null
+     * @return TEntity|null
      */
     public function findOneBy(array $criteria, ?array $orderBy = null): ?object
     {
@@ -85,7 +83,7 @@ trait RepositoryMethodsTrait
     }
 
     /**
-     * @psalm-return list<TEntity>
+     * @return list<TEntity>
      */
     public function findBy(array $criteria, ?array $orderBy = null, ?int $limit = null, ?int $offset = null): array
     {
@@ -103,7 +101,7 @@ trait RepositoryMethodsTrait
      * @param array<string, string>|null $orderBy
      * @param array<string, array<int, string>|string>|null $search
      *
-     * @psalm-return array<int, TEntity>
+     * @return array<int, TEntity>
      */
     public function findByAdvanced(
         array $criteria,
@@ -151,7 +149,7 @@ trait RepositoryMethodsTrait
     }
 
     /**
-     * @psalm-return list<TEntity>
+     * @return list<TEntity>
      */
     public function findAll(): array
     {

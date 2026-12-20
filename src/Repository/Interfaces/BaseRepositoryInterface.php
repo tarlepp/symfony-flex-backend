@@ -74,7 +74,7 @@ interface BaseRepositoryInterface
      *
      * @psalm-param LockMode::*|null $lockMode
      *
-     * @psalm-return TEntity|null
+     * @return TEntity|null
      *
      * @throws ORMException
      * @throws OptimisticLockException
@@ -92,7 +92,7 @@ interface BaseRepositoryInterface
      *
      * @psalm-param string|AbstractQuery::HYDRATE_*|null $hydrationMode
      *
-     * @psalm-return TEntity|array<int|string, mixed>|null
+     * @return TEntity|array<int|string, mixed>|null
      *
      * @throws NonUniqueResultException
      */
@@ -104,7 +104,7 @@ interface BaseRepositoryInterface
      * @psalm-param array<string, mixed> $criteria
      * @param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
-     * @psalm-return TEntity|null
+     * @return TEntity|null
      */
     public function findOneBy(array $criteria, ?array $orderBy = null): ?object;
 
@@ -114,7 +114,7 @@ interface BaseRepositoryInterface
      * @psalm-param array<string, mixed> $criteria
      * @param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
-     * @psalm-return list<TEntity>
+     * @return list<TEntity>
      */
     public function findBy(array $criteria, ?array $orderBy = null, ?int $limit = null, ?int $offset = null): array;
 
@@ -143,7 +143,7 @@ interface BaseRepositoryInterface
     /**
      * Wrapper for default Doctrine repository findAll method.
      *
-     * @psalm-return list<TEntity>
+     * @return list<TEntity>
      */
     public function findAll(): array;
 
