@@ -12,10 +12,12 @@ use App\Resource\ApiKeyResource;
 use App\Resource\UserGroupResource;
 use App\Resource\UserResource;
 use App\Tests\DataFixtures\ORM\LoadUserGroupData;
+use Matthias\SymfonyConsoleForm\Console\Helper\FormHelper;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Helper\HelperSet;
 use Symfony\Component\Console\Tester\CommandTester;
 use Throwable;
 use function bin2hex;
@@ -35,9 +37,7 @@ final class ManagementCommandsTest extends KernelTestCase
         string $expectedTitle,
         string $expectedRow,
     ): void {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
         $tester = new CommandTester($application->find($commandName));
         $tester->setInputs([$choice, 'Exit']);
 
@@ -54,9 +54,7 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testUserManagementCommandsAreRegistered(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
 
         foreach ([
             'user:list',
@@ -78,9 +76,7 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testApiKeyManagementCommandsAreRegistered(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
 
         foreach ([
             'api-key:list',
@@ -98,9 +94,7 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testCreateRolesCommandIsSafeToRerun(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
         $tester = new CommandTester($application->find('user:create-roles'));
 
         self::assertSame(Command::SUCCESS, $tester->execute([], [
@@ -114,12 +108,9 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testCreateApiKeyCommandAcceptsNonInteractiveInput(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
         $command = $application->find('api-key:create');
-        $command->getHelperSet()
-            ->set(self::getContainer()->get('matthias_symfony_console_form.form_helper'));
+        self::addFormHelper($command);
         $tester = new CommandTester($command);
         $description = 'Command test API key ' . bin2hex(random_bytes(5));
 
@@ -179,7 +170,7 @@ final class ManagementCommandsTest extends KernelTestCase
     #[TestWith(['api-key:remove', 'api-key'])]
     public function testEntityManagementCommandsAllowCancellation(string $commandName, string $entityType): void
     {
-        self::bootKernel();
+        $kernel = self::bootKernel();
 
         $id = match ($entityType) {
             'user' => self::getContainer()->get(UserResource::class)->find()[0]->getId(),
@@ -187,7 +178,7 @@ final class ManagementCommandsTest extends KernelTestCase
             'api-key' => self::getContainer()->get(ApiKeyResource::class)->find()[0]->getId(),
         };
 
-        $application = new Application(self::$kernel);
+        $application = new Application($kernel);
         $tester = new CommandTester($application->find($commandName));
         $tester->setInputs([$id, 'no', 'Exit']);
 
@@ -202,12 +193,9 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testCreateUserGroupCommandAcceptsNonInteractiveInput(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
         $command = $application->find('user:create-group');
-        $command->getHelperSet()
-            ->set(self::getContainer()->get('matthias_symfony_console_form.form_helper'));
+        self::addFormHelper($command);
         $tester = new CommandTester($command);
 
         $groupName = 'Command test group ' . bin2hex(random_bytes(5));
@@ -251,12 +239,9 @@ final class ManagementCommandsTest extends KernelTestCase
      */
     public function testCreateUserCommandAcceptsInteractiveInput(): void
     {
-        self::bootKernel();
-
-        $application = new Application(self::$kernel);
+        $application = new Application(self::bootKernel());
         $command = $application->find('user:create');
-        $command->getHelperSet()
-            ->set(self::getContainer()->get('matthias_symfony_console_form.form_helper'));
+        self::addFormHelper($command);
         $tester = new CommandTester($command);
         $username = 'command-test-' . bin2hex(random_bytes(5));
 
@@ -302,5 +287,15 @@ final class ManagementCommandsTest extends KernelTestCase
                 $users->delete($user->getId());
             }
         }
+    }
+
+    private static function addFormHelper(Command $command): void
+    {
+        $helperSet = $command->getHelperSet();
+        self::assertInstanceOf(HelperSet::class, $helperSet);
+
+        /** @psalm-var FormHelper $formHelper */
+        $formHelper = self::getContainer()->get('matthias_symfony_console_form.form_helper');
+        $helperSet->set($formHelper);
     }
 }
