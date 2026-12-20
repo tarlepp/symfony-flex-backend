@@ -127,12 +127,9 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $properties
-     * @phpstan-param StringableArrayObject<mixed> $headers
-     * @phpstan-param StringableArrayObject<mixed> $expected
-     * @psalm-param StringableArrayObject $properties
-     * @psalm-param StringableArrayObject $headers
-     * @psalm-param StringableArrayObject $expected
+     * @param StringableArrayObject<string> $properties
+     * @param StringableArrayObject<string> $headers
+     * @param StringableArrayObject<string> $expected
      *
      * @throws Throwable
      */
@@ -154,12 +151,9 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<string> $properties
-     * @phpstan-param StringableArrayObject<mixed> $parameters
-     * @phpstan-param StringableArrayObject<mixed> $expected
-     * @psalm-param StringableArrayObject $properties
-     * @psalm-param StringableArrayObject $parameters
-     * @psalm-param StringableArrayObject $expected
+     * @param StringableArrayObject<string> $properties
+     * @param StringableArrayObject<string> $parameters
+     * @param StringableArrayObject<string> $expected
      *
      * @throws Throwable
      */
@@ -215,8 +209,7 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<mixed> $expected
-     * @psalm-param StringableArrayObject $expected
+     * @param StringableArrayObject<mixed> $expected
      *
      * @throws Throwable
      */
@@ -250,15 +243,10 @@ final class LogRequestTest extends EntityTestCase
      * - testThatSensitiveDataIsCleanedFromHeaders
      * - testThatSensitiveDataIsCleanedFromParameters
      *
-     * @psalm-return Generator<int, array{
-     *      0: StringableArrayObject,
-     *      1: StringableArrayObject,
-     *      2: StringableArrayObject,
-     *  }>
-     * @phpstan-return Generator<array{
-     *      0: StringableArrayObject<mixed>,
-     *      1: StringableArrayObject<mixed>,
-     *      2: StringableArrayObject<mixed>,
+     * @return Generator<int, array{
+     *      0: StringableArrayObject<string>,
+     *      1: StringableArrayObject<string>,
+     *      2: StringableArrayObject<string>,
      *  }>
      */
     public static function dataProviderTestThatSensitiveDataIsCleaned(): Generator

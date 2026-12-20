@@ -26,8 +26,7 @@ use function hex2bin;
 final class RepositoryHelperTest extends KernelTestCase
 {
     /**
-     * @phpstan-param StringableArrayObject<mixed> $input
-     * @psalm-param StringableArrayObject $input
+     * @param StringableArrayObject<mixed> $input
      *
      * @throws Throwable
      */
@@ -92,8 +91,7 @@ DQL;
     }
 
     /**
-     * @phpstan-param StringableArrayObject<mixed> $terms
-     * @psalm-param StringableArrayObject $terms
+     * @param StringableArrayObject<mixed> $terms
      *
      * @throws Throwable
      */
@@ -431,10 +429,8 @@ DQL;
     }
 
     /**
-     * @phpstan-param StringableArrayObject<mixed> $criteria
-     * @phpstan-param StringableArrayObject<mixed> $params
-     * @psalm-param StringableArrayObject $criteria
-     * @psalm-param StringableArrayObject $params
+     * @param StringableArrayObject<mixed> $criteria
+     * @param StringableArrayObject<mixed> $params
      *
      * @throws Throwable
      */
