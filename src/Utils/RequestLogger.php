@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Utils;
 
 use App\Entity\LogRequest;
+use App\Repository\RepositoryPersistence;
 use App\Resource\ApiKeyResource;
 use App\Resource\LogRequestResource;
 use App\Resource\UserResource;
@@ -110,9 +111,7 @@ class RequestLogger implements RequestLoggerInterface
          * flush this new `LogRequest` entity to database. This is to prevent
          * not wanted entity state changes to be flushed.
          */
-        $this->logRequestResource->getRepository()
-            ->getEntityManager()
-            ->clear();
+        RepositoryPersistence::clearManagedEntities($this->logRequestResource->getRepository());
 
         $user = null;
         $apiKey = null;
