@@ -139,27 +139,23 @@ class CreateDateDimensionEntitiesCommand extends Command
      */
     private function createEntities(int $yearEnd, DateTime $dateStart, ProgressBar $progress): void
     {
-        // Get entity manager for _fast_ database handling.
-        $em = $this->dateDimensionRepository->getEntityManager();
-
         // You spin me round (like a record... er like a date)
         while ((int)$dateStart->format('Y') < $yearEnd + 1) {
-            $em->persist(new DateDimension(DateTimeImmutable::createFromMutable(clone $dateStart)));
+            $date = new DateDimension(DateTimeImmutable::createFromMutable(clone $dateStart));
+            $this->dateDimensionRepository->save($date, false);
 
             $dateStart->add(new DateInterval('P1D'));
 
             // Flush in 1000 batches to database
             if ($progress->getProgress() % 1000 === 0) {
-                $em->flush();
-                $em->clear();
+                $this->dateDimensionRepository->flushAndClearManagedEntities();
             }
 
             $progress->advance();
         }
 
         // Finally flush remaining entities
-        $em->flush();
-        $em->clear();
+        $this->dateDimensionRepository->flushAndClearManagedEntities();
     }
 
     /**

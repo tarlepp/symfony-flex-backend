@@ -106,15 +106,16 @@ Trace the affected data from its source to every stored or emitted copy:
    so exercise sequential requests with different identities and anonymous
    callers when changing service lifecycle or attribution. Check main-request
    flags and actual termination dispatch, not just direct calls to `handle()`.
-7. Preserve persistence isolation. `RequestLogger` clears its entity manager
-   before resolving user/API-key references and saving the audit entry to avoid
-   flushing unrelated pending entities. Do not remove that safeguard or
-   introduce additional flushes without verifying the surrounding unit of work.
-   Its missing-request/response guard and catch-and-log persistence failure
-   behavior differ from `LoginLogger`, which throws when the request stack is
-   empty and lets save failures propagate. Changes to these contracts need
-   explicit decisions and tests; never add silent failure suppression. Ensure
-   diagnostic failure messages do not reintroduce captured secrets.
+7. Preserve persistence isolation. `RequestLogger` uses `RepositoryPersistence`
+   to clear the entity manager before resolving user/API-key references and
+   saving the audit entry, avoiding flushes of unrelated pending entities. Do
+   not remove that safeguard or introduce additional flushes without verifying
+   the surrounding unit of work. Its missing-request/response guard and
+   catch-and-log persistence failure behavior differ from `LoginLogger`, which
+   throws when the request stack is empty and lets save failures propagate.
+   Changes to these contracts need explicit decisions and tests; never add
+   silent failure suppression. Ensure diagnostic failure messages do not
+   reintroduce captured secrets.
 8. Keep login audit outcomes separate from lockout accounting. Trace Lexik event
    names and class registrations, priorities, user lookup, nullable identity,
    and `LogLogin::SUCCESS`/`FAILURE`. `LockedUserSubscriber` maintains

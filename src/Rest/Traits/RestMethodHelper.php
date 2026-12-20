@@ -8,11 +8,11 @@ declare(strict_types = 1);
 namespace App\Rest\Traits;
 
 use App\DTO\RestDtoInterface;
+use App\Repository\RepositoryPersistence;
 use App\Rest\Interfaces\ControllerInterface;
 use App\Rest\Traits\Methods\RestMethodProcessCriteria;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Doctrine\ORM\UnitOfWork;
 use LogicException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -104,28 +104,13 @@ trait RestMethodHelper
     }
 
     /**
-     * Method to detach entity from entity manager so possible changes to it
-     * won't be saved.
+     * Clear managed changes when the requested entity is managed.
      *
      * @throws Throwable
      */
     private function detachEntityFromManager(string $id): void
     {
-        $currentResource = $this->getResource();
-        $entityManager = $currentResource->getRepository()
-            ->getEntityManager();
-
-        // Fetch entity
-        $entity = $currentResource
-            ->getRepository()
-            ->find($id);
-
-        // Detach entity from manager if it's been managed by it
-        if ($entity !== null
-            && $entityManager->getUnitOfWork()->getEntityState($entity) === UnitOfWork::STATE_MANAGED
-        ) {
-            $entityManager->clear();
-        }
+        RepositoryPersistence::discardManagedChangesFor($this->getResource()->getRepository(), $id);
     }
 
     private function determineOutputAndStatusCodeForRestMethodException(Throwable $exception): Throwable

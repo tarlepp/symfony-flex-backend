@@ -9,6 +9,7 @@ namespace App\Tests\E2E\Rest;
 
 use App\Enum\Role;
 use App\Repository\RoleRepository;
+use App\Resource\LogRequestResource;
 use App\Tests\E2E\Rest\src\Resource\ResourceForLifeCycleTests;
 use App\Tests\E2E\TestCase\WebTestCase;
 use Generator;
@@ -39,6 +40,55 @@ final class ResourceLifeCycleTest extends WebTestCase
         self::assertNotNull($entity, sprintf('Role entity for id `%s` not found...', $role));
         self::assertResponseStatusCode(Response::HTTP_I_AM_A_TEAPOT, $response);
         self::assertSame('Description - ' . $role, $entity->getDescription());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('A failed REST request is logged after termination without persisting the failed entity change')]
+    public function testFailedRequestIsLoggedWithoutPersistingEntityChanges(): void
+    {
+        $client = $this->getTestClient();
+        $logs = self::getContainer()->get(LogRequestResource::class)->getRepository();
+        $path = '/test_lifecycle_behaviour/' . Role::ADMIN->value;
+        $before = $logs->findBy([
+            'path' => $path,
+        ]);
+        $beforeIds = [];
+        foreach ($before as $entry) {
+            $beforeIds[$entry->getId()] = true;
+        }
+
+        try {
+            $client->request('GET', $path);
+            self::assertResponseStatusCode(Response::HTTP_I_AM_A_TEAPOT, $client->getResponse());
+            $logs = self::getContainer()->get(LogRequestResource::class)->getRepository();
+            $added = [];
+            foreach ($logs->findBy([
+                'path' => $path,
+            ]) as $entry) {
+                if (!isset($beforeIds[$entry->getId()])) {
+                    $added[] = $entry;
+                }
+            }
+
+            self::assertCount(1, $added);
+            self::assertSame(Response::HTTP_I_AM_A_TEAPOT, $added[0]->getStatusCode());
+            self::assertTrue($added[0]->isMainRequest());
+            self::assertSame(
+                'Description - ' . Role::ADMIN->value,
+                $this->getRepository()->find(Role::ADMIN->value)?->getDescription(),
+            );
+        } finally {
+            $logs = self::getContainer()->get(LogRequestResource::class)->getRepository();
+            foreach ($logs->findBy([
+                'path' => $path,
+            ]) as $entry) {
+                if (!isset($beforeIds[$entry->getId()])) {
+                    $logs->remove($entry);
+                }
+            }
+        }
     }
 
     /**

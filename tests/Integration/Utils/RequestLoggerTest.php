@@ -9,6 +9,7 @@ namespace App\Tests\Integration\Utils;
 
 use App\Entity\ApiKey;
 use App\Entity\User;
+use App\Repository\Interfaces\BaseRepositoryInterface;
 use App\Resource\ApiKeyResource;
 use App\Resource\LogRequestResource;
 use App\Resource\UserResource;
@@ -112,6 +113,28 @@ final class RequestLoggerTest extends KernelTestCase
 
         new RequestLogger($logRequestResourceMock, $userResourceStub, $apiKeyResourceStub, $loggerMock, [])
             ->setRequest(new Request())
+            ->setResponse(new Response())
+            ->handle();
+    }
+
+    #[TestDox('Test that a persistence clear failure is reported and prevents saving the request log')]
+    public function testClearFailureIsReportedWithoutSaving(): void
+    {
+        $repository = self::createStub(BaseRepositoryInterface::class);
+        $repository->method('getEntityManager')->willThrowException(new Exception('clear failed'));
+        $resource = $this->getLogRequestResourceMock();
+        $resource->method('getRepository')->willReturn($repository);
+        $resource->expects($this->never())->method('save');
+        $logger = $this->getLoggerMock();
+        $logger->expects($this->once())->method('error')->with('clear failed');
+
+        new RequestLogger(
+            $resource,
+            self::createStub(UserResource::class),
+            self::createStub(ApiKeyResource::class),
+            $logger,
+            [],
+        )->setRequest(new Request())
             ->setResponse(new Response())
             ->handle();
     }

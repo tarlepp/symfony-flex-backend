@@ -38,4 +38,11 @@ class DateDimensionRepository extends BaseRepository
         protected ManagerRegistry $managerRegistry,
     ) {
     }
+
+    public function flushAndClearManagedEntities(): void
+    {
+        $manager = $this->getEntityManager();
+        $manager->flush();
+        $manager->clear();
+    }
 }

@@ -65,7 +65,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    input, output, exit status, and interactive/non-interactive behavior. Cover
    success and relevant invalid-input or failure paths; test business logic at
    its service/resource boundary rather than duplicating it in command tests.
-   Add focused service tests when creating a service.
+   Add focused service tests when creating a service. The date-dimension
+   generator batches persistence through its repository; preserve
+   flush-and-clear order and the final flush when changing it.
 9. Update command documentation, help text, or related usage docs when the
    command's public CLI contract or expected operations change.
 
