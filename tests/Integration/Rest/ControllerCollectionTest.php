@@ -43,8 +43,7 @@ final class ControllerCollectionTest extends KernelTestCase
         /** @psalm-suppress MissingTemplateParam */
         $iteratorAggregate = new class([]) implements IteratorAggregate {
             /**
-             * @phpstan-var ArrayObject<int, mixed>
-             * @psalm-var ArrayObject<int, mixed>
+             * @var ArrayObject<int, mixed>
              */
             private readonly ArrayObject $iterator;
 

@@ -7,7 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Unit\Utils\Tests;
 
-use App\Tests\Utils\StringableArrayObject;
+use App\Tests\Utils\StringableArrayObject as StringableArray;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -16,47 +16,46 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class StringableArrayObjectTest extends KernelTestCase
 {
     /**
-     * @param StringableArrayObject<string>|StringableArrayObject<int>
-     *     |StringableArrayObject<bool>|StringableArrayObject<null> $input
+     * @param StringableArray<string>|StringableArray<int>|StringableArray<bool>|StringableArray<null> $input
      */
     #[DataProvider('dataProviderTestThatCastingToStringReturnsExpected')]
     #[TestDox('Test that casting to string with `$input` input (array converted to JSON) returns `$expected`')]
-    public function testThatCastingToStringReturnsExpected(StringableArrayObject $input, string $expected): void
+    public function testThatCastingToStringReturnsExpected(StringableArray $input, string $expected): void
     {
         self::assertSame($expected, (string)$input);
     }
 
     /**
      * @return Generator<int, array{
-     *     0: StringableArrayObject<string>|StringableArrayObject<int>|StringableArrayObject<bool>|StringableArrayObject<null>,
+     *     0: StringableArray<string>|StringableArray<int>|StringableArray<bool>|StringableArray<null>,
      *     1: string,
      * }>
      */
     public static function dataProviderTestThatCastingToStringReturnsExpected(): Generator
     {
         yield [
-            new StringableArrayObject([
+            new StringableArray([
                 'test' => 'foo',
             ]),
             '{"test":"foo"}',
         ];
 
         yield [
-            new StringableArrayObject([
+            new StringableArray([
                 'test' => 1,
             ]),
             '{"test":1}',
         ];
 
         yield [
-            new StringableArrayObject([
+            new StringableArray([
                 'test' => false,
             ]),
             '{"test":false}',
         ];
 
         yield [
-            new StringableArrayObject([
+            new StringableArray([
                 'test' => null,
             ]),
             '{"test":null}',
