@@ -1284,15 +1284,30 @@ seven suites.
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,
 platform preservation, tool/application ordering and consolidated issue errors.
-It also runs the extracted package-maintenance phases with mocked Docker/Git,
-covering both workflows, failure propagation, empty commits and summary output.
-Most cases mock Composer/GitHub; a network-disabled local package repository
-also verifies actual Composer solver constraints. From the repository root on
-the Docker host with the PHP development service running, or inside that
-container, run the focused suite:
+It loads `scripts/checks/tests/recipe-updates-test.py` for Symfony recipe update
+regressions. It also runs the extracted package-maintenance phases with mocked
+Docker/Git, covering both workflows, failure propagation, empty commits and
+summary output. Most cases mock Composer/GitHub; a network-disabled local
+package repository also verifies actual Composer solver constraints. From the
+repository root on the Docker host with the PHP development service running, or
+inside that container, run both suites:
 
 ```bash
 make test-composer-updates
+```
+
+To run one suite separately, enter the PHP development container from the
+repository root on the Docker host:
+
+```bash
+make bash
+```
+
+From the repository root inside the container:
+
+```bash
+python3 scripts/checks/tests/composer-updates-test.py ComposerUpdatesTest
+python3 scripts/checks/tests/recipe-updates-test.py
 ```
 
 For focused composite-shell regressions, use the same host/container setup:

@@ -222,6 +222,7 @@ classify_path() {
             ;;
         scripts/docker/cve-source-run.sh|scripts/docker/tests/cve-remediation-test.py|\
         scripts/checks/update-composer-packages.py|scripts/checks/tests/composer-updates-test.py|\
+        scripts/checks/tests/recipe-updates-test.py|\
         scripts/ci/composer-major-issues.sh|scripts/ci/package-maintenance.sh)
             enable_checks workflows tooling
             ;;

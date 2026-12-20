@@ -37,6 +37,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -1088,6 +1089,49 @@ esac
         self.assertIn("[FAIL] Composer package update regressions (offline)", result.stderr)
         self.assertNotIn("[OK] Composer package update regressions (offline)", result.stderr)
         self.assertNotIn("[OK] 5/5", result.stderr)
+
+    def test_composer_suite_loads_recipe_tests_and_propagates_failures(self):
+        suite = Path("scripts/checks/tests/composer-updates-test.py")
+        shutil.copyfile(ROOT / suite, self.root / suite)
+        recipe_suite = self.root / "scripts/checks/tests/recipe-updates-test.py"
+        recipe_suite.write_text(
+            "import os\nimport unittest\n"
+            "class RecipeUpdatesTest(unittest.TestCase):\n"
+            "    def test_fixture(self):\n"
+            "        self.assertNotEqual(os.environ.get('RECIPE_TEST_FAIL'), '1')\n"
+        )
+
+        for runner in (
+            [sys.executable, str(suite)],
+            [sys.executable, "scripts/tests/run-workflow-tests.py", str(suite)],
+        ):
+            for fail in ("0", "1"):
+                with self.subTest(runner=runner, fail=fail):
+                    result = subprocess.run(
+                        [*runner, "RecipeUpdatesTest.test_fixture"],
+                        cwd=self.root,
+                        env=dict(os.environ, RECIPE_TEST_FAIL=fail),
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=30,
+                    )
+
+                    self.assertEqual(result.returncode, int(fail), result.stderr)
+                    self.assertIn("Ran 1 test", result.stderr)
+
+        recipe_suite.unlink()
+        missing = subprocess.run(
+            [sys.executable, "scripts/tests/run-workflow-tests.py", str(suite)],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("recipe-updates-test.py", missing.stderr)
 
     def test_extracted_workflow_regression_failures_block_validation(self):
         for variable, label in (
