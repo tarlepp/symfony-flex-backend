@@ -86,6 +86,29 @@ final class UserGroupTypeTest extends TypeTestCase
         }
     }
 
+    #[TestDox('Role choices map labels to role identifiers')]
+    public function testGetRoleChoices(): void
+    {
+        $roleResource = self::createStub(RoleResource::class);
+        $roleResource->method('find')->willReturn([
+            new Role('ROLE_USER'),
+            new Role('ROLE_ADMIN'),
+        ]);
+
+        $rolesService = self::createStub(RolesService::class);
+        $rolesService->method('getRoleLabel')->willReturnMap([
+            ['ROLE_USER', 'User'],
+            ['ROLE_ADMIN', 'Administrator'],
+        ]);
+
+        $type = new UserGroupType($rolesService, $roleResource);
+
+        self::assertSame([
+            'User' => 'ROLE_USER',
+            'Administrator' => 'ROLE_ADMIN',
+        ], $type->getRoleChoices());
+    }
+
     /**
      * @return array<int, PreloadedExtension>
      */

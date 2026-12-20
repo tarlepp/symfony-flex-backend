@@ -252,7 +252,9 @@ final class ManagementCommandsTest extends KernelTestCase
     ): void {
         $application = new Application(self::bootKernel());
         $create = $application->find('user:create-group');
+
         self::addFormHelper($create);
+
         $groupName = 'Command test group ' . bin2hex(random_bytes(5));
         $updatedName = $groupName . ' updated';
         $userGroups = self::getContainer()->get(UserGroupResource::class);
@@ -260,6 +262,7 @@ final class ManagementCommandsTest extends KernelTestCase
 
         try {
             $createTester = new CommandTester($create);
+
             self::assertSame(Command::SUCCESS, $createTester->execute([
                 '--name' => $groupName,
                 '--role' => RoleEnum::USER->value,
@@ -270,11 +273,14 @@ final class ManagementCommandsTest extends KernelTestCase
             $createdGroups = $userGroups->find([
                 'name' => $groupName,
             ]);
-            self::assertCount(1, $createdGroups);
-            $id = $createdGroups[0]->getId();
 
+            self::assertCount(1, $createdGroups);
+
+            $id = $createdGroups[0]->getId();
             $edit = $application->find('user:edit-group');
+
             self::addFormHelper($edit);
+
             $editTester = new CommandTester($edit);
             $editTester->setInputs([$id, 'yes', $changeName ? $updatedName : '', ...$roleInputs]);
 
@@ -289,6 +295,7 @@ final class ManagementCommandsTest extends KernelTestCase
 
             $userGroups->getRepository()->getEntityManager()->clear();
             $updated = $userGroups->findOne($id, false);
+
             self::assertNotNull($updated);
             self::assertSame($changeName ? $updatedName : $groupName, $updated->getName());
             self::assertSame($expectedRole, $updated->getRole()->getId());
