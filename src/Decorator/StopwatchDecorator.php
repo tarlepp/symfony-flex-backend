@@ -16,12 +16,14 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionType;
 use ReflectionUnionType;
+use RuntimeException;
 use Symfony\Component\Stopwatch\Stopwatch;
 use Throwable;
 use function array_any;
 use function array_filter;
 use function array_map;
 use function implode;
+use function in_array;
 use function is_object;
 use function str_contains;
 use function str_replace;
@@ -131,14 +133,39 @@ readonly class StopwatchDecorator
             mixed $method,
             mixed $params,
             mixed &$returnValue,
+            ?Throwable $failure,
         ) use (
             $eventName,
             $stopwatch,
             $decorator,
         ): void {
-            $stopwatch->stop($eventName);
+            try {
+                $stopwatch->stop($eventName);
+            } catch (Throwable $timingFailure) {
+                if ($failure === null) {
+                    throw $timingFailure;
+                }
 
-            if (is_object($instance)) {
+                try {
+                    $decorator->logger->error(
+                        'StopwatchDecorator: Failed to stop event {event}: {message}',
+                        [
+                            'event' => $eventName,
+                            'message' => $timingFailure->getMessage(),
+                            'exception' => $timingFailure,
+                        ],
+                    );
+                } catch (Throwable $loggingFailure) {
+                    throw new RuntimeException(
+                        'StopwatchDecorator: Timing cleanup failed (' . $timingFailure->getMessage()
+                            . '); logging also failed (' . $loggingFailure->getMessage() . ').',
+                        0,
+                        $failure,
+                    );
+                }
+            }
+
+            if ($failure === null && is_object($instance)) {
                 $decorator->decorateReturnValueSafely($returnValue, $instance);
             }
         };
@@ -262,7 +289,10 @@ CODE;
         $methodName = $method->getName();
         [$paramsList, $argsList] = $this->buildMethodParameters($method);
         [$returnType, $isVoid] = $this->getMethodReturnType($method);
-        $methodBody = $this->generateMethodBody($methodName, $argsList, $isVoid);
+        $parameterNames = array_map(static fn ($parameter): string => $parameter->getName(), $method->getParameters());
+        $failureVariable = self::getLocalVariable('__stopwatchFailure', $parameterNames);
+        $returnVariable = self::getLocalVariable('__stopwatchReturnValue', $parameterNames);
+        $methodBody = $this->generateMethodBody($methodName, $argsList, $isVoid, $failureVariable, $returnVariable);
 
         return <<<CODE
 
@@ -275,47 +305,85 @@ CODE;
 CODE;
     }
 
-    private function generateMethodBody(string $methodName, string $argsList, bool $isVoid): string
-    {
+    private function generateMethodBody(
+        string $methodName,
+        string $argsList,
+        bool $isVoid,
+        string $failureVariable,
+        string $returnVariable,
+    ): string {
         return $isVoid
-            ? $this->generateVoidMethodBody($methodName, $argsList)
-            : $this->generateNonVoidMethodBody($methodName, $argsList);
+            ? $this->generateVoidMethodBody($methodName, $argsList, $failureVariable, $returnVariable)
+            : $this->generateNonVoidMethodBody($methodName, $argsList, $failureVariable, $returnVariable);
     }
 
-    private function generateVoidMethodBody(string $methodName, string $argsList): string
-    {
+    private function generateVoidMethodBody(
+        string $methodName,
+        string $argsList,
+        string $failureVariable,
+        string $returnVariable,
+    ): string {
         return <<<CODE
-        \$this->wrappedInstance->{$methodName}({$argsList});
+        {$failureVariable} = null;
 
-        if (isset(\$this->suffixInterceptors['{$methodName}'])) {
-            \$returnValue = null;
-            (\$this->suffixInterceptors['{$methodName}'])(
-                null, \$this->wrappedInstance, null, func_get_args(), \$returnValue
-            );
+        try {
+            \$this->wrappedInstance->{$methodName}({$argsList});
+        } catch (\\Throwable {$failureVariable}) {
+            throw {$failureVariable};
+        } finally {
+            if (isset(\$this->suffixInterceptors['{$methodName}'])) {
+                {$returnVariable} = null;
+                (\$this->suffixInterceptors['{$methodName}'])(
+                    null, \$this->wrappedInstance, null, func_get_args(), {$returnVariable}, {$failureVariable}
+                );
+            }
         }
 
 CODE;
     }
 
-    private function generateNonVoidMethodBody(string $methodName, string $argsList): string
-    {
+    private function generateNonVoidMethodBody(
+        string $methodName,
+        string $argsList,
+        string $failureVariable,
+        string $returnVariable,
+    ): string {
         return <<<CODE
-        \$returnValue = \$this->wrappedInstance->{$methodName}({$argsList});
+        {$returnVariable} = null;
+        {$failureVariable} = null;
 
-        if (isset(\$this->suffixInterceptors['{$methodName}'])) {
-            (\$this->suffixInterceptors['{$methodName}'])(
-                null, \$this->wrappedInstance, null, func_get_args(), \$returnValue
-            );
+        try {
+            {$returnVariable} = \$this->wrappedInstance->{$methodName}({$argsList});
+        } catch (\\Throwable {$failureVariable}) {
+            throw {$failureVariable};
+        } finally {
+            if (isset(\$this->suffixInterceptors['{$methodName}'])) {
+                (\$this->suffixInterceptors['{$methodName}'])(
+                    null, \$this->wrappedInstance, null, func_get_args(), {$returnVariable}, {$failureVariable}
+                );
+            }
         }
 
         // Handle fluent interfaces: if the wrapped instance returns itself, return the proxy
-        if (\$returnValue === \$this->wrappedInstance) {
+        if ({$returnVariable} === \$this->wrappedInstance) {
             return \$this;
         }
 
-        return \$returnValue;
+        return {$returnVariable};
 
 CODE;
+    }
+
+    /**
+     * @param list<string> $parameterNames
+     */
+    private static function getLocalVariable(string $name, array $parameterNames): string
+    {
+        while (in_array($name, $parameterNames, true)) {
+            $name .= '_';
+        }
+
+        return '$' . $name;
     }
 
     // Method parameter handling

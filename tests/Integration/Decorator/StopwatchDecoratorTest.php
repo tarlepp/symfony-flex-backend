@@ -23,7 +23,10 @@ use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -301,6 +304,108 @@ final class StopwatchDecoratorTest extends KernelTestCase
         self::assertSame('test', $decoratedService->getValue());
     }
 
+    #[TestWith(['mayThrow', 'ok'])]
+    #[TestWith(['mayThrowVoid', null])]
+    #[TestDox('$method stops timing after an exception and a later successful call')]
+    public function testTimingStopsAfterExceptionAndLaterSuccess(string $method, ?string $expected): void
+    {
+        $failure = new RuntimeException('Expected failure');
+        $service = new ServiceWithNeverReturnType($failure);
+        $stopwatch = new Stopwatch();
+        $proxy = (new StopwatchDecorator($stopwatch, new NullLogger()))->decorate($service);
+        $eventName = 'ServiceWithNeverReturnType->' . $method;
+
+        try {
+            $proxy->{$method}(true);
+            self::fail('The proxied method should throw.');
+        } catch (RuntimeException $exception) {
+            self::assertSame($failure, $exception);
+        }
+
+        self::assertFalse($stopwatch->isStarted($eventName));
+        self::assertCount(1, $stopwatch->getEvent($eventName)->getPeriods());
+        self::assertSame($expected, $proxy->{$method}(false));
+        self::assertFalse($stopwatch->isStarted($eventName));
+        self::assertCount(2, $stopwatch->getEvent($eventName)->getPeriods());
+    }
+
+    #[TestDox('A timing failure is logged without replacing the original service exception')]
+    public function testTimingFailureDoesNotReplaceServiceException(): void
+    {
+        $failure = new RuntimeException('Service failure');
+        $timingFailure = new RuntimeException('Timing failure');
+        $stopwatch = $this->createStub(Stopwatch::class);
+        $stopwatch->method('stop')->willThrowException($timingFailure);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(
+            'StopwatchDecorator: Failed to stop event {event}: {message}',
+            [
+                'event' => 'ServiceWithNeverReturnType->mayThrow',
+                'message' => 'Timing failure',
+                'exception' => $timingFailure,
+            ],
+        );
+        $service = new ServiceWithNeverReturnType($failure);
+        $proxy = (new StopwatchDecorator($stopwatch, $logger))->decorate($service);
+
+        try {
+            $proxy->mayThrow(true);
+            self::fail('The proxied method should throw.');
+        } catch (RuntimeException $exception) {
+            self::assertSame($failure, $exception);
+        }
+    }
+
+    #[TestDox('A timing failure after a successful call still propagates')]
+    public function testTimingFailureAfterSuccessPropagates(): void
+    {
+        $timingFailure = new RuntimeException('Timing failure');
+        $stopwatch = $this->createStub(Stopwatch::class);
+        $stopwatch->method('stop')->willThrowException($timingFailure);
+        $service = new ServiceWithNeverReturnType();
+        $proxy = (new StopwatchDecorator($stopwatch, new NullLogger()))->decorate($service);
+
+        try {
+            $proxy->mayThrow(false);
+            self::fail('The timing failure should propagate.');
+        } catch (RuntimeException $exception) {
+            self::assertSame($timingFailure, $exception);
+        }
+    }
+
+    #[TestDox('Generated timing variables do not overwrite method arguments or caller references')]
+    public function testGeneratedVariablesDoNotOverwriteArguments(): void
+    {
+        $service = new ServiceWithNeverReturnType();
+        $proxy = (new StopwatchDecorator(new Stopwatch(), new NullLogger()))->decorate($service);
+
+        self::assertSame('abcd', $proxy->preservesParameterNames('a', 'b', 'c', 'd'));
+        $value = 'original';
+        $proxy->preservesReference($value, '-changed');
+        self::assertSame('original-changed', $value);
+    }
+
+    #[TestDox('A logger failure reports both failures and chains the original service exception')]
+    public function testLoggerFailureChainsServiceException(): void
+    {
+        $failure = new RuntimeException('Service failure');
+        $stopwatch = $this->createStub(Stopwatch::class);
+        $stopwatch->method('stop')->willThrowException(new RuntimeException('Timing failure'));
+        $logger = $this->createStub(LoggerInterface::class);
+        $logger->method('error')->willThrowException(new RuntimeException('Logging failure'));
+        $proxy = (new StopwatchDecorator($stopwatch, $logger))->decorate(new ServiceWithNeverReturnType($failure));
+
+        try {
+            $proxy->mayThrow(true);
+            self::fail('The proxied method should throw.');
+        } catch (RuntimeException $exception) {
+            self::assertNotSame($failure, $exception);
+            self::assertSame($failure, $exception->getPrevious());
+            self::assertStringContainsString('Timing failure', $exception->getMessage());
+            self::assertStringContainsString('Logging failure', $exception->getMessage());
+        }
+    }
+
     #[TestDox('Test that decorator correctly handles methods with `never` return type')]
     public function testThatDecoratorHandlesNeverReturnTypeMethods(): void
     {
@@ -312,9 +417,8 @@ final class StopwatchDecoratorTest extends KernelTestCase
             ->expects($this->once())
             ->method('start');
 
-        // `never`-returning methods throw before returning, so `stop` is never called
         $stopWatchMock
-            ->expects($this->never())
+            ->expects($this->once())
             ->method('stop');
 
         $decorator = new StopwatchDecorator($stopWatchMock, new NullLogger());
