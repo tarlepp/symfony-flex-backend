@@ -13,6 +13,7 @@ use App\Resource\UserGroupResource;
 use App\Resource\UserResource;
 use App\Tests\DataFixtures\ORM\LoadUserGroupData;
 use Matthias\SymfonyConsoleForm\Console\Helper\FormHelper;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -230,6 +231,77 @@ final class ManagementCommandsTest extends KernelTestCase
                 'name' => $groupName,
             ]) as $userGroup) {
                 $userGroups->delete($userGroup->getId());
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $roleInputs
+     *
+     * @throws Throwable
+     */
+    #[TestDox('Editing a user group persists the chosen name and role')]
+    #[TestWith([false, [''], 'ROLE_USER', false], 'accept existing name and role')]
+    #[TestWith([true, ['ROLE_ADMIN'], 'ROLE_ADMIN', false], 'change name and role')]
+    #[TestWith([false, ['ROLE_INVALID', 'ROLE_ADMIN'], 'ROLE_ADMIN', true], 'reject invalid role and retry')]
+    public function testEditUserGroupCommandPreservesOrChangesRole(
+        bool $changeName,
+        array $roleInputs,
+        string $expectedRole,
+        bool $expectInvalidChoice,
+    ): void {
+        $application = new Application(self::bootKernel());
+        $create = $application->find('user:create-group');
+
+        self::addFormHelper($create);
+
+        $groupName = 'Command test group ' . bin2hex(random_bytes(5));
+        $updatedName = $groupName . ' updated';
+        $userGroups = self::getContainer()->get(UserGroupResource::class);
+        $id = null;
+
+        try {
+            $createTester = new CommandTester($create);
+
+            self::assertSame(Command::SUCCESS, $createTester->execute([
+                '--name' => $groupName,
+                '--role' => RoleEnum::USER->value,
+            ], [
+                'interactive' => false,
+            ]));
+
+            $createdGroups = $userGroups->find([
+                'name' => $groupName,
+            ]);
+
+            self::assertCount(1, $createdGroups);
+
+            $id = $createdGroups[0]->getId();
+            $edit = $application->find('user:edit-group');
+
+            self::addFormHelper($edit);
+
+            $editTester = new CommandTester($edit);
+            $editTester->setInputs([$id, 'yes', $changeName ? $updatedName : '', ...$roleInputs]);
+
+            self::assertSame(Command::SUCCESS, $editTester->execute([], [
+                'interactive' => true,
+            ]));
+            self::assertStringContainsString('User group updated', $editTester->getDisplay());
+
+            if ($expectInvalidChoice) {
+                self::assertStringContainsString('ROLE_INVALID', $editTester->getDisplay());
+            }
+
+            $userGroups->getRepository()->getEntityManager()->clear();
+            $updated = $userGroups->findOne($id, false);
+
+            self::assertNotNull($updated);
+            self::assertSame($changeName ? $updatedName : $groupName, $updated->getName());
+            self::assertSame($expectedRole, $updated->getRole()->getId());
+        } finally {
+            if ($id !== null && $userGroups->findOne($id, false) !== null) {
+                $userGroups->delete($id);
             }
         }
     }

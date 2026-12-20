@@ -9,7 +9,6 @@ namespace App\Tests\Integration\Form\Type\Console;
 
 use App\DTO\UserGroup\UserGroup as UserGroupDto;
 use App\Entity\Role;
-use App\Form\DataTransformer\RoleTransformer;
 use App\Form\Type\Console\UserGroupType;
 use App\Resource\RoleResource;
 use App\Security\RolesService;
@@ -45,12 +44,6 @@ final class UserGroupTypeTest extends TypeTestCase
             ->expects($this->once())
             ->method('find')
             ->willReturn([$roleEntity]);
-
-        $resourceMock
-            ->expects($this->once())
-            ->method('findOne')
-            ->with($roleEntity->getId())
-            ->willReturn($roleEntity);
 
         $rolesServiceMock
             ->expects($this->once())
@@ -93,6 +86,29 @@ final class UserGroupTypeTest extends TypeTestCase
         }
     }
 
+    #[TestDox('Role choices map labels to role identifiers')]
+    public function testGetRoleChoices(): void
+    {
+        $roleResource = self::createStub(RoleResource::class);
+        $roleResource->method('find')->willReturn([
+            new Role('ROLE_USER'),
+            new Role('ROLE_ADMIN'),
+        ]);
+
+        $rolesService = self::createStub(RolesService::class);
+        $rolesService->method('getRoleLabel')->willReturnMap([
+            ['ROLE_USER', 'User'],
+            ['ROLE_ADMIN', 'Administrator'],
+        ]);
+
+        $type = new UserGroupType($rolesService, $roleResource);
+
+        self::assertSame([
+            'User' => 'ROLE_USER',
+            'Administrator' => 'ROLE_ADMIN',
+        ], $type->getRoleChoices());
+    }
+
     /**
      * @return array<int, PreloadedExtension>
      */
@@ -105,7 +121,7 @@ final class UserGroupTypeTest extends TypeTestCase
         $rolesServiceMock = $this->getRolesServiceMock();
 
         // create a type instance with the mocked dependencies
-        $type = new UserGroupType($rolesServiceMock, $resourceMock, new RoleTransformer($resourceMock));
+        $type = new UserGroupType($rolesServiceMock, $resourceMock);
 
         return [
             // register the type instances with the PreloadedExtension
