@@ -15,6 +15,7 @@ use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -52,7 +53,7 @@ final class DetachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-user'];
 
         $client = $this->getTestClient();
-        $client->request('DELETE', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -72,7 +73,7 @@ final class DetachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-user'];
 
         $client = $this->getTestClient($u, $p);
-        $client->request('DELETE', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -91,7 +92,7 @@ final class DetachUserGroupControllerTest extends WebTestCase
         $groupUuid = LoadUserGroupData::$uuids['Role-user'];
 
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('DELETE', $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . $userUuid . '/group/' . $groupUuid);
 
         $response = $client->getResponse();
         $content = $response->getContent();

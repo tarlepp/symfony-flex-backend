@@ -44,8 +44,10 @@ such as the request payload; callers do not need to format the response again.
 Use HTTP status constants in test setup, assertions, and data providers,
 including exception codes that explicitly represent HTTP statuses. Keep literal
 values when independently testing a serialized response or when an exception
-code is not an HTTP status. For HTTP methods in providers, use
-`Symfony\Component\HttpFoundation\Request::METHOD_*` constants.
+code is not an HTTP status. Use
+`Symfony\Component\HttpFoundation\Request::METHOD_*` constants for HTTP methods
+in request setup, client calls, and data providers. Keep literals that are not
+HTTP methods or independently verify a serialized contract.
 
 Name a data provider used by one test with the `dataProvider` prefix followed by
 the test method name, for example `dataProviderTestThatDecodeWorksLikeExpected`

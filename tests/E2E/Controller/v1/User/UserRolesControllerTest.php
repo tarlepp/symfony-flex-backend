@@ -15,6 +15,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -30,7 +31,7 @@ final class UserRolesControllerTest extends WebTestCase
     public function testThatGetUserRolesReturnsReturns401(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl . '/' . LoadUserData::$uuids['john-user'] . '/roles');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . LoadUserData::$uuids['john-user'] . '/roles');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -47,7 +48,7 @@ final class UserRolesControllerTest extends WebTestCase
     public function testThatGetUserRolesReturns403ForInvalidUser(string $id, string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/' . $id . '/roles');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/roles');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -64,7 +65,7 @@ final class UserRolesControllerTest extends WebTestCase
     public function testThatGetUserRolesReturns200ForUserHimself(string $id, string $u, string $p, string $e): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl . '/' . $id . '/roles');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/roles');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -82,7 +83,7 @@ final class UserRolesControllerTest extends WebTestCase
     public function testThatGetUserRolesReturns200ForRootRoleUser(string $id, string $e): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('GET', $this->baseUrl . '/' . $id . '/roles');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/' . $id . '/roles');
 
         $response = $client->getResponse();
         $content = $response->getContent();

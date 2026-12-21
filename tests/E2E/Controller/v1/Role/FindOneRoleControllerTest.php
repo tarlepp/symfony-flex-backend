@@ -11,6 +11,7 @@ use App\Tests\E2E\TestCase\WebTestCase;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -27,7 +28,7 @@ final class FindOneRoleControllerTest extends WebTestCase
     {
         $client = $this->getTestClient();
 
-        $client->request('GET', $this->baseUrl . '/ROLE_ADMIN');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_ADMIN');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -44,7 +45,7 @@ final class FindOneRoleControllerTest extends WebTestCase
     public function testThatFindOneRoleReturns403(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -62,7 +63,7 @@ final class FindOneRoleControllerTest extends WebTestCase
     {
         $client = $this->getTestClient($u, $p);
 
-        $client->request('GET', $this->baseUrl . '/ROLE_ADMIN');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_ADMIN');
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -80,7 +81,7 @@ final class FindOneRoleControllerTest extends WebTestCase
     {
         $client = $this->getTestClient($u, $p);
 
-        $client->request('GET', $this->baseUrl . '/ROLE_FOOBAR');
+        $client->request(Request::METHOD_GET, $this->baseUrl . '/ROLE_FOOBAR');
 
         $response = $client->getResponse();
         $content = $response->getContent();

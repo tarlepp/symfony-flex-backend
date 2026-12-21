@@ -44,7 +44,7 @@ final class TimeZoneControllerTest extends WebTestCase
     public function testThatTimeZoneRouteReturns200(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -60,7 +60,7 @@ final class TimeZoneControllerTest extends WebTestCase
     public function testThatTimeZoneRouteReturnsAnArrayOfTimeZones(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -79,7 +79,7 @@ final class TimeZoneControllerTest extends WebTestCase
     public function testThatTimeZoneRouteReturnsDataAsInExpectedStructure(): void
     {
         $client = $this->getTestClient();
-        $client->request('GET', $this->baseUrl);
+        $client->request(Request::METHOD_GET, $this->baseUrl);
 
         $response = $client->getResponse();
         $content = $response->getContent();

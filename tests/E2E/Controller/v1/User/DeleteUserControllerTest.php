@@ -14,6 +14,7 @@ use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -48,7 +49,7 @@ final class DeleteUserControllerTest extends WebTestCase
     public function testThatDeleteUserReturns401(): void
     {
         $client = $this->getTestClient();
-        $client->request('DELETE', $this->baseUrl . '/' . LoadUserData::$uuids['john']);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . LoadUserData::$uuids['john']);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -65,7 +66,7 @@ final class DeleteUserControllerTest extends WebTestCase
     public function testThatDeleteUserReturns403(string $u, string $p): void
     {
         $client = $this->getTestClient($u, $p);
-        $client->request('DELETE', $this->baseUrl . '/' . LoadUserData::$uuids['john']);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . LoadUserData::$uuids['john']);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -81,7 +82,7 @@ final class DeleteUserControllerTest extends WebTestCase
     public function testThatDeleteActionThrowsAnExceptionIfUserTriesToRemoveHimself(): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('DELETE', $this->baseUrl . '/' . LoadUserData::$uuids['john-root']);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . LoadUserData::$uuids['john-root']);
 
         $response = $client->getResponse();
         $content = $response->getContent();
@@ -101,7 +102,7 @@ final class DeleteUserControllerTest extends WebTestCase
     public function testThatDeleteActionReturns200(): void
     {
         $client = $this->getTestClient('john-root', 'password-root');
-        $client->request('DELETE', $this->baseUrl . '/' . LoadUserData::$uuids['john']);
+        $client->request(Request::METHOD_DELETE, $this->baseUrl . '/' . LoadUserData::$uuids['john']);
 
         $response = $client->getResponse();
         $content = $response->getContent();

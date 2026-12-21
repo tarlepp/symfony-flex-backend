@@ -91,7 +91,7 @@ final class ResponseHandlerTest extends KernelTestCase
 
         $request = Request::create(
             '',
-            'GET',
+            Request::METHOD_GET,
             [],
             [],
             [],

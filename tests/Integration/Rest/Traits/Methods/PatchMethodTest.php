@@ -117,7 +117,7 @@ final class PatchMethodTest extends KernelTestCase
 
         $uuid = Uuid::uuid4()->toString();
 
-        $request = Request::create('/' . $uuid, 'PATCH');
+        $request = Request::create('/' . $uuid, Request::METHOD_PATCH);
 
         $resourceMock
             ->expects($this->once())
