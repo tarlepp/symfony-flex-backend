@@ -209,7 +209,7 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expected
+     * @param StringableArrayObject<string> $expected
      *
      * @throws Throwable
      */
@@ -314,8 +314,7 @@ final class LogRequestTest extends EntityTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatDetermineParametersWorksLikeExpected(): Generator
     {

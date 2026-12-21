@@ -57,8 +57,7 @@ final class UserGroupsControllerTest extends WebTestCase
     }
 
     /**
-     * @psalm-param StringableArrayObject $e
-     * @phpstan-param StringableArrayObject<string> $e
+     * @param StringableArrayObject<string> $e
      *
      * @throws Throwable
      */
@@ -89,8 +88,7 @@ final class UserGroupsControllerTest extends WebTestCase
     }
 
     /**
-     * @psalm-param StringableArrayObject $e
-     * @phpstan-param StringableArrayObject<string> $e
+     * @param StringableArrayObject<string> $e
      *
      * @throws Throwable
      */
@@ -137,8 +135,7 @@ final class UserGroupsControllerTest extends WebTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: string, 1: string, 2: string, 3: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: string, 1: string, 2: string, 3: StringableArrayObject<string>}>
+     * @return Generator<int, array{0: string, 1: string, 2: string, 3: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatGetUserGroupsActionsReturns200ForUserHimself(): Generator
     {
@@ -230,8 +227,7 @@ final class UserGroupsControllerTest extends WebTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: string, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: string, 1: StringableArrayObject<string>}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatGetUserGroupsReturns200ForRootRoleUser(): Generator
     {
