@@ -122,12 +122,20 @@ final class ExpressionRenderer
     ): array {
         if ($lowercaseOperator === 'between') {
             $parameters[] = '?' . $parameterCount;
-            $queryBuilder->setParameter($parameterCount, $value[0], $this->uuidTypeResolver->getType((string)$value[0]));
+            $queryBuilder->setParameter(
+                $parameterCount,
+                $value[0],
+                $this->uuidTypeResolver->getType((string)$value[0]),
+            );
 
             self::reserveParameter($queryBuilder, $parameterCount);
 
             $parameters[] = '?' . $parameterCount;
-            $queryBuilder->setParameter($parameterCount, $value[1], $this->uuidTypeResolver->getType((string)$value[1]));
+            $queryBuilder->setParameter(
+                $parameterCount,
+                $value[1],
+                $this->uuidTypeResolver->getType((string)$value[1]),
+            );
         } else {
             $value = array_map(
                 static fn (string|int|float|bool|Stringable $element): string => (string)$element,
