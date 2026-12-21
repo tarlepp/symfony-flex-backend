@@ -126,7 +126,7 @@ ecs: ## Check PHP coding style with ECS
 phpcs: ## Check PHP coding standards with PHP CodeSniffer
 	@php ./vendor/bin/phpcs --version
 
-	@php ./vendor/bin/phpcs --standard=PSR2 $(COLORS_FLAG) -p src tests
+	@php ./vendor/bin/phpcs --standard=phpcs.xml.dist $(COLORS_FLAG) -p src tests
 
 phpinsights: ## Analyze PHP code quality with PHP Insights
 	@php -d error_reporting=0 ./vendor/bin/phpinsights analyse $(ANSI_FLAG) --no-interaction --min-quality=95 --min-complexity=85 --min-architecture=100 --min-style=100

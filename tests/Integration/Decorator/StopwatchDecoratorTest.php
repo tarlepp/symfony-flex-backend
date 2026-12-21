@@ -13,6 +13,8 @@ use App\Entity\ApiKey;
 use App\Entity\User;
 use App\Repository\ApiKeyRepository;
 use App\Resource\ApiKeyResource;
+use App\Rest\Criteria\ExpressionRenderer;
+use App\Rest\RepositoryHelper;
 use App\Utils\JSON;
 use App\Validator\Constraints\EntityReferenceExists;
 use Doctrine\ORM\EntityManager;
@@ -212,7 +214,10 @@ final class StopwatchDecoratorTest extends KernelTestCase
             ->method('stop');
 
         $decorator = new StopwatchDecorator($stopWatchMock, new NullLogger());
-        $repository = new ApiKeyRepository($managerRegistryMock);
+        $repository = new ApiKeyRepository(
+            $managerRegistryMock,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $resource = new ApiKeyResource($repository);
 
         /** @var ApiKeyResource $decoratedService */
@@ -256,7 +261,10 @@ final class StopwatchDecoratorTest extends KernelTestCase
             ->method('stop');
 
         $decorator = new StopwatchDecorator($stopWatchMock, new NullLogger());
-        $repository = new ApiKeyRepository($managerRegistryMock);
+        $repository = new ApiKeyRepository(
+            $managerRegistryMock,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
 
         /** @var ApiKeyRepository $decoratedService */
         $decoratedService = $decorator->decorate($repository);

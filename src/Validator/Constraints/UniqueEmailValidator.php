@@ -29,7 +29,8 @@ class UniqueEmailValidator extends ConstraintValidator
     #[Override]
     public function validate(mixed $value, Constraint $constraint): void
     {
-        if ($value instanceof UserInterface
+        if (
+            $value instanceof UserInterface
             && !$this->repository->isEmailAvailable($value->getEmail(), $value->getId())
         ) {
             $this->context

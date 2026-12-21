@@ -209,7 +209,7 @@ final class RequestHandler
             self::checkSearchTerms($searchTerms);
 
             /** @var array<string, array<int, string>> $searchTerms */
-        } catch (JsonException|LogicException) {
+        } catch (JsonException|LogicException) { // phpcs:ignore PSR12.Operators.OperatorSpacing -- Union type.
             $searchTerms = null;
         }
 

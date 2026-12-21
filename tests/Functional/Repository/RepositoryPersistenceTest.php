@@ -108,9 +108,11 @@ final class RepositoryPersistenceTest extends KernelTestCase
             self::assertSame($count + 1, $logs->getRepository()->countAdvanced());
             self::assertSame($original, $roles->find($role->getId())?->getDescription());
         } finally {
-            foreach ($logs->getRepository()->findBy([
-                'path' => '/persistence-boundary-test',
-            ]) as $entry) {
+            foreach (
+                $logs->getRepository()->findBy([
+                    'path' => '/persistence-boundary-test',
+                ]) as $entry
+            ) {
                 $logs->getRepository()->remove($entry);
             }
 

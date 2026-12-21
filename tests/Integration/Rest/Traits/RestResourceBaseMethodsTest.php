@@ -441,9 +441,11 @@ final class RestResourceBaseMethodsTest extends TestCase
             ): void {
                 parent::beforeFind($criteria, $orderBy, $limit, $offset, $search);
 
-                if ($criteria === [
-                    'keep-null' => true,
-                ]) {
+                if (
+                    $criteria === [
+                        'keep-null' => true,
+                    ]
+                ) {
                     $limit = null;
                     $offset = null;
 

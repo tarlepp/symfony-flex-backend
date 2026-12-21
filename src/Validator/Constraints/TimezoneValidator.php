@@ -28,7 +28,8 @@ class TimezoneValidator extends ConstraintValidator
     #[Override]
     public function validate(mixed $value, Constraint $constraint): void
     {
-        if (is_string($value)
+        if (
+            is_string($value)
             && !in_array($value, array_column($this->localization->getTimezones(), 'identifier'), true)
         ) {
             $this->context

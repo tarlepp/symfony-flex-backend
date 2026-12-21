@@ -146,7 +146,8 @@ readonly class StopwatchDecorator
 
     private function decorateReturnValue(mixed &$returnValue): void
     {
-        if (is_object($returnValue)
+        if (
+            is_object($returnValue)
             && !$returnValue instanceof EntityInterface
             && !$this->isAlreadyProxied($returnValue)
         ) {

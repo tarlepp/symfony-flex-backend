@@ -12,6 +12,8 @@ use App\Entity\Role;
 use App\Repository\ApiKeyRepository;
 use App\Repository\RoleRepository;
 use App\Resource\ApiKeyResource;
+use App\Rest\Criteria\ExpressionRenderer;
+use App\Rest\RepositoryHelper;
 use App\Tests\Utils\StringableArrayObject;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManager;
@@ -22,6 +24,7 @@ use Doctrine\ORM\QueryBuilder;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\NullLogger;
 use Symfony\Bridge\Doctrine\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
@@ -95,7 +98,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn(null);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $repository->getEntityManager();
     }
 
@@ -122,7 +128,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn($entityManager);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
 
         self::assertSame($entityManager, $repository->getEntityManager());
     }
@@ -156,7 +165,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->expects($this->once())
             ->method('resetManager');
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
 
         $actualEntityManager = $repository->getEntityManager();
 
@@ -353,7 +365,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn($entityManager);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $repository->find(...$arguments);
     }
 
@@ -403,7 +418,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn($entityManager);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $repository->findOneBy(...$arguments);
     }
 
@@ -456,7 +474,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn($entityManager);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $repository->findBy(...$arguments);
     }
 
@@ -497,7 +518,10 @@ final class GenericRepositoryTest extends KernelTestCase
             ->method('getManagerForClass')
             ->willReturn($entityManager);
 
-        $repository = new ApiKeyRepository($managerObject);
+        $repository = new ApiKeyRepository(
+            $managerObject,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
         $repository->findAll();
     }
 

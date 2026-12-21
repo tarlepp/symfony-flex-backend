@@ -64,9 +64,11 @@ final class ResourceLifeCycleTest extends WebTestCase
             self::assertResponseStatusCode(Response::HTTP_I_AM_A_TEAPOT, $client->getResponse());
             $logs = self::getContainer()->get(LogRequestResource::class)->getRepository();
             $added = [];
-            foreach ($logs->findBy([
-                'path' => $path,
-            ]) as $entry) {
+            foreach (
+                $logs->findBy([
+                    'path' => $path,
+                ]) as $entry
+            ) {
                 if (!isset($beforeIds[$entry->getId()])) {
                     $added[] = $entry;
                 }
@@ -81,9 +83,11 @@ final class ResourceLifeCycleTest extends WebTestCase
             );
         } finally {
             $logs = self::getContainer()->get(LogRequestResource::class)->getRepository();
-            foreach ($logs->findBy([
-                'path' => $path,
-            ]) as $entry) {
+            foreach (
+                $logs->findBy([
+                    'path' => $path,
+                ]) as $entry
+            ) {
                 if (!isset($beforeIds[$entry->getId()])) {
                     $logs->remove($entry);
                 }

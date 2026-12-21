@@ -57,17 +57,19 @@ final class ManagementCommandsTest extends KernelTestCase
     {
         $application = new Application(self::bootKernel());
 
-        foreach ([
-            'user:list',
-            'user:list-groups',
-            'user:create',
-            'user:create-group',
-            'user:create-roles',
-            'user:edit',
-            'user:edit-group',
-            'user:remove',
-            'user:remove-group',
-        ] as $commandName) {
+        foreach (
+            [
+                'user:list',
+                'user:list-groups',
+                'user:create',
+                'user:create-group',
+                'user:create-roles',
+                'user:edit',
+                'user:edit-group',
+                'user:remove',
+                'user:remove-group',
+            ] as $commandName
+        ) {
             self::assertSame($commandName, $application->find($commandName)->getName());
         }
     }
@@ -79,13 +81,15 @@ final class ManagementCommandsTest extends KernelTestCase
     {
         $application = new Application(self::bootKernel());
 
-        foreach ([
-            'api-key:list',
-            'api-key:create',
-            'api-key:edit',
-            'api-key:change-token',
-            'api-key:remove',
-        ] as $commandName) {
+        foreach (
+            [
+                'api-key:list',
+                'api-key:create',
+                'api-key:edit',
+                'api-key:change-token',
+                'api-key:remove',
+            ] as $commandName
+        ) {
             self::assertSame($commandName, $application->find($commandName)->getName());
         }
     }
@@ -151,9 +155,11 @@ final class ManagementCommandsTest extends KernelTestCase
         } finally {
             $apiKeys = self::getContainer()->get(ApiKeyResource::class);
 
-            foreach ($apiKeys->find([
-                'description' => $description,
-            ]) as $apiKey) {
+            foreach (
+                $apiKeys->find([
+                    'description' => $description,
+                ]) as $apiKey
+            ) {
                 $apiKeys->delete($apiKey->getId());
             }
         }
@@ -227,9 +233,11 @@ final class ManagementCommandsTest extends KernelTestCase
         } finally {
             $userGroups = self::getContainer()->get(UserGroupResource::class);
 
-            foreach ($userGroups->find([
-                'name' => $groupName,
-            ]) as $userGroup) {
+            foreach (
+                $userGroups->find([
+                    'name' => $groupName,
+                ]) as $userGroup
+            ) {
                 $userGroups->delete($userGroup->getId());
             }
         }
@@ -353,9 +361,11 @@ final class ManagementCommandsTest extends KernelTestCase
         } finally {
             $users = self::getContainer()->get(UserResource::class);
 
-            foreach ($users->find([
-                'username' => $username,
-            ]) as $user) {
+            foreach (
+                $users->find([
+                    'username' => $username,
+                ]) as $user
+            ) {
                 $users->delete($user->getId());
             }
         }

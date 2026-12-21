@@ -687,6 +687,12 @@ if name == "phpstan" and "-v" in sys.argv:
         self.assertEqual(result.returncode, 0)
         self.assertNotIn("\033", result.stderr)
 
+    def test_phpcs_uses_project_ruleset(self):
+        result, calls = self.run_target("phpcs")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("./vendor/bin/phpcs --standard=phpcs.xml.dist", calls)
+
     def test_native_color_flags_follow_shared_policy_and_ci_annotations_stay_plain(self):
         targets = {
             "phpcs": ("--colors", "--no-colors"),

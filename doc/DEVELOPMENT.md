@@ -30,12 +30,13 @@ application.
 
 <a id="development"></a>
 
-The repository uses PSR-12 as its coding-style baseline, with additional
-project-specific rules configured in [`ecs.php`](../ecs.php). Run `make ecs` to
-check the code style or `make ecs-fix` to apply fixes. PHP-FIG's newer
-[PER Coding Style Guide](https://www.php-fig.org/per/coding-style/) extends and
-replaces PSR-12, but has not been adopted as this repository's baseline. Follow
-the repository configuration where external guidance differs.
+The repository uses PSR-12 as its coding-style baseline, with project-specific
+rules in [`ecs.php`](../ecs.php) and exceptions in [`phpcs.xml.dist`](../phpcs.xml.dist).
+
+Run `make phpcs` and `make ecs` to check the code style, or `make ecs-fix` to
+apply ECS fixes. PHP-FIG's newer [PER Coding Style Guide](https://www.php-fig.org/per/coding-style/)
+extends and replaces PSR-12, but has not been adopted as this repository's
+baseline. Follow the repository configuration where external guidance differs.
 
 The repository does not use Yoda-style conditions: put the variable or
 expression before the compared value (for example, `$status === 'active'`).
@@ -287,17 +288,19 @@ Just choose one which is the best for you. Also note that project contains
 
 <a id="php-code-sniffer"></a>
 
-It's highly recommended that you use this tool while doing actual development to
-application. PHP Code Sniffer is added to project ```dev``` dependencies, so all
-you need to do is just configure it to your favorite IDE. So the `phpcs` command
-is available via following example command.
+Run CodeSniffer from the repository root on the Docker host with the development
+services running:
 
 ```bash
-./vendor/bin/phpcs -i
+make phpcs
 ```
 
-If you're using [PhpStorm](https://www.jetbrains.com/phpstorm/) this following link
-will help you to get things rolling.
+The project ruleset preserves the existing PHP header and anonymous-class
+spacing conventions. CodeSniffer's PSR-12 line-length rule uses a 120-character
+soft limit, not a hard limit. Check changed PHP lines manually as well, including
+comments and literals that CodeSniffer may not report.
+
+Configure your IDE to use `phpcs.xml.dist`. For PhpStorm, see:
 
 * [Using PHP Code Sniffer Tool](https://www.jetbrains.com/help/phpstorm/using-php-code-sniffer.html)
 

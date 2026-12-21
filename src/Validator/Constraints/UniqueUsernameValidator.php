@@ -29,7 +29,8 @@ class UniqueUsernameValidator extends ConstraintValidator
     #[Override]
     public function validate(mixed $value, Constraint $constraint): void
     {
-        if ($value instanceof UserInterface
+        if (
+            $value instanceof UserInterface
             && !$this->repository->isUsernameAvailable($value->getUsername(), $value->getId())
         ) {
             $this->context
