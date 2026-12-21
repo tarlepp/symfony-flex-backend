@@ -9,10 +9,10 @@
 #
 # Details:
 #   Phases: tools, commit-tools, application, prepare, verify, overview.
-#   Composer also supports check-source, install, discover and plan. Container
-#   commands use the existing CI PHP service; bootstrap/cleanup remain workflow steps.
-#   Discovery writes ignored build/composer-updates/{latest,minor,patch}.json
-#   through the existing Make targets. No application hooks or plugins are run.
+#   Composer also supports check-source and discover. Container commands use the
+#   existing CI PHP service; bootstrap/cleanup remain workflow steps. Discovery
+#   runs Composer outdated against root/tool lockfiles without installing dependencies.
+#   No application hooks or plugins are run.
 #   verify checks committed, staged, unstaged and non-ignored untracked paths
 #   separately. Renames expose both paths; removed/symlinked inputs are rejected.
 #
@@ -69,37 +69,9 @@ case "$phase" in
             exit 1
         fi
         ;;
-    install)
-        if [[ "$mode" != composer ]]; then
-            echo '::error::Only Composer maintenance installs the dependency checker.' >&2
-            exit 2
-        fi
-
-        "${container[@]}" php composer \
-            --no-interaction --no-plugins --no-scripts install --no-progress --prefer-dist
-        ;;
     discover)
         if [[ "$mode" != composer ]]; then
             echo '::error::CVE discovery belongs to its remediation and scanner steps.' >&2
-            exit 2
-        fi
-
-        mkdir -p "$reports"
-
-        for level in latest minor patch; do
-            options='--format=json --locked --timeout=600'
-
-            if [[ "$level" == latest ]]; then
-                options+=' --all --ignore-platform-reqs'
-            fi
-
-            "${container[@]}" php make "check-dependencies-$level" \
-                "DEPENDENCY_OPTIONS=$options" > "$reports/$level.json"
-        done
-        ;;
-    plan)
-        if [[ "$mode" != composer ]]; then
-            echo '::error::Only Composer maintenance has a separate planning phase.' >&2
             exit 2
         fi
 

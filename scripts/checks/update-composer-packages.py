@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover Composer major upgrades and prepare same-major package updates."""
+"""Discover Composer updates and prepare same-major package updates."""
 
 #
 # Usage:
@@ -13,11 +13,10 @@
 #   Python 3, Composer, and network access.
 #
 # Details:
-#   Discovery consumes latest/minor/patch JSON reports from the existing
-#   make check-dependencies-* targets with --locked --format=json. Reports live
-#   under ignored build/composer-updates/. Composer scripts and plugins are
-#   disabled to prevent Flex recipe edits and bin-plugin forwarding. Composer
-#   always uses composer.json; symlinked package inputs/directories are rejected.
+#   Discovery runs Composer outdated against each root/tool lockfile and writes
+#   plans under ignored build/composer-updates/. Composer scripts and plugins
+#   are disabled. Composer always uses composer.json; symlinked package
+#   inputs/directories are rejected.
 #
 # Callers:
 #   Scripts:
@@ -88,40 +87,47 @@ def packages(project):
     return {item["name"]: item for item in lock["packages"] + lock.get("packages-dev", [])}
 
 
-def inventory(level):
-    payload = load(REPORTS / f"{level}.json")
-    result = {}
+def inventory(project, level):
+    arguments = ["outdated", "--locked", "--format=json"]
 
-    for project in payload["projects"]:
-        name, entries = project["path"], project["packages"]
+    if level == "latest":
+        arguments.extend(["--all", "--ignore-platform-reqs"])
+    elif level == "minor":
+        arguments.append("--minor-only")
+    elif level == "patch":
+        arguments.append("--patch-only")
+    else:
+        raise ValueError(f"Invalid Composer discovery level: {level}")
 
-        if name in result or not isinstance(entries, list):
-            raise ValueError(f"Duplicate/invalid project discovery: {level}: {name}")
+    payload = json.loads(composer(project, *arguments))
+    entries = payload.get("locked") if isinstance(payload, dict) else None
 
-        packages_by_name = {}
+    if not isinstance(entries, list):
+        raise ValueError(f"Invalid Composer discovery inventory: {level}: {project}")
 
-        for item in entries:
-            if (not NAME.fullmatch(item["name"]) or not isinstance(item["latest"], str)
-                    or item["name"] in packages_by_name):
-                raise ValueError(f"Invalid package discovery: {level}: {name}")
+    packages_by_name = {}
 
-            packages_by_name[item["name"]] = item
+    for item in entries:
+        if not isinstance(item, dict):
+            raise ValueError(f"Invalid package discovery: {level}: {project}")
 
-        result[name] = packages_by_name
+        name, latest = item.get("name"), item.get("latest")
 
-    if set(result) != {str(project) for project in projects()}:
-        raise ValueError(f"Incomplete Make discovery inventory: {level}")
+        if (not isinstance(name, str) or not NAME.fullmatch(name) or not isinstance(latest, str)
+                or name in packages_by_name):
+            raise ValueError(f"Invalid package discovery: {level}: {project}")
 
-    return result
+        packages_by_name[name] = item
+
+    return packages_by_name
 
 
 def discover():
     majors = []
-    inventories = {level: inventory(level) for level in ("latest", "minor", "patch")}
 
     for project in projects():
         before = packages(project)
-        latest, minor, patch = (inventories[level][str(project)] for level in ("latest", "minor", "patch"))
+        latest, minor, patch = (inventory(project, level) for level in ("latest", "minor", "patch"))
         manifest = load(project / "composer.json")
         symfony = manifest.get("extra", {}).get("symfony", {}).get("require", "")
         symfony_line = re.fullmatch(r"(\d+)\.(\d+)\.\*", symfony)

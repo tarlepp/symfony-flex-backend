@@ -156,11 +156,11 @@ language-specific details.
     covers UI inputs, supported fixes, credentials and pending PR CI.
 * [Composer package updater](checks/update-composer-packages.py) and
   [major-upgrade issue reconciliation](ci/composer-major-issues.sh)
-  * Consume JSON/lockfile reports from existing `make check-dependencies-*`
-    targets, resolve same-major updates inside the development container and
-    reconcile one issue per base branch on the GitHub runner. The
-    [Composer workflow guide](../doc/GITHUB_WORKFLOWS.md#composer-package-updates)
-    covers UI dispatch, scheduling, credentials, update policy and pending CI.
+  * Run Composer `outdated` directly against root and tool lockfiles, resolve
+    same-major updates inside the development container and reconcile one issue
+    per base branch on the GitHub runner. The [Composer workflow
+    guide](../doc/GITHUB_WORKFLOWS.md#composer-package-updates) covers UI
+    dispatch, scheduling, credentials, update policy and pending CI.
 * [Symfony recipe updater](ci/recipe-updates.py)
   * Uses [Flex recipe inspection](ci/inspect-recipe.php) in the PHP container and
     [checkout verification](ci/recipe-updates.sh) on the runner. CI makes runner-local

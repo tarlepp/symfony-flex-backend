@@ -10,6 +10,7 @@ namespace App\Tests\Integration\DTO;
 use App\DTO\RestDtoInterface;
 use App\DTO\User\User;
 use App\Entity\User as UserEntity;
+use App\Tests\Integration\DTO\src\AlternativeGetterDto;
 use App\Tests\Integration\DTO\src\DummyDto;
 use App\Tests\Utils\PhpUnitUtil;
 use BadMethodCallException;
@@ -106,6 +107,23 @@ final class GenericDtoTest extends KernelTestCase
     /**
      * @throws Throwable
      */
+    #[TestDox('Test that `patch` supports `is` and `has` property getters')]
+    public function testThatPatchSupportsIsAndHasGetters(): void
+    {
+        $source = new AlternativeGetterDto()
+            ->setFoo(true)
+            ->setBar(true);
+
+        $dto = new AlternativeGetterDto();
+        $dto->patch($source);
+
+        self::assertTrue($dto->isFoo());
+        self::assertTrue($dto->hasBar());
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[TestDox('Test that `update` method calls expected methods')]
     public function testThatUpdateMethodCallsExpectedMethods(): void
     {
@@ -137,7 +155,7 @@ final class GenericDtoTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<int, array{0: string, 1: string, 2: User}>
+     * @return Generator<int, array{0: string, 1: string, 2: RestDtoInterface}>
      */
     public static function dataProviderTestThatDetermineGetterMethodReturnsExpected(): Generator
     {
@@ -153,6 +171,16 @@ final class GenericDtoTest extends KernelTestCase
             new User(),
         ];
 
-        // TODO: implement test cases for `has` and `is` methods
+        yield [
+            'isFoo',
+            'foo',
+            new AlternativeGetterDto(),
+        ];
+
+        yield [
+            'hasBar',
+            'bar',
+            new AlternativeGetterDto(),
+        ];
     }
 }

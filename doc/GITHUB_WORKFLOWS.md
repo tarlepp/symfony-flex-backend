@@ -1058,21 +1058,21 @@ cd /path/to/symfony-flex-backend
 gh workflow run composer-updates.yml --ref master
 ```
 
-Discovery reuses `make check-dependencies-latest`,
-`make check-dependencies-minor` and `make check-dependencies-patch` in their
-lockfile/JSON mode, covering the root and every `tools/*/composer.json`. Their
-default table output is unchanged. The kernel-free command runner needs root
-dependencies, installed without scripts/plugins; it does not need application
-secrets, a database or installed tool dependencies for lockfile checks. Stable
-minor/patch releases may update existing packages within their installed major;
-exact direct pins may advance to those releases. Existing non-exact requirements,
-PHP/extensions and the configured Symfony release line stay unchanged. Symfony
-components following that line receive patches only; independently versioned
-Symfony packages follow their own major. Necessary stable dependency
-additions/removals are allowed. Development branch dependencies may refresh
-references without changing their declared version. Unavailable compatible
-solutions, discovery failures, unexpected major changes, prereleases, downgrades
-and base-branch movement block PR publication.
+Discovery runs Composer `outdated` directly against the root and every
+`tools/*/composer.json` lockfile. The latest inventory includes transitive
+packages and ignores platform requirements for major-upgrade tracking; minor and
+patch inventories use Composer's matching update filters without ignoring
+platform requirements. Scripts and plugins are disabled, and discovery does not
+install dependencies or boot the application. Stable minor/patch releases may
+update existing packages within their installed major; exact direct pins may
+advance to those releases. Existing non-exact requirements, PHP/extensions and
+the configured Symfony release line stay unchanged. Symfony components following
+that line receive patches only; independently versioned Symfony packages follow
+their own major. Necessary stable dependency additions/removals are allowed.
+Development branch dependencies may refresh references without changing their
+declared version. Unavailable compatible solutions, discovery failures,
+unexpected major changes, prereleases, downgrades and base-branch movement block
+PR publication.
 
 The shared phase runner also handles Composer shell phases. It runs project
 commands inside the already-started CI PHP container. Named steps, credentials,
