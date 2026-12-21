@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<ruleset name="Project PSR-12">
+    <description>PSR-12 with the project's established PHP conventions.</description>
+
+    <rule ref="PSR12">
+        <exclude name="PSR12.Files.FileHeader.SpacingAfterBlock"/>
+        <exclude name="PSR12.Files.FileHeader.IncorrectOrder"/>
+        <exclude name="PSR12.Files.DeclareStatement.SpaceFoundAfterDirective"/>
+        <exclude name="PSR12.Files.DeclareStatement.SpaceFoundBeforeDirectiveValue"/>
+        <!-- ECS requires no space between an anonymous class and its parentheses. -->
+        <exclude name="PSR12.Classes.AnonClassDeclaration.SpaceAfterKeyword"/>
+    </rule>
+</ruleset>

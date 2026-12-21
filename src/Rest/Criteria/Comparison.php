@@ -75,7 +75,8 @@ final readonly class Comparison
 
         $normalizedOperator = strtolower($operator);
 
-        if ($normalizedOperator === 'between'
+        if (
+            $normalizedOperator === 'between'
             && (!is_array($value) || count($value) !== 2 || !isset($value[0], $value[1]))
         ) {
             throw new InvalidArgumentException('The BETWEEN operator requires exactly two indexed bounds.');

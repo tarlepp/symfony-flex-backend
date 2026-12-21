@@ -85,7 +85,8 @@ class ResponseHandler implements ResponseHandlerInterface
             $groups = [$entityName, ...$populate];
             $filter = static fn (string $groupName): bool => str_starts_with($groupName, 'Set.');
 
-            if (array_key_exists('populateOnly', $request->query->all())
+            if (
+                array_key_exists('populateOnly', $request->query->all())
                 || array_values(array_filter($groups, $filter)) !== []
             ) {
                 $groups = $populate === [] ? [$entityName] : $populate;

@@ -86,7 +86,8 @@ class JWTDecodedSubscriber implements EventSubscriberInterface
         $checksum = hash('sha512', implode('|', $bits));
 
         // Custom checks to validate user's JWT
-        if (!array_key_exists('checksum', $payload)
+        if (
+            !array_key_exists('checksum', $payload)
             || !is_string($payload['checksum'])
             || !hash_equals($checksum, $payload['checksum'])
         ) {

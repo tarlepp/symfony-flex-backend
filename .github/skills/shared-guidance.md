@@ -267,6 +267,15 @@ guidance changes are not feature or bug implementation.
   `bin/console lint:container` and check the affected environments. Container
   linting is not a substitute for caller-boundary tests or runtime env
   resolution. Use `make lint-yaml` when configuration YAML changes.
+* For PHP source or test edits, run `make phpcs`, `make ecs`, and
+  `make phpinsights` after the final relevant PHP edit. Keep PHP source and test
+  lines at or below 120 characters, including docblocks and string literals;
+  inspect changed lines: CodeSniffer applies a soft limit and can omit lines.
+  Its `phpcs.xml.dist` ruleset checks all `src/` and `tests/`, including updated
+  callers; PHP Insights also enforces a style score of 100, including
+  class-member order. Passing ECS, tests, PHPStan, or Psalm does not establish
+  that the other style gates pass. Apply the same checks after a rebase or
+  restack that changes their inputs.
 * Run relevant quality checks for the changed code. For application PHP changes,
   these include `make ecs`, `make phplint`, `make phpstan`, and `make psalm`;
   tool configuration changes need their affected tool, not automatically every

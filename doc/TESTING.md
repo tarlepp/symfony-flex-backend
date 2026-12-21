@@ -93,8 +93,10 @@ verification must still obtain its own scoped evidence.
   development service running. These are distinct checks: ECS does not enforce
   every CodeSniffer rule, and PHP Insights requires a style score of 100. Keep PHP
   lines within 120 characters, including command option declarations and
-  embedded fixture strings. Passing PHPUnit, ECS, PHPStan or Psalm alone does
-  not establish that the other selected CI style gates pass.
+  embedded fixture strings. CodeSniffer's PSR-12 rule is a soft limit and can
+  omit some lines, so inspect changed lines separately. Passing PHPUnit, ECS,
+  PHPStan or Psalm alone does not establish that the other selected CI style
+  gates pass.
 * **Tests only:** run changed tests and affected consumers of shared fixtures,
   test helpers, or bootstrap code, plus relevant PHP quality checks. Changes to
   PHPUnit configuration, suite discovery, coverage configuration, or test

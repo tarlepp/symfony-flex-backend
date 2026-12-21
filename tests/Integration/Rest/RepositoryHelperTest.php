@@ -106,7 +106,11 @@ DQL;
             ->createQueryBuilder('entity');
 
         /** @psalm-suppress MixedArgumentTypeCoercion */
-        $this->getRepositoryHelper()->processSearchTerms($qb, $this->getRepository()->getSearchColumns(), $terms->getArrayCopy());
+        $this->getRepositoryHelper()->processSearchTerms(
+            $qb,
+            $this->getRepository()->getSearchColumns(),
+            $terms->getArrayCopy(),
+        );
 
         $message = 'processSearchTerms did not return expected DQL.';
 

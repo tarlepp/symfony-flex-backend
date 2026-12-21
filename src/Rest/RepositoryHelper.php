@@ -19,16 +19,16 @@ use function strtolower;
 
 class RepositoryHelper
 {
-    public function __construct(
-        private readonly ExpressionRenderer $expressionRenderer,
-    ) {
-    }
-
     /**
      * Parameter count in current query, this is used to track parameters which
      * are bind to current query.
      */
     public static int $parameterCount = 0;
+
+    public function __construct(
+        private readonly ExpressionRenderer $expressionRenderer,
+    ) {
+    }
 
     /**
      * Method to reset current parameter count value
@@ -88,7 +88,12 @@ class RepositoryHelper
 
         $expression = $queryBuilder->expr()->andX();
 
-        $this->expressionRenderer->append($queryBuilder, $expression, Group::fromFilters($criteria), self::$parameterCount);
+        $this->expressionRenderer->append(
+            $queryBuilder,
+            $expression,
+            Group::fromFilters($criteria),
+            self::$parameterCount,
+        );
 
         $queryBuilder->andWhere($expression);
     }
@@ -235,7 +240,12 @@ class RepositoryHelper
         Composite $expression,
         array $criteria,
     ): Composite {
-        $this->expressionRenderer->append($queryBuilder, $expression, Group::fromArray($criteria), self::$parameterCount);
+        $this->expressionRenderer->append(
+            $queryBuilder,
+            $expression,
+            Group::fromArray($criteria),
+            self::$parameterCount,
+        );
 
         return $expression;
     }

@@ -38,7 +38,8 @@ $InitializeEnvironment = static function (): void {
 
     // Load cached env vars if the .env.local.php file exists
     // Run "composer dump-env prod" to create it (requires symfony/flex >=1.2)
-    if (is_array($env)
+    if (
+        is_array($env)
         && ($_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? $env['APP_ENV'] ?? null) === ($env['APP_ENV'] ?? null)
     ) {
         foreach ($env as $k => $v) {
@@ -165,13 +166,15 @@ $createJwtAuthCache = static function (): void {
 };
 
 // And finally call each of initialize functions to make test environment ready
-foreach ([
-    $dropDatabaseDoctrineCommand,
-    $createDatabaseDoctrineCommand,
-    $updateSchemaDoctrineCommand,
-    $resetDoctrineState,
-    $loadFixturesDoctrineCommand,
-    $createJwtAuthCache,
-] as $initialize) {
+foreach (
+    [
+        $dropDatabaseDoctrineCommand,
+        $createDatabaseDoctrineCommand,
+        $updateSchemaDoctrineCommand,
+        $resetDoctrineState,
+        $loadFixturesDoctrineCommand,
+        $createJwtAuthCache,
+    ] as $initialize
+) {
     $initialize();
 }

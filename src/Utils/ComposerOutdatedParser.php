@@ -98,7 +98,8 @@ final class ComposerOutdatedParser
     {
         $value = $package->{$field} ?? null;
 
-        if (($value !== null && !is_string($value))
+        if (
+            ($value !== null && !is_string($value))
             || ($value === null && $field !== 'description' && property_exists($package, $field))
         ) {
             throw new RuntimeException(sprintf(

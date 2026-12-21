@@ -120,12 +120,13 @@ final class QueryCustomizationTest extends KernelTestCase
     {
         $repository = self::getContainer()->get(UserRepository::class);
         $helper = self::getContainer()->get(RepositoryHelper::class);
-        $repository->addCallback(static function (QueryBuilder $queryBuilder) use ($repository, $operator, $helper): void {
+        $callback = static function (QueryBuilder $queryBuilder) use ($repository, $operator, $helper): void {
             $repository->countAdvanced();
             $helper->processCriteria($queryBuilder, [
                 'and' => [['entity.firstName', $operator, $operator === 'between' ? ['John', 'John'] : 'John']],
             ]);
-        });
+        };
+        $repository->addCallback($callback);
 
         $criteria = [
             'username' => 'john-admin',

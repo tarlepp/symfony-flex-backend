@@ -129,6 +129,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
 * Run targeted repository, shared-helper, and affected caller-boundary tests
   inside the PHP development container, plus relevant checks from shared
   guidance. Use the existing test database and fixture lifecycle.
+* When changing shared helper dependencies, inspect every affected manual
+  construction in tests as well as service wiring. Apply the shared PHP style
+  checks to the final source and test changes.
 * For index or mapping changes, follow the entity skill's migration and schema
   validation checks. Do not run destructive queries against production or alter
   persistent non-test data without explicit approval.

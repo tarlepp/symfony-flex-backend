@@ -172,7 +172,10 @@ final class ApiKeyUserProviderTest extends KernelTestCase
     {
         [$managerRegistry, $rolesService] = self::getServices();
 
-        $repository = new ApiKeyRepository($managerRegistry, new RepositoryHelper(new ExpressionRenderer(new NullLogger())));
+        $repository = new ApiKeyRepository(
+            $managerRegistry,
+            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+        );
 
         $iterator = static fn (ApiKey $apiKey): array => [
             $apiKey->getToken(),

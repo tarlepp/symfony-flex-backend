@@ -67,7 +67,8 @@ class RequestLogSubscriber implements EventSubscriberInterface
             && str_contains($path, substr($route, 0, -2));
 
         // We don't want to log OPTIONS requests, /_profiler* -path, ignored routes and wildcard ignored routes
-        if ($request->getRealMethod() === Request::METHOD_OPTIONS
+        if (
+            $request->getRealMethod() === Request::METHOD_OPTIONS
             || str_contains($path, '/_profiler')
             || in_array($path, $this->ignoredRoutes, true)
             || array_values(array_filter($this->ignoredRoutes, $filter)) !== []
