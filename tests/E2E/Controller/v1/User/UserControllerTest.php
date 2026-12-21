@@ -12,6 +12,7 @@ use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -165,6 +166,28 @@ final class UserControllerTest extends WebTestCase
             ]),
             $content,
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['', '[]'])]
+    #[TestWith(['/count', '{"count":0}'])]
+    #[TestWith(['/ids', '[]'])]
+    #[TestDox('Empty IN criteria return an empty result through the authenticated HTTP boundary')]
+    public function testEmptyInCriteriaReturnEmptyResults(string $path, string $expected): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . $path, [
+            'where' => '{"username":[]}',
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+        self::assertJsonStringEqualsJsonString($expected, $content);
     }
 
     /**

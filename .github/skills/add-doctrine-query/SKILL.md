@@ -65,11 +65,15 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    type converts every element.
 6. Keep filtering and search consistent with `RepositoryHelper` and the
    repository's `$searchColumns`. Verify AND/OR grouping, null comparisons,
-   empty-list behavior, and relationship aliases. Preserve existing search
-   tokenization, LIKE wildcard behavior, and database collation semantics unless
-   the requested contract changes them. Do not silently ignore an invalid new
-   filter, widen the matching set, or catch query failures and return
-   success-shaped empty results.
+   empty-list behavior, and relationship aliases. Empty `IN` is false and empty
+   `NOT IN` is true within the current group. Retain those predicates in nested
+   groups and preserve all other filters and access restrictions. Keep field
+   references so Doctrine still rejects unknown fields. Verify actual SQL
+   execution, not only the rendered DQL. Preserve existing search tokenization,
+   LIKE wildcard behavior, and database collation semantics unless the requested
+   contract changes them. Do not silently ignore an invalid new filter, widen
+   the matching set, or catch query failures and return success-shaped empty
+   results.
 7. Choose joins deliberately: an inner join excludes roots without a match; a
    left join may preserve them until a WHERE predicate excludes them. Select
    joined associations only when fetching them is needed. Check for duplicate
