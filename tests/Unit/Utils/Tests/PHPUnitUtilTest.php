@@ -8,6 +8,9 @@ declare(strict_types = 1);
 namespace App\Tests\Unit\Utils\Tests;
 
 use App\Entity\User;
+use App\Enum\Language;
+use App\Tests\Unit\Utils\Tests\src\EmptyEnumFixture;
+use App\Tests\Unit\Utils\Tests\src\UnitEnumFixture;
 use App\Tests\Utils\PhpUnitUtil;
 use App\Tests\Utils\StringableArrayObject;
 use DateTime;
@@ -19,6 +22,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
+use UnitEnum;
 
 final class PHPUnitUtilTest extends KernelTestCase
 {
@@ -77,6 +81,28 @@ final class PHPUnitUtilTest extends KernelTestCase
     public function testThatGetValidValueForTypeWorksWithCustomType(): void
     {
         self::assertInstanceOf(User::class, PhpUnitUtil::getValidValueForType(User::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[DataProvider('dataProviderTestThatGetValidValueForEnumTypeReturnsFirstCase')]
+    #[TestDox('Test that `getValidValueForType` returns the first case for `$enumType`')]
+    public function testThatGetValidValueForEnumTypeReturnsFirstCase(UnitEnum $expected, string $enumType): void
+    {
+        self::assertSame($expected, PhpUnitUtil::getValidValueForType($enumType));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `getValidValueForType` rejects an enum without cases')]
+    public function testThatGetValidValueForEmptyEnumThrows(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains("Enum '" . EmptyEnumFixture::class . "' has no cases.");
+
+        PhpUnitUtil::getValidValueForType(EmptyEnumFixture::class);
     }
 
     /**
@@ -174,6 +200,15 @@ final class PHPUnitUtilTest extends KernelTestCase
         yield [new StringableArrayObject(['some', 'array', 'here']), 'array', true];
         yield [true, 'boolean', true];
         yield [true, 'bool', true];
+    }
+
+    /**
+     * @return Generator<int, array{0: UnitEnum, 1: class-string}>
+     */
+    public static function dataProviderTestThatGetValidValueForEnumTypeReturnsFirstCase(): Generator
+    {
+        yield [Language::EN, Language::class];
+        yield [UnitEnumFixture::FIRST, UnitEnumFixture::class];
     }
 
     /**
