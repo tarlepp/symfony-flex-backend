@@ -298,6 +298,7 @@ RUN apt-get update \
         linux-libc-dev \
         login.defs \
         passwd \
+        sudo \
     && rm -rf /var/lib/apt/lists/*
 
 RUN chmod 777 -R /home/dev /tmp \
