@@ -1742,12 +1742,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d"
+                "reference": "56bdbca6ed7eb103a389205297070c386b3a8e57"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d",
-                "reference": "5ecedcb16da0b67b7c3c527ee89b98b2bf78e18d",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/56bdbca6ed7eb103a389205297070c386b3a8e57",
+                "reference": "56bdbca6ed7eb103a389205297070c386b3a8e57",
                 "shasum": ""
             },
             "conflict": {
@@ -2453,6 +2453,7 @@
                 "pagarme/pagarme-php": "<3",
                 "pagekit/pagekit": "<=1.0.18",
                 "pagemachine/typo3-formlog": "<2.4.11|>=2.5,<2.6.3",
+                "paragonie/certainty": ">=1,<2.10|>=3,<3.3",
                 "paragonie/ecc": "<2.0.1",
                 "paragonie/halite": ">=5,<5.1.5",
                 "paragonie/random_compat": "<2",
@@ -2817,7 +2818,7 @@
                 "twig/html-extra": ">=3.12,<3.31.1",
                 "twig/intl-extra": "<3.26",
                 "twig/markdown-extra": "<3.31.1",
-                "twig/twig": "<3.31.1",
+                "twig/twig": "<3.32.1",
                 "typicms/core": "<12.0.5|>=13,<13.0.9|>=14,<14.0.27|>=15,<15.0.29|>=16,<16.1.7",
                 "typo3/cms": "<9.5.29|>=10,<10.4.35|>=11,<11.5.23|>=12,<12.2",
                 "typo3/cms-backend": "<10.4.63|>=11,<11.5.57|>=12,<12.4.52|>=13,<13.4.42|>=14,<14.3.14",
@@ -3029,8 +3030,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-18T01:14:38+00:00",
-            "published-time": "2026-12-18T01:14:43+00:00"
+            "time": "2026-12-21T12:38:18+00:00",
+            "published-time": "2026-12-21T12:38:22+00:00"
         },
         {
             "name": "symfony/config",
