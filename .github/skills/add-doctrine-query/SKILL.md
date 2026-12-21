@@ -62,7 +62,11 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    resolver logs non-UUID values and returns `null` for the default type. Check
    configured enum and date/time types. For lists, verify the installed DBAL's
    supported array binding and UUID conversion rather than assuming a scalar
-   type converts every element.
+   type converts every element. Preserve numeric strings, including leading
+   zeroes and values beyond the integer range, and do not truncate decimal
+   operands. Retain the existing integer, boolean, and UUID behavior. Verify
+   both `IN` and `NOT IN` against real database rows; rendered DQL alone cannot
+   establish the target column's comparison semantics.
 6. Keep filtering and search consistent with `RepositoryHelper` and the
    repository's `$searchColumns`. Verify AND/OR grouping, null comparisons,
    empty-list behavior, and relationship aliases. Empty `IN` is false and empty

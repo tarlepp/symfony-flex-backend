@@ -16,6 +16,7 @@ use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use SortDirection;
 use stdClass;
@@ -313,11 +314,36 @@ DQL;
 
         self::assertSame(
             'SELECT entity FROM App\Entity\User entity WHERE entity.foo = ?1 AND entity.bar = ?2'
-                . " AND entity.baz IN(1, 1, '', 2, 'text')",
+                . " AND entity.baz IN(1, 1, '', 2.5, 'text')",
             $queryBuilder->getDQL(),
         );
         self::assertSame('123', $queryBuilder->getParameter(1)?->getValue());
         self::assertSame('', $queryBuilder->getParameter(2)?->getValue());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['in', 'IN'])]
+    #[TestWith(['notIn', 'NOT IN'])]
+    public function testThatListCriteriaPreserveNumericValues(string $operator, string $expression): void
+    {
+        $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
+
+        $this->getRepositoryHelper()->processCriteria($queryBuilder, [
+            'and' => [[
+                'entity.username',
+                $operator,
+                ['0012', '2.5', 2.5, '1e3', '9223372036854775808123', 0, -2, true, false, "12'3"],
+            ]],
+        ]);
+
+        self::assertSame(
+            'SELECT entity FROM App\Entity\User entity WHERE entity.username ' . $expression
+                . "('0012', '2.5', 2.5, '1e3', '9223372036854775808123', 0, -2, 1, '', '12''3')",
+            $queryBuilder->getDQL(),
+        );
+        $queryBuilder->getQuery()->getSQL();
     }
 
     /**

@@ -19,7 +19,7 @@ use Stringable;
 use function array_map;
 use function call_user_func_array;
 use function is_array;
-use function is_numeric;
+use function is_bool;
 use function max;
 use function preg_match;
 use function strtolower;
@@ -152,21 +152,27 @@ final class ExpressionRenderer
             );
         } else {
             $value = array_map(
-                static fn (string|int|float|bool|Stringable $element): string => (string)$element,
+                static function (string|int|float|bool|Stringable $element): string|int|float {
+                    if (is_bool($element)) {
+                        return $element ? 1 : '';
+                    }
+
+                    return $element instanceof Stringable ? (string)$element : $element;
+                },
                 $value,
             );
 
             try {
-                $value = array_map(static fn (string $value): string => UuidHelper::getBytes($value), $value);
+                $value = array_map(
+                    static fn (string|int|float $value): string => UuidHelper::getBytes((string)$value),
+                    $value,
+                );
             } catch (InvalidUuidStringException $exception) {
                 $this->logger->info($exception->getMessage());
             }
 
             $parameters[] = array_map(
-                static fn (string $value): Literal => $queryBuilder->expr()
-                    ->literal(
-                        is_numeric($value) ? (int)$value : $value,
-                    ),
+                static fn (string|int|float $value): Literal => $queryBuilder->expr()->literal($value),
                 $value,
             );
         }
