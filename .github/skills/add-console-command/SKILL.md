@@ -80,7 +80,9 @@ The existing `check-dependencies` command also has a kernel-free Make runner at
 default installed-package tables and informational findings; automation uses
 `DEPENDENCY_OPTIONS='--format=json --locked'` for complete root/tool reports.
 JSON stdout must remain parseable, with diagnostics/statuses on stderr and
-failures nonzero. See the [command reference](../../../doc/COMMANDS.md#check-dependencies).
+failures nonzero. Table rows and rendering are owned by
+`DependencyTableFormatter`; preserve grouped output and per-project progress
+when changing it. See the [command reference](../../../doc/COMMANDS.md#check-dependencies).
 
 ## Validation [ᐞ](#table-of-contents)
 
