@@ -9,6 +9,7 @@ namespace App\Repository;
 
 use App\Entity\DateDimension as Entity;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
@@ -39,6 +40,8 @@ class DateDimensionRepository extends BaseRepository
         protected ManagerRegistry $managerRegistry,
         #[Override]
         protected RepositoryHelper $repositoryHelper,
+        #[Override]
+        protected UuidTypeResolver $uuidTypeResolver,
     ) {
     }
 

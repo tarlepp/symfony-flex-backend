@@ -9,7 +9,7 @@ namespace App\Repository;
 
 use App\Entity\User as Entity;
 use App\Rest\RepositoryHelper;
-use App\Rest\UuidHelper;
+use App\Rest\UuidTypeResolver;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\Persistence\ManagerRegistry;
@@ -50,6 +50,8 @@ class UserRepository extends BaseRepository
         protected ManagerRegistry $managerRegistry,
         #[Override]
         protected RepositoryHelper $repositoryHelper,
+        #[Override]
+        protected UuidTypeResolver $uuidTypeResolver,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
     ) {
@@ -149,7 +151,7 @@ class UserRepository extends BaseRepository
         if ($id !== null) {
             $query
                 ->andWhere('u.id <> :id')
-                ->setParameter('id', $id, UuidHelper::getType($id));
+                ->setParameter('id', $id, $this->uuidTypeResolver->getType($id));
         }
 
         return $query->getQuery()

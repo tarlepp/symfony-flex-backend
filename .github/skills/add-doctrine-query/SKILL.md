@@ -57,11 +57,12 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    Parameters do not protect field names, aliases, operators, or sort
    directions: resolve dynamic identifiers through validated, intended choices
    rather than interpolating arbitrary request strings into DQL or SQL. Preserve
-   the existing criteria grammar and error handling. Reuse `UuidHelper` and
-   nearby UUID-binding patterns for binary UUID fields, and check configured
-   enum and date/time types. For lists, verify the installed DBAL's supported
-   array binding and UUID conversion rather than assuming a scalar type converts
-   every element.
+   the existing criteria grammar and error handling. Use `UuidTypeResolver` for
+   binary UUID parameter types and `UuidHelper` for UUID conversion. The
+   resolver logs non-UUID values and returns `null` for the default type. Check
+   configured enum and date/time types. For lists, verify the installed DBAL's
+   supported array binding and UUID conversion rather than assuming a scalar
+   type converts every element.
 6. Keep filtering and search consistent with `RepositoryHelper` and the
    repository's `$searchColumns`. Verify AND/OR grouping, null comparisons,
    empty-list behavior, and relationship aliases. Preserve existing search

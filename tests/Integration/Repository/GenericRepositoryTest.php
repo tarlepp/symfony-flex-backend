@@ -12,8 +12,8 @@ use App\Entity\Role;
 use App\Repository\ApiKeyRepository;
 use App\Repository\RoleRepository;
 use App\Resource\ApiKeyResource;
-use App\Rest\Criteria\ExpressionRenderer;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use App\Tests\Utils\StringableArrayObject;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManager;
@@ -24,7 +24,6 @@ use Doctrine\ORM\QueryBuilder;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
-use Psr\Log\NullLogger;
 use Symfony\Bridge\Doctrine\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
@@ -100,7 +99,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
         $repository->getEntityManager();
     }
@@ -130,7 +130,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
 
         self::assertSame($entityManager, $repository->getEntityManager());
@@ -167,7 +168,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
 
         $actualEntityManager = $repository->getEntityManager();
@@ -367,7 +369,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
         $repository->find(...$arguments);
     }
@@ -420,7 +423,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
         $repository->findOneBy(...$arguments);
     }
@@ -476,7 +480,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
         $repository->findBy(...$arguments);
     }
@@ -520,7 +525,8 @@ final class GenericRepositoryTest extends KernelTestCase
 
         $repository = new ApiKeyRepository(
             $managerObject,
-            new RepositoryHelper(new ExpressionRenderer(new NullLogger())),
+            self::getContainer()->get(RepositoryHelper::class),
+            self::getContainer()->get(UuidTypeResolver::class),
         );
         $repository->findAll();
     }

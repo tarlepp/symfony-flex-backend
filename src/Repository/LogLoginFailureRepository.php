@@ -10,6 +10,7 @@ namespace App\Repository;
 use App\Entity\LogLoginFailure as Entity;
 use App\Entity\User;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
@@ -41,6 +42,8 @@ class LogLoginFailureRepository extends BaseRepository
         protected ManagerRegistry $managerRegistry,
         #[Override]
         protected RepositoryHelper $repositoryHelper,
+        #[Override]
+        protected UuidTypeResolver $uuidTypeResolver,
     ) {
     }
 

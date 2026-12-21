@@ -9,6 +9,7 @@ namespace App\Repository;
 
 use App\Entity\Healthz as Entity;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -47,6 +48,8 @@ class HealthzRepository extends BaseRepository
         protected ManagerRegistry $managerRegistry,
         #[Override]
         protected RepositoryHelper $repositoryHelper,
+        #[Override]
+        protected UuidTypeResolver $uuidTypeResolver,
     ) {
     }
 

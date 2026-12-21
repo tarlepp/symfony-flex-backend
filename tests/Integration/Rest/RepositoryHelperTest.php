@@ -10,6 +10,7 @@ namespace App\Tests\Integration\Rest;
 use App\Repository\UserRepository;
 use App\Rest\Criteria\ExpressionRenderer;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use App\Tests\Utils\StringableArrayObject;
 use Generator;
 use InvalidArgumentException;
@@ -393,7 +394,7 @@ DQL;
         $logger->expects(self::once())->method('info')->with(
             self::callback(static fn (string $message): bool => $message !== ''),
         );
-        $helper = new RepositoryHelper(new ExpressionRenderer($logger));
+        $helper = new RepositoryHelper(new ExpressionRenderer($logger, new UuidTypeResolver($logger)));
 
         $helper->processCriteria($queryBuilder, [
             'username' => ['john', 'jane'],
@@ -415,7 +416,7 @@ DQL;
         $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::never())->method('info');
-        $helper = new RepositoryHelper(new ExpressionRenderer($logger));
+        $helper = new RepositoryHelper(new ExpressionRenderer($logger, new UuidTypeResolver($logger)));
 
         $helper->processCriteria($queryBuilder, [
             'id' => ['12345678-1234-1234-9234-123456789abc'],

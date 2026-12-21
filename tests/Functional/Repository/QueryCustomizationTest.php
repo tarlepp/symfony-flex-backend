@@ -5,6 +5,7 @@ namespace App\Tests\Functional\Repository;
 
 use App\Repository\UserRepository;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use App\Tests\DataFixtures\ORM\LoadUserData;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -23,6 +24,30 @@ use function strval;
 
 final class QueryCustomizationTest extends KernelTestCase
 {
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Repository scalar criteria use the configured logger for non-UUID type detection')]
+    public function testRepositoryLogsScalarTypeFallback(): void
+    {
+        /** @var Logger $logger */
+        $logger = self::getContainer()->get(LoggerInterface::class);
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        try {
+            $repository = self::getContainer()->get(UserRepository::class);
+            $ids = $repository->findIds([
+                'username' => 'john',
+            ]);
+
+            self::assertSame([LoadUserData::$uuids['john']], array_map(strval(...), $ids));
+            self::assertTrue($handler->hasInfoRecords());
+        } finally {
+            $logger->popHandler();
+        }
+    }
+
     /**
      * @throws Throwable
      */
@@ -56,8 +81,9 @@ final class QueryCustomizationTest extends KernelTestCase
         /** @var ManagerRegistry $registry */
         $registry = self::getContainer()->get('doctrine');
         $helper = self::getContainer()->get(RepositoryHelper::class);
-        $first = new UserRepository($registry, $helper, 'test');
-        $second = new UserRepository($registry, $helper, 'test');
+        $resolver = self::getContainer()->get(UuidTypeResolver::class);
+        $first = new UserRepository($registry, $helper, $resolver, 'test');
+        $second = new UserRepository($registry, $helper, $resolver, 'test');
         $first->addInnerJoin(['entity.userGroups', 'groups']);
         $first->addCallback(static function (QueryBuilder $queryBuilder): void {
             $queryBuilder->andWhere('entity.username = :username')->setParameter('username', 'john-admin');

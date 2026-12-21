@@ -12,6 +12,7 @@ use App\Repository\Interfaces\BaseRepositoryInterface;
 use App\Repository\Traits\RepositoryMethodsTrait;
 use App\Repository\Traits\RepositoryWrappersTrait;
 use App\Rest\RepositoryHelper;
+use App\Rest\UuidTypeResolver;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -52,6 +53,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     protected ManagerRegistry $managerRegistry;
     protected RepositoryHelper $repositoryHelper;
+    protected UuidTypeResolver $uuidTypeResolver;
 
     /**
      * Joins that need to attach to queries, this is needed for to prevent duplicate joins on those.
