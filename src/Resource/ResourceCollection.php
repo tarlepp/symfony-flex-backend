@@ -21,12 +21,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Throwable;
 use function sprintf;
 
-/**
- * @method RestResourceInterface get(string $className)
- * @method IteratorAggregate<int, RestResourceInterface> getAll()
- */
 class ResourceCollection implements Countable
 {
+    /** @use CollectionTrait<int, RestResourceInterface> */
     use CollectionTrait;
 
     /**

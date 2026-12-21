@@ -18,13 +18,11 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use function sprintf;
 
 /**
- * @method ControllerInterface get(string $className)
- * @method IteratorAggregate<int, ControllerInterface> getAll()
- *
  * @template T of ControllerInterface
  */
 class ControllerCollection implements Countable
 {
+    /** @use CollectionTrait<int, ControllerInterface> */
     use CollectionTrait;
 
     /**

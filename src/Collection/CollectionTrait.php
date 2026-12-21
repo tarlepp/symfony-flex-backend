@@ -10,17 +10,22 @@ namespace App\Collection;
 use CallbackFilterIterator;
 use Closure;
 use InvalidArgumentException;
+use Iterator;
 use IteratorAggregate;
 use IteratorIterator;
 use Throwable;
 use function iterator_count;
 
+/**
+ * @template TKey
+ * @template TItem
+ */
 trait CollectionTrait
 {
     /**
      * Method to filter current collection.
      *
-     * @return Closure(mixed, mixed, \Iterator<mixed, mixed>): bool
+     * @return Closure(TItem, TKey, Iterator<TKey, TItem>): bool
      */
     abstract public function filter(string $className): Closure;
 
@@ -34,6 +39,8 @@ trait CollectionTrait
     /**
      * Getter method for given class for current collection.
      *
+     * @return TItem
+     *
      * @throws InvalidArgumentException
      */
     public function get(string $className): mixed
@@ -45,7 +52,7 @@ trait CollectionTrait
     /**
      * Method to get all items from current collection.
      *
-     * @return IteratorAggregate<mixed>
+     * @return IteratorAggregate<TKey, TItem>
      */
     public function getAll(): IteratorAggregate
     {
@@ -68,6 +75,9 @@ trait CollectionTrait
         return iterator_count($this->items);
     }
 
+    /**
+     * @return TItem|null
+     */
     private function getFilteredItem(string $className): mixed
     {
         try {
