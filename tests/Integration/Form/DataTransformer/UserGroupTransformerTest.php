@@ -22,10 +22,8 @@ use Throwable;
 final class UserGroupTransformerTest extends KernelTestCase
 {
     /**
-     * @phpstan-param StringableArrayObject<mixed> $expected
-     * @phpstan-param StringableArrayObject<mixed>|null $input
-     * @psalm-param StringableArrayObject $expected
-     * @psalm-param StringableArrayObject|null $input
+     * @param StringableArrayObject<mixed> $expected
+     * @param StringableArrayObject<mixed>|null $input
      */
     #[DataProvider('dataProviderTestThatTransformReturnsExpected')]
     #[TestDox('Test that `transform` method returns `$expected` when using `$input` as input')]

@@ -76,8 +76,7 @@ final class BodySubscriberTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<mixed> $expectedParameters
-     * @psalm-param StringableArrayObject $expectedParameters
+     * @param StringableArrayObject<mixed> $expectedParameters
      *
      * @throws JsonException
      */

@@ -86,10 +86,8 @@ final class CountMethodTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<mixed> $criteria
-     * @phpstan-param StringableArrayObject<mixed> $search
-     * @psalm-param StringableArrayObject $criteria
-     * @psalm-param StringableArrayObject $search
+     * @param StringableArrayObject<mixed> $criteria
+     * @param StringableArrayObject<mixed> $search
      *
      * @throws Throwable
      */

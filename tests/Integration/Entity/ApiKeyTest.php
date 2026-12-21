@@ -35,9 +35,8 @@ final class ApiKeyTest extends EntityTestCase
      * @throws Throwable
      *
      * @phpstan-param StringableArrayObject<string> $expectedRoles
-     * @phpstan-param StringableArrayObject<mixed> $criteria
      * @psalm-param StringableArrayObject $expectedRoles
-     * @psalm-param StringableArrayObject $criteria
+     * @param StringableArrayObject<mixed> $criteria
      */
     #[DataProvider('dataProviderTestThatApiKeyHasExpectedRoles')]
     #[TestDox('Test that `ApiKey` has expected roles `$expectedRoles` with criteria `$criteria`')]
