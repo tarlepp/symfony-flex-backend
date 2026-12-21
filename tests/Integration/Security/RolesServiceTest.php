@@ -65,8 +65,8 @@ final class RolesServiceTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $expected
-     * @phpstan-param StringableArrayObject<array<int, string>> $roles
+     * @phpstan-param StringableArrayObject<string> $expected
+     * @phpstan-param StringableArrayObject<string> $roles
      * @psalm-param StringableArrayObject $expected
      * @psalm-param StringableArrayObject $roles
      */

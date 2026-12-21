@@ -179,7 +179,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $parameters
+     * @phpstan-param StringableArrayObject<string> $parameters
      * @psalm-param StringableArrayObject $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
@@ -203,7 +203,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $parameters
+     * @phpstan-param StringableArrayObject<string> $parameters
      * @psalm-param StringableArrayObject $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
@@ -227,7 +227,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $parameters
+     * @phpstan-param StringableArrayObject<string> $parameters
      * @psalm-param StringableArrayObject $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *
@@ -253,7 +253,7 @@ final class GenericRepositoryTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array<int, string>> $parameters
+     * @phpstan-param StringableArrayObject<string> $parameters
      * @psalm-param StringableArrayObject $parameters
      * @psalm-suppress MixedArgumentTypeCoercion
      *

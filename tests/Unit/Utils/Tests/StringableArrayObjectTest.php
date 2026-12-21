@@ -16,8 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class StringableArrayObjectTest extends KernelTestCase
 {
     /**
-     * @phpstan-param StringableArrayObject<array<string, string>> $input
-     * @psalm-param StringableArrayObject $input
+     * @param StringableArrayObject<string>|StringableArrayObject<int>
+     *     |StringableArrayObject<bool>|StringableArrayObject<null> $input
      */
     #[DataProvider('dataProviderTestThatCastingToStringReturnsExpected')]
     #[TestDox('Test that casting to string with `$input` input (array converted to JSON) returns `$expected`')]
@@ -27,8 +27,10 @@ final class StringableArrayObjectTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: string}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: string}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<string>|StringableArrayObject<int>|StringableArrayObject<bool>|StringableArrayObject<null>,
+     *     1: string,
+     * }>
      */
     public static function dataProviderTestThatCastingToStringReturnsExpected(): Generator
     {

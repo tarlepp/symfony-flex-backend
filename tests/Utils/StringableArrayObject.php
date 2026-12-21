@@ -15,13 +15,11 @@ use Stringable;
 use function array_map;
 
 /**
- * TODO: make these annotations to work as expected:
- * template TValue
- * extends ArrayObject<array-key, TValue>
+ * @template TValue
+ * @extends ArrayObject<array-key, TValue>
  *
  * @psalm-suppress ImmutableDependency Psalm's ArrayObject capability contract
  *     cannot represent arbitrary Stringable::__toString() calls.
- * @psalm-suppress MissingTemplateParam
  */
 final class StringableArrayObject extends ArrayObject implements Stringable
 {

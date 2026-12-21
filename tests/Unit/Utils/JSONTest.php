@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use function is_array;
+use function iterator_to_array;
 use function mb_convert_encoding;
 use function serialize;
 
@@ -36,7 +37,7 @@ final class JSONTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param  StringableArrayObject<string> $parameters
+     * @phpstan-param  StringableArrayObject<bool|string> $parameters
      * @psalm-param  StringableArrayObject $parameters
      *
      * @throws JsonException
@@ -45,9 +46,13 @@ final class JSONTest extends KernelTestCase
     #[TestDox('Test that `JSON::decode` method returns `$expected` when using `$parameters` as input')]
     public function testThatDecodeWorksLikeExpected(StringableArrayObject $parameters, mixed $expected): void
     {
+        $arguments = iterator_to_array($parameters);
+        self::assertIsString($arguments[0]);
+        self::assertIsBool($arguments[1]);
+
         self::assertSame(
             serialize($expected),
-            serialize(JSON::decode(...$parameters)),
+            serialize(JSON::decode($arguments[0], $arguments[1])),
         );
     }
 

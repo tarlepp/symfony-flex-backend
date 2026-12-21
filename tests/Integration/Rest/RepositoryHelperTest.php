@@ -92,7 +92,7 @@ DQL;
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array> $terms
+     * @phpstan-param StringableArrayObject<mixed> $terms
      * @psalm-param StringableArrayObject $terms
      *
      * @throws Throwable
@@ -153,7 +153,7 @@ DQL;
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array> $input
+     * @phpstan-param StringableArrayObject<string> $input
      * @psalm-param StringableArrayObject $input
      *
      * @throws Throwable
@@ -431,8 +431,8 @@ DQL;
     }
 
     /**
-     * @phpstan-param StringableArrayObject<array> $criteria
-     * @phpstan-param StringableArrayObject<array> $params
+     * @phpstan-param StringableArrayObject<mixed> $criteria
+     * @phpstan-param StringableArrayObject<mixed> $params
      * @psalm-param StringableArrayObject $criteria
      * @psalm-param StringableArrayObject $params
      *

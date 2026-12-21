@@ -34,8 +34,8 @@ final class ApiKeyTest extends EntityTestCase
     /**
      * @throws Throwable
      *
-     * @phpstan-param StringableArrayObject<array<int, string>> $expectedRoles
-     * @phpstan-param StringableArrayObject<array> $criteria
+     * @phpstan-param StringableArrayObject<string> $expectedRoles
+     * @phpstan-param StringableArrayObject<mixed> $criteria
      * @psalm-param StringableArrayObject $expectedRoles
      * @psalm-param StringableArrayObject $criteria
      */
