@@ -633,6 +633,10 @@ final class RequestHandlerTest extends KernelTestCase
     {
         $normalizationCases = [
             [
+                '{"or":{"\u0000x":"foo"},', [
+                    'or' => ['{"or":{"\u0000x":"foo"},'],
+                ]],
+            [
                 '0', [
                     'or' => ['0'],
                 ]],

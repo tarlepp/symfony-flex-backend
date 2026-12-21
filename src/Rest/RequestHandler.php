@@ -27,6 +27,7 @@ use function get_object_vars;
 use function in_array;
 use function is_array;
 use function is_string;
+use function json_validate;
 use function mb_strtoupper;
 use function mb_substr;
 use function str_starts_with;
@@ -204,7 +205,7 @@ final class RequestHandler
 
             return self::checkSearchTerms($searchTerms);
         } catch (JsonException $exception) {
-            if ($exception->getCode() === JSON_ERROR_INVALID_PROPERTY_NAME) {
+            if ($exception->getCode() === JSON_ERROR_INVALID_PROPERTY_NAME && json_validate($search)) {
                 throw new HttpException(
                     HttpFoundationResponse::HTTP_BAD_REQUEST,
                     'Search groups must be arrays of strings.',
