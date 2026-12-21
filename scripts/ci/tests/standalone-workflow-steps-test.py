@@ -173,6 +173,10 @@ class StandaloneWorkflowStepsTest(unittest.TestCase):
                 ])
 
     def test_overview_callers_render_all_outcomes_and_fail_on_bad_destination(self):
+        result_labels = {
+            "success": "Passed", "failure": "Failed", "skipped": "Skipped",
+            "unavailable": "Not available", "current": "Up to date",
+        }
         cases = [
             ("action-updates.yml", {"UPDATES": "success", "UPDATE_RESULT": "current"},
              ("Action and workflow tool update check", "Update finding")),
@@ -199,7 +203,7 @@ class StandaloneWorkflowStepsTest(unittest.TestCase):
                 self.assertTrue(text.startswith("existing\n"))
 
                 for label, value in zip(labels, values.values()):
-                    self.assertIn(f"| {label} | {value} |", text)
+                    self.assertIn(f"| {label} | {result_labels[value]} |", text)
 
                 result = self.run_step(
                     WORKFLOWS / filename, "Publish workflow run overview",

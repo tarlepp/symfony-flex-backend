@@ -87,6 +87,9 @@ class DockerImageWorkflowTest(unittest.TestCase):
         (self.root / "scripts/ci/ci-workflow-overview.sh").write_text(
             (ROOT / "scripts/ci/ci-workflow-overview.sh").read_text(),
         )
+        (self.root / "scripts/ci/ci-gate-common.sh").write_text(
+            (ROOT / "scripts/ci/ci-gate-common.sh").read_text(),
+        )
         (self.root / "scripts/ci/ci-docker-hub-auth.sh").write_text(
             (ROOT / "scripts/ci/ci-docker-hub-auth.sh").read_text(),
         )

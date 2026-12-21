@@ -49,27 +49,39 @@ Core CI also publishes job-specific tables for its checks, analyzers, tests,
 image builds and scans, and external reporting. The daily vulnerability scan
 publishes one overview per image target. These overviews describe their own run,
 not the status of other workflows. Job tables report prior step outcomes,
-including skips after a failure. Their headings identify the workflow or job and,
-for image scans, the target. "Job status before overview" is the status at
-publication time, not a claim that every step passed; steps with
+including skips after a failure. Their headings identify the workflow or job
+and, for image scans, the target. Tables use plain-language labels such as
+**Passed**, **Failed**, **Cancelled** and **Skipped**, with failed or
+unrecognized results listed first. Event labels distinguish pull requests,
+scheduled runs, manual runs and merge queues. "Status at summary time" is the
+job status at publication time, not a claim that every step passed; steps with
 `continue-on-error` can fail while it remains successful. Later cleanup failures
 are not included. Shared overviews use ✅ when reported checks succeeded or were
-explicitly marked `skipped (expected)`, ⚠️ for failed, unrecognized or advisory
-results needing attention, and ➖ for other skips. Valid token availability and
-SARIF eligibility are informational; their corresponding steps must still
-succeed or be explicitly marked as expected skips. A skip is not assumed to be
-intentional; inspect the table and gate explanations. Attention opens a collapsed
-overview even if the prior job status is successful. These indicators describe
-only the reported inputs, not the final job status or third-party findings. The
-Core CI result separately marks whether required gate inputs match their expected
-outcomes, including approved skips. Reporting shows token availability separately
-from upload outcomes, and core image scans show PR SARIF eligibility separately
-from generation and upload. Consult step logs, annotations and artifacts for
-findings and detailed results. A skipped or cancelled job may not publish an
-overview. Publishing an overview is informational and does not change validation
-results. Job overviews use `scripts/ci/ci-workflow-overview.sh` from the
-checkout; if checkout fails, they cannot be rendered. External reporting instead
-writes its skip reason when neither upload token is available.
+explicitly marked **Skipped (expected)**, ⚠️ for failed, unrecognized or
+advisory results needing attention, and ➖ for other skips. Valid token
+availability and SARIF eligibility are informational; their corresponding steps
+must still succeed or be explicitly marked as expected skips. A skip is not
+assumed to be intentional; inspect the table and gate explanations. Attention
+opens a collapsed overview even if the prior job status is successful. These
+indicators describe only the reported inputs, not the final job status or
+third-party findings. The Core CI result separately marks whether required gate
+inputs match their expected outcomes, including approved skips. Reporting shows
+token availability separately from upload outcomes, and core image scans show PR
+SARIF eligibility separately from generation and upload. Consult step logs,
+annotations and artifacts for findings and detailed results. A skipped or
+cancelled job may not publish an overview. Publishing an overview is
+informational and does not change validation results. Job overviews use
+`scripts/ci/ci-workflow-overview.sh` from the checkout; if checkout fails, they
+cannot be rendered. External reporting instead writes its skip reason when
+neither upload token is available.
+
+The prerequisite and final-gate step logs use the same result labels and
+explanations as their summary tables. Skipped checks include the applicable
+change-selection or event reason, even when no summary file is available. The
+final gate lists unexpected results first. Native tool diagnostics and GitHub
+error annotations are unchanged. Draft checks explain their intentional failure
+in both logs and the run summary. Keep dependent PRs draft until they are next in
+line, then choose **Ready for review** to trigger fresh validation.
 
 The Docker image-update overview marks the credential check as an expected skip
 when its event is ineligible for authentication. A successful check indicator
