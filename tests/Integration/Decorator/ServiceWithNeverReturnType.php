@@ -20,6 +20,41 @@ use RuntimeException;
  */
 class ServiceWithNeverReturnType
 {
+    public function __construct(
+        public readonly ?RuntimeException $failure = null,
+    ) {
+    }
+
+    public function mayThrow(bool $fail): string
+    {
+        if ($fail) {
+            throw $this->failure ?? new RuntimeException('Expected failure');
+        }
+
+        return 'ok';
+    }
+
+    public function mayThrowVoid(bool $fail): void
+    {
+        if ($fail) {
+            throw $this->failure ?? new RuntimeException('Expected failure');
+        }
+    }
+
+    public function preservesParameterNames(
+        string $failure,
+        string $returnValue,
+        string $__stopwatchFailure,
+        string $__stopwatchReturnValue,
+    ): string {
+        return $failure . $returnValue . $__stopwatchFailure . $__stopwatchReturnValue;
+    }
+
+    public function preservesReference(?string &$__stopwatchFailure, string $__stopwatchFailure_): void
+    {
+        $__stopwatchFailure = (string)$__stopwatchFailure . $__stopwatchFailure_;
+    }
+
     public function alwaysThrows(): never
     {
         throw new RuntimeException('This method never returns normally');
