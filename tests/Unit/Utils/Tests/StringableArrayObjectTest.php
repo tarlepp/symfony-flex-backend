@@ -16,7 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class StringableArrayObjectTest extends KernelTestCase
 {
     /**
-     * @param StringableArrayObject<string>|StringableArrayObject<int>|StringableArrayObject<bool>|StringableArrayObject<null> $input
+     * @param StringableArrayObject<string>|StringableArrayObject<int>
+     *     |StringableArrayObject<bool>|StringableArrayObject<null> $input
      */
     #[DataProvider('dataProviderTestThatCastingToStringReturnsExpected')]
     #[TestDox('Test that casting to string with `$input` input (array converted to JSON) returns `$expected`')]
