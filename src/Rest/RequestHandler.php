@@ -11,16 +11,19 @@ use App\Utils\JSON;
 use Closure;
 use JsonException;
 use LogicException;
+use stdClass;
 use Symfony\Component\HttpFoundation\Request as HttpFoundationRequest;
 use Symfony\Component\HttpFoundation\Response as HttpFoundationResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use function abs;
 use function array_filter;
 use function array_key_exists;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function array_walk;
 use function explode;
+use function get_object_vars;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -180,16 +183,9 @@ final class RequestHandler
     {
         $searchTerms = self::determineSearchTerms($search);
 
-        // By default we want to use 'OR' operand with given search words.
-        $output = [
-            'or' => array_unique(array_values(array_filter(explode(' ', $search)))),
-        ];
-
-        if ($searchTerms !== null) {
-            $output = self::normalizeSearchTerms($searchTerms);
-        }
-
-        return $output;
+        return self::normalizeSearchTerms($searchTerms ?? [
+            'or' => explode(' ', $search),
+        ]);
     }
 
     /**
@@ -204,24 +200,36 @@ final class RequestHandler
     {
         try {
             /** @var mixed $searchTerms */
-            $searchTerms = JSON::decode($search, true);
+            $searchTerms = JSON::decode($search);
 
-            self::checkSearchTerms($searchTerms);
+            return self::checkSearchTerms($searchTerms);
+        } catch (JsonException $exception) {
+            if ($exception->getCode() === JSON_ERROR_INVALID_PROPERTY_NAME) {
+                throw new HttpException(
+                    HttpFoundationResponse::HTTP_BAD_REQUEST,
+                    'Search groups must be arrays of strings.',
+                    $exception,
+                );
+            }
 
-            /** @var array<string, array<int, string>> $searchTerms */
-        } catch (JsonException|LogicException) { // phpcs:ignore PSR12.Operators.OperatorSpacing -- Union type.
-            $searchTerms = null;
+            return null;
+        } catch (LogicException) {
+            return null;
         }
-
-        return $searchTerms;
     }
 
     /**
+     * @return array<string, list<string>>
+     *
      * @throws LogicException
      * @throws HttpException
      */
-    private static function checkSearchTerms(mixed $searchTerms): void
+    private static function checkSearchTerms(mixed $searchTerms): array
     {
+        if ($searchTerms instanceof stdClass) {
+            $searchTerms = get_object_vars($searchTerms);
+        }
+
         if (!is_array($searchTerms)) {
             throw new LogicException('Search term is not an array, fallback to string handling');
         }
@@ -232,6 +240,39 @@ final class RequestHandler
                 'Given search parameter is not valid, within JSON provide \'and\' and/or \'or\' property.',
             );
         }
+
+        $validated = [];
+
+        foreach ($searchTerms as $operand => $terms) {
+            if ($operand !== 'and' && $operand !== 'or') {
+                throw new HttpException(
+                    HttpFoundationResponse::HTTP_BAD_REQUEST,
+                    'Given search parameter is not valid, within JSON provide \'and\' and/or \'or\' property.',
+                );
+            }
+
+            if (!is_array($terms)) {
+                throw new HttpException(
+                    HttpFoundationResponse::HTTP_BAD_REQUEST,
+                    'Search groups must be arrays of strings.',
+                );
+            }
+
+            $validated[$operand] = [];
+
+            foreach ($terms as $term) {
+                if (!is_string($term)) {
+                    throw new HttpException(
+                        HttpFoundationResponse::HTTP_BAD_REQUEST,
+                        'Search groups must be arrays of strings.',
+                    );
+                }
+
+                $validated[$operand][] = $term;
+            }
+        }
+
+        return $validated;
     }
 
     /**
@@ -244,11 +285,13 @@ final class RequestHandler
      */
     private static function normalizeSearchTerms(array $searchTerms): array
     {
-        // Normalize user input, note that this support array and string formats on value
-        array_walk($searchTerms, static fn (array $terms): array => array_unique(array_values(array_filter($terms))));
-
-        /** @var array<string, array<int, string>> $searchTerms */
-        return $searchTerms;
+        return array_map(
+            static fn (array $terms): array => array_values(array_unique(array_filter(
+                $terms,
+                static fn (string $term): bool => $term !== '',
+            ))),
+            $searchTerms,
+        );
     }
 
     /**
