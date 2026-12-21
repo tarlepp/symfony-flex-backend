@@ -42,7 +42,7 @@ trait RepositoryMethodsTrait
     }
 
     /**
-     * @psalm-param string|AbstractQuery::HYDRATE_*|null $hydrationMode
+     * @param string|AbstractQuery::HYDRATE_*|null $hydrationMode
      *
      * @return TEntity|array<int|string, mixed>|null
      */

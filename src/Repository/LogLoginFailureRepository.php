@@ -32,7 +32,7 @@ use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
 class LogLoginFailureRepository extends BaseRepository
 {
     /**
-     * @psalm-var class-string
+     * @var class-string
      */
     #[Override]
     protected static string $entityName = Entity::class;

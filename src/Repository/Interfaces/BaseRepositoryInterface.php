@@ -50,7 +50,7 @@ interface BaseRepositoryInterface
     /**
      * Gets all association mappings of the class.
      *
-     * @psalm-return array<string, AssociationMapping>
+     * @return array<string, AssociationMapping>
      */
     public function getAssociations(): array;
 
@@ -90,7 +90,7 @@ interface BaseRepositoryInterface
      * Advanced version of find method, with this you can process query as you
      * like, eg. add joins and callbacks to modify / optimize current query.
      *
-     * @psalm-param string|AbstractQuery::HYDRATE_*|null $hydrationMode
+     * @param string|AbstractQuery::HYDRATE_*|null $hydrationMode
      *
      * @return TEntity|array<int|string, mixed>|null
      *
@@ -101,7 +101,7 @@ interface BaseRepositoryInterface
     /**
      * Wrapper for default Doctrine repository findOneBy method.
      *
-     * @psalm-param array<string, mixed> $criteria
+     * @param array<string, mixed> $criteria
      * @param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
      * @return TEntity|null
@@ -111,7 +111,7 @@ interface BaseRepositoryInterface
     /**
      * Wrapper for default Doctrine repository findBy method.
      *
-     * @psalm-param array<string, mixed> $criteria
+     * @param array<string, mixed> $criteria
      * @param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
      * @return list<TEntity>

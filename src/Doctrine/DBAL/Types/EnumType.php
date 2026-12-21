@@ -26,7 +26,7 @@ abstract class EnumType extends Type
     protected static string $name;
 
     /**
-     * @psalm-var class-string<DatabaseEnumInterface&BackedEnum>
+     * @var class-string<DatabaseEnumInterface&BackedEnum>
      */
     protected static string $enum;
 

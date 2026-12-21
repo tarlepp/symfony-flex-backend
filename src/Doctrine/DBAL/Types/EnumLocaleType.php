@@ -18,7 +18,7 @@ class EnumLocaleType extends EnumType
     protected static string $name = Types::ENUM_LOCALE;
 
     /**
-     * @psalm-var class-string<DatabaseEnumInterface&BackedEnum>
+     * @var class-string<DatabaseEnumInterface&BackedEnum>
      */
     #[Override]
     protected static string $enum = Locale::class;

@@ -40,7 +40,7 @@ class UserRepository extends BaseRepository
     protected static array $searchColumns = ['username', 'firstName', 'lastName', 'email'];
 
     /**
-     * @psalm-var class-string
+     * @var class-string
      */
     #[Override]
     protected static string $entityName = Entity::class;

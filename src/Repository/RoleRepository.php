@@ -30,7 +30,7 @@ use Override;
 class RoleRepository extends BaseRepository
 {
     /**
-     * @psalm-var class-string
+     * @var class-string
      */
     #[Override]
     protected static string $entityName = Entity::class;

@@ -230,7 +230,7 @@ class CheckDependencies extends Command
      *
      * @throws JsonException
      *
-     * @psalm-return array<int, array<int, string>|TableSeparator>
+     * @return array<int, array<int, string>|TableSeparator>
      */
     private function determineTableRows(
         SymfonyStyle $io,
