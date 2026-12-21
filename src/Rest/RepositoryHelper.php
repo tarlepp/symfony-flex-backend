@@ -20,6 +20,8 @@ use function array_map;
 use function call_user_func_array;
 use function is_array;
 use function is_numeric;
+use function max;
+use function preg_match;
 use function sprintf;
 use function str_contains;
 use function strtolower;
@@ -290,8 +292,7 @@ class RepositoryHelper
      */
     private static function determineComparisonAndParameters(QueryBuilder $queryBuilder, Comparison $comparison): array
     {
-        // Increase parameter count
-        self::$parameterCount++;
+        self::reserveParameter($queryBuilder);
 
         // Initialize used callback parameters
         $parameters = [$comparison->field];
@@ -327,7 +328,7 @@ class RepositoryHelper
             $parameters[] = '?' . self::$parameterCount;
             $queryBuilder->setParameter(self::$parameterCount, $value[0], UuidHelper::getType((string)$value[0]));
 
-            self::$parameterCount++;
+            self::reserveParameter($queryBuilder);
 
             $parameters[] = '?' . self::$parameterCount;
             $queryBuilder->setParameter(self::$parameterCount, $value[1], UuidHelper::getType((string)$value[1]));
@@ -355,6 +356,19 @@ class RepositoryHelper
         }
 
         return $parameters;
+    }
+
+    private static function reserveParameter(QueryBuilder $queryBuilder): void
+    {
+        foreach ($queryBuilder->getParameters() as $parameter) {
+            $name = $parameter->getName();
+
+            if (preg_match('/^[0-9]+$/D', $name) === 1) {
+                self::$parameterCount = max(self::$parameterCount, (int)$name);
+            }
+        }
+
+        self::$parameterCount++;
     }
 
     /**

@@ -82,6 +82,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    before invoking it, so nested queries use only newly queued callbacks. Work
    queued by a callback remains for the next query unless a nested query consumes
    it. A callback failure propagates and does not replay the consumed batch.
+   Nested queries can reset `RepositoryHelper`'s public parameter counter. When
+   adding criteria to an existing query builder, preserve its numeric bindings
+   and allocate new positions above them, including both bounds of `BETWEEN`.
 8. Preserve sorting and pagination contracts.
    `RepositoryHelper::processOrderBy()` handles string directions and
    `SortDirection`; resource normalization may affect what reaches it.

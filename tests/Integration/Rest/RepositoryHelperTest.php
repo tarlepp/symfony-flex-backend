@@ -206,6 +206,29 @@ DQL;
     }
 
     /**
+     * @throws Throwable
+     */
+    #[TestDox('New criteria use positions above existing numeric bindings, including both BETWEEN bounds')]
+    public function testCriteriaPreservesExistingSparseBindings(): void
+    {
+        $queryBuilder = $this->getRepository()->createQueryBuilder('entity');
+        $queryBuilder->setParameter(1, 'first');
+        $queryBuilder->setParameter(4, 'fourth');
+        $queryBuilder->setParameter('named', 'named-value');
+
+        RepositoryHelper::processCriteria($queryBuilder, [
+            'and' => [['entity.username', 'between', ['a', 'z']]],
+        ]);
+
+        self::assertStringContainsString('entity.username BETWEEN ?5 AND ?6', $queryBuilder->getDQL());
+        self::assertSame('first', $queryBuilder->getParameter(1)?->getValue());
+        self::assertSame('fourth', $queryBuilder->getParameter(4)?->getValue());
+        self::assertSame('named-value', $queryBuilder->getParameter('named')?->getValue());
+        self::assertSame('a', $queryBuilder->getParameter(5)?->getValue());
+        self::assertSame('z', $queryBuilder->getParameter(6)?->getValue());
+    }
+
+    /**
      * @param array<array-key, mixed> $criteria Malformed comparisons or groups supplied to the public array boundary.
      *
      * @throws Throwable
