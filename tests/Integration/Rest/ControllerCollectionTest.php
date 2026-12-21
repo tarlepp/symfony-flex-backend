@@ -16,11 +16,10 @@ use App\Controller\v1\User\UserController;
 use App\Controller\v1\UserGroup\UserGroupController;
 use App\Rest\Controller;
 use App\Rest\ControllerCollection;
+use App\Rest\Interfaces\ControllerInterface;
 use ArrayObject;
 use Generator;
 use InvalidArgumentException;
-use IteratorAggregate;
-use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\LoggerInterface;
@@ -40,37 +39,9 @@ final class ControllerCollectionTest extends KernelTestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('REST controller \'FooBar\' does not exist');
 
-        /** @psalm-suppress MissingTemplateParam */
-        $iteratorAggregate = new class([]) implements IteratorAggregate {
-            /**
-             * @var ArrayObject<int, mixed>
-             */
-            private readonly ArrayObject $iterator;
+        /** @var ArrayObject<int, ControllerInterface> $iteratorAggregate */
+        $iteratorAggregate = new ArrayObject();
 
-            /**
-             * Constructor of the class.
-             *
-             * @param array<mixed> $input
-             */
-            public function __construct(array $input)
-            {
-                /** @var ArrayObject<int, mixed> $ao */
-                $ao = new ArrayObject($input);
-                $this->iterator = $ao;
-            }
-
-            /**
-             * @phpstan-return ArrayObject<int, mixed>
-             * @psalm-return ArrayObject<int, mixed>
-             */
-            #[Override]
-            public function getIterator(): ArrayObject
-            {
-                return $this->iterator;
-            }
-        };
-
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         new ControllerCollection($iteratorAggregate, $loggerStub)
             ->get('FooBar');
     }

@@ -27,15 +27,16 @@ use App\Resource\ResourceCollection;
 use App\Resource\RoleResource;
 use App\Resource\UserGroupResource;
 use App\Resource\UserResource;
+use App\Rest\Interfaces\RestResourceInterface;
 use App\Rest\RestResource;
 use ArrayObject;
 use Generator;
 use InvalidArgumentException;
 use IteratorAggregate;
 use LogicException;
-use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LoggerInterface;
 use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -50,7 +51,6 @@ final class ResourceCollectionTest extends KernelTestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Resource \'FooBar\' does not exist');
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         new ResourceCollection($this->getEmptyIteratorAggregate(), $loggerStub)
             ->get('FooBar');
     }
@@ -67,7 +67,6 @@ final class ResourceCollectionTest extends KernelTestCase
             ->expects($this->once())
             ->method('error');
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         new ResourceCollection($this->getIteratorAggregateThatThrowsAnException(), $loggerMock)
             ->get('FooBar');
     }
@@ -79,7 +78,6 @@ final class ResourceCollectionTest extends KernelTestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Resource class does not exist for entity \'FooBar\'');
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         new ResourceCollection($this->getEmptyIteratorAggregate(), $loggerStub)
             ->getEntityResource('FooBar');
     }
@@ -96,7 +94,6 @@ final class ResourceCollectionTest extends KernelTestCase
             ->expects($this->once())
             ->method('error');
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         new ResourceCollection($this->getIteratorAggregateThatThrowsAnException(), $loggerMock)
             ->getEntityResource('FooBar');
     }
@@ -170,58 +167,24 @@ final class ResourceCollectionTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return IteratorAggregate<int, mixed>
-     * @return IteratorAggregate<mixed>
-     *
-     * @psalm-suppress MixedReturnTypeCoercion
+     * @return ArrayObject<int, RestResourceInterface<EntityInterface>>
      */
-    private function getEmptyIteratorAggregate(): IteratorAggregate
+    private function getEmptyIteratorAggregate(): ArrayObject
     {
-        /** @psalm-suppress MissingTemplateParam */
-        return new class([]) implements IteratorAggregate {
-            /**
-             * @phpstan-var ArrayObject<int, mixed>
-             */
-            private readonly ArrayObject $iterator;
-
-            /**
-             * @param array<int, mixed> $input
-             */
-            public function __construct(array $input)
-            {
-                $this->iterator = new ArrayObject($input);
-            }
-
-            /**
-             * @phpstan-return ArrayObject<int, mixed>
-             */
-            #[Override]
-            public function getIterator(): ArrayObject
-            {
-                return $this->iterator;
-            }
-        };
+        return new ArrayObject();
     }
 
     /**
-     * @psalm-return IteratorAggregate<int, mixed>
-     * @return IteratorAggregate<mixed>
-     *
-     * @psalm-suppress MixedReturnTypeCoercion
+     * @return IteratorAggregate<int, RestResourceInterface<EntityInterface>>
      */
     private function getIteratorAggregateThatThrowsAnException(): IteratorAggregate
     {
-        /** @psalm-suppress MissingTemplateParam */
-        return new class() implements IteratorAggregate {
-            /**
-             * @phpstan-return ArrayObject<int, mixed>
-             */
-            #[Override]
-            public function getIterator(): ArrayObject
-            {
-                throw new LogicException('Exception with getIterator');
-            }
-        };
+        /** @var IteratorAggregate<int, RestResourceInterface<EntityInterface>>&Stub $iterator */
+        $iterator = $this->createStub(IteratorAggregate::class);
+        $iterator->method('getIterator')
+            ->willThrowException(new LogicException('Exception with getIterator'));
+
+        return $iterator;
     }
 
     /**

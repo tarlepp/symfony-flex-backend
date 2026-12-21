@@ -66,7 +66,7 @@ trait RestResourceBaseMethods
     }
 
     /**
-     * @psalm-return (
+     * @return (
      *      $throwExceptionIfNotFound is true
      *      ? TEntity
      *      : TEntity|null
@@ -95,7 +95,7 @@ trait RestResourceBaseMethods
      * @psalm-param array<string, CriteriaValue> $criteria
      * @psalm-param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
-     * @psalm-return (
+     * @return (
      *      $throwExceptionIfNotFound is true
      *      ? TEntity
      *      : TEntity|null
