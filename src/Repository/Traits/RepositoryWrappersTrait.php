@@ -31,7 +31,7 @@ trait RepositoryWrappersTrait
     }
 
     /**
-     * @psalm-return array<string, AssociationMapping>
+     * @return array<string, AssociationMapping>
      */
     public function getAssociations(): array
     {

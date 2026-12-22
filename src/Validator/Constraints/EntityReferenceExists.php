@@ -26,11 +26,6 @@ class EntityReferenceExists extends Constraint
     final public const string MESSAGE_SINGLE = 'Invalid id value "{{ id }}" given for entity "{{ entity }}".';
     final public const string MESSAGE_MULTIPLE = 'Invalid id values "{{ id }}" given for entity "{{ entity }}".';
 
-    /**
-     * {@inheritDoc}
-     *
-     * @psalm-var array<string, string>
-     */
     protected const array ERROR_NAMES = [
         self::ENTITY_REFERENCE_EXISTS_ERROR => 'ENTITY_REFERENCE_EXISTS_ERROR',
     ];

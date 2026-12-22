@@ -34,13 +34,13 @@ abstract class RestRequestMapper implements MapperInterface
     /**
      * {@inheritDoc}
      *
-     * @psalm-param array<array-key, mixed>|object $source
+     * @param array<array-key, mixed>|object $source
      * @psalm-param array<int, mixed> $context
      */
     #[Override]
     public function map(mixed $source, string $targetClass, array $context = []): RestDtoInterface
     {
-        /** @psalm-var class-string<RestDtoInterface> $targetClass */
+        /** @var class-string<RestDtoInterface> $targetClass */
         $destination = new $targetClass();
 
         return $this->mapToObject($source, $destination, $context);
@@ -49,8 +49,8 @@ abstract class RestRequestMapper implements MapperInterface
     /**
      * {@inheritDoc}
      *
-     * @psalm-param array<array-key, mixed>|object $source
-     * @psalm-param object $destination
+     * @param array<array-key, mixed>|object $source
+     * @param object $destination
      * @psalm-param array<int, mixed> $context
      */
     #[Override]

@@ -41,7 +41,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
     private const string LEFT_JOIN = 'leftJoin';
 
     /**
-     * @psalm-var class-string
+     * @var class-string
      */
     protected static string $entityName;
 
@@ -84,7 +84,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
     private array $processedCallbacks = [];
 
     /**
-     * @psalm-return class-string
+     * @return class-string
      */
     #[Override]
     public function getEntityName(): string

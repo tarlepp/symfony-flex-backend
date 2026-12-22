@@ -18,7 +18,7 @@ class EnumLanguageType extends EnumType
     protected static string $name = Types::ENUM_LANGUAGE;
 
     /**
-     * @psalm-var class-string<DatabaseEnumInterface&BackedEnum>
+     * @var class-string<DatabaseEnumInterface&BackedEnum>
      */
     #[Override]
     protected static string $enum = Language::class;

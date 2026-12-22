@@ -28,7 +28,7 @@ class ControllerCollection implements Countable
     use CollectionTrait;
 
     /**
-     * @phpstan-param IteratorAggregate<int, ControllerInterface> $items
+     * @param IteratorAggregate<int, ControllerInterface> $items
      */
     public function __construct(
         #[AutowireIterator('app.rest.controller')]
