@@ -145,6 +145,30 @@ final class UserControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
+    #[TestWith(['in', 0])]
+    #[TestWith(['notIn', 6])]
+    public function testNumericStringListCriteriaKeepTheirValues(string $operator, int $count): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . '/count', [
+            'where' => JSON::encode([
+                'and' => [['entity.username', $operator, ['0', '0.5']]],
+            ]),
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+        self::assertJsonStringEqualsJsonString(JSON::encode([
+            'count' => $count,
+        ]), $content);
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('dataProviderTestThatMalformedCriteriaReturns400')]
     public function testThatMalformedCriteriaReturns400(string $path, string $where, string $message): void
     {

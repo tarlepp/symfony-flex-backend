@@ -8,6 +8,7 @@ use App\Repository\UserRepository;
 use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
 use App\Tests\DataFixtures\ORM\LoadUserData;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\QueryException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -23,12 +24,73 @@ use RuntimeException;
 use Stringable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
+use function array_diff;
 use function array_map;
+use function array_values;
 use function count;
 use function strval;
 
 final class QueryCustomizationTest extends KernelTestCase
 {
+    /**
+     * @param list<string|int|float> $values
+     * @param list<non-empty-string> $expectedUsernames
+     *
+     * @throws Throwable
+     */
+    #[DataProvider('dataProviderTestListCriteriaPreserveNumericValues')]
+    public function testListCriteriaPreserveNumericValues(
+        string $operator,
+        array $values,
+        array $expectedUsernames,
+    ): void {
+        $repository = self::getContainer()->get(UserRepository::class);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $firstNames = [
+            'john' => '0012',
+            'john-admin' => '12',
+            'john-api' => '2.5',
+            'john-logged' => '2',
+            'john-root' => '9223372036854775808123',
+            'john-user' => '9223372036854775808124',
+        ];
+        $connection->beginTransaction();
+
+        try {
+            foreach ($repository->findAll() as $user) {
+                $user->setFirstName($firstNames[$user->getUsername()]);
+                $entityManager->persist($user);
+            }
+
+            $entityManager->flush();
+
+            $criteria = [
+                'and' => [['entity.firstName', $operator, $values]],
+            ];
+            $users = $repository->findByAdvanced($criteria, [
+                'username' => 'ASC',
+            ]);
+            $expectedIds = [];
+
+            foreach ($expectedUsernames as $username) {
+                $expectedIds[] = LoadUserData::$uuids[$username];
+            }
+
+            self::assertSame($expectedUsernames, array_map(
+                static fn (User $user): string => $user->getUsername(),
+                $users,
+            ));
+            self::assertSame(count($expectedUsernames), $repository->countAdvanced($criteria));
+            self::assertEqualsCanonicalizing(
+                $expectedIds,
+                array_map(strval(...), $repository->findIds($criteria)),
+            );
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
     /**
      * @param array<array-key, mixed> $criteria
      * @param list<non-empty-string> $expectedUsernames
@@ -307,6 +369,30 @@ final class QueryCustomizationTest extends KernelTestCase
 
         self::assertSame(6, $repository->countAdvanced());
         self::assertSame(0, $laterCalls);
+    }
+
+    /**
+     * @return Generator<string, array{string, list<string|int|float>, list<non-empty-string>}>
+     */
+    public static function dataProviderTestListCriteriaPreserveNumericValues(): Generator
+    {
+        $allUsernames = ['john', 'john-admin', 'john-api', 'john-logged', 'john-root', 'john-user'];
+        $cases = [
+            'leading zeroes' => [['0012'], ['john']],
+            'decimal string' => [['2.5'], ['john-api']],
+            'decimal float' => [[2.5], ['john-api']],
+            'large numeric string' => [['9223372036854775808123'], ['john-root']],
+            'integer comparison' => [[12], ['john', 'john-admin']],
+        ];
+
+        foreach ($cases as $label => [$values, $expectedUsernames]) {
+            yield $label . ' IN' => ['in', $values, $expectedUsernames];
+            yield $label . ' NOT IN' => [
+                'notIn',
+                $values,
+                array_values(array_diff($allUsernames, $expectedUsernames)),
+            ];
+        }
     }
 
     /**

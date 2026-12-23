@@ -330,14 +330,19 @@ for what doctrine itself is providing)
   order. Repository criteria are validated after controller/resource
   customization and converted to typed comparison/group nodes. Direct PHP
   callers may also supply stringable operands. List elements cannot be null or
-  nested arrays; `in` /`notIn` require arrays, and `between` requires exactly
-  bounds `0` and `1`. An empty `in` list matches no rows. An empty `notIn` list
-  is true within its group; other filters and access restrictions still apply.
-  These rules also apply inside nested `and`/`or` groups. Null checks still use
-  a three-value tuple with a null operand. Top-level null filters in HTTP
-  requests are removed before criteria validation. Malformed criteria raise
-  `InvalidArgumentException`; generic REST endpoints return HTTP 400 with the
-  usual `message`, `code`, and `status` error fields.
+  nested arrays; `in` /`notIn` require arrays. Numeric strings retain their
+  contents, including leading zeroes, decimals, and values beyond the integer
+  range. Integer and floating-point list operands remain numeric without
+  truncation. Boolean list operands retain their existing conversion: `true`
+  becomes `1`, and `false` becomes an empty string. UUID lists retain binary
+  conversion. Database comparison rules still depend on the target column. The
+  `between` operator requires exactly bounds `0` and `1`. An empty `in` list
+  matches no rows. An empty `notIn` list is true within its group; other filters
+  and access restrictions still apply. These rules also apply inside nested
+  `and`/`or` groups. Null checks still use a three-value tuple with a null operand.
+  Top-level null filters in HTTP requests are removed before criteria validation.
+  Malformed criteria raise `InvalidArgumentException`; generic REST endpoints
+  return HTTP 400 with the usual `message`, `code`, and `status` error fields.
 * Handling for `order` parameter, which you can use to order results easily -
   see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L104)
   for examples.
