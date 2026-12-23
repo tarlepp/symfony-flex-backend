@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4c83ef374ed6626b7c8bb265b1cde5d1",
+    "content-hash": "dcebea5c4b4eb40f1f90460cd602a67c",
     "packages": [
         {
             "name": "brick/math",
@@ -1835,16 +1835,16 @@
         },
         {
             "name": "matthiasnoback/symfony-console-form",
-            "version": "v7.0.0",
+            "version": "v7.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/matthiasnoback/symfony-console-form.git",
-                "reference": "3129faf33a41d05e4d614014b757ecc1836d8daa"
+                "reference": "66857ccd2250c7be563eb10da95fccbf33108111"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/matthiasnoback/symfony-console-form/zipball/3129faf33a41d05e4d614014b757ecc1836d8daa",
-                "reference": "3129faf33a41d05e4d614014b757ecc1836d8daa",
+                "url": "https://api.github.com/repos/matthiasnoback/symfony-console-form/zipball/66857ccd2250c7be563eb10da95fccbf33108111",
+                "reference": "66857ccd2250c7be563eb10da95fccbf33108111",
                 "shasum": ""
             },
             "require": {
@@ -1892,10 +1892,10 @@
             ],
             "support": {
                 "issues": "https://github.com/matthiasnoback/symfony-console-form/issues",
-                "source": "https://github.com/matthiasnoback/symfony-console-form/tree/v7.0.0"
+                "source": "https://github.com/matthiasnoback/symfony-console-form/tree/v7.0.1"
             },
-            "time": "2026-03-20T11:47:42+00:00",
-            "published-time": "2026-03-20T11:48:46+00:00"
+            "time": "2026-12-22T08:28:46+00:00",
+            "published-time": "2026-12-22T08:30:54+00:00"
         },
         {
             "name": "monolog/monolog",
