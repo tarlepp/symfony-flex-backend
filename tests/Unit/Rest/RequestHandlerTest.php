@@ -204,6 +204,17 @@ final class RequestHandlerTest extends KernelTestCase
         );
     }
 
+    #[DataProvider('dataProviderTestMalformedSearchGroupsAreRejected')]
+    #[TestDox('Structured search requires AND/OR groups containing arrays of strings')]
+    public function testMalformedSearchGroupsAreRejected(string $method, string $search): void
+    {
+        $this->expectException(HttpException::class);
+
+        RequestHandler::getSearchTerms(Request::create('/', $method, [
+            'search' => $search,
+        ]));
+    }
+
     /**
      * @return Generator<int, array{0: string}>
      */
@@ -620,7 +631,39 @@ final class RequestHandlerTest extends KernelTestCase
      */
     public static function dataProviderTestThatGetSearchTermsReturnsExpectedValue(): Generator
     {
+        $normalizationCases = [
+            [
+                '{"or":{"\u0000x":"foo"},', [
+                    'or' => ['{"or":{"\u0000x":"foo"},'],
+                ]],
+            [
+                '0', [
+                    'or' => ['0'],
+                ]],
+            [
+                'foo foo bar', [
+                    'or' => ['foo', 'bar'],
+                ]],
+            [
+                '{"or":["foo","foo","","0","0"]}', [
+                    'or' => ['foo', '0'],
+                ]],
+            ['{"and":["","foo","foo"],"or":["0","","bar","bar"]}', [
+                'and' => ['foo'],
+                'or' => ['0', 'bar'],
+            ]],
+            [
+                '{"and":[],"or":[""]}', [
+                    'and' => [],
+                    'or' => [],
+                ]],
+        ];
+
         foreach ([Request::METHOD_GET, Request::METHOD_POST] as $method) {
+            foreach ($normalizationCases as [$search, $expected]) {
+                yield [$method, new StringableArrayObject($expected), $search];
+            }
+
             yield [
                 $method,
                 new StringableArrayObject([
@@ -733,6 +776,32 @@ final class RequestHandlerTest extends KernelTestCase
                 // With invalid JSON input it should fallback to string handling
                 '{"or": ["bar", "foo"], ',
             ];
+        }
+    }
+
+    /**
+     * @return Generator<string, array{string, string}>
+     */
+    public static function dataProviderTestMalformedSearchGroupsAreRejected(): Generator
+    {
+        $cases = [
+            'string group' => '{"or":"foo"}',
+            'object group' => '{"or":{"term":"foo"}}',
+            'object group with null-prefixed property' => '{"or":{"\u0000x":"foo"}}',
+            'empty object group' => '{"and":{}}',
+            'null group' => '{"or":null}',
+            'integer group' => '{"and":1}',
+            'nested array' => '{"or":[["foo"]]}',
+            'null term' => '{"or":[null]}',
+            'integer term' => '{"and":[1]}',
+            'boolean term' => '{"and":[false]}',
+            'unknown extra group' => '{"or":["foo"],"xor":["bar"]}',
+        ];
+
+        foreach ([Request::METHOD_GET, Request::METHOD_POST] as $method) {
+            foreach ($cases as $case => $search) {
+                yield $method . ' ' . $case => [$method, $search];
+            }
         }
     }
 }

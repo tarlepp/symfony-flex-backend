@@ -17,6 +17,7 @@ use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
 use App\Utils\JSON;
 use App\Validator\Constraints\EntityReferenceExists;
+use Countable;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Generator;
@@ -28,6 +29,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use stdClass;
+use Stringable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
@@ -302,6 +304,29 @@ final class StopwatchDecoratorTest extends KernelTestCase
         // For fluent interfaces the proxy returns itself, not the wrapped instance
         self::assertSame($decoratedService, $result);
         self::assertSame('test', $decoratedService->getValue());
+    }
+
+    #[TestDox('The decorator preserves intersection-typed parameters')]
+    public function testDecoratorHandlesIntersectionTypedParameters(): void
+    {
+        $service = new ServiceWithIntersectionType();
+        $value = new class() implements Countable, Stringable {
+            #[Override]
+            public function count(): int
+            {
+                return 2;
+            }
+
+            #[Override]
+            public function __toString(): string
+            {
+                return 'items';
+            }
+        };
+        $decoratedService = (new StopwatchDecorator(new Stopwatch(), new NullLogger()))->decorate($service);
+
+        self::assertNotSame($service, $decoratedService);
+        self::assertSame('items:2', $decoratedService->describe($value));
     }
 
     #[TestWith(['mayThrow', 'ok'])]

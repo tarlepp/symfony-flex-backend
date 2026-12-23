@@ -74,6 +74,12 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    contract changes them. Do not silently ignore an invalid new filter, widen
    the matching set, or catch query failures and return success-shaped empty
    results.
+
+   HTTP structured search accepts only `and`/`or` arrays of strings. Reject
+   invalid groups and terms with HTTP 400 before repository processing.
+   Normalize duplicates and empty strings without discarding `"0"`, and retain
+   the existing plain-text fallback. Direct repository search arguments have
+   their own broader contract; do not apply HTTP validation to those callers.
 7. Choose joins deliberately: an inner join excludes roots without a match; a
    left join may preserve them until a WHERE predicate excludes them. Select
    joined associations only when fetching them is needed. Check for duplicate

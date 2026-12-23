@@ -193,6 +193,54 @@ final class UserControllerTest extends WebTestCase
     /**
      * @throws Throwable
      */
+    #[TestWith(['', '{"or":"foo"}'])]
+    #[TestWith(['/count', '{"or":[["foo"]]}'])]
+    #[TestWith(['/ids', '{"and":[1]}'])]
+    #[TestWith(['/count', '{"or":{"\u0000x":"foo"}}'])]
+    #[TestDox('Malformed search groups return the standard HTTP 400 error envelope')]
+    public function testMalformedSearchGroupsReturn400(string $path, string $search): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . $path, [
+            'search' => $search,
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_BAD_REQUEST, $response);
+        self::assertJsonStringEqualsJsonString(JSON::encode([
+            'message' => 'Search groups must be arrays of strings.',
+            'code' => 0,
+            'status' => Response::HTTP_BAD_REQUEST,
+        ]), $content);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['0'])]
+    #[TestWith(['{"or":["0"]}'])]
+    #[TestDox('The search term zero is not discarded at the HTTP boundary')]
+    public function testZeroSearchTermIsPreserved(string $search): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . '/count', [
+            'search' => $search,
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+        self::assertJsonStringEqualsJsonString('{"count":0}', $content);
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('dataProviderInvalidUsers')]
     #[TestDox('Test that `GET /v1/user` request returns 403 when using invalid user `$username` + `$password`')]
     public function testThatFindActionReturns403ForInvalidUser(string $username, string $password): void

@@ -347,7 +347,12 @@ for what doctrine itself is providing)
   for examples.
 * Handling for `search` parameter, which you can use to make generic search for
   your data out of the box - see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L169)
-  for examples.
+  for examples. Structured JSON search accepts only `and` and `or` groups with
+  arrays of strings, such as `{"or":["john","admin"]}`. Invalid group names,
+  scalar or object groups, and non-string terms return HTTP 400. Empty strings
+  and duplicate terms are removed within each group. The string `"0"` remains a
+  search term. Empty groups are accepted. Plain text, malformed JSON, and JSON
+  scalars retain the existing space-separated OR search fallback.
 * Handling for `populate` parameter, which you can use to change the context of
   serialization groups.
 
