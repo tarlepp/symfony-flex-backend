@@ -13,6 +13,9 @@ use function call_user_func_array;
 trait AddBasicFieldToForm
 {
     /**
+     * @template T
+     *
+     * @param FormBuilderInterface<T> $builder
      * @param array<int, array<int, mixed>> $fields
      */
     protected function addBasicFieldToForm(FormBuilderInterface $builder, array $fields): void

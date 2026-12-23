@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Resource;
 
 use App\Collection\CollectionTrait;
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use CallbackFilterIterator;
 use Closure;
@@ -23,11 +24,11 @@ use function sprintf;
 
 class ResourceCollection implements Countable
 {
-    /** @use CollectionTrait<int, RestResourceInterface> */
+    /** @use CollectionTrait<int, RestResourceInterface<EntityInterface>> */
     use CollectionTrait;
 
     /**
-     * @param IteratorAggregate<int, RestResourceInterface> $items
+     * @param IteratorAggregate<int, RestResourceInterface<EntityInterface>> $items
      */
     public function __construct(
         #[AutowireIterator('app.rest.resource')]
@@ -38,6 +39,8 @@ class ResourceCollection implements Countable
 
     /**
      * Getter method for REST resource by entity class name.
+     *
+     * @return RestResourceInterface<EntityInterface>
      */
     public function getEntityResource(string $className): RestResourceInterface
     {
@@ -69,6 +72,8 @@ class ResourceCollection implements Countable
 
     /**
      * Getter method to get filtered item by given entity class.
+     *
+     * @return RestResourceInterface<EntityInterface>|null
      */
     private function getFilteredItemByEntity(string $entityName): ?RestResourceInterface
     {

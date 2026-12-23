@@ -89,6 +89,7 @@ final class RolesControllerTest extends WebTestCase
 
     /**
      * @throws Throwable
+     * @param StringableArrayObject<string> $e
      */
     #[DataProvider('dataProviderTestThatRolesActionReturnsExpected')]
     #[TestDox('Test that `GET /v1/profile/roles` request returns expected `$e` roles with valid user `$u` + `$p`')]
@@ -145,7 +146,7 @@ final class RolesControllerTest extends WebTestCase
     }
 
     /**
-     * @return Generator<array-key, array{0: string, 1: string, 2: StringableArrayObject}>
+     * @return Generator<array-key, array{0: string, 1: string, 2: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatRolesActionReturnsExpected(): Generator
     {

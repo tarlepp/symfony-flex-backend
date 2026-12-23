@@ -42,6 +42,8 @@ final class RequestHandlerTest extends KernelTestCase
 
     /**
      * @throws JsonException
+     * @param StringableArrayObject<covariant string|int|bool|null> $expected
+     * @param StringableArrayObject<covariant string|int|bool|null> $where
      */
     #[DataProvider('dataProviderTestThatGetCriteriaMethodsReturnsExpectedGenerator')]
     #[TestDox('Test that `getCriteria` returns `$expected` when using `$method` and `$where` as `?where` parameter')]
@@ -61,6 +63,10 @@ final class RequestHandlerTest extends KernelTestCase
         self::assertSame($expected->getArrayCopy(), RequestHandler::getCriteria($fakeRequest));
     }
 
+    /**
+     * @param StringableArrayObject<covariant string|array<string, string>> $parameters
+     * @param StringableArrayObject<covariant string|array<string, string>> $expected
+     */
     #[DataProvider('dataProviderTestThatGetOrderByReturnsExpectedValue')]
     #[TestDox('Test that `getOrderBy` method returns `$expected` when using `$method` and `$parameters` as an input')]
     public function testThatGetOrderByReturnsExpectedValue(
@@ -89,6 +95,9 @@ final class RequestHandlerTest extends KernelTestCase
         );
     }
 
+    /**
+     * @param StringableArrayObject<covariant int|string> $parameters
+     */
     #[DataProvider('dataProviderTestThatGetLimitReturnsExpectedValue')]
     #[TestDox(
         'Test that `getLimit` method returns `$expected` when using `$parameters` as `$method` request parameter',
@@ -126,6 +135,9 @@ final class RequestHandlerTest extends KernelTestCase
         );
     }
 
+    /**
+     * @param StringableArrayObject<covariant int|string> $parameters
+     */
     #[DataProvider('dataProviderTestThatGetOffsetReturnsExpectedValue')]
     #[TestDox(
         'Test that `getOffset` method returns `$expected` when using `$parameters` as `$method` request parameter',
@@ -184,6 +196,9 @@ final class RequestHandlerTest extends KernelTestCase
         RequestHandler::getSearchTerms($fakeRequest);
     }
 
+    /**
+     * @param StringableArrayObject<covariant list<string>> $expected
+     */
     #[DataProvider('dataProviderTestThatGetSearchTermsReturnsExpectedValue')]
     #[TestDox('Test that `getSearchTerms` returns `$expected` when using `$search` as `$method` `search` parameter')]
     public function testThatGetSearchTermsReturnsExpectedValue(
@@ -225,7 +240,11 @@ final class RequestHandlerTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<int, array{0: string, 1: StringableArrayObject, 2: StringableArrayObject}>
+     * @return Generator<int, array{
+     *     0: string,
+     *     1: StringableArrayObject<covariant string|int|bool|null>,
+     *     2: StringableArrayObject<covariant string|int|bool|null>
+     * }>
      */
     public static function dataProviderTestThatGetCriteriaMethodsReturnsExpectedGenerator(): Generator
     {
@@ -329,7 +348,11 @@ final class RequestHandlerTest extends KernelTestCase
     /**
      * Data provider method for 'testThatGetOrderByReturnsExpectedValue' test.
      *
-     * @return Generator<int, array{0: string, 1: StringableArrayObject, 2: StringableArrayObject}>
+     * @return Generator<int, array{
+     *     0: string,
+     *     1: StringableArrayObject<covariant string|array<string, string>>,
+     *     2: StringableArrayObject<covariant string|array<string, string>>
+     * }>
      */
     public static function dataProviderTestThatGetOrderByReturnsExpectedValue(): Generator
     {
@@ -516,7 +539,7 @@ final class RequestHandlerTest extends KernelTestCase
     /**
      * Data provider method for 'testThatGetLimitReturnsExpectedValue' test.
      *
-     * @return Generator<int, array{0: string, 1: StringableArrayObject, 2: int}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<covariant int|string>, 2: int}>
      */
     public static function dataProviderTestThatGetLimitReturnsExpectedValue(): Generator
     {
@@ -567,7 +590,7 @@ final class RequestHandlerTest extends KernelTestCase
     /**
      * Data provider method for 'testThatGetOffsetReturnsExpectedValue' test.
      *
-     * @return Generator<int, array{0: string, 1: StringableArrayObject, 2: int}>
+     * @return Generator<int, array{0: string, 1: StringableArrayObject<covariant int|string>, 2: int}>
      */
     public static function dataProviderTestThatGetOffsetReturnsExpectedValue(): Generator
     {
@@ -627,7 +650,11 @@ final class RequestHandlerTest extends KernelTestCase
     /**
      * Data provider method for 'testThatGetSearchTermsReturnsExpectedValue' test.
      *
-     * @return Generator<int, array{0: string, 1: StringableArrayObject, 2: bool|string}>
+     * @return Generator<int, array{
+     *     0: string,
+     *     1: StringableArrayObject<covariant list<string>>,
+     *     2: bool|string
+     * }>
      */
     public static function dataProviderTestThatGetSearchTermsReturnsExpectedValue(): Generator
     {

@@ -50,6 +50,9 @@ final class IsUserHimselfVoterTest extends KernelTestCase
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->getVoter()->vote($token, $user, ['IS_USER_HIMSELF']));
     }
 
+    /**
+     * @return IsUserHimselfVoter<string, mixed>
+     */
     private function getVoter(): IsUserHimselfVoter
     {
         return new IsUserHimselfVoter();

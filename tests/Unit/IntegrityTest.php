@@ -100,6 +100,9 @@ FORMAT;
         self::assertTrue(class_exists($testClass), $message);
     }
 
+    /**
+     * @param StringableArrayObject<covariant string> $methods
+     */
     #[DataProvider('dataProviderTestThatRepositoryHaveFunctionalTests')]
     #[TestDox('Test that repository `$class` has functional test class `$testClass` for `$methods` methods')]
     public function testThatRepositoryHaveFunctionalTests(

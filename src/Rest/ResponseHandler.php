@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Rest;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use Override;
@@ -54,6 +55,8 @@ class ResponseHandler implements ResponseHandlerInterface
     }
 
     /**
+     * @param RestResourceInterface<EntityInterface>|null $restResource
+     *
      * @return array<string, mixed>
      *
      * @throws Throwable
@@ -102,6 +105,7 @@ class ResponseHandler implements ResponseHandlerInterface
     }
 
     /**
+     * @param RestResourceInterface<EntityInterface>|null $restResource
      * @param array<string, mixed>|null $context
      *
      * @throws Throwable
@@ -126,6 +130,11 @@ class ResponseHandler implements ResponseHandlerInterface
         return $response;
     }
 
+    /**
+     * @template T
+     *
+     * @param FormInterface<T> $form
+     */
     #[Override]
     public function handleFormError(FormInterface $form): void
     {
@@ -153,6 +162,7 @@ class ResponseHandler implements ResponseHandlerInterface
 
     /**
      * @param array<int, string> $populate
+     * @param RestResourceInterface<EntityInterface> $restResource
      *
      * @return array<int, string>
      *

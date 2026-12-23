@@ -59,9 +59,12 @@ abstract class ResourceTestCase extends KernelTestCase
         self::assertSame($this->entityClass, $this->getResource()->getEntityName(), $message);
     }
 
+    /**
+     * @return RestResourceInterface<EntityInterface>
+     */
     private function getResource(): RestResourceInterface
     {
-        /** @var RestResourceInterface $resource */
+        /** @var RestResourceInterface<EntityInterface> $resource */
         $resource = self::getContainer()->get($this->resourceClass);
 
         return $resource;

@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Rest\Interfaces;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\ResponseHandler;
 use LogicException;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -20,6 +21,8 @@ interface ControllerInterface
 {
     /**
      * Getter method for `resource` service.
+     *
+     * @return RestResourceInterface<EntityInterface>
      *
      * @throws UnexpectedValueException
      */
@@ -62,6 +65,8 @@ interface ControllerInterface
 
     /**
      * @param array<int, string> $allowedHttpMethods
+     *
+     * @return RestResourceInterface<EntityInterface>
      */
     public function getResourceForMethod(Request $request, array $allowedHttpMethods): RestResourceInterface;
 

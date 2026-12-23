@@ -41,6 +41,7 @@ final class RestResourceBaseMethodsTest extends TestCase
         $resource = new class($repository, $order) extends EntityRestResource {
             /**
              * @param array<int, string> $order
+             * @param BaseRepositoryInterface<EntityInterface> $repository
              */
             public function __construct(
                 BaseRepositoryInterface $repository,
@@ -142,6 +143,9 @@ final class RestResourceBaseMethodsTest extends TestCase
             public string $capturedAfterUpdateId = '';
             public string $capturedGetDtoForEntityId = '';
 
+            /**
+             * @param BaseRepositoryInterface<EntityInterface> $repository
+             */
             public function __construct(
                 BaseRepositoryInterface $repository,
                 private readonly RestDtoInterface $restDto,
@@ -214,6 +218,9 @@ final class RestResourceBaseMethodsTest extends TestCase
             public string $capturedAfterPatchId = '';
             public bool $capturedPatchFlag = false;
 
+            /**
+             * @param BaseRepositoryInterface<EntityInterface> $repository
+             */
             public function __construct(
                 BaseRepositoryInterface $repository,
                 private readonly RestDtoInterface $restDto,
@@ -312,7 +319,10 @@ final class RestResourceBaseMethodsTest extends TestCase
             public ?RestDtoInterface $inputDto = null;
             public string $afterId = '';
 
-            /** @param array<int, string> $order */
+            /**
+             * @param array<int, string> $order
+             * @param BaseRepositoryInterface<EntityInterface> $repository
+             */
             public function __construct(
                 BaseRepositoryInterface $repository,
                 private readonly RestDtoInterface $dto,
@@ -424,6 +434,9 @@ final class RestResourceBaseMethodsTest extends TestCase
             ->willReturn([$firstEntity]);
 
         $resource = new class($repository, $secondEntity) extends EntityRestResource {
+            /**
+             * @param BaseRepositoryInterface<EntityInterface> $repository
+             */
             public function __construct(
                 BaseRepositoryInterface $repository,
                 private readonly EntityInterface $secondEntity,

@@ -13,7 +13,7 @@ trait WriteExistingMethod
 {
     /**
      * @param array<int, string> $allowedHttpMethods
-     * @param callable(RestResourceInterface): EntityInterface $write
+     * @param callable(RestResourceInterface<EntityInterface>): EntityInterface $write
      *
      * @throws Throwable
      */

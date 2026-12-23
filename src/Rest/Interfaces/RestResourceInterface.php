@@ -46,6 +46,8 @@ interface RestResourceInterface
 
     /**
      * Setter for used validator.
+     *
+     * @return self<TEntity>
      */
     public function setValidator(ValidatorInterface $validator): self;
 
@@ -58,6 +60,8 @@ interface RestResourceInterface
 
     /**
      * Setter for used DTO class.
+     *
+     * @return self<TEntity>
      */
     public function setDtoClass(string $dtoClass): self;
 

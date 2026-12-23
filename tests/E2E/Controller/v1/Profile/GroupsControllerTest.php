@@ -90,6 +90,7 @@ final class GroupsControllerTest extends WebTestCase
 
     /**
      * @throws Throwable
+     * @param StringableArrayObject<string> $e
      */
     #[DataProvider('dataProviderTestThatGroupsActionReturnExpected')]
     #[TestDox('Test that `GET /v1/profile/groups` request returns expected groups `$e` with `$u` + `$p`')]
@@ -171,7 +172,7 @@ final class GroupsControllerTest extends WebTestCase
     }
 
     /**
-     * @return Generator<array-key, array{0: string, 1: string, 2: StringableArrayObject}>
+     * @return Generator<array-key, array{0: string, 1: string, 2: StringableArrayObject<string>}>
      */
     public static function dataProviderTestThatGroupsActionReturnExpected(): Generator
     {

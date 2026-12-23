@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Tests\Integration\TestCase;
 
 use App\AutoMapper\RestRequestMapper;
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -67,7 +68,7 @@ abstract class RestRequestMapperTestCase extends KernelTestCase
     abstract protected function getRequestMapper(): RestRequestMapper;
 
     /**
-     * @phpstan-return  MockObject&RestResourceInterface
+     * @return MockObject&RestResourceInterface<EntityInterface>
      */
     abstract protected function getResourceMock(): MockObject;
 

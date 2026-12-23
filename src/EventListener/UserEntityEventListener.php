@@ -10,6 +10,7 @@ namespace App\EventListener;
 use App\Entity\User;
 use App\Security\SecurityUser;
 use Doctrine\Persistence\Event\LifecycleEventArgs;
+use Doctrine\Persistence\ObjectManager;
 use LengthException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use function strlen;
@@ -21,16 +22,25 @@ class UserEntityEventListener
     ) {
     }
 
+    /**
+     * @param LifecycleEventArgs<ObjectManager> $event
+     */
     public function prePersist(LifecycleEventArgs $event): void
     {
         $this->process($event);
     }
 
+    /**
+     * @param LifecycleEventArgs<ObjectManager> $event
+     */
     public function preUpdate(LifecycleEventArgs $event): void
     {
         $this->process($event);
     }
 
+    /**
+     * @param LifecycleEventArgs<ObjectManager> $event
+     */
     private function process(LifecycleEventArgs $event): void
     {
         // Get user entity object

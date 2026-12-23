@@ -154,8 +154,8 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expectedArguments
-     * @param StringableArrayObject<mixed> $arguments
+     * @param StringableArrayObject<covariant mixed> $expectedArguments
+     * @param StringableArrayObject<covariant mixed> $arguments
      * @psalm-suppress MixedArgument
      *
      * @throws Throwable
@@ -242,8 +242,8 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expectedArguments
-     * @param StringableArrayObject<mixed> $arguments
+     * @param StringableArrayObject<covariant mixed> $expectedArguments
+     * @param StringableArrayObject<covariant mixed> $arguments
      * @psalm-suppress MixedArgument
      *
      * @throws Throwable
@@ -326,8 +326,8 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expectedArguments
-     * @param StringableArrayObject<mixed> $arguments
+     * @param StringableArrayObject<covariant mixed> $expectedArguments
+     * @param StringableArrayObject<covariant mixed> $arguments
      * @psalm-suppress MixedArgument
      *
      * @throws Throwable
@@ -552,8 +552,8 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $expectedArguments
-     * @param StringableArrayObject<mixed> $arguments
+     * @param StringableArrayObject<covariant mixed> $expectedArguments
+     * @param StringableArrayObject<covariant mixed> $arguments
      * @psalm-suppress MixedArgument
      *
      * @throws Throwable
@@ -608,8 +608,10 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<covariant mixed>,
+     *     1: StringableArrayObject<covariant mixed>
+     * }>
      */
     public static function dataProviderTestThatCountCallsExpectedRepositoryMethodWithCorrectParameters(): Generator
     {
@@ -630,8 +632,10 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<covariant mixed>,
+     *     1: StringableArrayObject<covariant mixed>
+     * }>
      */
     public static function dataProviderTestThatFindCallsExpectedRepositoryMethodWithCorrectParameters(): Generator
     {
@@ -667,7 +671,10 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @return Generator<int, array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<covariant mixed>,
+     *     1: StringableArrayObject<covariant mixed>
+     * }>
      */
     public static function dataProviderTestThatFindOneByCallsExpectedRepositoryMethodWithCorrectParameters(): Generator
     {
@@ -688,8 +695,10 @@ final class GenericResourceTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<covariant mixed>,
+     *     1: StringableArrayObject<covariant mixed>
+     * }>
      */
     public static function dataProviderTestThatGetIdsCallsExpectedRepositoryMethodWithCorrectParameters(): Generator
     {
