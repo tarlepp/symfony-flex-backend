@@ -184,9 +184,11 @@ final class RequestHandler
     {
         $searchTerms = self::determineSearchTerms($search);
 
-        return self::normalizeSearchTerms($searchTerms ?? [
+        $searchTerms ??= [
             'or' => explode(' ', $search),
-        ]);
+        ];
+
+        return self::normalizeSearchTerms($searchTerms);
     }
 
     /**
