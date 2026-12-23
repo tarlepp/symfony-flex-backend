@@ -161,7 +161,7 @@ class CreateDateDimensionEntitiesCommand extends Command
     /**
      * Getter method for year start validator closure.
      *
-     * @return Closure(mixed): mixed
+     * @return Closure(int): int
      */
     private function validatorYearStart(): Closure
     {
@@ -179,7 +179,7 @@ class CreateDateDimensionEntitiesCommand extends Command
     /**
      * Getter method for year end validator closure.
      *
-     * @return Closure(mixed): mixed
+     * @return Closure(int): int
      */
     private function validatorYearEnd(int $yearStart): Closure
     {

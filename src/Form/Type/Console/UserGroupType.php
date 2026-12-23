@@ -17,6 +17,7 @@ use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Throwable;
 use function array_map;
@@ -31,7 +32,7 @@ class UserGroupType extends AbstractType
     /**
      * Base form fields
      *
-     * @var array<int, array<int, mixed>>
+     * @var list<array{string, class-string<FormTypeInterface>, array<string, bool|string>}>
      */
     private static array $formFields = [
         [
