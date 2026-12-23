@@ -126,7 +126,7 @@ interface RestResourceInterface
      * Generic findOne method to return single item from database. Return value
      * is single entity from specified repository.
      *
-     * @psalm-return (
+     * @return (
      *      $throwExceptionIfNotFound is true
      *      ? TEntity
      *      : TEntity|null
@@ -146,7 +146,7 @@ interface RestResourceInterface
      * @psalm-param array<string, CriteriaValue> $criteria
      * @param array<string, 'ASC'|'asc'|'DESC'|'desc'>|null $orderBy
      *
-     * @psalm-return (
+     * @return (
      *      $throwExceptionIfNotFound is true
      *      ? TEntity
      *      : TEntity|null
