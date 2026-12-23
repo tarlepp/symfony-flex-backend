@@ -71,6 +71,20 @@ final class ExpressionRenderer
         Comparison $comparison,
         int &$parameterCount,
     ): void {
+        if (
+            $comparison->value === []
+            && ($comparison->operator === 'in' || $comparison->operator === 'notIn')
+        ) {
+            // Retain the field reference so Doctrine still validates its mapping.
+            $isNull = $queryBuilder->expr()->isNull($comparison->field);
+            $isNotNull = $queryBuilder->expr()->isNotNull($comparison->field);
+            $expression->add($comparison->operator === 'in'
+                ? $queryBuilder->expr()->andX($isNull, $isNotNull)
+                : $queryBuilder->expr()->orX($isNull, $isNotNull));
+
+            return;
+        }
+
         $parameters = $this->determineComparisonAndParameters($queryBuilder, $comparison, $parameterCount);
 
         /** @var callable(string|array<array-key, Literal>...): (string|Stringable) $callable */

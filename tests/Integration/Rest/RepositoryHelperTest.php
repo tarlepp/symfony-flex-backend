@@ -732,7 +732,7 @@ DQL;
 
         yield [
             new StringableArrayObject(['u.id', 'in', []]),
-            'SELECT u FROM App\Entity\User u WHERE u.id IN()',
+            'SELECT u FROM App\Entity\User u WHERE u.id IS NULL AND u.id IS NOT NULL',
             new StringableArrayObject([]),
         ];
 

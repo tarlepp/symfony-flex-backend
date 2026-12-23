@@ -331,11 +331,13 @@ for what doctrine itself is providing)
   customization and converted to typed comparison/group nodes. Direct PHP
   callers may also supply stringable operands. List elements cannot be null or
   nested arrays; `in` /`notIn` require arrays, and `between` requires exactly
-  bounds `0` and `1`. Null checks still use a three-value tuple with a null
-  operand. Top-level null filters in HTTP requests are removed before criteria
-  validation. Malformed criteria raise `InvalidArgumentException`; generic REST
-  endpoints return HTTP 400 with the usual `message`, `code`, and `status` error
-  fields.
+  bounds `0` and `1`. An empty `in` list matches no rows. An empty `notIn` list
+  is true within its group; other filters and access restrictions still apply.
+  These rules also apply inside nested `and`/`or` groups. Null checks still use
+  a three-value tuple with a null operand. Top-level null filters in HTTP
+  requests are removed before criteria validation. Malformed criteria raise
+  `InvalidArgumentException`; generic REST endpoints return HTTP 400 with the
+  usual `message`, `code`, and `status` error fields.
 * Handling for `order` parameter, which you can use to order results easily -
   see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L104)
   for examples.

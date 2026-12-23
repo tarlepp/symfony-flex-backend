@@ -3,15 +3,19 @@ declare(strict_types = 1);
 
 namespace App\Tests\Functional\Repository;
 
+use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
 use App\Tests\DataFixtures\ORM\LoadUserData;
+use Doctrine\ORM\Query\QueryException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Generator;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
@@ -20,10 +24,61 @@ use Stringable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
 use function array_map;
+use function count;
 use function strval;
 
 final class QueryCustomizationTest extends KernelTestCase
 {
+    /**
+     * @param array<array-key, mixed> $criteria
+     * @param list<non-empty-string> $expectedUsernames
+     *
+     * @throws Throwable
+     */
+    #[DataProvider('dataProviderTestEmptyListCriteriaPreserveSetSemantics')]
+    #[TestDox('Empty list criteria preserve set semantics across list, count, and ID queries')]
+    public function testEmptyListCriteriaPreserveSetSemantics(array $criteria, array $expectedUsernames): void
+    {
+        $repository = self::getContainer()->get(UserRepository::class);
+        $users = $repository->findByAdvanced($criteria, [
+            'username' => 'ASC',
+        ]);
+        $expectedIds = [];
+
+        foreach ($expectedUsernames as $username) {
+            $expectedIds[] = LoadUserData::$uuids[$username];
+        }
+
+        self::assertSame($expectedUsernames, array_map(
+            static fn (User $user): string => $user->getUsername(),
+            $users,
+        ));
+        self::assertSame(count($expectedUsernames), $repository->countAdvanced($criteria));
+        self::assertEqualsCanonicalizing(
+            $expectedIds,
+            array_map(strval(...), $repository->findIds($criteria)),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['in'])]
+    #[TestWith(['notIn'])]
+    #[TestDox('Empty list criteria still reject unknown entity fields')]
+    public function testEmptyListCriteriaRejectUnknownFields(string $operator): void
+    {
+        $queryBuilder = self::getContainer()->get(UserRepository::class)->createQueryBuilder('entity');
+        self::getContainer()->get(RepositoryHelper::class)->processCriteria($queryBuilder, [
+            'and' => [['entity.missingField', $operator, []]],
+        ]);
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessageIsOrContains('has no field or association named missingField');
+
+        $queryBuilder->getQuery()->getSQL();
+    }
+
     /**
      * @throws Throwable
      */
@@ -252,5 +307,72 @@ final class QueryCustomizationTest extends KernelTestCase
 
         self::assertSame(6, $repository->countAdvanced());
         self::assertSame(0, $laterCalls);
+    }
+
+    /**
+     * @return Generator<string, array{array<array-key, mixed>, list<non-empty-string>}>
+     */
+    public static function dataProviderTestEmptyListCriteriaPreserveSetSemantics(): Generator
+    {
+        $allUsernames = ['john', 'john-admin', 'john-api', 'john-logged', 'john-root', 'john-user'];
+        $emptyIn = ['entity.username', 'in', []];
+        $emptyNotIn = ['entity.username', 'notIn', []];
+        $john = ['entity.username', 'eq', 'john'];
+
+        yield 'shorthand empty IN' => [[
+            'username' => [],
+        ], []];
+
+        yield 'empty NOT IN' => [[
+            'and' => [$emptyNotIn],
+        ], $allUsernames];
+
+        yield 'AND with empty IN' => [[
+            'and' => [$john, $emptyIn],
+        ], []];
+
+        yield 'AND with empty NOT IN' => [[
+            'and' => [$john, $emptyNotIn],
+        ], ['john']];
+
+        yield 'OR with empty IN' => [[
+            'or' => [$john, $emptyIn],
+        ], ['john']];
+
+        yield 'OR with empty NOT IN' => [[
+            'or' => [$john, $emptyNotIn],
+        ], $allUsernames];
+
+        yield 'true OR preserves outer restriction' => [[
+            'username' => 'john',
+            'or' => [['entity.username', 'eq', 'missing-user'], $emptyNotIn],
+        ], ['john']];
+
+        yield 'nested groups' => [[
+            'and' => [
+                [
+                    'or' => [$emptyIn, $john],
+                ],
+                [
+                    'or' => [$emptyNotIn, ['entity.username', 'eq', 'missing-user']],
+                ],
+            ],
+        ], ['john']];
+
+        yield 'nullable IN excludes NULL rows' => [[
+            'username' => 'john',
+            'and' => [
+                ['entity.createdBy', 'isNull', null],
+                ['entity.createdBy', 'in', []],
+            ],
+        ], []];
+
+        yield 'nullable NOT IN includes NULL rows' => [[
+            'username' => 'john',
+            'and' => [
+                ['entity.createdBy', 'isNull', null],
+                ['entity.createdBy', 'notIn', []],
+            ],
+        ], ['john']];
     }
 }
