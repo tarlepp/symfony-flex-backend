@@ -27,6 +27,9 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/ci/ci-gate-common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/ci-gate-common.sh"
+
 if (( $# < 3 || $# % 2 == 0 )); then
     echo "Usage: $0 FOOTER CHECK RESULT [CHECK RESULT ...]" >&2
     exit 2
@@ -38,9 +41,11 @@ shift
 : "${EVENT_NAME:?EVENT_NAME is required}"
 : "${PRIOR_STATUS:?PRIOR_STATUS is required}"
 
-overview="✅ Reported checks successful before overview"
+overview="✅ Reported checks match expectations"
 attention=false
 incomplete=false
+attention_rows=()
+other_rows=()
 
 if [ "$PRIOR_STATUS" != success ]; then
     attention=true
@@ -51,43 +56,53 @@ overview_args=("$@")
 for ((index = 0; index < ${#overview_args[@]}; index += 2)); do
     label=${overview_args[index]}
     result=${overview_args[index + 1]}
+    row_attention=false
 
     case "$label" in
         Analyzer)
             case "$result" in
                 Psalm|PHPStan|"PHP Insights") ;;
-                *) attention=true ;;
+                *) row_attention=true ;;
             esac
             ;;
         "Update finding")
-            [ "$result" = current ] || attention=true
+            [ "$result" = current ] || row_attention=true
             ;;
         "Coveralls token"|"Sonar token")
             case "$result" in
                 available|"not available") ;;
-                *) attention=true ;;
+                *) row_attention=true ;;
             esac
             ;;
         "PR SARIF eligibility (same-repository PRs only)")
             case "$result" in
                 eligible|"not eligible") ;;
-                *) attention=true ;;
+                *) row_attention=true ;;
             esac
             ;;
         *)
             case "$result" in
                 success|"skipped (expected)") ;;
                 skipped) incomplete=true ;;
-                *) attention=true ;;
+                *) row_attention=true ;;
             esac
             ;;
     esac
+
+    row=$(printf '| %s | %s |' "$label" "$(ci_result_label "$result")")
+
+    if [ "$row_attention" = true ]; then
+        attention=true
+        attention_rows+=("$row")
+    else
+        other_rows+=("$row")
+    fi
 done
 
 if [ "$attention" = true ]; then
-    overview="⚠️ Reported results need attention before overview"
+    overview="⚠️ Results need attention"
 elif [ "$incomplete" = true ]; then
-    overview="➖ Skipped results before overview"
+    overview="➖ Some checks did not run"
 fi
 
 if [ "${OVERVIEW_COLLAPSED:-false}" = true ]; then
@@ -115,19 +130,18 @@ else
 fi
 
 echo
-printf 'Event: %s' "$EVENT_NAME"
+printf 'Event: %s' "$(ci_event_label "$EVENT_NAME")"
 
 if [ -n "${TARGET:-}" ]; then
     printf ' · Image: %s' "$TARGET"
 fi
 
-printf ' · Job status before overview: **%s**\n\n' "$PRIOR_STATUS"
+printf ' · Status at summary time: **%s**\n\n' "$(ci_result_label "$PRIOR_STATUS")"
 echo '| Check | Result |'
 echo '| --- | --- |'
 
-while (( $# )); do
-    printf '| %s | %s |\n' "$1" "$2"
-    shift 2
+for row in "${attention_rows[@]}" "${other_rows[@]}"; do
+    printf '%s\n' "$row"
 done
 
 echo

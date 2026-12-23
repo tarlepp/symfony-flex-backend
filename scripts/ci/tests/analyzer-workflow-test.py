@@ -993,14 +993,14 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         scenarios = [
             ("ci-summary", "pull_request",
              {"SECURITY_CHANGED": "false", "SECURITY_CHECK": "skipped"},
-             "| Dependency security | skipped | Changed files do not affect dependency audit inputs. |"),
+             "| Dependency security | Skipped | Changed files do not affect dependency audit inputs. |"),
             ("ci-summary", "schedule", {"LIGHTWEIGHT_ANALYZERS": "skipped"},
-             "| Configuration lint | skipped | Scheduled CI runs only dependency security and image-update checks. |"),
+             "| Configuration lint | Skipped | Scheduled CI runs only dependency security and image-update checks. |"),
             ("ci-result", "pull_request",
              {"TESTS_CHANGED": "false", "TEST": "skipped", "REPORT": "skipped"},
-             "| External reporting | skipped | Tests were not selected, so no coverage artifacts were produced. |"),
+             "| External reporting | Skipped | Tests were not selected, so no coverage artifacts were produced. |"),
             ("ci-result", "workflow_dispatch", {},
-             "| External reporting | skipped | Uploads run only on PRs and master pushes with selected, successful tests and prerequisites. |"),
+             "| External reporting | Skipped | Uploads run only on PRs and master pushes with selected, successful tests and prerequisites. |"),
         ]
 
         for gate, event, overrides, explanation in scenarios:
@@ -1018,9 +1018,9 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
                     if gate == "ci-result":
                         self.assertIn("## Core CI result", summary.read_text())
-                        self.assertIn("✅ Required gate inputs match expected results.", summary.read_text())
-                        self.assertIn("| Change detection | success |", summary.read_text())
-                        self.assertIn("| Project statistics | independent |", summary.read_text())
+                        self.assertIn("Required check results match the expected outcomes", summary.read_text())
+                        self.assertIn("| Change detection | Passed |", summary.read_text())
+                        self.assertIn("| Project statistics | Informational |", summary.read_text())
                         self.assertIn("this gate does not wait for collection", summary.read_text())
                     else:
                         self.assertTrue(summary.read_text().startswith(
@@ -1030,22 +1030,22 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
     def test_gate_summaries_do_not_repeat_analyzers(self):
         scenarios = (
-            ("pull_request", {}, "success", "Job completed with result: success.", True),
+            ("pull_request", {}, "Passed", "Completed successfully.", True),
             ("pull_request", {
                 "PHP_CHANGED": "false", "STATIC_ANALYZERS": "skipped",
                 "LIGHTWEIGHT_ANALYZERS": "skipped",
-            }, "skipped", "Changed files do not affect PHP validation inputs.", True),
+            }, "Skipped", "Changed files do not affect PHP validation inputs.", True),
             ("pull_request", {
                 "STATIC_ANALYZERS": "failure", "LIGHTWEIGHT_ANALYZERS": "failure",
-            }, "failure", "Job failure; inspect its logs and annotations.", False),
+            }, "Failed", "Open the named job logs and annotations for details.", False),
             ("pull_request", {
                 "STATIC_ANALYZERS": "skipped", "LIGHTWEIGHT_ANALYZERS": "skipped",
-            }, "skipped", "Unexpected skip: validation was selected. The merge gate rejects this result.", False),
+            }, "Skipped", "Unexpected skip: validation was selected. The merge gate rejects this result.", False),
             ("pull_request", {
                 "CHANGES": "failure", "STATIC_ANALYZERS": "skipped",
                 "LIGHTWEIGHT_ANALYZERS": "skipped",
-            }, "skipped", "Change detection did not succeed; validation selection is unavailable.", False),
-            ("schedule", {"LIGHTWEIGHT_ANALYZERS": "skipped"}, "skipped",
+            }, "Skipped", "Change detection did not succeed; validation selection is unavailable.", False),
+            ("schedule", {"LIGHTWEIGHT_ANALYZERS": "skipped"}, "Skipped",
              "Not part of scheduled dependency-security and image-update validation.", True),
         )
 
@@ -1077,7 +1077,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
     def test_final_summary_prioritizes_actionable_results_without_duplicate_rows(self):
         cases = (
-            ("pull_request", {"TEST": "failure"}, "PHPUnit", "Job failure; inspect its logs"),
+            ("pull_request", {"TEST": "failure"}, "PHPUnit", "Open the named job logs"),
             ("pull_request", {"TEST": "skipped"}, "PHPUnit", "Unexpected skip"),
             ("pull_request", {"TEST": ""}, "PHPUnit", "Result is unavailable or unrecognized"),
             ("pull_request", {"TESTS_CHANGED": "", "TEST": "skipped"}, "PHPUnit",
@@ -1102,8 +1102,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
                     self.assertEqual(rows[0], first)
                     self.assertEqual(len(rows), len(set(rows)))
-                    self.assertIn("**Needs attention:", summary.read_text())
-                    self.assertIn("⚠️ **Needs attention:", summary.read_text())
+                    self.assertIn("Results needing attention:", summary.read_text())
                     self.assertIn(explanation, summary.read_text())
 
     def test_final_summary_keeps_expected_skips_out_of_attention(self):
@@ -1119,7 +1118,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             rows = re.findall(r"^\| ([^|\n]+) \|.*$", summary.read_text(), re.MULTILINE)[2:]
 
             self.assertEqual(rows[0], "Change detection")
-            self.assertNotIn("**Needs attention:", summary.read_text())
+            self.assertNotIn("Results needing attention:", summary.read_text())
             self.assertIn("Changed files do not affect PHP validation inputs.", summary.read_text())
 
     def test_final_summary_does_not_call_missing_test_selection_an_unexpected_report_skip(self):
@@ -1137,7 +1136,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
     def test_summaries_explain_failures_without_relaxing_gates(self):
         scenarios = [
             ("ci-summary", {"SECURITY_CHECK": "skipped"}, "Unexpected skip: validation was selected."),
-            ("ci-summary", {"CHANGES": "failure"}, "Change detection | failure"),
+            ("ci-summary", {"CHANGES": "failure"}, "Change detection | Failed"),
             ("ci-result", {"CHANGES": "failure", "TEST": "skipped"},
              "Change detection did not succeed; validation selection is unavailable."),
             ("ci-result", {"CI_SUMMARY": "failure", "REPORT": "skipped"},
@@ -1287,7 +1286,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
         gate_script = (WORKFLOW.parents[2] / "scripts/ci/ci-result-gate.sh").read_text()
 
         self.assertNotIn("STATISTICS", gate_script)
-        self.assertIn("| Project statistics | independent |", gate_script)
+        self.assertIn('gate_row "Project statistics" independent', gate_script)
         self.assertIn("this gate does not wait for collection", gate_script)
         self.assertIn("    timeout-minutes: 15\n", section)
 
@@ -1299,7 +1298,7 @@ class AnalyzerWorkflowTest(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn(
-                "| Project statistics | skipped | Not collected on scheduled runs. |",
+                "| Project statistics | Skipped | Not collected on scheduled runs. |",
                 summary.read_text(),
             )
 

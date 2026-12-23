@@ -1364,6 +1364,7 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
     def test_recipe_overview_reports_conflicts_publication_and_missing_results(self):
         Path("scripts/ci").mkdir(parents=True)
         (Path("scripts/ci") / "ci-workflow-overview.sh").symlink_to(ROOT / "scripts/ci/ci-workflow-overview.sh")
+        (Path("scripts/ci") / "ci-gate-common.sh").symlink_to(ROOT / "scripts/ci/ci-gate-common.sh")
         report = Path("build/recipe-updates")
         report.mkdir(parents=True)
         summary = Path("summary").resolve()
@@ -1394,7 +1395,9 @@ print(os.environ.get("STATE", "outdated" if args[1] == "vendor/outdated" else "c
                 self.assertEqual(result.returncode, 0, result.stderr)
                 body = summary.read_text()
                 self.assertIn(expected, body)
-                self.assertIn(f"| Obsolete recipe issue closure | {closure_state} |", body)
+                closure_label = {"success": "Passed", "failure": "Failed", "skipped": "Skipped"}[closure_state]
+
+                self.assertIn(f"| Obsolete recipe issue closure | {closure_label} |", body)
                 if data == conflict:
                     self.assertIn("<code>config/a&lt;&amp;.yaml</code>", body)
                 if url:

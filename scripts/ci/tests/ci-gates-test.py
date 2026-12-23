@@ -37,6 +37,12 @@ import yaml
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/main.yml"
 WORKFLOWS = WORKFLOW.parent
+RESULT_LABELS = {
+    "success": "Passed", "failure": "Failed", "cancelled": "Cancelled", "skipped": "Skipped",
+    "skipped (expected)": "Skipped (expected)", "available": "Available", "not available": "Not available",
+    "unavailable": "Not available", "eligible": "Eligible", "not eligible": "Not eligible",
+    "current": "Up to date", "updates available": "Updates available", "incomplete": "Incomplete",
+}
 
 
 class CiGatesTest(unittest.TestCase):
@@ -533,7 +539,7 @@ class CiGatesTest(unittest.TestCase):
                     self.assertTrue(output.startswith("<details>\n" if failed is None else "<details open>\n"))
                     self.assertIn(f"<summary>{rendered_title}", output)
                     self.assertTrue(output.endswith("\n</details>\n"))
-                    self.assertIn(f"Job status before overview: **{'success' if failed is None else 'failure'}**", output)
+                    self.assertIn(f"Status at summary time: **{'Passed' if failed is None else 'Failed'}**", output)
 
                     for variable, (_, label) in outcomes.items():
                         expected = values[variable]
@@ -541,7 +547,7 @@ class CiGatesTest(unittest.TestCase):
                         if job == "report" and variable in ("PREPARE", "SONAR") and expected == "skipped":
                             expected = "skipped (expected)"
 
-                        self.assertIn(f"| {label} | {expected} |", output)
+                        self.assertIn(f"| {label} | {RESULT_LABELS[expected]} |", output)
 
                     if job in ("docker-build", "docker-scan"):
                         self.assertIn(f"Image: {variant}", output)
@@ -550,11 +556,11 @@ class CiGatesTest(unittest.TestCase):
                         self.assertIn(f"| Analyzer | {variant} |", output)
 
                     if job == "report":
-                        self.assertIn("| Coveralls token | available |", output)
-                        self.assertIn("| Sonar token | not available |", output)
+                        self.assertIn("| Coveralls token | Available |", output)
+                        self.assertIn("| Sonar token | Not available |", output)
 
                     if job == "docker-scan":
-                        self.assertIn("| PR SARIF eligibility (same-repository PRs only) | eligible |", output)
+                        self.assertIn("| PR SARIF eligibility (same-repository PRs only) | Eligible |", output)
                         self.assertIn("Failure can indicate findings or an error", output)
                         self.assertIn("SARIF generation does not imply upload success", output)
 
@@ -565,20 +571,20 @@ class CiGatesTest(unittest.TestCase):
                         [
                             ({"COVERALLS_TOKEN": "not available", "SONAR_TOKEN_STATUS": "available",
                               "COVERALLS": "skipped", "SONAR": "success"},
-                             ("| Coveralls token | not available |", "| Sonar token | available |",
-                              "| Coveralls upload | skipped (expected) |", "| SonarQube scan | success |")),
+                             ("| Coveralls token | Not available |", "| Sonar token | Available |",
+                              "| Coveralls upload | Skipped (expected) |", "| SonarQube scan | Passed |")),
                             ({"COVERALLS_TOKEN": "available", "SONAR_TOKEN_STATUS": "available",
                               "COVERALLS": "failure", "SONAR": "success"},
-                             ("| Coveralls upload | failure |", "| SonarQube scan | success |")),
+                             ("| Coveralls upload | Failed |", "| SonarQube scan | Passed |")),
                         ] if job == "report" else [
                             ({"SARIF_ELIGIBILITY": "not eligible", "SARIF": "skipped", "UPLOAD": "skipped",
                               "SCAN": "success"},
-                             ("| PR SARIF eligibility (same-repository PRs only) | not eligible |",
-                              "| PR SARIF generation | skipped (expected) |", "| Blocking Trivy scan | success |")),
+                             ("| PR SARIF eligibility (same-repository PRs only) | Not eligible |",
+                              "| PR SARIF generation | Skipped (expected) |", "| Blocking Trivy scan | Passed |")),
                             ({"SARIF_ELIGIBILITY": "eligible", "SARIF": "failure", "UPLOAD": "skipped",
                               "SCAN": "failure"},
-                             ("| PR SARIF eligibility (same-repository PRs only) | eligible |",
-                              "| PR SARIF generation | failure |", "| Blocking Trivy scan | failure |")),
+                             ("| PR SARIF eligibility (same-repository PRs only) | Eligible |",
+                              "| PR SARIF generation | Failed |", "| Blocking Trivy scan | Failed |")),
                         ]
                     )
 
@@ -677,7 +683,7 @@ class CiGatesTest(unittest.TestCase):
                             output = summary.read_text()
 
                             self.assertIn(f" · {icon} ", output)
-                            self.assertIn(f"| {label} | {expected} |", output)
+                            self.assertIn(f"| {label} | {RESULT_LABELS[expected]} |", output)
 
                             if job == "docker-image-check-updates":
                                 self.assertIn("Version updates are advisory", output)
@@ -696,9 +702,9 @@ class CiGatesTest(unittest.TestCase):
 
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertTrue(summary.read_text().startswith("<details open>\n"))
-                    self.assertIn("⚠️ Reported results need attention before overview", summary.read_text())
-                    self.assertIn("Job status before overview: **success**", summary.read_text())
-                    self.assertIn("| Dependency licenses | failure |", summary.read_text())
+                    self.assertIn("⚠️ Results need attention", summary.read_text())
+                    self.assertIn("Status at summary time: **Passed**", summary.read_text())
+                    self.assertIn("| Dependency licenses | Failed |", summary.read_text())
                     summary.unlink()
 
     def test_standalone_workflow_overviews_report_actual_step_outcomes(self):
@@ -828,10 +834,10 @@ class CiGatesTest(unittest.TestCase):
                         heading += f" · {target}"
 
                     self.assertIn(f"{heading}\n", output)
-                    self.assertIn(f"Job status before overview: **{status}**", output)
+                    self.assertIn(f"Status at summary time: **{RESULT_LABELS[status]}**", output)
 
                     for variable, (_, label) in outcomes.items():
-                        self.assertIn(f"| {label} | {values[variable]} |", output)
+                        self.assertIn(f"| {label} | {RESULT_LABELS[values[variable]]} |", output)
 
                     if filename == "vulnerability-scan.yml":
                         self.assertIn(f"Image: {target}", output)
@@ -864,16 +870,100 @@ class CiGatesTest(unittest.TestCase):
 
                 self.assertIn(missing, unavailable.stderr)
 
+    def test_overview_uses_readable_results_and_shows_failures_first(self):
+        helper = WORKFLOW.parents[2] / "scripts/ci/ci-workflow-overview.sh"
+        result = subprocess.run(
+            ["bash", str(helper), "Open the failed step log.", "Bootstrap", "success",
+             "Analysis", "failure", "Artifact", "skipped (expected)"],
+            env={**os.environ, "EVENT_NAME": "pull_request", "PRIOR_STATUS": "success",
+                 "OVERVIEW_COLLAPSED": "true", "OVERVIEW_TITLE": "Analysis", "TARGET": ""},
+            text=True, capture_output=True, check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Event: Pull request", result.stdout)
+        self.assertIn("Status at summary time: **Passed**", result.stdout)
+        self.assertIn("| Analysis | Failed |", result.stdout)
+        self.assertIn("| Artifact | Skipped (expected) |", result.stdout)
+        self.assertLess(result.stdout.index("| Analysis |"), result.stdout.index("| Bootstrap |"))
+        self.assertTrue(result.stdout.startswith("<details open>"))
+        self.assertNotIn("before overview", result.stdout)
+
+    def test_gate_logs_explain_skips_without_requiring_a_summary_file(self):
+        environment = {
+            "EVENT_NAME": "pull_request", "REF": "refs/heads/master", "GITHUB_STEP_SUMMARY": "",
+            "CHANGES": "success", "CI_SUMMARY": "success", "GITLEAKS": "success",
+            "DOCUMENTATION_CHANGED": "true", "LINT_DOCUMENTATION": "success",
+            **dict.fromkeys(("CONFIGURATION_CHANGED", "WORKFLOWS_CHANGED", "SECURITY_CHANGED",
+                             "IMAGES_CHANGED", "PHP_CHANGED", "TESTS_CHANGED", "DOCKER_CHANGED"), "false"),
+            **dict.fromkeys(("SECURITY_CHECK", "DOCKER_UPDATES", "DOCKER_PINS", "LINT_CONFIGURATION",
+                             "LINT_WORKFLOWS", "STATIC_ANALYZERS", "LIGHTWEIGHT_ANALYZERS", "TEST", "REPORT",
+                             "DOCKER_BUILD_DEVELOPMENT", "DOCKER_BUILD_PRODUCTION",
+                             "DOCKER_SCAN_DEVELOPMENT", "DOCKER_SCAN_PRODUCTION"), "skipped"),
+        }
+
+        for job in ("ci-summary", "ci-result"):
+            with self.subTest(job=job):
+                result = self.run_gate(job, environment)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Event: Pull request", result.stdout)
+                self.assertIn("Skipped      Static analyzer matrix", result.stdout)
+                self.assertIn("Changed files do not affect PHP validation inputs.", result.stdout)
+                self.assertNotIn("result: skipped", result.stdout)
+                self.assertNotIn("::error::", result.stderr)
+
+        failed = self.run_gate("ci-result", {**environment, "PHP_CHANGED": "true",
+                                           "STATIC_ANALYZERS": "failure"})
+
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("Failed       Static analyzer matrix", failed.stdout)
+        self.assertIn("Open the named job logs", failed.stdout)
+        self.assertIn("::error::Static analyzer matrix: expected result 'success', got 'failure'.", failed.stderr)
+        self.assertNotIn("[PASS]", failed.stdout)
+
+    def test_draft_guard_explains_the_block_in_logs_and_summary(self):
+        helper = WORKFLOW.parents[2] / "scripts/ci/ci-block-draft.sh"
+
+        for mode in ("ci", "dependency-review"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                summary = Path(directory) / "summary"
+                result = subprocess.run(
+                    ["bash", str(helper), mode],
+                    env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary)},
+                    text=True, capture_output=True, check=False,
+                )
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Next step:", result.stdout)
+                self.assertIn("Ready for review", result.stdout)
+                self.assertIn("::error::Draft pull requests require", result.stdout)
+                self.assertTrue(summary.is_file())
+                self.assertIn("intentionally failing", summary.read_text())
+                self.assertIn("parent pull requests", summary.read_text())
+
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                ["bash", str(helper), "ci"],
+                env={**os.environ, "GITHUB_STEP_SUMMARY": directory},
+                text=True, capture_output=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("::warning::Could not write the draft validation summary.", result.stdout)
+            self.assertIn("::error::Draft pull requests require", result.stdout)
+
     def test_overview_helper_renders_complete_status_and_target_formats(self):
         helper = WORKFLOW.parents[2] / "scripts/ci/ci-workflow-overview.sh"
         cases = (
-            ("false", "success", "", "success", "success", "✅ Reported checks successful before overview"),
-            ("false", "failure", "production", "success", "skipped", "⚠️ Reported results need attention before overview"),
-            ("true", "success", "development", "success", "skipped", "➖ Skipped results before overview"),
-            ("true", "success", "", "failure", "skipped", "⚠️ Reported results need attention before overview"),
-            ("true", "success", "", "unavailable", "success", "⚠️ Reported results need attention before overview"),
-            ("true", "success", "", "success", "success", "✅ Reported checks successful before overview"),
-            ("true", "failure", "", "failure", "skipped", "⚠️ Reported results need attention before overview"),
+            ("false", "success", "", "success", "success", "✅ Reported checks match expectations"),
+            ("false", "failure", "production", "success", "skipped", "⚠️ Results need attention"),
+            ("true", "success", "development", "success", "skipped", "➖ Some checks did not run"),
+            ("true", "success", "", "failure", "skipped", "⚠️ Results need attention"),
+            ("true", "success", "", "unavailable", "success", "⚠️ Results need attention"),
+            ("true", "success", "", "success", "success", "✅ Reported checks match expectations"),
+            ("true", "failure", "", "failure", "skipped", "⚠️ Results need attention"),
+            ("true", "cancelled", "", "cancelled", "skipped", "⚠️ Results need attention"),
         )
 
         for collapsed, status, target, scan, upload, overview in cases:
@@ -899,23 +989,24 @@ class CiGatesTest(unittest.TestCase):
 
                 self.assertEqual(
                     result.stdout,
-                    f"{heading}\nEvent: pull_request{target_text} · Job status before overview: **{status}**\n\n"
-                    f"| Check | Result |\n| --- | --- |\n| Scan | {scan} |\n| Upload | {upload} |\n\n"
+                    f"{heading}\nEvent: Pull request{target_text} · Status at summary time: **{RESULT_LABELS[status]}**\n\n"
+                    f"| Check | Result |\n| --- | --- |\n| Scan | {RESULT_LABELS[scan]} |\n"
+                    f"| Upload | {RESULT_LABELS[upload]} |\n\n"
                     f"See logs.\n{closing}",
                 )
 
         for label, finding, expected in (
-            ("Update finding", "current", "✅ Reported checks successful before overview"),
-            ("Update finding", "updates available", "⚠️ Reported results need attention before overview"),
-            ("Update finding", "success", "⚠️ Reported results need attention before overview"),
-            ("Update finding", "unavailable", "⚠️ Reported results need attention before overview"),
-            ("Analyzer", "PHPStan", "✅ Reported checks successful before overview"),
-            ("Analyzer", "", "⚠️ Reported results need attention before overview"),
-            ("Sonar token", "not available", "✅ Reported checks successful before overview"),
-            ("Sonar token", "eligible", "⚠️ Reported results need attention before overview"),
+            ("Update finding", "current", "✅ Reported checks match expectations"),
+            ("Update finding", "updates available", "⚠️ Results need attention"),
+            ("Update finding", "success", "⚠️ Results need attention"),
+            ("Update finding", "unavailable", "⚠️ Results need attention"),
+            ("Analyzer", "PHPStan", "✅ Reported checks match expectations"),
+            ("Analyzer", "", "⚠️ Results need attention"),
+            ("Sonar token", "not available", "✅ Reported checks match expectations"),
+            ("Sonar token", "eligible", "⚠️ Results need attention"),
             ("PR SARIF eligibility (same-repository PRs only)", "available",
-             "⚠️ Reported results need attention before overview"),
-            ("Optional check", "skipped (expected)", "✅ Reported checks successful before overview"),
+             "⚠️ Results need attention"),
+            ("Optional check", "skipped (expected)", "✅ Reported checks match expectations"),
         ):
             with self.subTest(label=label, finding=finding):
                 result = subprocess.run(
@@ -1188,8 +1279,8 @@ class CiGatesTest(unittest.TestCase):
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(f"| Action and workflow tool update check | {outcome} |", summary.read_text())
-                self.assertIn(f"| Update finding | {finding} |", summary.read_text())
+                self.assertIn(f"| Action and workflow tool update check | {RESULT_LABELS[outcome]} |", summary.read_text())
+                self.assertIn(f"| Update finding | {RESULT_LABELS[finding]} |", summary.read_text())
 
     def test_action_update_publication_guards(self):
         workflow = yaml.safe_load((WORKFLOWS / "action-updates.yml").read_text())
@@ -1637,10 +1728,10 @@ class CiGatesTest(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(f"::error::{target.capitalize()} Docker build:", result.stderr)
                     output = summary.read_text()
-                    self.assertIn(f"| {target.capitalize()} Trivy scan | skipped | "
+                    self.assertIn(f"| {target.capitalize()} Trivy scan | Skipped | "
                                   f"The {target} build did not succeed. |", output)
-                    self.assertIn(f"| {sibling.capitalize()} Docker build | success |", output)
-                    self.assertIn(f"| {sibling.capitalize()} Trivy scan | success |", output)
+                    self.assertIn(f"| {sibling.capitalize()} Docker build | Passed |", output)
+                    self.assertIn(f"| {sibling.capitalize()} Trivy scan | Passed |", output)
 
                 for scan_result in ("failure", "skipped"):
                     with self.subTest(target=target, scenario="missing or failed scan", result=scan_result):
