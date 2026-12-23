@@ -98,6 +98,9 @@ abstract class BaseRepository implements BaseRepositoryInterface
         return static::$searchColumns;
     }
 
+    /**
+     * @return self<TEntity>
+     */
     #[Override]
     public function save(EntityInterface $entity, ?bool $flush = null): self
     {
@@ -115,6 +118,9 @@ abstract class BaseRepository implements BaseRepositoryInterface
         return $this;
     }
 
+    /**
+     * @return self<TEntity>
+     */
     #[Override]
     public function remove(EntityInterface $entity, ?bool $flush = null): self
     {

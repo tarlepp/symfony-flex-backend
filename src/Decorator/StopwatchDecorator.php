@@ -63,6 +63,9 @@ readonly class StopwatchDecorator
 
     // Validation methods
 
+    /**
+     * @param ReflectionClass<object> $class
+     */
     private function shouldSkipDecoration(ReflectionClass $class): bool
     {
         return $class->getFileName() === false
@@ -71,6 +74,9 @@ readonly class StopwatchDecorator
             || $this->isExcludedClassName($class->getName());
     }
 
+    /**
+     * @param ReflectionClass<object> $class
+     */
     private function hasFinalPublicInstanceMethods(ReflectionClass $class): bool
     {
         // Final methods cannot be forwarded and would access uninitialized proxy state.
@@ -90,6 +96,8 @@ readonly class StopwatchDecorator
     // Interceptor creation methods
 
     /**
+     * @param ReflectionClass<object> $class
+     *
      * @return array{0: array<string, Closure>, 1: array<string, Closure>}
      */
     private function getPrefixAndSuffixInterceptors(ReflectionClass $class): array
@@ -200,6 +208,7 @@ readonly class StopwatchDecorator
     // Proxy creation methods
 
     /**
+     * @param ReflectionClass<object> $reflection
      * @param array<string, Closure> $prefixInterceptors
      * @param array<string, Closure> $suffixInterceptors
      */
@@ -243,6 +252,9 @@ readonly class StopwatchDecorator
 
     // Proxy class generation methods
 
+    /**
+     * @param ReflectionClass<object> $reflection
+     */
     private function generateProxyClass(
         string $proxyClassName,
         string $originalClassName,
@@ -473,6 +485,8 @@ CODE;
     // Method filtering
 
     /**
+     * @param ReflectionClass<object> $class
+     *
      * @return array<ReflectionMethod>
      */
     private function getProxyableMethods(ReflectionClass $class): array

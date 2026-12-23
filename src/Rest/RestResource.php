@@ -59,6 +59,9 @@ abstract class RestResource implements RestResourceInterface
         return $this->validator;
     }
 
+    /**
+     * @return self<TEntity>
+     */
     #[Required]
     #[Override]
     public function setValidator(
@@ -84,6 +87,9 @@ abstract class RestResource implements RestResourceInterface
         return $this->dtoClass;
     }
 
+    /**
+     * @return RestResourceInterface<TEntity>
+     */
     #[Override]
     public function setDtoClass(string $dtoClass): RestResourceInterface
     {

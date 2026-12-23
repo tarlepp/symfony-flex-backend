@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\Rest\Traits\Methods\src;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Controller;
 use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
@@ -19,6 +20,9 @@ final class FindOneMethodTestClass extends Controller
 {
     use FindOneMethod;
 
+    /**
+     * @param RestResourceInterface<EntityInterface> $resource
+     */
     public function __construct(
         RestResourceInterface $resource,
         ResponseHandlerInterface $responseHandler,

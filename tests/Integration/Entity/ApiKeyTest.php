@@ -34,9 +34,8 @@ final class ApiKeyTest extends EntityTestCase
     /**
      * @throws Throwable
      *
-     * @phpstan-param StringableArrayObject<string> $expectedRoles
-     * @psalm-param StringableArrayObject $expectedRoles
-     * @param StringableArrayObject<mixed> $criteria
+     * @param StringableArrayObject<covariant string> $expectedRoles
+     * @param StringableArrayObject<covariant string> $criteria
      */
     #[DataProvider('dataProviderTestThatApiKeyHasExpectedRoles')]
     #[TestDox('Test that `ApiKey` has expected roles `$expectedRoles` with criteria `$criteria`')]
@@ -60,8 +59,10 @@ final class ApiKeyTest extends EntityTestCase
     /**
      * @throws Throwable
      *
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>}>
+     * @return Generator<int, array{
+     *     0: StringableArrayObject<covariant string>,
+     *     1: StringableArrayObject<covariant string>
+     * }>
      */
     public static function dataProviderTestThatApiKeyHasExpectedRoles(): Generator
     {

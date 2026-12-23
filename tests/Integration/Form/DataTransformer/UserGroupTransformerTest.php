@@ -22,8 +22,8 @@ use Throwable;
 final class UserGroupTransformerTest extends KernelTestCase
 {
     /**
-     * @param StringableArrayObject<mixed> $expected
-     * @param StringableArrayObject<mixed>|null $input
+     * @param StringableArrayObject<covariant string> $expected
+     * @param StringableArrayObject<covariant UserGroup|StringableArrayObject<string>>|null $input
      */
     #[DataProvider('dataProviderTestThatTransformReturnsExpected')]
     #[TestDox('Test that `transform` method returns `$expected` when using `$input` as input')]
@@ -35,7 +35,6 @@ final class UserGroupTransformerTest extends KernelTestCase
 
         $transformer = new UserGroupTransformer($resourceStub);
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         $transformResult = $transformer->transform($input?->getArrayCopy());
 
         self::assertSame(
@@ -119,8 +118,13 @@ final class UserGroupTransformerTest extends KernelTestCase
     }
 
     /**
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: ?StringableArrayObject}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: ?StringableArrayObject<mixed>}>
+     * @return Generator<
+     *     int,
+     *     array{
+     *         0: StringableArrayObject<covariant string>,
+     *         1: ?StringableArrayObject<covariant UserGroup|StringableArrayObject<string>>
+     *     }
+     * >
      */
     public static function dataProviderTestThatTransformReturnsExpected(): Generator
     {

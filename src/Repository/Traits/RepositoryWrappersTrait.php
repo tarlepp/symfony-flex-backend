@@ -39,6 +39,9 @@ trait RepositoryWrappersTrait
             ->getAssociationMappings();
     }
 
+    /**
+     * @return ClassMetadata<object>
+     */
     public function getClassMetaData(): ClassMetadata
     {
         return $this->getEntityManager()

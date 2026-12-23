@@ -56,6 +56,8 @@ interface BaseRepositoryInterface
 
     /**
      * Returns the ORM metadata descriptor for a class.
+     *
+     * @return ClassMetadata<object>
      */
     public function getClassMetaData(): ClassMetadata;
 
@@ -182,6 +184,8 @@ interface BaseRepositoryInterface
     /**
      * Helper method to persist specified entity to database.
      *
+     * @return self<TEntity>
+     *
      * @throws ORMException
      * @throws OptimisticLockException
      */
@@ -189,6 +193,8 @@ interface BaseRepositoryInterface
 
     /**
      * Helper method to remove specified entity from database.
+     *
+     * @return self<TEntity>
      *
      * @throws ORMException
      * @throws OptimisticLockException
@@ -210,6 +216,8 @@ interface BaseRepositoryInterface
      *
      * @param array<int, scalar> $parameters
      *
+     * @return self<TEntity>
+     *
      * @throws InvalidArgumentException
      */
     public function addLeftJoin(array $parameters): self;
@@ -222,6 +230,8 @@ interface BaseRepositoryInterface
      * @see QueryBuilder::innerJoin() for parameters
      *
      * @param array<int, scalar> $parameters
+     *
+     * @return self<TEntity>
      *
      * @throws InvalidArgumentException
      */
@@ -238,6 +248,8 @@ interface BaseRepositoryInterface
      * Note that every callback will get 'QueryBuilder' as in first parameter.
      *
      * @param array<int, mixed>|null $args
+     *
+     * @return self<TEntity>
      */
     public function addCallback(callable $callable, ?array $args = null): self;
 }

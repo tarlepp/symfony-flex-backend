@@ -147,6 +147,11 @@ class UserType extends AbstractType
         ]);
     }
 
+    /**
+     * @template T
+     *
+     * @param FormBuilderInterface<T> $builder
+     */
     private function addLocalizationFieldsToForm(FormBuilderInterface $builder): void
     {
         $builder

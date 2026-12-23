@@ -29,8 +29,8 @@ final class SearchTermTest extends KernelTestCase
     }
 
     /**
-     * @param StringableArrayObject<mixed> $inputArguments
-     * @param StringableArrayObject<mixed>|null $expected
+     * @param StringableArrayObject<covariant string|int|list<string>|null> $inputArguments
+     * @param StringableArrayObject<covariant array<string, mixed>>|null $expected
      */
     #[DataProvider('dataProviderTestThatReturnedCriteriaIsExpected')]
     #[TestDox('Test that `getCriteria` method returns `$expected` with given `$inputArguments` arguments')]
@@ -38,8 +38,9 @@ final class SearchTermTest extends KernelTestCase
         StringableArrayObject $inputArguments,
         StringableArrayObject|null $expected,
     ): void {
-        /** @psalm-suppress MixedArgument */
-        $result = call_user_func_array(SearchTerm::getCriteria(...), $inputArguments->getArrayCopy());
+        /** @var array{0: string|list<string>|null, 1: string|list<string>|null, 2?: string|null, 3?: int|null} $args */
+        $args = $inputArguments->getArrayCopy();
+        $result = call_user_func_array(SearchTerm::getCriteria(...), $args);
 
         self::assertSame(
             $expected?->getArrayCopy(),
@@ -85,8 +86,13 @@ final class SearchTermTest extends KernelTestCase
     /**
      * Data provider for testThatReturnedCriteriaIsExpected
      *
-     * @psalm-return Generator<int, array{0: StringableArrayObject, 1: StringableArrayObject|null}>
-     * @phpstan-return Generator<array{0: StringableArrayObject<mixed>, 1: StringableArrayObject<mixed>|null}>
+     * @return Generator<
+     *     int,
+     *     array{
+     *         0: StringableArrayObject<covariant string|int|list<string>|null>,
+     *         1: StringableArrayObject<covariant array<string, mixed>>|null
+     *     }
+     * >
      */
     public static function dataProviderTestThatReturnedCriteriaIsExpected(): Generator
     {

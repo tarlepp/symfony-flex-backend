@@ -78,6 +78,9 @@ final class ControllerCollectionTest extends KernelTestCase
         self::assertSame($expected, $collection->has($controller));
     }
 
+    /**
+     * @return ControllerCollection<ControllerInterface>
+     */
     private function getCollection(): ControllerCollection
     {
         self::bootKernel();

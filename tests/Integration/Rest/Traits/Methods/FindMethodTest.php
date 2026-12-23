@@ -87,6 +87,9 @@ final class FindMethodTest extends KernelTestCase
 
     /**
      * @throws Throwable
+     * @param StringableArrayObject<mixed> $criteria
+     * @param StringableArrayObject<mixed> $orderBy
+     * @param StringableArrayObject<mixed> $search
      */
     #[DataProvider('dataProviderTestThatTraitCallsServiceMethods')]
     #[TestDox('Test that `findMethod` method calls expected service methods when using `$queryString` as query string')]
@@ -178,11 +181,11 @@ final class FindMethodTest extends KernelTestCase
     /**
      * @return Generator<int, array{
      *      0: string,
-     *      1: StringableArrayObject,
-     *      2: StringableArrayObject,
+     *      1: StringableArrayObject<mixed>,
+     *      2: StringableArrayObject<mixed>,
      *      3: int|null,
      *      4: int|null,
-     *      5: StringableArrayObject,
+     *      5: StringableArrayObject<mixed>,
      *  }, null, void>
      */
     public static function dataProviderTestThatTraitCallsServiceMethods(): Generator

@@ -37,8 +37,7 @@ final class JSONTest extends KernelTestCase
     }
 
     /**
-     * @phpstan-param  StringableArrayObject<bool|string> $parameters
-     * @psalm-param  StringableArrayObject $parameters
+     * @param StringableArrayObject<bool|string> $parameters
      *
      * @throws JsonException
      */
@@ -173,10 +172,11 @@ final class JSONTest extends KernelTestCase
     /**
      * Data provider for 'testThatDecodeWorksLikeExpected'.
      *
-     * @return Generator<int, array{0: StringableArrayObject, 1: mixed}>
+     * @return Generator<int, array{0: StringableArrayObject<bool|string>, 1: mixed}>
      */
     public static function dataProviderTestThatDecodeWorksLikeExpected(): Generator
     {
+        /** @param array{0: mixed, 1: string} $data */
         $iterator = static fn (array $data): array => [
             new StringableArrayObject([$data[1], is_array($data[0])]),
             $data[0],

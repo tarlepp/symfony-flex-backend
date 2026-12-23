@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Rest\Interfaces;
 
+use App\Entity\Interfaces\EntityInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,8 @@ interface ResponseHandlerInterface
     /**
      * Helper method to get serialization context for request.
      *
+     * @param RestResourceInterface<EntityInterface>|null $restResource
+     *
      * @return array<string, mixed>
      */
     public function getSerializeContext(Request $request, ?RestResourceInterface $restResource = null): array;
@@ -42,6 +45,7 @@ interface ResponseHandlerInterface
      *
      * @codeCoverageIgnore This is needed because variables are multiline
      *
+     * @param RestResourceInterface<EntityInterface>|null $restResource
      * @param array<string, mixed>|null $context
      *
      * @throws HttpException
@@ -57,6 +61,10 @@ interface ResponseHandlerInterface
 
     /**
      * Method to handle form errors.
+     *
+     * @template T
+     *
+     * @param FormInterface<T> $form
      *
      * @throws HttpException
      */

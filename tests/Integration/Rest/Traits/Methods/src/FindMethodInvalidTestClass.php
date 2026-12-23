@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\Rest\Traits\Methods\src;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use App\Rest\Traits\Actions\RestActionBase;
@@ -23,6 +24,9 @@ final class FindMethodInvalidTestClass
     use RestActionBase;
     use RestMethodHelper;
 
+    /**
+     * @return RestResourceInterface<EntityInterface>
+     */
     public function getResource(): RestResourceInterface
     {
         throw new BadMethodCallException('This method should not be called.');

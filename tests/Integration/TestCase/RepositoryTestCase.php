@@ -83,12 +83,13 @@ abstract class RepositoryTestCase extends KernelTestCase
 
     /**
      * @throws Throwable
+     * @return BaseRepositoryInterface<EntityInterface>
      */
     protected function getRepository(): BaseRepositoryInterface
     {
         self::bootKernel();
 
-        /** @var RestResourceInterface $resource */
+        /** @var RestResourceInterface<EntityInterface> $resource */
         $resource = self::getContainer()->get($this->resourceName);
 
         return $resource->getRepository();

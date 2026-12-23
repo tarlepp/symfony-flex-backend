@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Rest;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\ControllerInterface;
 use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
@@ -41,11 +42,17 @@ abstract class Controller implements ControllerInterface
 
     protected ?ResponseHandlerInterface $responseHandler = null;
 
+    /**
+     * @param RestResourceInterface<EntityInterface> $resource
+     */
     public function __construct(
         protected readonly RestResourceInterface $resource,
     ) {
     }
 
+    /**
+     * @return RestResourceInterface<EntityInterface>
+     */
     #[Override]
     public function getResource(): RestResourceInterface
     {
