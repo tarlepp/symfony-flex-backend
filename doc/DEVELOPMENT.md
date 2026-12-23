@@ -184,11 +184,9 @@ Commit each patch in `patches/` together with its generated checksum in
 during `composer install --no-dev`. Git must be available; both PHP image
 targets already include it. Do not disable plugins during normal installation.
 
-The console-form patch replaces the deprecated HttpKernel extension base class
-with Symfony's DependencyInjection extension base class. It preserves the
-bundle's form services, console helpers, and compiler passes. Remove the patch
-and its declaration once an upstream release includes the equivalent fix, then
-regenerate the patch lock and verify a cold-cache test run.
+No compatibility patches are currently declared. Remove a patch and its
+declaration once an upstream release includes the equivalent fix, then
+regenerate the patch lock and verify a cold-cache installation.
 
 For normal installation, from the repository root on the Docker host with the
 development services running:
@@ -197,10 +195,9 @@ development services running:
 make install
 ```
 
-The same target works from `/app` inside the PHP development container.
-Already-installed packages are not automatically repatched. For an existing
-checkout, or after intentionally editing this patch, enter the container from
-the Docker host:
+The same target works from `/app` inside the PHP development container. After
+intentionally changing patch definitions, enter the container from the Docker
+host:
 
 ```bash
 make bash
@@ -210,19 +207,12 @@ Then, from `/app` inside the container:
 
 ```bash
 composer patches-relock
-composer reinstall matthiasnoback/symfony-console-form --no-scripts
 composer patches-doctor
-bin/console cache:clear --env=dev --no-warmup
-phpunit --no-coverage tests/Integration/Decorator/StopwatchDecoratorTest.php
 ```
 
 Regenerate the patch lock only when its definitions intentionally change.
-Reinstalling the named package reapplies the locked patch without forwarding a
-broad update to the tool projects. Scripts are skipped during that reinstall;
-the explicit cache clear and integration test verify the affected kernel boot.
-Use this targeted reinstall rather than `composer patches-repatch`: the latter
-runs a nested installation and can execute the repository's broad install hooks.
-Do not edit files under `vendor/` manually or suppress deprecations.
+Already-installed packages are not automatically repatched. Do not edit files
+under `vendor/` manually or suppress deprecations.
 
 ### Native PHP function calls [ᐞ](#table-of-contents)
 
