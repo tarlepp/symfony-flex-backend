@@ -1773,12 +1773,13 @@ Check a single image with
 `make docker-image-check-updates` to check external `FROM` and `COPY --from`
 images in the root and `docker/*/Dockerfile*` Dockerfiles.
 
-The checker uses public Docker Hub tags via `curl` and `jq`, and Docker with buildx
-to resolve update digests. It reports the latest stable full semantic version,
-including major upgrades, while preserving the exact variant suffix and optional
-`v` prefix. Floating, unversioned and prerelease tags are explicitly skipped.
-Other registries are not supported. Exit status is `0` when there are no updates
-or errors (explicit skips are allowed), `1` for available updates or errors, or
+The checker uses public Docker Hub and GHCR tags via `curl` and `jq`, and Docker
+with buildx to resolve update digests. GHCR tag discovery uses an anonymous pull
+token. It reports the latest stable full semantic version, including major
+upgrades, while preserving the exact variant suffix and optional `v` prefix.
+Floating, unversioned and prerelease tags are explicitly skipped. Other
+registries are not supported. Exit status is `0` when there are no updates or
+errors (explicit skips are allowed), `1` for available updates or errors, or
 `69` for missing tools. Results are grouped under Dockerfile headings, with
 shared images shown in each matching group but checked only once. An `IMAGE`
 input with no matching file has its own labeled group. Each update includes a
