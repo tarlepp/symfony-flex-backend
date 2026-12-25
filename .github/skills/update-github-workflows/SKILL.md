@@ -51,9 +51,9 @@ replacement for their actual event filters and conditions:
   does not support PHP).
 * `.github/workflows/auto-rebase.yml`: trusted default-branch PR reconciliation
   after CI, hourly, manually and through repository dispatch. It uses artifact
-  snapshots or verified workflow-run metadata, exact-SHA leases and parent-first
-  ordering. Preserve fail-closed handling for unverified histories, protected
-  branches, conflicts and concurrent changes.
+  snapshots, verified workflow-run metadata or a provable single-commit boundary,
+  exact-SHA leases and parent-first ordering. Preserve fail-closed handling for
+  unverified histories, protected branches, conflicts and concurrent changes.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major
