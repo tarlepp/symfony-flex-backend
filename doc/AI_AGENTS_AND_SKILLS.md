@@ -30,6 +30,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable test request](#reusable-test-request)
     * [Your first request](#your-first-request)
     * [Reusable feature request](#reusable-feature-request)
+    * [Reusable API change request](#reusable-api-change-request)
     * [Reusable bug requests](#reusable-bug-requests)
     * [Reading the outcome](#reading-the-outcome)
     * [Reusable CI investigation request](#reusable-ci-investigation-request)
@@ -453,6 +454,50 @@ are limited to its deprecated Local harness; Copilot CLI
 Client support for agent discovery and delegation differs. If the required
 workflow is unavailable, report the blocker rather than bypassing it; see
 [compatibility and limitations](FEATURE_AGENTS.md#compatibility-and-limitations).
+
+## Reusable API change request [ᐞ](#table-of-contents)
+
+<a id="reusable-api-change-request"></a>
+
+Use the [feature request](#reusable-feature-request) client and approval guidance.
+Copy this template for a new endpoint or a change to an existing API contract.
+Replace the placeholders and leave unknown decisions for clarification.
+
+```text
+Help me add or change <API resource, endpoint, or field and intended behavior>.
+
+Route and method: <existing or proposed path and HTTP method, or "investigate">.
+Inputs: <path, query, and body fields; types, requiredness, and defaults>.
+Partial updates: <omitted versus explicit null behavior, if applicable>.
+Responses: <success status and shape; validation and other error responses>.
+Access: <permitted identities, roles, and subject-based permissions>.
+Side effects: <persistence, relationships, or other observable changes>.
+Compatibility and non-goals: <existing clients to preserve and excluded work>.
+Acceptance criteria: <success, invalid input, anonymous, and forbidden cases>.
+Relevant context: <known controllers, DTOs, tests, or "please investigate">.
+
+Clarify missing requirements and propose the API contract and design before
+implementation. Reuse existing resources, services, DTO mappings, and security
+patterns. Preserve sensitive-field exclusions and existing authorization.
+Keep omitted and explicit values distinct where the operation requires it.
+Add a migration only if persisted entity mapping changes.
+
+Verify the changed contract through real HTTP tests, including status, response
+shape, validation, permissions, and meaningful side effects. Keep OpenAPI
+metadata aligned with actual inputs, serialization, errors, and access policy.
+```
+
+Choose [add-rest-resource](../.github/skills/add-rest-resource/SKILL.md) for CRUD
+resources or [add-custom-api-endpoint](../.github/skills/add-custom-api-endpoint/SKILL.md)
+for non-CRUD endpoints. For narrower changes, use only the affected layer's
+guidance: [DTO mapping](../.github/skills/add-api-dto-mapping/SKILL.md),
+[API response contracts](../.github/skills/update-api-response-contract/SKILL.md),
+[authentication](../.github/skills/implement-api-authentication/SKILL.md), or
+[API documentation](../.github/skills/update-api-documentation/SKILL.md).
+
+This is a copyable chat request, not a `.prompt.md` slash command or permission
+to change an API without the required approvals. A field-only change does not
+require scaffolding a new resource or changing the database.
 
 ## Reusable bug requests [ᐞ](#table-of-contents)
 
