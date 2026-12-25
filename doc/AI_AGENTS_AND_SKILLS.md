@@ -27,6 +27,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Choose a starting skill](#choose-a-starting-skill)
     * [Your first request](#your-first-request)
     * [Reusable feature request](#reusable-feature-request)
+    * [Reusable bug requests](#reusable-bug-requests)
     * [Reading the outcome](#reading-the-outcome)
     * [Where to go next](#where-to-go-next)
 
@@ -359,6 +360,48 @@ are limited to its deprecated Local harness; Copilot CLI
 Client support for agent discovery and delegation differs. If the required
 workflow is unavailable, report the blocker rather than bypassing it; see
 [compatibility and limitations](FEATURE_AGENTS.md#compatibility-and-limitations).
+
+## Reusable bug requests [ᐞ](#table-of-contents)
+
+<a id="reusable-bug-requests"></a>
+
+Use the [feature request](#reusable-feature-request) client and approval guidance.
+
+For diagnosis without a fix, replace the placeholders and submit:
+
+```text
+Help me diagnose <observed symptom> without changing files.
+
+Expected behavior: <what should happen>.
+Actual behavior: <what happens instead>.
+Reproduction: <steps, inputs, and environment, or "not yet known">.
+Evidence: <relevant errors, test names, or paths, without secrets>.
+
+Clarify missing details, reproduce the issue if possible, and report the
+evidence, likely cause, and any uncertainty. Do not implement a fix.
+```
+
+For a fix, use a separate request or extend the diagnosis with:
+
+```text
+Help me fix <observed symptom>.
+
+Expected behavior: <what should happen>.
+Actual behavior: <what happens instead>.
+Reproduction and evidence: <steps and results, or "please investigate">.
+Constraints and non-goals: <affected behavior and excluded work>.
+
+Clarify missing details and propose a design before implementation. Follow the
+repository bug workflow, including reproduction and a failing regression before
+the fix. Report a blocker if the required evidence is unavailable.
+```
+
+The [debug skill](../.github/skills/debug/SKILL.md) describes diagnosis.
+
+Follow the [bug workflow](FEATURE_AGENTS.md#tdd-and-review).
+
+A request to fix a bug does not replace the required approvals or permit
+production changes during diagnosis.
 
 ## Reading the outcome [ᐞ](#table-of-contents)
 
