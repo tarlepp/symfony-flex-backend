@@ -187,7 +187,7 @@ endif
 ifneq ($(strip $(HOST_APPLICATION_GOALS)),)
 .PHONY: $(MAKECMDGOALS)
 $(HOST_APPLICATION_GOALS):
-	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/make/compose-context.sh php $(COMPOSE_EXEC)
+	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) MAKE_CONTEXT_TARGET=$(call shell_quote,$@) bash scripts/make/compose-context.sh php $(COMPOSE_EXEC)
 	@if [ "$$COLOR" = auto ]; then \
 		if [ -t 2 ] && [ "$${TERM:-}" != dumb ]; then \
 			COLOR=always; \
@@ -246,7 +246,7 @@ ANSI_FLAG := $(if $(filter always,$(NATIVE_COLOR)),--ansi,--no-ansi)
 COLORS_FLAG := $(if $(filter always,$(NATIVE_COLOR)),--colors,--no-colors)
 PSALM_COLOR_FLAG := $(if $(filter never,$(NATIVE_COLOR)),--monochrome)
 
-HOST_CONTEXT_FAILURE = @bash scripts/output/command-output.sh --status FAIL "Run this target on the Docker host, not inside a container"; exit 1
+HOST_CONTEXT_FAILURE = @bash scripts/output/command-output.sh --status FAIL "Run this target on the Docker host, not inside a container (make $@)"; exit 1
 
 define MUTATION_WARNING
 	@bash scripts/output/command-output.sh --status WARN "$(1)"
@@ -261,7 +261,7 @@ define REPORT_PATHS
 endef
 
 define COMPOSE_CONTEXT
-	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash scripts/make/compose-context.sh $(1) $(2)
+	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) MAKE_CONTEXT_TARGET=$(call shell_quote,$@) bash scripts/make/compose-context.sh $(1) $(2)
 endef
 
 # COMPOSE_RUN label, command, success message[, extra environment]

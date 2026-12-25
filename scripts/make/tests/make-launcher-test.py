@@ -475,19 +475,23 @@ class MakeLauncherTest(unittest.TestCase):
                 self.assertIn("-f docker/ci-compose.yaml", calls.read_text())
 
             for status in ("php|exited|", "nginx|running|"):
-                calls.write_text("")
+                for target in ("check-requirements", "application-info", "run-tests"):
+                    with self.subTest(workflow=workflow, status=status, target=target):
+                        calls.write_text("")
 
-                result = subprocess.run(
-                    ["bash", str(scripts / "make/make.sh"), "--no-print-directory",
-                     "APPLICATION_CONFIG=fixture", "INSIDE_DOCKER_CONTAINER=0", "check-requirements"],
-                    cwd=self.root, env=dict(environment, SERVICE_STATUS=status),
-                    capture_output=True, text=True, check=False,
-                )
+                        result = subprocess.run(
+                            ["bash", str(scripts / "make/make.sh"), "--no-print-directory",
+                             "APPLICATION_CONFIG=fixture", "INSIDE_DOCKER_CONTAINER=0", target],
+                            cwd=self.root, env=dict(environment, SERVICE_STATUS=status),
+                            capture_output=True, text=True, check=False,
+                        )
 
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("[FAIL] PHP Compose service", result.stderr)
-                self.assertNotIn(" exec -T ", calls.read_text())
-                self.assertNotIn("[OK]", result.stderr)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("[FAIL] PHP Compose service", result.stderr)
+                        self.assertIn(f"(make {target})", result.stderr)
+                        self.assertIn("make help GROUP=lifecycle", result.stderr)
+                        self.assertNotIn(" exec -T ", calls.read_text())
+                        self.assertNotIn("[OK]", result.stderr)
 
     def test_forwarded_report_contracts_with_collisions_colors_and_multiple_goals(self):
         scripts = self.root / "scripts"

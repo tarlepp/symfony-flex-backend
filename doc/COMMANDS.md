@@ -25,6 +25,11 @@ application during development stage.
 
 <a id="commands"></a>
 
+Use Make targets as the first entry point for supported development and
+maintenance commands. Internal CI scripts may be invoked by workflows without a
+dedicated user-facing Make target. Run `make help` from the repository root on
+the Docker host to discover available targets without starting containers.
+
 From the repository root on the Docker host, start development in the foreground
 to see live container logs:
 
@@ -506,6 +511,11 @@ absent service blocks execution. Logs can be followed for existing stopped
 PHP/nginx/MariaDB containers. Startup checks only this Compose project's running
 services, not globally matching container names. Help and dry runs do not query
 Docker service state.
+
+Prerequisite failures identify the affected Make target. When PHP is stopped or
+absent, the diagnostic points to `make help GROUP=lifecycle` for startup
+choices. No service is started automatically. Startup commands may modify
+application state, as described above.
 
 If startup reports that a service is already running, no services are changed.
 To restart the project, run the following from the repository root on the Docker

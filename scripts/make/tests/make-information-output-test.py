@@ -1145,6 +1145,7 @@ exit 0
                         "  Inside the PHP container, non-[HOST] commands run directly.\n",
                         plain,
                     )
+                    self.assertIn("  Use Make targets as the entry point for supported user commands.\n", plain)
                     self.assertIn("  [HOST] marks commands that must run on the Docker host.\n", plain)
 
                     entries = {
@@ -2266,6 +2267,8 @@ esac
 
         self.assertNotEqual(stopped.returncode, 0)
         self.assertIn("stopped or not running", stopped.stderr)
+        self.assertIn("(make tool-versions-production)", stopped.stderr)
+        self.assertIn("make help GROUP=lifecycle", stopped.stderr)
         self.assertNotRegex(self.calls.read_text(), re.compile(r"^docker .* exec ", re.MULTILINE))
 
         (self.root / "vendor/composer/installed.json").unlink()

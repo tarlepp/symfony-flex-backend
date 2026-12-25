@@ -911,12 +911,16 @@ exit "${DOCKER_EXIT:-0}"
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("stopped or not running", result.stderr)
+            self.assertIn("(make fish)", result.stderr)
+            self.assertIn("make help GROUP=lifecycle", result.stderr)
             self.assertNotIn("compose exec php fish", calls)
 
         result, _ = self.make("bash", SERVICE_STATUS="nginx|running|")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PHP Compose service is absent", result.stderr)
+        self.assertIn("(make bash)", result.stderr)
+        self.assertIn("make help GROUP=lifecycle", result.stderr)
 
         result, calls = self.make("daemon", SERVICE_STATUS="php|exited|\nnginx|exited|")
 
@@ -927,6 +931,7 @@ exit "${DOCKER_EXIT:-0}"
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("service 'adminer' is already running", result.stderr)
+        self.assertIn("(make start)", result.stderr)
         self.assertIn("run 'make stop'", result.stderr)
         self.assertIn("run 'make logs'", result.stderr)
         self.assertNotIn("compose up", calls)
@@ -942,6 +947,7 @@ exit "${DOCKER_EXIT:-0}"
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
+                self.assertIn(f"(make {target})", result.stderr)
                 self.assertNotIn("[OK]", result.stderr)
                 self.assertNotIn("compose up", calls)
                 self.assertNotIn("compose exec php", calls)

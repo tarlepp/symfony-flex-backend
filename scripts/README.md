@@ -551,6 +551,9 @@ Forwarded commands and Bash/Fish access require only a running PHP service, not
 all optional development services. Running PHP with `starting` or `unhealthy`
 health emits a yellow warning but remains accessible for troubleshooting.
 Stopped, paused, restarting, or absent PHP blocks execution with `[FAIL]`.
+Prerequisite failures identify the affected Make target. Stopped or absent PHP
+also points to `make help GROUP=lifecycle` for startup choices. The checks do
+not start services.
 
 Logs require at least one existing PHP, nginx, or MariaDB container, including
 stopped containers, so failed startup remains diagnosable. Startup guards query

@@ -129,6 +129,11 @@ If you want to start containers in the background, use the following command:
 make daemon
 ```
 
+For supported development and maintenance commands, start with `make help` from
+the repository root. Make targets are the user entry point for repository
+scripts; internal CI helpers do not necessarily have their own targets. See the
+[command reference](doc/COMMANDS.md) for execution contexts and prerequisites.
+
 To run the production PHP image locally instead, stop development first and
 start local production mode:
 
