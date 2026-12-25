@@ -54,6 +54,8 @@ replacement for their actual event filters and conditions:
   snapshots, verified workflow-run metadata or a provable single-commit boundary,
   exact-SHA leases and parent-first ordering. Preserve fail-closed handling for
   unverified histories, protected branches, conflicts and concurrent changes.
+  Blocked PRs need manual attention without failing independent chains;
+  operational errors still fail the run. Keep linked summary outcomes explicit.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major

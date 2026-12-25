@@ -658,11 +658,17 @@ branches trigger normal PR checks. The credential needs Contents and Workflows
 write access and must not bypass branch protection. The workflow never executes
 PR code with its credentials.
 
-Forks, protected branches, signed commits and PR histories with merge commits
-are skipped. A conflict, concurrent branch change or ambiguous history stops the
-affected chain and is reported in the run summary. Earlier branches in the chain
-may already have been updated. Recheck the remaining PRs and resolve them
-manually; the workflow does not resolve conflicts. Protection and PR metadata
+Forks are skipped. Protected branches, signed commits, merge histories, content
+conflicts and unverifiable boundaries are reported as needing manual attention.
+Blocked parents stop their descendants, but independent chains can still update.
+The logs and job summary list each outcome, with clickable PR references in the
+summary. A run with blocked PRs can succeed, but its summary explicitly reports
+partial completion rather than claiming every PR was updated.
+
+API, authentication, Git execution, concurrent branch changes and publication
+errors still fail the workflow. The workflow does not resolve conflicts. Earlier
+branches may already have been updated when a later branch is blocked or fails.
+Recheck the remaining PRs and resolve them manually. Protection and PR metadata
 are checked before each push, but those checks and the push are not atomic.
 
 Trusted branch-tip snapshots are stored in Actions artifacts for up to 90 days,
@@ -679,8 +685,8 @@ already in the current base. Signed commits and conflicts remain blocked.
 Incomplete records, duplicate run IDs, the 1,000-result search limit, conflicting
 records or a historical base outside the current base block the rebase. An
 existing snapshot that no longer matches is not replaced by either fallback. PRs
-without verified boundaries require manual handling. The workflow fails when
-eligible chains need attention rather than treating a skip as a successful rebase.
+without verified boundaries require manual handling, not a successful rebase.
+Malformed or conflicting API evidence remains an operational failure.
 
 To request a real reconciliation, select **Actions > Rebase pull requests > Run
 workflow**, choose the default branch and confirm. A manual run from another
