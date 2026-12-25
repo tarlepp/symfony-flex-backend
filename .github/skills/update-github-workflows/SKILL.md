@@ -50,12 +50,13 @@ replacement for their actual event filters and conditions:
 * `.github/workflows/codeql.yml`: CodeQL analysis of the workflow files (CodeQL
   does not support PHP).
 * `.github/workflows/auto-rebase.yml`: trusted default-branch PR reconciliation
-  after CI, hourly, manually and through repository dispatch. It uses artifact
-  snapshots, verified workflow-run metadata or a provable single-commit boundary,
-  exact-SHA leases and parent-first ordering. Preserve fail-closed handling for
-  unverified histories, protected branches, conflicts and concurrent changes.
-  Blocked PRs need manual attention without failing independent chains;
-  operational errors still fail the run. Keep linked summary outcomes explicit.
+  on pushes to `master`, after CI, hourly, manually and through repository
+  dispatch. It uses artifact snapshots, verified workflow-run metadata or a
+  provable single-commit boundary, exact-SHA leases and parent-first ordering.
+  Preserve fail-closed handling for unverified histories, protected branches,
+  conflicts and concurrent changes. Blocked PRs need manual attention without
+  failing independent chains; operational errors still fail the run. Keep linked
+  summary outcomes explicit.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major
