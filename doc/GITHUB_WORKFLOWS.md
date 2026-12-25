@@ -131,7 +131,7 @@ trigger these push filters. Maintenance workflows can react to core CI completio
 | [Prepare CVE fix pull request][cve-remediation] | Failed scheduled/manual default-branch security scans; CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
-| [Rebase pull requests][auto-rebase] | CI completion, hourly | API dispatch |
+| [Rebase pull requests][auto-rebase] | CI completion, hourly | Yes; API dispatch |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -648,9 +648,8 @@ scanning. It does not run on ordinary PRs and is not required for merging.
 <a id="automatic-pr-rebasing"></a>
 
 The rebase workflow runs trusted default-branch code after core CI completes and
-hourly. It also accepts a `repository_dispatch` event, not an Actions branch
-selector. Runs are serialized. Automatic updates may be delayed when CI or the
-schedule is delayed.
+hourly. It also accepts manual runs and `repository_dispatch` events. Runs are
+serialized. Automatic updates may be delayed when CI or the schedule is delayed.
 
 The workflow processes same-repository PRs parent first. It uses recorded base
 and head tips to identify the commits belonging to each PR, then pushes with an
@@ -667,20 +666,25 @@ manually; the workflow does not resolve conflicts. Protection and PR metadata
 are checked before each push, but those checks and the push are not atomic.
 
 Trusted branch-tip snapshots are stored in Actions artifacts for up to 90 days,
-subject to repository retention limits. A first run can record snapshots only
-where the current base is already an ancestor of the head. If no snapshot is
-available for a stale PR, the workflow can recover its boundary from GitHub
-pull-request workflow-run metadata. The repository, PR, branch references and
-exact head must match, every matching record must agree on one base, and that
-base must be an ancestor of both the head and current base. Incomplete history,
-duplicate run IDs, the 1,000-result search limit, conflicting records or invalid
-ancestry block the rebase. An existing snapshot that no longer matches is not
-replaced by this fallback. PRs without verified boundaries require manual
-handling. The workflow fails when eligible chains need attention rather than
-treating a skip as a successful rebase.
+subject to repository retention limits. A manual run supplies snapshots only if
+its commit is in the current default-branch history. A first run can record
+snapshots only where the current base is already an ancestor of the head. If no
+snapshot is available for a stale PR, the workflow can recover its boundary from
+GitHub pull-request workflow-run metadata. The repository, PR, branch references
+and exact head must match, every matching record must agree on one base, and
+that base must be an ancestor of both the head and current base. Incomplete
+history, duplicate run IDs, the 1,000-result search limit, conflicting records
+or invalid ancestry block the rebase. An existing snapshot that no longer
+matches is not replaced by this fallback. PRs without verified boundaries
+require manual handling. The workflow fails when eligible chains need attention
+rather than treating a skip as a successful rebase.
 
-To request a real reconciliation from the repository root on the Docker host,
-run:
+To request a real reconciliation, select **Actions > Rebase pull requests > Run
+workflow**, choose the default branch and confirm. A manual run from another
+branch fails before authentication. The workflow definition comes from the
+selected ref, so only trusted users should dispatch it.
+
+Alternatively, run this from the repository root on the Docker host:
 
 ```bash
 gh api --method POST repos/tarlepp/symfony-flex-backend/dispatches -f event_type=auto-rebase-pull-requests
