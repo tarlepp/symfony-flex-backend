@@ -1,0 +1,75 @@
+name: Rebase pull requests
+on:
+  repository_dispatch:
+    types:
+      - auto-rebase-pull-requests
+  schedule:
+    - cron: '41 * * * *'
+  workflow_run: # zizmor: ignore[dangerous-triggers] Only trusted default-branch code is executed.
+    workflows:
+      - CI
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: auto-rebase-pull-requests
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  rebase:
+    name: Reconcile pull request branches
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Check out the trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Select maintenance authentication
+        id: authentication
+        env:
+          APP_CLIENT_ID: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          UPDATE_TOKEN: ${{ secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+        run: bash scripts/docker/select-maintenance-pr-auth.sh auto-rebase
+
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        if: ${{ steps.authentication.outputs.app == 'true' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.DOCKER_IMAGE_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCKER_IMAGE_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+          permission-workflows: write
+
+      - name: Rebase eligible branches
+        id: reconcile
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBASE_TOKEN: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/ci/auto-rebase.py
+
+      - name: Save verified branch snapshots
+        if: ${{ !cancelled() && steps.reconcile.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: auto-rebase-state-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/auto-rebase/state.json
+          retention-days: 90
+          if-no-files-found: warn

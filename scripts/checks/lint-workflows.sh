@@ -201,6 +201,10 @@ output_run 'Standalone workflow script regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/standalone-workflow-steps-test.py
 
+output_run 'Automatic PR rebase regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/auto-rebase-test.py
+
 output_run 'Docker maintenance workflow regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/docker/tests/docker-image-workflow-test.py

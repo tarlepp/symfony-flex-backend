@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""Test trusted automatic PR rebase workflow contracts offline."""
+
+#
+# Usage:
+#   From the repository root on the Docker host or in the PHP development container:
+#     make lint-workflows
+#   To run only this suite from the repository root inside the container:
+#     python3 scripts/ci/tests/auto-rebase-test.py
+#
+# Details:
+#   Uses isolated temporary Git repositories and mocked GitHub responses. No
+#   production branch, network request, or workflow is modified or dispatched.
+#
+# Callers:
+#   Scripts:
+#     - `scripts/checks/lint-workflows.sh` loads this suite through
+#       `scripts/tests/run-workflow-tests.py`.
+#
+from pathlib import Path
+import importlib.util
+from io import BytesIO
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[3]
+WORKFLOW = ROOT / ".github/workflows/auto-rebase.yml"
+SCRIPT = ROOT / "scripts/ci/auto-rebase.py"
+
+
+def load_script():
+    spec = importlib.util.spec_from_file_location("auto_rebase", SCRIPT)
+
+    if spec is None or spec.loader is None:
+        raise ImportError("Cannot load auto-rebase helper")
+
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    return module
+
+
+class AutoRebaseWorkflowTest(unittest.TestCase):
+    def test_reconciliation_runs_from_trusted_default_branch(self):
+        self.assertTrue(WORKFLOW.is_file(), "The automatic rebase workflow must exist")
+        workflow = yaml.safe_load(WORKFLOW.read_text())
+        events = workflow[True]
+
+        self.assertEqual(events["repository_dispatch"]["types"], ["auto-rebase-pull-requests"])
+        self.assertNotIn("workflow_dispatch", events)
+        self.assertIn("schedule", events)
+        self.assertEqual(events["workflow_run"]["workflows"], ["CI"])
+        self.assertEqual(events["workflow_run"]["types"], ["completed"])
+        self.assertNotIn("push", events)
+        self.assertNotIn("pull_request_target", events)
+
+        steps = workflow["jobs"]["rebase"]["steps"]
+        checkout = next(step for step in steps if "actions/checkout@" in step.get("uses", ""))
+
+        self.assertEqual(checkout["with"]["ref"], "${{ github.event.repository.default_branch }}")
+        self.assertFalse(checkout["with"]["persist-credentials"])
+
+    def test_snapshot_boundary_requires_proven_unchanged_history(self):
+        helper = load_script()
+        ancestors = {
+            ("old-base", "old-head"),
+            ("old-base", "new-head"),
+            ("old-head", "new-head"),
+            ("old-base", "new-base"),
+        }
+        def is_ancestor(parent, child):
+            return parent == child or (parent, child) in ancestors
+
+        snapshot = {
+            "base_ref": "master",
+            "base_sha": "old-base",
+            "head_ref": "feature",
+            "head_sha": "old-head",
+        }
+        pr = {"base_ref": "master", "head_ref": "feature"}
+
+        self.assertEqual(
+            helper.saved_boundary(pr, snapshot, "new-head", is_ancestor),
+            "old-base",
+        )
+        self.assertIsNone(helper.saved_boundary(pr, snapshot, "rewritten-head", is_ancestor))
+        self.assertIsNone(helper.saved_boundary(dict(pr, base_ref="other"), snapshot, "new-head", is_ancestor))
+        self.assertEqual(
+            helper.saved_boundary(dict(pr, base_ref="other"), snapshot, "new-head", is_ancestor, "new-base"),
+            "old-base",
+        )
+        self.assertIsNone(
+            helper.saved_boundary(dict(pr, base_ref="other"), snapshot, "new-head", is_ancestor, "unrelated"),
+        )
+        self.assertIsNone(helper.saved_boundary(pr, dict(snapshot, base_sha="unrelated"), "new-head", is_ancestor))
+
+    def test_stacks_are_ordered_parent_first_and_cycles_fail_closed(self):
+        helper = load_script()
+        prs = [
+            {"number": 3, "head_ref": "child", "base_ref": "parent"},
+            {"number": 1, "head_ref": "parent", "base_ref": "master"},
+            {"number": 2, "head_ref": "other", "base_ref": "master"},
+        ]
+
+        ordered, blocked = helper.order_prs(prs)
+
+        self.assertEqual(blocked, set())
+        self.assertLess(ordered.index(prs[1]), ordered.index(prs[0]))
+
+        cyclic = [
+            {"number": 4, "head_ref": "a", "base_ref": "b"},
+            {"number": 5, "head_ref": "b", "base_ref": "a"},
+            {"number": 6, "head_ref": "c", "base_ref": "a"},
+        ]
+        ordered, blocked = helper.order_prs(cyclic)
+
+        self.assertEqual(ordered, [])
+        self.assertEqual(blocked, {4, 5, 6})
+
+    def test_only_default_branch_runs_supply_snapshots(self):
+        helper = load_script()
+        archived = BytesIO()
+        expected = {
+            "1": {"base_ref": "master", "base_sha": "a" * 40,
+                  "head_ref": "feature", "head_sha": "b" * 40},
+        }
+
+        with zipfile.ZipFile(archived, "w") as archive:
+            archive.writestr("state.json", json.dumps({"version": 1, "prs": expected}))
+
+        runs = [{"workflow_runs": [
+            {"id": 8, "run_attempt": 1, "head_branch": "untrusted", "event": "repository_dispatch",
+             "head_repository": {"full_name": "owner/repo"}, "updated_at": "2"},
+            {"id": 7, "run_attempt": 2, "head_branch": "master", "event": "workflow_run",
+             "head_repository": {"full_name": "owner/repo"}, "updated_at": "1"},
+        ]}]
+        artifacts = [{"artifacts": [{"id": 42, "name": "auto-rebase-state-7-2", "expired": False,
+                                      "size_in_bytes": 1000}]}]
+
+        with patch.object(helper, "api", side_effect=[runs, artifacts, archived.getvalue()]) as api:
+            self.assertEqual(helper.load_state("owner/repo", "master", 10), expected)
+
+        self.assertNotIn("/runs/8/", " ".join(str(call) for call in api.call_args_list))
+
+    def test_retargeted_or_closed_pr_is_not_published(self):
+        helper = load_script()
+        pr = {"number": 1, "base_ref": "master", "head_ref": "feature"}
+        current = {
+            "state": "open",
+            "base": {"ref": "different", "repo": {"full_name": "owner/repo"}},
+            "head": {"ref": "feature", "sha": "a" * 40, "repo": {"full_name": "owner/repo"}},
+        }
+
+        with patch.object(helper, "api", return_value=current):
+            with self.assertRaisesRegex(helper.RebaseError, "changed"):
+                helper.assert_live_pr("owner/repo", pr, "a" * 40)
+
+    def test_authentication_requires_complete_app_credentials_or_a_pat(self):
+        helper = ROOT / "scripts/docker/select-maintenance-pr-auth.sh"
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "output"
+            summary = Path(temporary) / "summary"
+            environment = dict(
+                os.environ, APP_CLIENT_ID="", APP_PRIVATE_KEY="", UPDATE_TOKEN="",
+                GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary),
+            )
+
+            for credentials, status, expected in (
+                ({}, 1, None),
+                ({"UPDATE_TOKEN": "fixture-pat"}, 0, "app=false"),
+                ({"APP_CLIENT_ID": "fixture-id", "APP_PRIVATE_KEY": "fixture-key"}, 0, "app=true"),
+                ({"APP_CLIENT_ID": "fixture-id", "UPDATE_TOKEN": "fixture-pat"}, 1, None),
+            ):
+                with self.subTest(credentials=tuple(credentials)):
+                    result = subprocess.run(
+                        ["bash", str(helper), "auto-rebase"], cwd=ROOT,
+                        env=environment | credentials, capture_output=True, text=True, check=False,
+                    )
+
+                    self.assertEqual(result.returncode, status, result.stderr)
+
+                    if expected:
+                        self.assertIn(expected, output.read_text())
+
+
+class AutoRebaseGitTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.git("init", "--quiet")
+        self.git("branch", "-M", "master")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.commit("base.txt", "base", "base")
+        self.base = self.git("rev-parse", "HEAD")
+
+    def git(self, *args):
+        result = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            env={"PATH": os.environ["PATH"], "HOME": str(self.root),
+                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+            capture_output=True, text=True, check=True,
+        )
+
+        return result.stdout.strip()
+
+    def commit(self, path, text, message):
+        (self.root / path).write_text(text)
+        self.git("add", path)
+        self.git("commit", "--quiet", "-m", message)
+
+    def test_replays_child_commits_on_the_exact_new_parent(self):
+        self.commit("child.txt", "child", "child")
+        child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "--detach", self.base)
+        self.commit("parent.txt", "parent", "parent")
+        parent = self.git("rev-parse", "HEAD")
+        helper = load_script()
+
+        rebased = helper.rebase_branch(self.root, self.base, parent, child)
+
+        self.assertEqual(self.git("rev-parse", f"{rebased}^"), parent)
+        self.assertEqual(self.git("show", f"{rebased}:child.txt"), "child")
+
+    def test_conflict_fails_without_leaving_a_rebase_in_progress(self):
+        self.commit("base.txt", "child", "child")
+        child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "--detach", self.base)
+        self.commit("base.txt", "parent", "parent")
+        parent = self.git("rev-parse", "HEAD")
+        helper = load_script()
+
+        with self.assertRaises(helper.RebaseError):
+            helper.rebase_branch(self.root, self.base, parent, child)
+
+        self.assertFalse((self.root / ".git/rebase-merge").exists())
+        self.assertFalse((self.root / ".git/rebase-apply").exists())
+
+    def test_stack_rebases_parent_then_child_using_recorded_tips(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "parent")
+        self.commit("parent.txt", "parent", "parent")
+        old_parent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "child")
+        self.commit("child.txt", "child", "child")
+        old_child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        new_base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "parent", "child")
+        prs = [
+            {"number": 2, "base_ref": "parent", "base_sha": old_parent,
+             "head_ref": "child", "head_sha": old_child},
+            {"number": 1, "base_ref": "master", "base_sha": new_base,
+             "head_ref": "parent", "head_sha": old_parent},
+        ]
+        state = {
+            "1": {"base_ref": "master", "base_sha": self.base,
+                  "head_ref": "parent", "head_sha": old_parent},
+            "2": {"base_ref": "parent", "base_sha": old_parent,
+                  "head_ref": "child", "head_sha": old_child},
+        }
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr"):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+        new_parent = helper.observed(self.root, "parent")
+        new_child = helper.observed(self.root, "child")
+        self.assertEqual(self.git("rev-parse", f"{new_parent}^"), new_base)
+        self.assertEqual(self.git("rev-parse", f"{new_child}^"), new_parent)
+        self.assertEqual(self.git("show", f"{new_child}:child.txt"), "child")
+        self.assertEqual(self.git("show", f"{new_child}:parent.txt"), "parent")
+
+    def test_unknown_boundary_never_pushes_a_stale_branch(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+
+        with patch.object(helper, "protected", return_value=False):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("no trusted previous base snapshot", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
+
+    def test_recorded_snapshot_enables_a_later_rebase(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": self.base,
+                "head_ref": "feature", "head_sha": head}]
+        state_path = self.root / "state.json"
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr"):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, state_path)
+
+            self.assertFalse(failed, messages)
+            saved = json.loads(state_path.read_text())["prs"]
+            self.git("checkout", "--quiet", "master")
+            self.commit("new-base.txt", "new", "new base")
+            base = self.git("rev-parse", "HEAD")
+            self.git("push", "--quiet", "origin", "master")
+            prs[0]["base_sha"] = base
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, saved, state_path)
+
+        self.assertFalse(failed, messages)
+        updated = helper.observed(self.root, "feature")
+        self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
+        self.assertEqual(json.loads(state_path.read_text())["prs"]["1"]["base_sha"], base)
+
+    def test_retargeted_child_uses_recorded_parent_if_it_was_merged(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "parent")
+        self.commit("parent.txt", "parent", "parent")
+        parent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "child")
+        self.commit("child.txt", "child", "child")
+        child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("other.txt", "other", "other")
+        self.git("merge", "--quiet", "--no-ff", "parent", "-m", "merge parent")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "child")
+        prs = [{"number": 2, "base_ref": "master", "base_sha": base,
+                "head_ref": "child", "head_sha": child}]
+        state = {"2": {"base_ref": "parent", "base_sha": parent,
+                       "head_ref": "child", "head_sha": child}}
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr"):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+        updated = helper.observed(self.root, "child")
+        self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
+        self.assertEqual(self.git("show", f"{updated}:child.txt"), "child")
+
+    def test_base_sha_comes_from_remote_not_stale_pr_metadata(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        self.git("fetch", "--quiet", "origin")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": self.base,
+                "head_ref": "feature", "head_sha": head}]
+
+        helper.refresh_refs(self.root, prs)
+
+        self.assertEqual(prs[0]["base_sha"], base)
+        self.assertEqual(prs[0]["head_sha"], head)
+
+    def test_merge_commits_are_not_automatically_replayed(self):
+        self.git("checkout", "--quiet", "-b", "parent")
+        self.commit("parent.txt", "parent", "parent")
+        self.git("checkout", "--quiet", "-b", "child", self.base)
+        self.commit("child.txt", "child", "child")
+        self.git("merge", "--quiet", "--no-ff", "parent", "-m", "merge")
+        head = self.git("rev-parse", "HEAD")
+        helper = load_script()
+
+        with self.assertRaisesRegex(helper.RebaseError, "merge commits"):
+            helper.rebase_branch(self.root, self.base, head, head)
+
+    def test_signed_commits_are_not_automatically_replayed(self):
+        self.commit("child.txt", "child", "child")
+        raw = self.git("cat-file", "commit", "HEAD")
+        signed = raw.replace("\n\n", "\ngpgsig fixture-signature\n\n", 1)
+        result = subprocess.run(
+            ["git", "-C", str(self.root), "hash-object", "-t", "commit", "-w", "--stdin"],
+            input=signed, capture_output=True, text=True, check=True,
+            env={"PATH": os.environ["PATH"], "HOME": str(self.root),
+                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+        )
+        head = result.stdout.strip()
+        helper = load_script()
+
+        with self.assertRaisesRegex(helper.RebaseError, "signed commits"):
+            helper.rebase_branch(self.root, self.base, self.base, head)
+
+    def test_rebase_does_not_run_repository_hooks(self):
+        self.commit("child.txt", "child", "child")
+        child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "--detach", self.base)
+        self.commit("parent.txt", "parent", "parent")
+        parent = self.git("rev-parse", "HEAD")
+        hook = self.root / ".git/hooks/pre-rebase"
+        marker = self.root / "hook-ran"
+        hook.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+        hook.chmod(0o755)
+        helper = load_script()
+
+        helper.rebase_branch(self.root, self.base, parent, child)
+
+        self.assertFalse(marker.exists())
+
+    def test_protected_head_is_never_pushed(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "feature", "head_sha": head}}
+
+        with patch.object(helper, "protected", return_value=True):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("protected", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
+
+    def test_concurrent_head_update_is_not_overwritten(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "concurrent")
+        self.commit("concurrent.txt", "concurrent", "concurrent")
+        concurrent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "feature", "head_sha": head}}
+        original_git = helper.git
+
+        def git_with_race(repo, *args, **kwargs):
+            if args[0] == "push":
+                self.git("push", "--quiet", "origin", f"{concurrent}:refs/heads/feature")
+
+            return original_git(repo, *args, **kwargs)
+
+        with (
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+            patch.object(helper, "git", side_effect=git_with_race),
+        ):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("head branch changed", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), concurrent)
+
+    def test_base_change_during_pr_recheck_prevents_the_push(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("base-one.txt", "one", "base one")
+        base = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "later-base")
+        self.commit("base-two.txt", "two", "base two")
+        later = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "feature", "head_sha": head}}
+
+        def move_base(*_args):
+            self.git("push", "--quiet", "origin", f"{later}:refs/heads/master")
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr", move_base):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("base branch changed", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
+
+    def test_base_change_during_push_is_reported_as_partial_update(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("base-one.txt", "one", "base one")
+        base = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "later-base")
+        self.commit("base-two.txt", "two", "base two")
+        later = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "feature", "head_sha": head}}
+        original_git = helper.git
+
+        def git_with_race(repo, *args, **kwargs):
+            result = original_git(repo, *args, **kwargs)
+
+            if args[0] == "push" and result.returncode == 0:
+                self.git("push", "--quiet", "origin", f"{later}:refs/heads/master")
+
+            return result
+
+        with (
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+            patch.object(helper, "git", side_effect=git_with_race),
+        ):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("rebased, but base branch changed", messages[0])
+        self.assertNotEqual(helper.observed(self.root, "feature"), head)
+
+    def test_conflicting_parent_stops_its_child(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "parent")
+        self.commit("base.txt", "parent", "parent")
+        parent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "child")
+        self.commit("child.txt", "child", "child")
+        child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("base.txt", "new base", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "parent", "child")
+        prs = [
+            {"number": 1, "base_ref": "master", "base_sha": base,
+             "head_ref": "parent", "head_sha": parent},
+            {"number": 2, "base_ref": "parent", "base_sha": parent,
+             "head_ref": "child", "head_sha": child},
+        ]
+        state = {
+            "1": {"base_ref": "master", "base_sha": self.base,
+                  "head_ref": "parent", "head_sha": parent},
+            "2": {"base_ref": "parent", "base_sha": parent,
+                  "head_ref": "child", "head_sha": child},
+        }
+
+        with patch.object(helper, "protected", return_value=False):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("manual conflict resolution", messages[0])
+        self.assertIn("parent was not updated", messages[1])
+        self.assertEqual(helper.observed(self.root, "parent"), parent)
+        self.assertEqual(helper.observed(self.root, "child"), child)
+
+
+if __name__ == "__main__":
+    unittest.main()

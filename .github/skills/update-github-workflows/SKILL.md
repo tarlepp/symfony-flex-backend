@@ -49,6 +49,11 @@ replacement for their actual event filters and conditions:
   PRs.
 * `.github/workflows/codeql.yml`: CodeQL analysis of the workflow files (CodeQL
   does not support PHP).
+* `.github/workflows/auto-rebase.yml`: trusted default-branch PR reconciliation
+  after CI, hourly and through repository dispatch. It uses artifact snapshots,
+  exact-SHA leases and parent-first ordering. Preserve fail-closed handling for
+  unverified histories, protected branches, conflicts and concurrent changes.
+  See the [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major
   image version and digest updates, pin verification, maintenance PR creation
   against the selected branch, a successful default-branch push CI fallback
