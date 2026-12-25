@@ -235,6 +235,58 @@ class AutoRebaseGitTest(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", f"{rebased}^"), parent)
         self.assertEqual(self.git("show", f"{rebased}:child.txt"), "child")
 
+    def test_reconciles_from_a_freshly_initialized_runner_repository(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+
+        runner = self.root / "runner"
+        runner.mkdir()
+        helper.git(runner, "init", "--quiet")
+        helper.git(runner, "config", "user.name", "Test")
+        helper.git(runner, "config", "user.email", "test@example.invalid")
+        helper.git(runner, "remote", "add", "origin", str(remote))
+        helper.git(runner, "fetch", "--no-tags", "origin", "+refs/heads/*:refs/remotes/origin/*")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "feature", "head_sha": head}}
+        helper.refresh_refs(runner, prs)
+        original_git = helper.git
+
+        def git_with_checkout_failure(repo, *args, **kwargs):
+            if args[0] == "checkout":
+                return subprocess.CompletedProcess(args, 1, stdout="", stderr="checkout failed")
+
+            return original_git(repo, *args, **kwargs)
+
+        with (
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+            patch.object(helper, "git", side_effect=git_with_checkout_failure),
+        ):
+            messages, failed = helper.reconcile(runner, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("Could not check out PR head", messages[0])
+        self.assertEqual(helper.observed(runner, "feature"), head)
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr"):
+            messages, failed = helper.reconcile(runner, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+        updated = helper.observed(runner, "feature")
+        self.assertEqual(helper.git(runner, "rev-parse", f"{updated}^").stdout.strip(), base)
+        self.assertEqual(helper.git(runner, "show", f"{updated}:feature.txt").stdout.strip(), "feature")
+
     def test_conflict_fails_without_leaving_a_rebase_in_progress(self):
         self.commit("base.txt", "child", "child")
         child = self.git("rev-parse", "HEAD")

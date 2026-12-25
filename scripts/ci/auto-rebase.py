@@ -107,6 +107,11 @@ def rebase_branch(repo: Path, old_base: str, new_base: str, head: str) -> str:
         if any(line.startswith(("gpgsig ", "gpgsig-sha256 ")) for line in headers.splitlines()):
             raise RebaseError("PR history contains signed commits")
 
+    checkout = git(repo, "checkout", "--quiet", "--detach", head, check=False)
+
+    if checkout.returncode:
+        raise RebaseError("Could not check out PR head for rebase")
+
     result = git(
         repo, "rebase", "--reapply-cherry-picks", "--empty=stop",
         "--onto", new_base, old_base, head, check=False,
