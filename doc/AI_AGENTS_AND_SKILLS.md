@@ -26,6 +26,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [How skills support the agents](#how-skills-support-the-agents)
     * [Choose a starting skill](#choose-a-starting-skill)
     * [Your first request](#your-first-request)
+    * [Reusable feature request](#reusable-feature-request)
     * [Reading the outcome](#reading-the-outcome)
     * [Where to go next](#where-to-go-next)
 
@@ -323,6 +324,41 @@ If the host cannot support required nested delegation, the workflow reports
 `BLOCKED`; profiles cannot enable unsupported capabilities. The deepest
 repair-only conflict resolver or CVE fixer reaches nesting level five in VS Code
 Local. That limit is not a claim of equivalent support in CLI or JetBrains.
+
+## Reusable feature request [ᐞ](#table-of-contents)
+
+<a id="reusable-feature-request"></a>
+
+Copy this template into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Replace the placeholders with the information available and
+leave unknowns for the agent to clarify. Select `feature-lead` when the client
+supports the [feature-agent workflow](FEATURE_AGENTS.md#using-the-agents).
+
+```text
+Help me add a backend feature for <user problem and intended audience>.
+
+Expected behavior: <observable result and affected API or command>.
+Acceptance criteria: <success cases, failure cases, and relevant permissions>.
+Constraints and non-goals: <compatibility requirements and excluded work>.
+Relevant context: <known paths, examples, or "please investigate">.
+
+Clarify missing requirements and propose a design before implementation.
+Use relevant repository instructions and task-specific skills.
+```
+
+For CRUD resources and custom endpoints, consult the relevant skills in the
+[skills index](../.github/skills/README.md).
+
+The template is a request, not approval of the brief, design, or Git actions.
+Follow the [feature-agent approvals](FEATURE_AGENTS.md#approvals-and-repair-loop).
+
+This is a copyable chat request, not a `.prompt.md` slash command. VS Code
+[prompt files](https://code.visualstudio.com/docs/agent-customization/prompt-files)
+are limited to its deprecated Local harness; Copilot CLI
+[supports project skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills).
+Client support for agent discovery and delegation differs. If the required
+workflow is unavailable, report the blocker rather than bypassing it; see
+[compatibility and limitations](FEATURE_AGENTS.md#compatibility-and-limitations).
 
 ## Reading the outcome [ᐞ](#table-of-contents)
 
