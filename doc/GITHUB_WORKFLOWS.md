@@ -26,6 +26,7 @@ application or publishes application images.
       * [Gates and cancellation](#gates-and-cancellation)
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
+      * [Automatic PR rebasing](#automatic-pr-rebasing)
       * [Overlapping dependency updates](#overlapping-dependency-updates)
       * [CVE remediation](#manual-cve-remediation)
       * [Composer package updates](#composer-package-updates)
@@ -116,8 +117,7 @@ button. A manual run executes real jobs; it is not a dry run.
 
 PR means a pull request targeting **any branch**, including a stacked PR's
 parent. A push means a push to `master`; pushes to feature branches alone do not
-trigger these push filters. Workflows run independently: there is no
-cross-workflow dependency on core CI.
+trigger these push filters. Maintenance workflows can react to core CI completion.
 
 | Workflow and source | Automatic events | Manual |
 | --- | --- | --- |
@@ -131,6 +131,7 @@ cross-workflow dependency on core CI.
 | [Prepare CVE fix pull request][cve-remediation] | Failed scheduled/manual default-branch security scans; CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
+| [Rebase pull requests][auto-rebase] | CI completion, hourly | API dispatch |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -142,6 +143,7 @@ cross-workflow dependency on core CI.
 [cve-remediation]: ../.github/workflows/cve-remediation.yml
 [composer-updates]: ../.github/workflows/composer-updates.yml
 [symfony-recipe-updates]: ../.github/workflows/symfony-recipe-updates.yml
+[auto-rebase]: ../.github/workflows/auto-rebase.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new
 commits), `reopened`, `edited`, `ready_for_review` and `converted_to_draft`
@@ -180,6 +182,7 @@ cannot guarantee recovery from failures.
 | Action updates | Daily, 06:17 (`17 6 * * *`) | Action PR<br>Tool report |
 | Composer packages | Daily, 05:43 and 17:43 | Package PR<br>Major issue |
 | Symfony recipes | Daily, 06:13 (`13 6 * * *`) | Recipe PR<br>Conflict issues |
+| PR rebasing | Hourly, at :41 (`41 * * * *`) | Reconcile eligible PR branches |
 
 Core CI's schedule also runs its two aggregate gates to validate the periodic
 results. It does **not** run PHPUnit, PHP analyzers or the core image-build
@@ -639,6 +642,47 @@ analyzer jobs and optional SonarCloud reporting.
 **Scorecard** assesses repository supply-chain practices, publishes results to
 OpenSSF for this public repository, and uploads SARIF to artifacts and code
 scanning. It does not run on ordinary PRs and is not required for merging.
+
+### Automatic PR rebasing [ᐞ](#table-of-contents)
+
+<a id="automatic-pr-rebasing"></a>
+
+The rebase workflow runs trusted default-branch code after core CI completes and
+hourly. It also accepts a `repository_dispatch` event, not an Actions branch
+selector. Runs are serialized. Automatic updates may be delayed when CI or the
+schedule is delayed.
+
+The workflow processes same-repository PRs parent first. It uses recorded base
+and head tips to identify the commits belonging to each PR, then pushes with an
+exact-SHA `--force-with-lease`. It uses the maintenance App or PAT, so updated
+branches trigger normal PR checks. The credential needs Contents and Workflows
+write access and must not bypass branch protection. The workflow never executes
+PR code with its credentials.
+
+Forks, protected branches, signed commits and PR histories with merge commits
+are skipped. A conflict, concurrent branch change or ambiguous history stops the
+affected chain and is reported in the run summary. Earlier branches in the chain
+may already have been updated. Recheck the remaining PRs and resolve them
+manually; the workflow does not resolve conflicts. Protection and PR metadata
+are checked before each push, but those checks and the push are not atomic.
+
+Trusted branch-tip snapshots are stored in Actions artifacts for up to 90 days,
+subject to repository retention limits. A first run can record snapshots only
+where the current base is already an ancestor of the head. Existing stale PRs
+without a verifiable snapshot, and histories whose snapshots expire or no longer
+match, require manual handling. The workflow fails when eligible chains need
+attention rather than treating a skip as a successful rebase.
+
+To request a real reconciliation from the repository root on the Docker host,
+run:
+
+```bash
+gh api --method POST repos/tarlepp/symfony-flex-backend/dispatches -f event_type=auto-rebase-pull-requests
+```
+
+The caller needs permission to dispatch repository events. Inspect the Actions
+run for **Rebase pull requests** and wait for fresh PR checks after any branch
+update. This command can rewrite eligible PR branches; it is not a dry run.
 
 **Update GitHub Action pins** runs daily at 06:17 UTC and on manual dispatch. It
 uses the existing Action and workflow-tool checker inside the development

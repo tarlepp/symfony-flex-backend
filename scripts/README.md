@@ -96,6 +96,11 @@ language-specific details.
   * Applies the checker's candidates to exact workflow and local action source
     lines. The [publication guard](ci/action-update-pr.sh) verifies the checkout,
     changed paths and unchanged base before the workflow creates a reviewable PR.
+* [Automatic PR rebasing](ci/auto-rebase.py)
+  * Runs only from the trusted default-branch workflow and uses recorded branch
+    tips to rebase eligible PR stacks. Offline regressions use isolated Git
+    repositories and run through `make lint-workflows`. See the [operator guide](../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing)
+    for credentials, skipped cases and the manual dispatch.
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.
@@ -133,7 +138,7 @@ language-specific details.
     on the GitHub runner. Offline regressions run through `make lint-workflows`.
 * [Maintenance PR authentication](docker/select-maintenance-pr-auth.sh)
   * Requires App or PAT authentication on the GitHub runner; missing credentials
-    skip PHP minor PRs and fail image, CVE and Composer updates before bootstrap.
+    skip PHP minor PRs and fail image, CVE, Composer, Action and rebase updates.
 * [Package maintenance workflow phases](ci/package-maintenance.sh)
   * Owns extracted Composer/CVE workflow shell logic: existing-container
     execution, Make discovery, separate tool commits, package-only/base guards

@@ -58,6 +58,8 @@ those in the GitHub settings.
 
 * No repository rulesets exist; `master` uses classic branch protection with
   enforcement for non-admins.
+* The current classic protection permits force pushes and deletion. This differs
+  from the recommended settings below; do not assume `master` is immutable.
 * The required checks match the recommended set below and are both from the
   GitHub Actions app (`app_id` 15368): `Validate CI result` and
   `dependency-review`. The earlier per-job contexts were removed.

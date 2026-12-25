@@ -124,6 +124,7 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/ci/tests/analyzer-workflow-test.py", "ANALYZER_TEST_EXIT"),
             ("scripts/ci/tests/ci-workflow-steps-test.py", "CORE_WORKFLOW_TEST_EXIT"),
             ("scripts/ci/tests/standalone-workflow-steps-test.py", "STANDALONE_WORKFLOW_TEST_EXIT"),
+            ("scripts/ci/tests/auto-rebase-test.py", "AUTO_REBASE_TEST_EXIT"),
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
@@ -288,7 +289,7 @@ esac
             f"Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}",
             f"Prepare and verify action-validator {FIXTURE_TAGS['VALIDATOR']}",
             f"Prepare and verify zizmor {FIXTURE_TAGS['ZIZMOR']}",
-            "Workflow syntax and embedded shell (10 files)",
+            "Workflow syntax and embedded shell (11 files)",
             "Workflow and action security audit (zizmor)",
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",
@@ -298,6 +299,7 @@ esac
             "Analyzer job and gate regressions (offline)",
             "Core workflow script regressions (offline)",
             "Standalone workflow script regressions (offline)",
+            "Automatic PR rebase regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -383,6 +385,7 @@ esac
             "Analyzer job and gate regressions (offline)",
             "Core workflow script regressions (offline)",
             "Standalone workflow script regressions (offline)",
+            "Automatic PR rebase regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -1138,6 +1141,7 @@ esac
         for variable, label in (
             ("CORE_WORKFLOW_TEST_EXIT", "Core workflow script regressions (offline)"),
             ("STANDALONE_WORKFLOW_TEST_EXIT", "Standalone workflow script regressions (offline)"),
+            ("AUTO_REBASE_TEST_EXIT", "Automatic PR rebase regressions (offline)"),
         ):
             with self.subTest(suite=variable):
                 result, _ = self.run_script(**{variable: "7"})
