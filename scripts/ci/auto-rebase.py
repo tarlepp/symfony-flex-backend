@@ -241,15 +241,51 @@ def load_state(repository: str, default_branch: str, run_id: int) -> dict[str, A
     )
     runs = [run for page in pages for run in page["workflow_runs"]]
     runs.sort(key=lambda run: run["updated_at"], reverse=True)
+    manual_default_sha = None
 
     for run in runs:
         if (
             run["id"] == run_id
             or run["head_branch"] != default_branch
-            or run["event"] not in ("workflow_run", "schedule", "repository_dispatch")
+            or run["event"] not in ("workflow_run", "schedule", "repository_dispatch", "workflow_dispatch")
             or run["head_repository"]["full_name"] != repository
         ):
             continue
+
+        if run["event"] == "workflow_dispatch":
+            head = run.get("head_sha")
+
+            if not isinstance(head, str) or not SHA.fullmatch(head):
+                raise RebaseError("Manual snapshot run has an invalid commit ID")
+
+            if manual_default_sha is None:
+                branch = api(f"repos/{repository}/branches/{quote(default_branch, safe='')}")
+
+                if (
+                    not isinstance(branch, dict)
+                    or not isinstance(branch.get("commit"), dict)
+                    or not isinstance(branch["commit"].get("sha"), str)
+                    or not SHA.fullmatch(branch["commit"]["sha"])
+                ):
+                    raise RebaseError("Default branch commit is unavailable")
+
+                manual_default_sha = branch["commit"]["sha"]
+
+            comparison = api(f"repos/{repository}/compare/{head}...{manual_default_sha}")
+
+            if (
+                not isinstance(comparison, dict)
+                or comparison.get("status") not in ("ahead", "identical", "behind", "diverged")
+                or not isinstance(comparison.get("base_commit"), dict)
+                or comparison["base_commit"].get("sha") != head
+                or not isinstance(comparison.get("merge_base_commit"), dict)
+                or not isinstance(comparison["merge_base_commit"].get("sha"), str)
+                or not SHA.fullmatch(comparison["merge_base_commit"]["sha"])
+            ):
+                raise RebaseError("Manual snapshot ancestry is unavailable")
+
+            if comparison["status"] not in ("ahead", "identical") or comparison["merge_base_commit"]["sha"] != head:
+                continue
 
         artifacts = api(
             f"repos/{repository}/actions/runs/{run['id']}/artifacts?per_page=100",
