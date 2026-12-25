@@ -13,7 +13,7 @@
 #     ./scripts/docker/docker-images.sh <command>
 #
 # Commands:
-#   check-updates    Report newer stable image versions (Docker Hub)
+#   check-updates    Report newer stable image versions (Docker Hub and GHCR)
 #   check-php-minor  Check the next stable PHP minor against locked dependencies
 #   update-pins      Apply same-major stable updates and refresh pinned digests
 #   digest           Show multi-platform index digest and pin reference for image
@@ -101,7 +101,7 @@ Usage:
   $0 <command> [--advisory]
 
 Commands:
-  check-updates  Report newer stable image versions (Docker Hub)
+  check-updates  Report newer stable image versions (Docker Hub and GHCR)
   check-php-minor Check the next stable PHP minor against locked dependencies
   update-pins    Apply minor/patch updates and digest refreshes to Dockerfiles
   digest         Show multi-platform index digest and pin reference for image
@@ -236,6 +236,63 @@ hub_tags() {
     done
 }
 
+ghcr_tags() (
+    local repository="$1" token page headers link next query
+    local endpoint="/v2/${repository}/tags/list"
+    local url="https://ghcr.io${endpoint}?n=100"
+    local -A visited=()
+
+    if ! token="$(curl --fail --silent --show-error --retry 3 --connect-timeout 10 --max-time 60 \
+        "https://ghcr.io/token?scope=repository:${repository}:pull" | jq -er '.token | strings | select(length > 0)')"; then
+        error "Could not obtain GHCR token for ${repository}"
+        return 1
+    fi
+
+    headers="$(mktemp)" || return 1
+    trap 'rm -f "$headers"' EXIT
+
+    while [ -n "$url" ]; do
+        if [ -n "${visited[$url]+set}" ]; then
+            error "Repeated GHCR pagination URL for ${repository}"
+            return 1
+        fi
+
+        visited[$url]=1
+
+        if ! page="$(curl --fail --silent --show-error --retry 3 --connect-timeout 10 --max-time 60 \
+            --dump-header "$headers" -H "Authorization: Bearer $token" "$url")"; then
+            error "Could not fetch GHCR tags for ${repository}"
+            return 1
+        fi
+
+        if ! jq -e --arg repository "$repository" '.name == $repository and
+            (.tags | type == "array") and (all(.tags[]; type == "string"))' > /dev/null <<< "$page"; then
+            error "Invalid GHCR tag response for ${repository}"
+            return 1
+        fi
+
+        jq -r '.tags[]' <<< "$page"
+        link="$(awk 'tolower($0) ~ /^link:/ { sub(/\r$/, ""); print }' "$headers")"
+        [ -n "$link" ] || break
+
+        if [[ "$link" != *'<''/v2/'*'>; rel="next"' ]] || [[ "$link" == *$'\n'* ]]; then
+            error "Invalid GHCR pagination link for ${repository}"
+            return 1
+        fi
+
+        next="${link#*<}"
+        next="${next%%>*}"
+        query="${next#"$endpoint"?}"
+
+        if [[ "$next" != "$endpoint"?* ]] || ! [[ "$query" =~ ^last=[a-zA-Z0-9_.%+-]+\&n=100$ ]]; then
+            error "Unexpected GHCR pagination URL for ${repository}"
+            return 1
+        fi
+
+        url="https://ghcr.io${next}"
+    done
+)
+
 pin_resolution_error() {
     local message=$1 insufficient_platforms=${2:-fail}
 
@@ -303,7 +360,7 @@ update_pin_reference() {
 
 # Returns a tag on stdout, or IMAGE_UPDATE_SKIPPED for unsupported version tags.
 latest_image_tag() {
-    local image="${1%@*}" repository tag suffix prefix current tags latest first
+    local image="${1%@*}" repository tag suffix prefix current tags latest first registry=hub
     local scope="${2:-all}"
     local pattern='^(v?)((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))(-[a-zA-Z0-9_.-]+)?$'
 
@@ -332,25 +389,41 @@ latest_image_tag() {
     case "$repository" in
         docker.io/*) repository="${repository#docker.io/}" ;;
         index.docker.io/*) repository="${repository#index.docker.io/}" ;;
+        ghcr.io/*)
+            repository="${repository#ghcr.io/}"
+            registry=ghcr
+            ;;
     esac
 
     first="${repository%%/*}"
 
-    if [[ "$repository" == */* ]] && [[ "$first" == *.* || "$first" == *:* || "$first" = localhost ]]; then
-        error "${image}: version lookup currently supports Docker Hub only" >&2
-        return 1
-    fi
+    if [ "$registry" = ghcr ]; then
+        if ! [[ "$repository" =~ ^[a-z0-9_-]+(/[a-z0-9_.-]+)+$ ]]; then
+            error "${image}: invalid GHCR repository" >&2
+            return 1
+        fi
 
-    [[ "$repository" == */* ]] || repository="library/${repository}"
+        if ! tags="$(ghcr_tags "$repository" 2>&1)"; then
+            printf '%s\n' "$tags" >&2
+            return 1
+        fi
+    else
+        if [[ "$repository" == */* ]] && [[ "$first" == *.* || "$first" == *:* || "$first" = localhost ]]; then
+            error "${image}: version lookup supports Docker Hub and GHCR only" >&2
+            return 1
+        fi
 
-    if ! [[ "$repository" =~ ^[a-z0-9_-]+/[a-z0-9_.-]+$ ]]; then
-        error "${image}: invalid Docker Hub repository" >&2
-        return 1
-    fi
+        [[ "$repository" == */* ]] || repository="library/${repository}"
 
-    if ! tags="$(hub_tags "$repository" "$suffix" 2>&1)"; then
-        printf '%s\n' "$tags" >&2
-        return 1
+        if ! [[ "$repository" =~ ^[a-z0-9_-]+/[a-z0-9_.-]+$ ]]; then
+            error "${image}: invalid Docker Hub repository" >&2
+            return 1
+        fi
+
+        if ! tags="$(hub_tags "$repository" "$suffix" 2>&1)"; then
+            printf '%s\n' "$tags" >&2
+            return 1
+        fi
     fi
 
     latest="$(

@@ -28,7 +28,7 @@ else
 	@./scripts/docker/docker-images.sh platforms
 endif
 
-docker-image-check-updates: ## Report newer stable Docker Hub image versions
+docker-image-check-updates: ## Report newer stable Docker Hub and GHCR image versions
 ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else

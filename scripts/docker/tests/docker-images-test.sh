@@ -791,6 +791,49 @@ set -euo pipefail
 
 printf '%s\n' "${!#}" >> "$TEST_REQUESTS"
 
+if [[ "${!#}" == https://ghcr.io/token?* ]]; then
+    if [ "${TEST_GHCR_MODE:-}" = token-failure ]; then
+        exit 22
+    fi
+
+    printf '{"token":"fixture-token"}\n'
+    exit 0
+fi
+
+if [[ "${!#}" == https://ghcr.io/v2/* ]]; then
+    headers=''
+    while [ "$#" -gt 0 ]; do
+        if [ "$1" = --dump-header ]; then
+            headers=$2
+            break
+        fi
+        shift
+    done
+    [ -n "$headers" ]
+    : > "$headers"
+
+    case "${TEST_GHCR_MODE:-}" in
+        failure) exit 22 ;;
+        invalid) printf '{"name":"mlocati/install-php-extensions","tags":"invalid"}\n' ;;
+        pagination|cycle)
+            if [[ "${!#}" == *'last=1.0.0'* ]] && [ "${TEST_GHCR_MODE:-}" = pagination ]; then
+                printf '{"name":"mlocati/install-php-extensions","tags":["2.0.0"]}\n'
+            else
+                printf 'Link: </v2/mlocati/install-php-extensions/tags/list?last=1.0.0&n=100>; rel="next"\r\n' > "$headers"
+                printf '{"name":"mlocati/install-php-extensions","tags":["1.0.0"]}\n'
+            fi
+            ;;
+        bad-link)
+            printf 'Link: <https://example.com/tags?last=1.0.0&n=100>; rel="next"\r\n' > "$headers"
+            printf '{"name":"mlocati/install-php-extensions","tags":["1.0.0"]}\n'
+            ;;
+        *)
+            jq -c '{name:"mlocati/install-php-extensions", tags:[.results[].name]}' "$TEST_TAGS"
+            ;;
+    esac
+    exit 0
+fi
+
 case "${TEST_TAG_MODE:-}" in
     failure)
         printf 'Registry unavailable\n' >&2
@@ -928,6 +971,9 @@ check_updates 'namespaced repository' 'mlocati/test:1.0.0' 1 'mlocati/test:1.0.0
 
 grep -Fq '/repositories/mlocati/test/tags/' "$TEST_REQUESTS"
 
+check_updates 'GHCR successor version discovery' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'ghcr.io/mlocati/install-php-extensions:1.0.0 -> ghcr.io/mlocati/install-php-extensions:2.0.0'
+
 check_updates 'unversioned image' 'test' 0 '[SKIP]'
 
 check_updates 'floating version' 'test:1.9' 0 '[SKIP]'
@@ -937,13 +983,46 @@ check_updates 'prerelease version' 'test:1.9.9-rc1' 0 '[SKIP]'
 grep -Fq '1 image version check(s) skipped' "$WORK/output"
 [ ! -s "$TEST_REQUESTS" ]
 
-check_updates 'unsupported registry' 'ghcr.io/owner/test:1.0.0' 1 'supports Docker Hub only'
+check_updates 'unsupported registry' 'quay.io/owner/test:1.0.0' 1 'supports Docker Hub and GHCR only'
 
-check_updates 'registry with port' 'localhost:5000/test:1.0.0' 1 'supports Docker Hub only'
+check_updates 'registry with port' 'localhost:5000/test:1.0.0' 1 'supports Docker Hub and GHCR only'
 
 check_updates 'no matching variant' 'test:1.0.0-fpm-bookworm' 1 'no matching stable version tags found'
 
 start_group 'Registry responses and pagination'
+export TEST_GHCR_MODE=pagination
+
+check_updates 'GHCR follows all pages' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'ghcr.io/mlocati/install-php-extensions:1.0.0 -> ghcr.io/mlocati/install-php-extensions:2.0.0'
+
+[ "$(wc -l < "$TEST_REQUESTS")" -eq 3 ]
+
+export TEST_GHCR_MODE=cycle
+
+check_updates 'GHCR pagination cycle fails' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'Repeated GHCR pagination URL'
+
+export TEST_GHCR_MODE=bad-link
+
+check_updates 'GHCR rejects cross-host pagination' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'pagination link'
+
+export TEST_GHCR_MODE=token-failure
+
+check_updates 'GHCR token failure' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'Could not obtain GHCR token'
+
+export TEST_GHCR_MODE=failure
+
+check_updates 'GHCR registry failure' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'Could not fetch GHCR tags'
+
+export TEST_GHCR_MODE=invalid
+
+check_updates 'GHCR malformed response' 'ghcr.io/mlocati/install-php-extensions:1.0.0' 1 \
+    'Invalid GHCR tag response'
+
+unset TEST_GHCR_MODE
 export TEST_TAG_MODE=pagination
 
 check_updates 'all pages, numeric sorting and exact variant' 'test:1.9.9-fpm-bookworm' 1 \
@@ -1277,7 +1356,7 @@ check_updates 'Docker manifest list update pin' 'test:1.0.0' 1 \
     'Multi-platform pin: test:2.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
 start_group 'Aggregate results and empty discovery'
-printf 'FROM ghcr.io/owner/test:1.0.0\nCOPY --from=tools/installer:1.0.0 /bin/tool /bin/tool\n' > "$WORK/Dockerfile"
+printf 'FROM quay.io/owner/test:1.0.0\nCOPY --from=tools/installer:1.0.0 /bin/tool /bin/tool\n' > "$WORK/Dockerfile"
 
 check_updates 'lookup errors do not prevent remaining checks' '' 1 \
     'tools/installer:1.0.0 -> tools/installer:2.0.0'
@@ -1285,7 +1364,7 @@ check_updates 'lookup errors do not prevent remaining checks' '' 1 \
 check_updates 'advisory mixed updates and errors still fail' '' 1 \
     'image check(s) failed' --advisory
 
-grep -Fq 'supports Docker Hub only' "$WORK/output"
+grep -Fq 'supports Docker Hub and GHCR only' "$WORK/output"
 
 write_tags 1.0.0
 printf 'FROM test:1.0.0\n' > "$WORK/Dockerfile"
@@ -1337,6 +1416,13 @@ for file in Dockerfile docker/nginx/Dockerfile docker/mariadb/Dockerfile; do
 done
 
 update_pins 'idempotent updates make no changes' 0 '0 Dockerfile(s) changed'
+
+write_scratch_auxiliary_dockerfiles
+printf 'FROM ghcr.io/mlocati/install-php-extensions:1.0.0@%s\n' "${old_pin##*@}" > Dockerfile
+
+update_pins 'GHCR pin updates preserve the major version' 0 '1 Dockerfile(s) changed'
+
+grep -Fxq "FROM ghcr.io/mlocati/install-php-extensions:1.10.0@${new_pin##*@}" Dockerfile
 
 write_scratch_auxiliary_dockerfiles
 write_tags 8.5.12-fpm-bookworm 8.5.13-fpm-bookworm 8.6.1-fpm-bookworm 9.0.0-fpm-bookworm
@@ -1397,10 +1483,10 @@ grep -Fxq 'COPY --from=base /bin/tool /bin/tool' Dockerfile
 grep -Fxq 'COPY --from=0 /bin/tool /bin/tool' Dockerfile
 
 printf 'FROM %s\n' "$old_pin" > Dockerfile
-printf 'FROM ghcr.io/owner/test:1.0.0@%s\n' "${old_pin##*@}" > docker/nginx/Dockerfile
+printf 'FROM quay.io/owner/test:1.0.0@%s\n' "${old_pin##*@}" > docker/nginx/Dockerfile
 before="$(sha256sum Dockerfile docker/nginx/Dockerfile)"
 
-update_pins 'a later registry error prevents all file edits' 1 'supports Docker Hub only'
+update_pins 'a later registry error prevents all file edits' 1 'supports Docker Hub and GHCR only'
 
 [ "$before" = "$(sha256sum Dockerfile docker/nginx/Dockerfile)" ]
 
