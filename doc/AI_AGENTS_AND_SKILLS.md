@@ -24,6 +24,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [When branches conflict](#when-branches-conflict)
     * [When a CVE blocks CI](#when-a-cve-blocks-ci)
     * [How skills support the agents](#how-skills-support-the-agents)
+    * [Reusable code-review request](#reusable-code-review-request)
     * [Choose a starting skill](#choose-a-starting-skill)
     * [Your first request](#your-first-request)
     * [Reusable feature request](#reusable-feature-request)
@@ -266,6 +267,35 @@ checks are selected from the actual changes and affected behavior.
 
 For shell and Python tooling regressions, use the [tooling skill](../.github/skills/maintain-development-tooling/SKILL.md)
 instead of treating the PHPUnit skill as the test runner for those scripts.
+
+## Reusable code-review request [ᐞ](#table-of-contents)
+
+<a id="reusable-code-review-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Replace the placeholders and clarify whether the review covers
+a pull request, branch comparison, or local changes.
+
+```text
+Review <pull request, branch comparison, or local changes> without editing files.
+
+Baseline and scope: <base revision and intended changed paths>.
+Expected behavior: <requirements and acceptance criteria>.
+Available evidence: <relevant test results or "not available">.
+
+Ask for a missing baseline or scope and report inaccessible changes.
+Inspect the changes and relevant callers for actionable defects and regressions.
+Include untracked files when they are part of the specified scope. Report each
+finding with severity, file and line, impact, and supporting evidence. If there
+are no actionable findings, say so and identify the content reviewed. State
+unavailable evidence and remaining uncertainty; do not assume checks passed.
+```
+
+This is a copyable chat request, not a `.prompt.md` slash command. A review does
+not authorize edits or Git actions. It does not replace required reviewers or
+independent verification.
+
+See the [review workflow](FEATURE_AGENTS.md#tdd-and-review).
 
 ## Choose a starting skill [ᐞ](#table-of-contents)
 
