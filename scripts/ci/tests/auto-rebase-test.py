@@ -20,7 +20,7 @@
 from pathlib import Path
 from copy import deepcopy
 import importlib.util
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
 import os
 import subprocess
@@ -263,6 +263,118 @@ class AutoRebaseWorkflowTest(unittest.TestCase):
                     if expected:
                         self.assertIn(expected, output.read_text())
 
+    def test_main_reports_partial_results_with_clickable_pr_references(self):
+        helper = load_script()
+
+        def partial_results(_repo, _repository, _prs, _state, _path, report):
+            messages = [
+                "PR #1: needs manual attention: PR history contains signed commits",
+                "PR #2: needs manual attention: parent PR #1 was not updated",
+                "PR #3: rebased",
+            ]
+
+            for message in messages:
+                report(message)
+
+            return messages, False
+
+        with tempfile.TemporaryDirectory() as temporary:
+            summary = Path(temporary) / "summary"
+            output = StringIO()
+            environment = {
+                "GITHUB_REPOSITORY": "owner/repo", "REBASE_TOKEN": "fixture-token",
+                "DEFAULT_BRANCH": "master", "RUNNER_TEMP": temporary,
+                "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_RUN_ID": "10",
+            }
+
+            with (
+                patch.dict(os.environ, environment),
+                patch.object(helper, "GIT_AUTH", None),
+                patch.object(helper, "load_state", return_value={}),
+                patch.object(helper, "api", return_value=[[]]),
+                patch.object(helper, "git"),
+                patch.object(helper, "refresh_refs"),
+                patch.object(helper, "reconcile", side_effect=partial_results),
+                patch("sys.stdout", output),
+            ):
+                self.assertEqual(helper.main(), 0)
+
+            text = summary.read_text()
+            self.assertIn("[PR #1](https://github.com/owner/repo/pull/1)", text)
+            self.assertIn("[PR #2](https://github.com/owner/repo/pull/2)", text)
+            self.assertIn("[PR #3](https://github.com/owner/repo/pull/3)", text)
+            self.assertIn("Completed with PRs needing manual attention", text)
+            self.assertIn("PR #1: needs manual attention", output.getvalue())
+
+    def test_main_keeps_operational_failures_nonzero(self):
+        helper = load_script()
+
+        def operational_failure(_repo, _repository, _prs, _state, _path, report):
+            message = "PR #4: failed: push failed or the head branch changed"
+            report(message)
+
+            return [message], True
+
+        with tempfile.TemporaryDirectory() as temporary:
+            summary = Path(temporary) / "summary"
+            environment = {
+                "GITHUB_REPOSITORY": "owner/repo", "REBASE_TOKEN": "fixture-token",
+                "DEFAULT_BRANCH": "master", "RUNNER_TEMP": temporary,
+                "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_RUN_ID": "10",
+            }
+
+            with (
+                patch.dict(os.environ, environment),
+                patch.object(helper, "GIT_AUTH", None),
+                patch.object(helper, "load_state", return_value={}),
+                patch.object(helper, "api", return_value=[[]]),
+                patch.object(helper, "git"),
+                patch.object(helper, "refresh_refs"),
+                patch.object(helper, "reconcile", side_effect=operational_failure),
+                patch("sys.stdout", StringIO()),
+            ):
+                self.assertEqual(helper.main(), 1)
+
+            text = summary.read_text()
+            self.assertIn("[PR #4](https://github.com/owner/repo/pull/4): failed", text)
+            self.assertIn("Failed: operational errors", text)
+            self.assertNotIn("Completed:", text)
+
+    def test_fatal_errors_write_a_failed_summary_and_remain_nonzero(self):
+        helper = load_script()
+
+        with tempfile.TemporaryDirectory() as temporary:
+            summary = Path(temporary) / "summary"
+            environment = {
+                "GITHUB_REPOSITORY": "owner/repo", "REBASE_TOKEN": "fixture-token",
+                "DEFAULT_BRANCH": "master", "RUNNER_TEMP": temporary,
+                "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_RUN_ID": "10",
+            }
+
+            for stage, error in (
+                ("load_state", helper.RebaseError("API unavailable")),
+                ("load_state", TypeError("Malformed workflow run response")),
+                ("reconcile", helper.RebaseAbortError("Failed rebase could not be aborted")),
+            ):
+                summary.write_text("")
+                stderr = StringIO()
+
+                with (
+                    self.subTest(stage=stage),
+                    patch.dict(os.environ, environment),
+                    patch.object(helper, "GIT_AUTH", None),
+                    patch.object(helper, "load_state", return_value={}),
+                    patch.object(helper, "api", return_value=[[]]),
+                    patch.object(helper, "git"),
+                    patch.object(helper, "refresh_refs"),
+                    patch.object(helper, stage, side_effect=error),
+                    patch("sys.stderr", stderr),
+                ):
+                    self.assertEqual(helper.run(), 1)
+
+                self.assertIn("Failed: an operational error", summary.read_text())
+                self.assertIn(str(error), stderr.getvalue())
+
 
 class AutoRebaseGitTest(unittest.TestCase):
     def setUp(self):
@@ -369,6 +481,25 @@ class AutoRebaseGitTest(unittest.TestCase):
 
         self.assertFalse((self.root / ".git/rebase-merge").exists())
         self.assertFalse((self.root / ".git/rebase-apply").exists())
+
+    def test_rebase_errors_without_conflicts_are_operational_failures(self):
+        helper = load_script()
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        original_git = helper.git
+
+        def failed_rebase(repo, *args, **kwargs):
+            if args[0] == "rebase" and args[1] != "--abort":
+                return subprocess.CompletedProcess(args, 1, stdout="", stderr="unexpected git error")
+
+            return original_git(repo, *args, **kwargs)
+
+        with patch.object(helper, "git", side_effect=failed_rebase):
+            with self.assertRaises(helper.RebaseError) as error:
+                helper.rebase_branch(self.root, self.base, self.base, head)
+
+        self.assertNotIsInstance(error.exception, helper.RebaseNeedsAttention)
+        self.assertIn("without a content conflict", str(error.exception))
 
     def test_stack_rebases_parent_then_child_using_recorded_tips(self):
         helper = load_script()
@@ -482,7 +613,8 @@ class AutoRebaseGitTest(unittest.TestCase):
         with patch.object(helper, "protected", return_value=False), patch.object(helper, "api", side_effect=responses):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
 
-        self.assertTrue(failed)
+        self.assertFalse(failed)
+        self.assertIn("needs manual attention", messages[0])
         self.assertIn("no trusted previous base snapshot", messages[0])
         self.assertEqual(helper.observed(self.root, "feature"), head)
 
@@ -586,7 +718,11 @@ class AutoRebaseGitTest(unittest.TestCase):
             with self.subTest(label=label), patch.object(helper, "api", side_effect=invalid):
                 messages, failed = helper.reconcile(self.root, "owner/repo", prs[:1], {}, self.root / "state.json")
 
-            self.assertTrue(failed, messages)
+            self.assertEqual(failed, label != "historical base outside current base", messages)
+            self.assertIn(
+                "needs manual attention" if label == "historical base outside current base" else "failed",
+                messages[0],
+            )
             self.assertEqual(helper.observed(self.root, "feature-event"), head)
 
         invalid_state = {"1": {"base_ref": "master", "base_sha": self.base,
@@ -595,7 +731,8 @@ class AutoRebaseGitTest(unittest.TestCase):
         with patch.object(helper, "api", side_effect=AssertionError("unexpected recovery")):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs[:1], invalid_state, self.root / "state.json")
 
-        self.assertTrue(failed, messages)
+        self.assertFalse(failed, messages)
+        self.assertIn("needs manual attention", messages[0])
         self.assertEqual(helper.observed(self.root, "feature-event"), head)
 
         with (
@@ -646,7 +783,8 @@ class AutoRebaseGitTest(unittest.TestCase):
         with patch.object(helper, "api", side_effect=responses), patch.object(helper, "protected", return_value=False):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
 
-        self.assertTrue(failed)
+        self.assertFalse(failed)
+        self.assertIn("needs manual attention", messages[0])
         self.assertIn("manual conflict resolution", messages[0])
         self.assertEqual(helper.observed(self.root, "feature"), head)
 
@@ -724,7 +862,9 @@ class AutoRebaseGitTest(unittest.TestCase):
             ):
                 messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
 
-                self.assertTrue(failed, messages)
+                attention = label in ("base not in head", "base not in current base")
+                self.assertEqual(failed, not attention, messages)
+                self.assertIn("needs manual attention" if attention else "failed", messages[0])
                 self.assertEqual(helper.observed(self.root, "feature"), head)
 
         with patch.object(helper, "api", side_effect=helper.RebaseError("API unavailable")):
@@ -740,7 +880,8 @@ class AutoRebaseGitTest(unittest.TestCase):
         with patch.object(helper, "api", side_effect=AssertionError("unexpected recovery")):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs, invalid_state, self.root / "state.json")
 
-        self.assertTrue(failed, messages)
+        self.assertFalse(failed, messages)
+        self.assertIn("needs manual attention", messages[0])
         self.assertIn("previous base boundary cannot be verified", messages[0])
         self.assertEqual(helper.observed(self.root, "feature"), head)
 
@@ -854,6 +995,26 @@ class AutoRebaseGitTest(unittest.TestCase):
         with self.assertRaisesRegex(helper.RebaseError, "signed commits"):
             helper.rebase_branch(self.root, self.base, self.base, head)
 
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("branch", "signed-feature", head)
+        self.git("checkout", "--quiet", "--detach", self.base)
+        self.commit("new-base.txt", "new base", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", f"{base}:refs/heads/master", "signed-feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "signed-feature", "head_sha": head}]
+        state = {"1": {"base_ref": "master", "base_sha": self.base,
+                       "head_ref": "signed-feature", "head_sha": head}}
+
+        with patch.object(helper, "protected", return_value=False):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertFalse(failed)
+        self.assertIn("needs manual attention: PR history contains signed commits", messages[0])
+        self.assertEqual(helper.observed(self.root, "signed-feature"), head)
+
     def test_rebase_does_not_run_repository_hooks(self):
         self.commit("child.txt", "child", "child")
         child = self.git("rev-parse", "HEAD")
@@ -887,12 +1048,32 @@ class AutoRebaseGitTest(unittest.TestCase):
         state = {"1": {"base_ref": "master", "base_sha": self.base,
                        "head_ref": "feature", "head_sha": head}}
 
-        with patch.object(helper, "protected", return_value=True):
-            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+        for protections in ([True], [False, True]):
+            with self.subTest(protections=protections), patch.object(helper, "protected", side_effect=protections):
+                messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
 
-        self.assertTrue(failed)
-        self.assertIn("protected", messages[0])
-        self.assertEqual(helper.observed(self.root, "feature"), head)
+            self.assertFalse(failed)
+            self.assertIn("needs manual attention", messages[0])
+            self.assertIn("protected", messages[0])
+            self.assertEqual(helper.observed(self.root, "feature"), head)
+
+        for info in ({"protected": "false"}, {"protected": []}, {}, None):
+            for late in (False, True):
+                responses = [{"protected": False}, []] if late else []
+                responses.extend([info, []])
+
+                with (
+                    self.subTest(info=info, late=late),
+                    patch.object(helper, "api", side_effect=responses),
+                    patch.object(helper, "assert_live_pr"),
+                ):
+                    messages, failed = helper.reconcile(
+                        self.root, "owner/repo", prs, state, self.root / "state.json",
+                    )
+
+                self.assertTrue(failed)
+                self.assertIn("failed: malformed branch protection metadata", messages[0])
+                self.assertEqual(helper.observed(self.root, "feature"), head)
 
     def test_concurrent_head_update_is_not_overwritten(self):
         helper = load_script()
@@ -1014,30 +1195,41 @@ class AutoRebaseGitTest(unittest.TestCase):
         self.commit("child.txt", "child", "child")
         child = self.git("rev-parse", "HEAD")
         self.git("checkout", "--quiet", "master")
+        self.git("checkout", "--quiet", "-b", "independent")
+        self.commit("independent.txt", "independent", "independent")
+        independent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
         self.commit("base.txt", "new base", "new base")
         base = self.git("rev-parse", "HEAD")
-        self.git("push", "--quiet", "origin", "master", "parent", "child")
+        self.git("push", "--quiet", "origin", "master", "parent", "child", "independent")
         prs = [
             {"number": 1, "base_ref": "master", "base_sha": base,
              "head_ref": "parent", "head_sha": parent},
             {"number": 2, "base_ref": "parent", "base_sha": parent,
              "head_ref": "child", "head_sha": child},
+            {"number": 3, "base_ref": "master", "base_sha": base,
+             "head_ref": "independent", "head_sha": independent},
         ]
         state = {
             "1": {"base_ref": "master", "base_sha": self.base,
                   "head_ref": "parent", "head_sha": parent},
             "2": {"base_ref": "parent", "base_sha": parent,
                   "head_ref": "child", "head_sha": child},
+            "3": {"base_ref": "master", "base_sha": self.base,
+                  "head_ref": "independent", "head_sha": independent},
         }
 
-        with patch.object(helper, "protected", return_value=False):
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "assert_live_pr"):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
 
-        self.assertTrue(failed)
+        self.assertFalse(failed, messages)
         self.assertIn("manual conflict resolution", messages[0])
         self.assertIn("parent was not updated", messages[1])
+        self.assertIn("needs manual attention", messages[0])
         self.assertEqual(helper.observed(self.root, "parent"), parent)
         self.assertEqual(helper.observed(self.root, "child"), child)
+        updated = helper.observed(self.root, "independent")
+        self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
 
 
 if __name__ == "__main__":

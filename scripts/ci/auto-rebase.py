@@ -15,7 +15,8 @@
 #   previous snapshots from trusted artifacts, verified workflow-run metadata, or
 #   a provable single-commit boundary, and records new snapshots in RUNNER_TEMP
 #   for upload. Rebases only verified same-repository histories.
-#   It skips unsafe chains and exits nonzero when a chain requires attention.
+#   It reports unsafe chains as needing manual attention and exits nonzero for
+#   operational failures. PR outcomes appear in logs and the linked job summary.
 #
 # Effects:
 #   May rewrite eligible remote PR branches using exact-SHA force-with-lease.
@@ -50,11 +51,15 @@ class RebaseError(RuntimeError):
     """A branch cannot be safely rebased."""
 
 
+class RebaseNeedsAttention(RebaseError):
+    """A PR is intentionally blocked without an operational workflow failure."""
+
+
 class RebaseAbortError(RebaseError):
     """A failed rebase could not be cleaned up."""
 
 
-class HistoricalHeadBoundaryError(RebaseError):
+class HistoricalHeadBoundaryError(RebaseNeedsAttention):
     """Historical base is current but was not yet included in the PR head."""
 
 
@@ -98,18 +103,18 @@ def rebase_branch(repo: Path, old_base: str, new_base: str, head: str) -> str:
     merges = git(repo, "rev-list", "--merges", f"{old_base}..{head}").stdout.strip()
 
     if merges:
-        raise RebaseError("PR history contains merge commits")
+        raise RebaseNeedsAttention("PR history contains merge commits")
 
     commits = git(repo, "rev-list", "--reverse", f"{old_base}..{head}").stdout.splitlines()
 
     if not commits:
-        raise RebaseError("PR contains no commits to replay")
+        raise RebaseNeedsAttention("PR contains no commits to replay")
 
     for commit in commits:
         headers = git(repo, "cat-file", "commit", commit).stdout.split("\n\n", 1)[0]
 
         if any(line.startswith(("gpgsig ", "gpgsig-sha256 ")) for line in headers.splitlines()):
-            raise RebaseError("PR history contains signed commits")
+            raise RebaseNeedsAttention("PR history contains signed commits")
 
     checkout = git(repo, "checkout", "--quiet", "--detach", head, check=False)
 
@@ -122,6 +127,7 @@ def rebase_branch(repo: Path, old_base: str, new_base: str, head: str) -> str:
     )
 
     if result.returncode:
+        conflicts = git(repo, "diff", "--name-only", "--diff-filter=U").stdout.strip()
         aborted = git(repo, "rebase", "--abort", check=False)
 
         if aborted.returncode and (
@@ -129,7 +135,10 @@ def rebase_branch(repo: Path, old_base: str, new_base: str, head: str) -> str:
         ):
             raise RebaseAbortError("Failed rebase could not be aborted")
 
-        raise RebaseError("Rebase failed or requires manual conflict resolution")
+        if conflicts:
+            raise RebaseNeedsAttention("Rebase requires manual conflict resolution")
+
+        raise RebaseError("Git rebase failed without a content conflict")
 
     new_head = git(repo, "rev-parse", "HEAD").stdout.strip()
     replayed = git(repo, "rev-list", "--count", f"{new_base}..{new_head}").stdout.strip()
@@ -404,6 +413,9 @@ def protected(repository: str, branch: str) -> bool:
     encoded = quote(branch, safe="")
     info = api(f"repos/{repository}/branches/{encoded}")
 
+    if not isinstance(info, dict) or not isinstance(info.get("protected"), bool):
+        raise RebaseError("malformed branch protection metadata")
+
     if info["protected"]:
         return True
 
@@ -556,7 +568,7 @@ def workflow_boundary(repo: Path, repository: str, pr: dict[str, Any], base: str
     boundary = candidates.pop()
 
     if not is_ancestor(repo, boundary, base):
-        raise RebaseError("historical workflow base ancestry cannot be verified")
+        raise RebaseNeedsAttention("historical workflow base ancestry cannot be verified")
 
     if not is_ancestor(repo, boundary, head):
         raise HistoricalHeadBoundaryError("historical workflow base ancestry cannot be verified")
@@ -607,7 +619,8 @@ def reconcile(
     """Update safe chains in order and retain usable boundaries for later runs."""
     ordered, blocked = order_prs(prs)
     refs: dict[str, str] = {}
-    failures: set[int] = set(blocked)
+    stopped: set[int] = set(blocked)
+    errors: set[int] = set()
     messages: list[str] = []
 
     def record(message: str) -> None:
@@ -617,7 +630,7 @@ def reconcile(
             report(message)
 
     for number in sorted(blocked):
-        record(f"PR #{number}: skipped because its stack is cyclic or ambiguous")
+        record(f"PR #{number}: needs manual attention: stack is cyclic or ambiguous")
     open_numbers = {str(pr["number"]) for pr in prs}
     state = {number: value for number, value in state.items() if number in open_numbers}
 
@@ -640,9 +653,9 @@ def reconcile(
         number = pr["number"]
         parent = by_head.get(pr["base_ref"])
 
-        if parent and parent["number"] in failures:
-            failures.add(number)
-            record(f"PR #{number}: skipped because its parent was not updated")
+        if parent and parent["number"] in stopped:
+            stopped.add(number)
+            record(f"PR #{number}: needs manual attention: its parent was not updated (PR #{parent['number']})")
             continue
 
         base = refs[pr["base_ref"]]
@@ -673,15 +686,15 @@ def reconcile(
                     boundary = single_commit_boundary(repo, base, head)
 
                 if boundary is None:
-                    raise RebaseError("no trusted previous base snapshot is available")
+                    raise RebaseNeedsAttention("no trusted previous base snapshot is available")
             else:
                 boundary = saved_boundary(pr, previous, head, lambda a, b: is_ancestor(repo, a, b), base)
 
             if boundary is None:
-                raise RebaseError("previous base boundary cannot be verified")
+                raise RebaseNeedsAttention("previous base boundary cannot be verified")
 
             if protected(repository, pr["head_ref"]):
-                raise RebaseError("head branch is protected")
+                raise RebaseNeedsAttention("head branch is protected")
 
             new_head = rebase_branch(repo, boundary, base, head)
 
@@ -689,7 +702,7 @@ def reconcile(
                 raise RebaseError("base branch changed during rebase")
 
             if protected(repository, pr["head_ref"]):
-                raise RebaseError("head branch became protected during rebase")
+                raise RebaseNeedsAttention("head branch became protected during rebase")
 
             assert_live_pr(repository, pr, head)
 
@@ -712,23 +725,29 @@ def reconcile(
             try:
                 current_base = observed(repo, pr["base_ref"])
             except RebaseError as error:
-                failures.add(number)
+                stopped.add(number)
+                errors.add(number)
                 record(f"PR #{number}: rebased, but base verification failed: {error}")
                 continue
 
             if current_base != base:
-                failures.add(number)
+                stopped.add(number)
+                errors.add(number)
                 record(f"PR #{number}: rebased, but base branch changed during publication")
                 continue
 
             record(f"PR #{number}: rebased")
         except RebaseAbortError:
             raise
+        except RebaseNeedsAttention as error:
+            stopped.add(number)
+            record(f"PR #{number}: needs manual attention: {error}")
         except RebaseError as error:
-            failures.add(number)
-            record(f"PR #{number}: skipped: {error}")
+            stopped.add(number)
+            errors.add(number)
+            record(f"PR #{number}: failed: {error}")
 
-    return messages, bool(failures)
+    return messages, bool(errors)
 
 
 def main() -> int:
@@ -741,8 +760,16 @@ def main() -> int:
     summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
 
     def report(message: str) -> None:
+        print(message, flush=True)
+        escaped = re.sub(r"([\\`*_\[\]<>])", r"\\\1", message)
+        linked = re.sub(
+            r"PR #(\d+)",
+            lambda match: f"[PR #{match[1]}](https://github.com/{repository}/pull/{match[1]})",
+            escaped,
+        )
+
         with summary.open("a") as output:
-            output.write(f"* {message}\n")
+            output.write(f"* {linked}\n")
 
     if not REPOSITORY.fullmatch(repository) or not token:
         raise RebaseError("Repository or rebase credentials are invalid")
@@ -775,12 +802,36 @@ def main() -> int:
     if not messages and not skipped:
         report("No eligible same-repository pull requests.")
 
+    if failed:
+        report("Failed: operational errors prevented complete reconciliation.")
+    elif any("needs manual attention" in message for message in messages):
+        report("Completed with PRs needing manual attention. Blocked branches were not updated.")
+    else:
+        report("Completed: all eligible PRs are up to date.")
+
     return 1 if failed else 0
 
 
-if __name__ == "__main__":
+def run() -> int:
+    """Keep fatal operational failures visible in both logs and the job summary."""
     try:
-        sys.exit(main())
-    except (KeyError, ValueError, OSError, subprocess.SubprocessError, RebaseError) as error:
+        return main()
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError, RebaseError) as error:
         print(f"::error::Automatic PR rebase failed: {error}", file=sys.stderr)
-        sys.exit(1)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+
+        if summary:
+            try:
+                with Path(summary).open("a") as output:
+                    output.write(
+                        "\n## Automatic PR rebase failure\n\n"
+                        "* Failed: an operational error prevented complete reconciliation. See step logs.\n",
+                    )
+            except OSError as summary_error:
+                print(f"::error::Could not write rebase failure summary: {summary_error}", file=sys.stderr)
+
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(run())
