@@ -668,10 +668,16 @@ are checked before each push, but those checks and the push are not atomic.
 
 Trusted branch-tip snapshots are stored in Actions artifacts for up to 90 days,
 subject to repository retention limits. A first run can record snapshots only
-where the current base is already an ancestor of the head. Existing stale PRs
-without a verifiable snapshot, and histories whose snapshots expire or no longer
-match, require manual handling. The workflow fails when eligible chains need
-attention rather than treating a skip as a successful rebase.
+where the current base is already an ancestor of the head. If no snapshot is
+available for a stale PR, the workflow can recover its boundary from GitHub
+pull-request workflow-run metadata. The repository, PR, branch references and
+exact head must match, every matching record must agree on one base, and that
+base must be an ancestor of both the head and current base. Incomplete history,
+duplicate run IDs, the 1,000-result search limit, conflicting records or invalid
+ancestry block the rebase. An existing snapshot that no longer matches is not
+replaced by this fallback. PRs without verified boundaries require manual
+handling. The workflow fails when eligible chains need attention rather than
+treating a skip as a successful rebase.
 
 To request a real reconciliation from the repository root on the Docker host,
 run:

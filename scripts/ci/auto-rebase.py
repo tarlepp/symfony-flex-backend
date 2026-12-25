@@ -12,8 +12,9 @@
 #
 # Details:
 #   Runs on the GitHub runner from the trusted default-branch checkout. Reads
-#   previous snapshots from trusted workflow artifacts and records new snapshots
-#   in RUNNER_TEMP for upload. Rebases only verified same-repository histories.
+#   previous snapshots from trusted artifacts or verified workflow-run metadata,
+#   and records new snapshots in RUNNER_TEMP for upload. Rebases only verified
+#   same-repository histories.
 #   It skips unsafe chains and exits nonzero when a chain requires attention.
 #
 # Effects:
@@ -411,6 +412,110 @@ def is_ancestor(repo: Path, parent: str, child: str) -> bool:
     return result.returncode == 0
 
 
+def workflow_boundary(repo: Path, repository: str, pr: dict[str, Any], base: str, head: str) -> str | None:
+    """Recover an unambiguous boundary from GitHub's PR workflow-run metadata."""
+    repository_info = api(f"repos/{repository}")
+
+    if not isinstance(repository_info, dict) or type(repository_info.get("id")) is not int:
+        raise RebaseError("repository identity is unavailable")
+
+    repository_id = repository_info["id"]
+    pages = api(
+        f"repos/{repository}/actions/runs?event=pull_request&head_sha={head}&per_page=100",
+        paginate=True,
+    )
+
+    if not isinstance(pages, list) or not pages:
+        raise RebaseError("historical workflow records are incomplete")
+
+    total = None
+    runs = []
+
+    for page in pages:
+        if (
+            not isinstance(page, dict)
+            or type(page.get("total_count")) is not int
+            or not isinstance(page.get("workflow_runs"), list)
+        ):
+            raise RebaseError("historical workflow records are incomplete")
+
+        count = page["total_count"]
+
+        if count < 0 or count >= 1000 or (total is not None and count != total):
+            raise RebaseError("historical workflow records are incomplete")
+
+        total = count
+        runs.extend(page["workflow_runs"])
+
+    if total != len(runs):
+        raise RebaseError("historical workflow records are incomplete")
+
+    candidates: set[str] = set()
+    run_ids: set[int] = set()
+
+    for run in runs:
+        if (
+            not isinstance(run, dict)
+            or type(run.get("id")) is not int
+            or run["id"] <= 0
+            or run["id"] in run_ids
+            or not isinstance(run.get("pull_requests"), list)
+            or not run["pull_requests"]
+        ):
+            raise RebaseError("historical workflow records are incomplete")
+
+        run_ids.add(run["id"])
+
+        for item in run["pull_requests"]:
+            if not isinstance(item, dict) or type(item.get("number")) is not int:
+                raise RebaseError("historical workflow records are incomplete")
+
+            if item["number"] != pr["number"]:
+                continue
+
+            historical_head = item.get("head")
+            historical_base = item.get("base")
+            run_repository = run.get("repository")
+            head_repository = run.get("head_repository")
+
+            if (
+                run.get("event") != "pull_request"
+                or run.get("head_branch") != pr["head_ref"]
+                or run.get("head_sha") != head
+                or not isinstance(run_repository, dict)
+                or run_repository.get("id") != repository_id
+                or not isinstance(head_repository, dict)
+                or head_repository.get("id") != repository_id
+                or not isinstance(historical_head, dict)
+                or historical_head.get("ref") != pr["head_ref"]
+                or historical_head.get("sha") != head
+                or not isinstance(historical_head.get("repo"), dict)
+                or historical_head["repo"].get("id") != repository_id
+                or not isinstance(historical_base, dict)
+                or historical_base.get("ref") != pr["base_ref"]
+                or not isinstance(historical_base.get("repo"), dict)
+                or historical_base["repo"].get("id") != repository_id
+                or not isinstance(historical_base.get("sha"), str)
+                or not SHA.fullmatch(historical_base["sha"])
+            ):
+                raise RebaseError("historical workflow record does not match the pull request")
+
+            candidates.add(historical_base["sha"])
+
+    if not candidates:
+        return None
+
+    if len(candidates) != 1:
+        raise RebaseError("historical workflow records disagree on the base")
+
+    boundary = candidates.pop()
+
+    if not is_ancestor(repo, boundary, head) or not is_ancestor(repo, boundary, base):
+        raise RebaseError("historical workflow base ancestry cannot be verified")
+
+    return boundary
+
+
 def store_state(path: Path, state: dict[str, Any]) -> None:
     """Atomically replace the local snapshot after each completed update."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -493,9 +598,12 @@ def reconcile(
             previous = state.get(str(number))
 
             if not isinstance(previous, dict):
-                raise RebaseError("no trusted previous base snapshot is available")
+                boundary = workflow_boundary(repo, repository, pr, base, head)
 
-            boundary = saved_boundary(pr, previous, head, lambda a, b: is_ancestor(repo, a, b), base)
+                if boundary is None:
+                    raise RebaseError("no trusted previous base snapshot is available")
+            else:
+                boundary = saved_boundary(pr, previous, head, lambda a, b: is_ancestor(repo, a, b), base)
 
             if boundary is None:
                 raise RebaseError("previous base boundary cannot be verified")

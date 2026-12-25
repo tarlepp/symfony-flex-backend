@@ -98,9 +98,10 @@ language-specific details.
     changed paths and unchanged base before the workflow creates a reviewable PR.
 * [Automatic PR rebasing](ci/auto-rebase.py)
   * Runs only from the trusted default-branch workflow and uses recorded branch
-    tips to rebase eligible PR stacks. Offline regressions use isolated Git
-    repositories and run through `make lint-workflows`. See the [operator guide](../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing)
-    for credentials, skipped cases and the manual dispatch.
+    tips or verified workflow-run metadata to rebase eligible PR stacks. Offline
+    regressions use isolated Git repositories and run through `make lint-workflows`.
+
+    See [operator guide](../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.

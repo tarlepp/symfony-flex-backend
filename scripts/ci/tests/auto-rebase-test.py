@@ -18,6 +18,7 @@
 #       `scripts/tests/run-workflow-tests.py`.
 #
 from pathlib import Path
+from copy import deepcopy
 import importlib.util
 from io import BytesIO
 import json
@@ -287,6 +288,58 @@ class AutoRebaseGitTest(unittest.TestCase):
         self.assertEqual(self.git("show", f"{new_child}:child.txt"), "child")
         self.assertEqual(self.git("show", f"{new_child}:parent.txt"), "parent")
 
+    def test_stack_uses_recovered_parent_boundary_before_recorded_child(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "parent")
+        self.commit("parent.txt", "parent", "parent")
+        old_parent = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "child")
+        self.commit("child.txt", "child", "child")
+        old_child = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        new_base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "parent", "child")
+        prs = [
+            {"number": 2, "base_ref": "parent", "base_sha": old_parent,
+             "head_ref": "child", "head_sha": old_child},
+            {"number": 1, "base_ref": "master", "base_sha": new_base,
+             "head_ref": "parent", "head_sha": old_parent},
+        ]
+        state = {"2": {"base_ref": "parent", "base_sha": old_parent,
+                       "head_ref": "child", "head_sha": old_child}}
+        run = {
+            "id": 101,
+            "event": "pull_request",
+            "head_branch": "parent",
+            "head_sha": old_parent,
+            "repository": {"id": 42},
+            "head_repository": {"id": 42},
+            "pull_requests": [{
+                "number": 1,
+                "head": {"ref": "parent", "sha": old_parent, "repo": {"id": 42}},
+                "base": {"ref": "master", "sha": self.base, "repo": {"id": 42}},
+            }],
+        }
+        responses = [{"id": 42}, [{"total_count": 1, "workflow_runs": [run]}]]
+
+        with (
+            patch.object(helper, "api", side_effect=responses),
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+        ):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, state, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+        new_parent = helper.observed(self.root, "parent")
+        new_child = helper.observed(self.root, "child")
+        self.assertEqual(self.git("rev-parse", f"{new_parent}^"), new_base)
+        self.assertEqual(self.git("rev-parse", f"{new_child}^"), new_parent)
+        self.assertEqual(self.git("show", f"{new_child}:child.txt"), "child")
+
     def test_unknown_boundary_never_pushes_a_stale_branch(self):
         helper = load_script()
         remote = self.root / "remote.git"
@@ -302,11 +355,148 @@ class AutoRebaseGitTest(unittest.TestCase):
         prs = [{"number": 1, "base_ref": "master", "base_sha": base,
                 "head_ref": "feature", "head_sha": head}]
 
-        with patch.object(helper, "protected", return_value=False):
+        responses = [{"id": 42}, [{"total_count": 0, "workflow_runs": []}]]
+
+        with patch.object(helper, "protected", return_value=False), patch.object(helper, "api", side_effect=responses):
             messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
 
         self.assertTrue(failed)
         self.assertIn("no trusted previous base snapshot", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
+
+    def test_stale_branch_recovers_a_verified_workflow_boundary(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        run = {
+            "id": 101,
+            "event": "pull_request",
+            "head_branch": "feature",
+            "head_sha": head,
+            "repository": {"id": 42},
+            "head_repository": {"id": 42},
+            "pull_requests": [{
+                "number": 1,
+                "head": {"ref": "feature", "sha": head, "repo": {"id": 42}},
+                "base": {"ref": "master", "sha": self.base, "repo": {"id": 42}},
+            }],
+        }
+        responses = [{"id": 42}, [{"total_count": 1, "workflow_runs": [run]}]]
+
+        with (
+            patch.object(helper, "api", side_effect=responses),
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+        ):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+        updated = helper.observed(self.root, "feature")
+        self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
+        self.assertEqual(self.git("show", f"{updated}:feature.txt"), "feature")
+
+    def test_unverified_workflow_history_never_updates_a_stale_branch(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("historic.txt", "historic", "historic")
+        feature_ancestor = self.git("rev-parse", "HEAD")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        run = {
+            "id": 101,
+            "event": "pull_request",
+            "head_branch": "feature",
+            "head_sha": head,
+            "repository": {"id": 42},
+            "head_repository": {"id": 42},
+            "pull_requests": [{
+                "number": 1,
+                "head": {"ref": "feature", "sha": head, "repo": {"id": 42}},
+                "base": {"ref": "master", "sha": self.base, "repo": {"id": 42}},
+            }],
+        }
+
+        wrong_repository = deepcopy(run)
+        wrong_repository["pull_requests"][0]["head"]["repo"]["id"] = 43
+        wrong_head = deepcopy(run)
+        wrong_head["pull_requests"][0]["head"]["sha"] = "a" * 40
+        wrong_ref = deepcopy(run)
+        wrong_ref["pull_requests"][0]["base"]["ref"] = "other"
+        nonancestor_head = deepcopy(run)
+        nonancestor_head["pull_requests"][0]["base"]["sha"] = base
+        nonancestor_base = deepcopy(run)
+        nonancestor_base["pull_requests"][0]["base"]["sha"] = feature_ancestor
+        conflicting = deepcopy(run)
+        conflicting["id"] = 102
+        conflicting["pull_requests"][0]["base"]["sha"] = feature_ancestor
+        empty_association = deepcopy(run)
+        empty_association["pull_requests"] = []
+        missing_id = deepcopy(run)
+        del missing_id["id"]
+
+        cases = {
+            "wrong repository": [{"total_count": 1, "workflow_runs": [wrong_repository]}],
+            "wrong head": [{"total_count": 1, "workflow_runs": [wrong_head]}],
+            "retargeted": [{"total_count": 1, "workflow_runs": [wrong_ref]}],
+            "base not in head": [{"total_count": 1, "workflow_runs": [nonancestor_head]}],
+            "base not in current base": [{"total_count": 1, "workflow_runs": [nonancestor_base]}],
+            "conflicting bases": [{"total_count": 2, "workflow_runs": [run, conflicting]}],
+            "missing association": [{"total_count": 1, "workflow_runs": [empty_association]}],
+            "missing run ID": [{"total_count": 1, "workflow_runs": [missing_id]}],
+            "truncated": [{"total_count": 2, "workflow_runs": [run]}],
+            "search limit": [{"total_count": 1000, "workflow_runs": [run]}],
+            "duplicate pages": [
+                {"total_count": 2, "workflow_runs": [run]},
+                {"total_count": 2, "workflow_runs": [run]},
+            ],
+        }
+
+        for label, pages in cases.items():
+            with (
+                self.subTest(label=label),
+                patch.object(helper, "api", side_effect=[{"id": 42}, pages]),
+                patch.object(helper, "protected", return_value=False),
+                patch.object(helper, "assert_live_pr"),
+            ):
+                messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+                self.assertTrue(failed, messages)
+                self.assertEqual(helper.observed(self.root, "feature"), head)
+
+        with patch.object(helper, "api", side_effect=helper.RebaseError("API unavailable")):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+        self.assertTrue(failed, messages)
+        self.assertIn("API unavailable", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
+
+        invalid_state = {"1": {"base_ref": "master", "base_sha": self.base,
+                               "head_ref": "feature", "head_sha": base}}
+
+        with patch.object(helper, "api", side_effect=AssertionError("unexpected recovery")):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, invalid_state, self.root / "state.json")
+
+        self.assertTrue(failed, messages)
+        self.assertIn("previous base boundary cannot be verified", messages[0])
         self.assertEqual(helper.observed(self.root, "feature"), head)
 
     def test_recorded_snapshot_enables_a_later_rebase(self):
