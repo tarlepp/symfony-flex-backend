@@ -300,7 +300,7 @@ and `jq`. The read-only update checker additionally requires `curl`.
 
 * `make docker-image-digest` - show multi-platform index digest for image (asks
   `IMAGE`)
-* `make docker-image-check-updates` - report newer stable Docker Hub versions
+* `make docker-image-check-updates` - report newer stable Docker Hub and GHCR versions
   for external Dockerfile images, including `COPY --from` tools; optionally set
   `IMAGE` to check a single image
 * `make docker-image-verify-pins` - verify that PHP, nginx and MariaDB base
@@ -343,7 +343,7 @@ containers always ask for confirmation.
 
 <a id="step-1-choose-the-new-tag"></a>
 
-Check available versions from Docker Hub:
+Check available versions from Docker Hub and GHCR:
 
 ```bash
 make docker-image-check-updates
@@ -354,12 +354,13 @@ The checker requires `curl`, `jq` and Docker with buildx. It checks full stable
 semantic-version tags, including major upgrades, preserving the current variant
 (for example `-fpm-trixie`). It follows all tag pages and compares versions
 numerically, not by publication date. Floating and prerelease tags are skipped
-with a diagnostic; registries other than Docker Hub are unsupported. Results are
-grouped by source Dockerfile. Shared images appear in each relevant group but
-are checked only once. Dockerfile headings use `./` paths relative to the project
-root. Each update includes a copyable `tag@sha256:digest` reference and its
-supported platforms, verified by inspecting the resolved digest as an index with
-at least two distinct runnable platforms. A newer index with no runnable
+with a diagnostic; registries other than Docker Hub and GHCR are unsupported.
+GHCR tag discovery supports public images using an anonymous pull token. Results
+are grouped by source Dockerfile. Shared images appear in each relevant group
+but are checked only once. Dockerfile headings use `./` paths relative to the
+project root. Each update includes a copyable `tag@sha256:digest` reference and
+its supported platforms, verified by inspecting the resolved digest as an index
+with at least two distinct runnable platforms. A newer index with no runnable
 platforms is skipped with a warning; failed digest lookups, single-platform
 manifests and indexes with only one runnable platform fail explicitly. It reports
 updates without modifying files or checking upgrade compatibility. It does not
@@ -517,8 +518,8 @@ scopes. Review the current references in the repository as well as the reports:
   `COPY --from` references in `Dockerfile` and `docker/*/Dockerfile*`. It selects
   stable same-major versions, preserves variants and existing runnable platforms,
   and keeps PHP on its current minor. Core CI reports newer stable Docker Hub
-  versions, including majors. Pin verification covers the root, nginx and MariaDB
-  Dockerfiles.
+  and GHCR versions, including majors. Pin verification covers the root, nginx
+  and MariaDB Dockerfiles.
 * **Composer PHP settings:** Root and tool requirements, platform settings and
   lockfiles are synchronized when the PHP tag changes. Otherwise the workflow
   verifies them and fails on drift. Review the PR changes; the separate PHP
@@ -543,9 +544,9 @@ scopes. Review the current references in the repository as well as the reports:
 For eligible tagged digest pins with non-semantic or floating tags, the routine
 updater refreshes the digest without selecting a new version; the read-only
 version checker skips floating and prerelease tags. The version checker supports
-Docker Hub, not arbitrary registries. A successful check or no-change PR does
-not establish that excluded references are current. Do not change their pinning
-policy or recreate services without separate approval.
+Docker Hub and public GHCR images, not arbitrary registries. A successful check
+or no-change PR does not establish that excluded references are current. Do not
+change their pinning policy or recreate services without separate approval.
 
 To inspect the current frontend declaration and Compose image references from
 the repository root on the Docker host without changing files or services:

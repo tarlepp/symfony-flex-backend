@@ -47,13 +47,13 @@ DOCKER_IMAGE_TEST_GROUPS = (
     ("Manifest validation", 8),
     ("Pinned tag/digest parity", 6),
     ("External COPY pin verification", 8),
-    ("Version discovery and output formatting", 19),
-    ("Registry responses and pagination", 7),
+    ("Version discovery and output formatting", 20),
+    ("Registry responses and pagination", 13),
     ("Dockerfile discovery", 4),
     ("Registry lookup failures and retries", 8),
     ("Update-pin validation", 11),
     ("Aggregate results and empty discovery", 4),
-    ("Applying minor/patch updates and digest refreshes", 21),
+    ("Applying minor/patch updates and digest refreshes", 22),
     ("Major reporting stays separate from automatic pin updates", 5),
 )
 DOCKER_IMAGE_TEST_COUNT = sum(count for _, count in DOCKER_IMAGE_TEST_GROUPS)
