@@ -31,6 +31,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable feature request](#reusable-feature-request)
     * [Reusable bug requests](#reusable-bug-requests)
     * [Reading the outcome](#reading-the-outcome)
+    * [Reusable CI investigation request](#reusable-ci-investigation-request)
     * [Where to go next](#where-to-go-next)
 
 ## Agents versus skills [ᐞ](#table-of-contents)
@@ -485,6 +486,37 @@ must preserve known defects, not hide them behind missing evidence.
 When resuming blocked work, keep the same approved context, original baseline,
 accumulated changes, and repair count. Resolve the specific blocker with the
 lead instead of asking another specialist to start over.
+
+## Reusable CI investigation request [ᐞ](#table-of-contents)
+
+<a id="reusable-ci-investigation-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Provide the affected run and job so the investigation uses the
+right revision and attempt.
+
+```text
+Investigate the CI failure at <run URL and failed job or check>.
+
+Revision and context: <commit, branch or PR, and run attempt if known>.
+Expected result: <what should pass>.
+Evidence: <relevant error or "please inspect the run">.
+
+Inspect the failed step and relevant upstream jobs, workflow, and callers.
+Distinguish observed failures from hypotheses and environment issues. Report
+the evidence, likely cause, uncertainty, and a focused reproduction or next
+step. Do not edit files, rerun workflows, or publish changes as part of this
+investigation. Report missing logs or access as a limitation.
+```
+
+Keep logs and examples free of secrets.
+
+See [CI troubleshooting](GITHUB_WORKFLOWS.md#troubleshooting).
+
+See [local reproduction](GITHUB_WORKFLOWS.md#reproducing-checks-locally).
+
+Any subsequent fix, workflow rerun, or state-changing Git action needs approval.
+This copyable request is not a `.prompt.md` slash command.
 
 ## Where to go next [ᐞ](#table-of-contents)
 
