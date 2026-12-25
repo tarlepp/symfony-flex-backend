@@ -57,7 +57,7 @@ ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
 	$(HOST_CONTEXT_FAILURE)
 else
 	$(call COMPOSE_RUN,Read production PHP runtime versions,$(INDENT_OUTPUT) bash -eu -c '\
-		bash scripts/make/compose-context.sh php $(COMPOSE_PROD); \
+		MAKE_CONTEXT_TARGET=tool-versions-production bash scripts/make/compose-context.sh php $(COMPOSE_PROD); \
 		exec $(COMPOSE_PROD) exec -T -w /app --env COLOR --env NO_COLOR --env NATIVE_COLOR \
 			php bash scripts/reports/tool-versions.sh --production',Production PHP runtime inventory completed)
 endif

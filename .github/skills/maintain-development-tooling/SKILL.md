@@ -131,9 +131,10 @@ Inspect the implementation and its actual callers:
 
    `scripts/make/compose-context.sh` checks prerequisites on demand: forwarding
    and shells require running PHP; unhealthy PHP warns but remains accessible,
-   while stopped containers remain eligible for logs. Preserve mixed goals,
-   defaults, recursive Make, and dry runs without routing loops or running host
-   tools inside the container.
+   while stopped containers remain eligible for logs. Make prerequisite failures
+   identify the target; stopped or absent PHP points to lifecycle help without
+   starting services. Preserve mixed goals, defaults, recursive Make, and dry runs
+   without routing loops or running host tools inside the container.
 4. Preserve container detection and CI selection as separate concerns.
    `/.dockerenv` determines the current container context; `GITHUB_WORKFLOW`
    selects the CI Compose override, not proof of running inside a container.

@@ -165,6 +165,7 @@ for target in docker-image-check-updates-advisory docker-check-php-minor ci-diag
     fi
 
     grep -q 'Run this target on the Docker host' "$temporary/docker-mode-container"
+    grep -Fq "(make $target)" "$temporary/docker-mode-container"
 done
 
 # Production inventories stay host-side even under CI and in dry runs.

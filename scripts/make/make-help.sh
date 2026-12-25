@@ -62,6 +62,7 @@ if [ "$group" != --targets ]; then
         "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  On the Docker host, non-[HOST] commands are forwarded to the PHP container.\n'
     printf '  Inside the PHP container, non-[HOST] commands run directly.\n'
+    printf '  Use Make targets as the entry point for supported user commands.\n'
     printf '  %sFilter:%s make help GROUP=<group> (default: all)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     printf '  %sLayout:%s make help HELP_COMPACT=1 (80-column descriptions)\n' "$OUTPUT_BLUE" "$OUTPUT_RESET"
     if [ "$compact" = 1 ]; then
