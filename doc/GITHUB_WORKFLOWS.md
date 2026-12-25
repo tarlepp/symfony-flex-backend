@@ -131,7 +131,7 @@ trigger these push filters. Maintenance workflows can react to core CI completio
 | [Prepare CVE fix pull request][cve-remediation] | Failed scheduled/manual default-branch security scans; CI recovery on generated PRs | Yes |
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
-| [Rebase pull requests][auto-rebase] | CI completion, hourly | Yes; API dispatch |
+| [Rebase pull requests][auto-rebase] | Push to master, CI completion, hourly | Yes; API dispatch |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -647,9 +647,15 @@ scanning. It does not run on ordinary PRs and is not required for merging.
 
 <a id="automatic-pr-rebasing"></a>
 
-The rebase workflow runs trusted default-branch code after core CI completes and
-hourly. It also accepts manual runs and `repository_dispatch` events. Runs are
-serialized. Automatic updates may be delayed when CI or the schedule is delayed.
+The rebase workflow runs trusted default-branch code on pushes to `master`, after
+core CI completes, and hourly. Merging a PR into `master` or pushing directly to
+`master` queues reconciliation without waiting for post-update CI. It also
+accepts manual runs and `repository_dispatch` events. Runs are serialized, so a
+new run may wait for an earlier reconciliation. Later CI completion can trigger
+another run; branches already up to date are not rewritten.
+
+Pushes made with `GITHUB_TOKEN` do not trigger the push workflow. The hourly and
+manual triggers remain available when GitHub suppresses those follow-up events.
 
 The workflow processes same-repository PRs parent first. It uses recorded base
 and head tips to identify the commits belonging to each PR, then pushes with an
@@ -672,21 +678,23 @@ Recheck the remaining PRs and resolve them manually. Protection and PR metadata
 are checked before each push, but those checks and the push are not atomic.
 
 Trusted branch-tip snapshots are stored in Actions artifacts for up to 90 days,
-subject to repository retention limits. A manual run supplies snapshots only if
-its commit is in the current default-branch history. A first run can record
-snapshots only where the current base is already an ancestor of the head. If no
-snapshot is available for a stale PR, the workflow can recover its boundary from
-GitHub pull-request workflow-run metadata. The repository, PR, branch references
-and exact head must match, every matching record must agree on one base, and
-that base must be an ancestor of both the head and current base. If no matching
-record exists, or its base is in the current base but not in the PR head, a
-single linear PR commit can use its parent as the boundary when that parent is
-already in the current base. Signed commits and conflicts remain blocked.
-Incomplete records, duplicate run IDs, the 1,000-result search limit, conflicting
-records or a historical base outside the current base block the rebase. An
-existing snapshot that no longer matches is not replaced by either fallback. PRs
-without verified boundaries require manual handling, not a successful rebase.
-Malformed or conflicting API evidence remains an operational failure.
+subject to repository retention limits. Push and manual runs supply snapshots
+only if their commits are in the current default-branch history. A tag with the
+same name as the default branch cannot supply an unrelated snapshot. A first run
+can record snapshots only where the current base is already an ancestor of the
+head. If no snapshot is available for a stale PR, the workflow can recover its
+boundary from GitHub pull-request workflow-run metadata. The repository, PR,
+branch references and exact head must match, every matching record must agree on
+one base, and that base must be an ancestor of both the head and current base. If
+no matching record exists, or its base is in the current base but not in the PR
+head, a single linear PR commit can use its parent as the boundary when that
+parent is already in the current base. Signed commits and conflicts remain
+blocked. Incomplete records, duplicate run IDs, the 1,000-result search limit,
+conflicting records or a historical base outside the current base block the
+rebase. An existing snapshot that no longer matches is not replaced by either
+fallback. PRs without verified boundaries require manual handling, not a
+successful rebase. Malformed or conflicting API evidence remains an operational
+failure.
 
 To request a real reconciliation, select **Actions > Rebase pull requests > Run
 workflow**, choose the default branch and confirm. A manual run from another

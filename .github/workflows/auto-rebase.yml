@@ -1,5 +1,8 @@
 name: Rebase pull requests
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
   repository_dispatch:
     types:

@@ -62,7 +62,7 @@ class AutoRebaseWorkflowTest(unittest.TestCase):
         self.assertIn("schedule", events)
         self.assertEqual(events["workflow_run"]["workflows"], ["CI"])
         self.assertEqual(events["workflow_run"]["types"], ["completed"])
-        self.assertNotIn("push", events)
+        self.assertEqual(events["push"], {"branches": ["master"]})
         self.assertNotIn("pull_request_target", events)
 
         steps = workflow["jobs"]["rebase"]["steps"]
@@ -149,21 +149,44 @@ class AutoRebaseWorkflowTest(unittest.TestCase):
         with zipfile.ZipFile(archived, "w") as archive:
             archive.writestr("state.json", json.dumps({"version": 1, "prs": expected}))
 
-        runs = [{"workflow_runs": [
-            {"id": 8, "run_attempt": 1, "head_branch": "untrusted", "event": "repository_dispatch",
-             "head_repository": {"full_name": "owner/repo"}, "updated_at": "2"},
-            {"id": 7, "run_attempt": 2, "head_branch": "master", "event": "workflow_run",
-             "head_repository": {"full_name": "owner/repo"}, "updated_at": "1"},
-        ]}]
         artifacts = [{"artifacts": [{"id": 42, "name": "auto-rebase-state-7-2", "expired": False,
                                       "size_in_bytes": 1000}]}]
 
-        with patch.object(helper, "api", side_effect=[runs, artifacts, archived.getvalue()]) as api:
-            self.assertEqual(helper.load_state("owner/repo", "master", 10), expected)
+        for event in ("workflow_run", "push"):
+            runs = [{"workflow_runs": [
+                {"id": 10, "run_attempt": 1, "head_branch": "master", "event": event,
+                 "head_repository": {"full_name": "owner/repo"}, "updated_at": "4"},
+                {"id": 9, "run_attempt": 1, "head_branch": "master", "event": event,
+                 "head_repository": {"full_name": "other/repo"}, "updated_at": "3"},
+                {"id": 8, "run_attempt": 1, "head_branch": "untrusted", "event": event,
+                 "head_repository": {"full_name": "owner/repo"}, "updated_at": "2"},
+                {"id": 7, "run_attempt": 2, "head_branch": "master", "event": event,
+                 "head_sha": "d" * 40,
+                 "head_repository": {"full_name": "owner/repo"}, "updated_at": "1"},
+            ]}]
+            responses: list[object] = [runs]
 
-        self.assertNotIn("/runs/8/", " ".join(str(call) for call in api.call_args_list))
+            if event == "push":
+                responses.extend([
+                    {"commit": {"sha": "f" * 40}},
+                    {"status": "ahead", "base_commit": {"sha": "d" * 40},
+                     "merge_base_commit": {"sha": "d" * 40}},
+                ])
 
-    def test_only_default_branch_manual_runs_supply_snapshots(self):
+            responses.extend([artifacts, archived.getvalue()])
+
+            with (
+                self.subTest(event=event),
+                patch.object(helper, "api", side_effect=responses) as api,
+            ):
+                self.assertEqual(helper.load_state("owner/repo", "master", 10), expected)
+
+            calls = " ".join(str(call) for call in api.call_args_list)
+
+            for run_id in (8, 9, 10):
+                self.assertNotIn(f"/runs/{run_id}/", calls)
+
+    def test_push_and_manual_snapshots_require_default_branch_ancestry(self):
         helper = load_script()
         archived = BytesIO()
         expected = {
@@ -193,16 +216,25 @@ class AutoRebaseWorkflowTest(unittest.TestCase):
 
         branch = {"commit": {"sha": "f" * 40}}
 
-        with patch.object(helper, "api", side_effect=[runs, branch, *comparisons, artifacts, archived.getvalue()]) as api:
-            self.assertEqual(helper.load_state("owner/repo", "master", 10), expected)
+        for event in ("workflow_dispatch", "push"):
+            for run in runs[0]["workflow_runs"]:
+                run["event"] = event
 
-        calls = " ".join(str(call) for call in api.call_args_list)
-        self.assertNotIn("/runs/9/", calls)
-        self.assertNotIn("/runs/8/", calls)
-        self.assertIn("/runs/7/", calls)
-        self.assertIn(f"/compare/{trusted}...{'f' * 40}", calls)
+            with (
+                self.subTest(event=event),
+                patch.object(helper, "api", side_effect=[
+                    runs, branch, *comparisons, artifacts, archived.getvalue(),
+                ]) as api,
+            ):
+                self.assertEqual(helper.load_state("owner/repo", "master", 10), expected)
 
-    def test_manual_snapshot_ancestry_errors_are_not_ignored(self):
+            calls = " ".join(str(call) for call in api.call_args_list)
+            self.assertNotIn("/runs/9/", calls)
+            self.assertNotIn("/runs/8/", calls)
+            self.assertIn("/runs/7/", calls)
+            self.assertIn(f"/compare/{trusted}...{'f' * 40}", calls)
+
+    def test_push_and_manual_snapshot_ancestry_errors_are_not_ignored(self):
         helper = load_script()
         head = "d" * 40
         runs = [{"workflow_runs": [
@@ -215,12 +247,15 @@ class AutoRebaseWorkflowTest(unittest.TestCase):
             helper.RebaseError("API unavailable"),
         )
 
-        for comparison in comparisons:
-            responses = [runs, {"commit": {"sha": "f" * 40}}, comparison]
+        for event in ("workflow_dispatch", "push"):
+            runs[0]["workflow_runs"][0]["event"] = event
 
-            with self.subTest(comparison=comparison), patch.object(helper, "api", side_effect=responses):
-                with self.assertRaises(helper.RebaseError):
-                    helper.load_state("owner/repo", "master", 10)
+            for comparison in comparisons:
+                responses = [runs, {"commit": {"sha": "f" * 40}}, comparison]
+
+                with self.subTest(event=event, comparison=comparison), patch.object(helper, "api", side_effect=responses):
+                    with self.assertRaises(helper.RebaseError):
+                        helper.load_state("owner/repo", "master", 10)
 
     def test_retargeted_or_closed_pr_is_not_published(self):
         helper = load_script()
