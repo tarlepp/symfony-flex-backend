@@ -468,6 +468,7 @@ class AutoRebaseGitTest(unittest.TestCase):
         self.git("remote", "add", "origin", str(remote))
         self.git("checkout", "--quiet", "-b", "feature")
         self.commit("feature.txt", "feature", "feature")
+        self.commit("other-feature.txt", "other", "other feature")
         head = self.git("rev-parse", "HEAD")
         self.git("checkout", "--quiet", "master")
         self.commit("new-base.txt", "new", "new base")
@@ -525,6 +526,129 @@ class AutoRebaseGitTest(unittest.TestCase):
         updated = helper.observed(self.root, "feature")
         self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
         self.assertEqual(self.git("show", f"{updated}:feature.txt"), "feature")
+
+    def test_single_commit_recovers_without_a_usable_historical_boundary(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature-event")
+        self.commit("feature.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("branch", "feature-none")
+        self.git("checkout", "--quiet", "master")
+        self.commit("new-base.txt", "new", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature-event", "feature-none")
+        prs = [
+            {"number": 1, "base_ref": "master", "base_sha": base,
+             "head_ref": "feature-event", "head_sha": head},
+            {"number": 2, "base_ref": "master", "base_sha": base,
+             "head_ref": "feature-none", "head_sha": head},
+        ]
+        run = {
+            "id": 101,
+            "event": "pull_request",
+            "head_branch": "feature-event",
+            "head_sha": head,
+            "repository": {"id": 42},
+            "head_repository": {"id": 42},
+            "pull_requests": [{
+                "number": 1,
+                "head": {"ref": "feature-event", "sha": head, "repo": {"id": 42}},
+                "base": {"ref": "master", "sha": base, "repo": {"id": 42}},
+            }],
+        }
+        responses = [
+            {"id": 42}, [{"total_count": 1, "workflow_runs": [run]}],
+            {"id": 42}, [{"total_count": 0, "workflow_runs": []}],
+        ]
+        wrong_head = deepcopy(run)
+        wrong_head["pull_requests"][0]["head"]["sha"] = "a" * 40
+        unrelated_base = deepcopy(run)
+        unrelated_base["pull_requests"][0]["base"]["sha"] = head
+        missing_id = deepcopy(run)
+        del missing_id["id"]
+        conflicting = deepcopy(run)
+        conflicting["id"] = 102
+        conflicting["pull_requests"][0]["base"]["sha"] = self.base
+        invalid_responses = {
+            "wrong head": [{"id": 42}, [{"total_count": 1, "workflow_runs": [wrong_head]}]],
+            "historical base outside current base": [
+                {"id": 42}, [{"total_count": 1, "workflow_runs": [unrelated_base]}],
+            ],
+            "missing run ID": [{"id": 42}, [{"total_count": 1, "workflow_runs": [missing_id]}]],
+            "conflicting bases": [{"id": 42}, [{"total_count": 2, "workflow_runs": [run, conflicting]}]],
+            "API failure": [helper.RebaseError("API unavailable")],
+        }
+
+        for label, invalid in invalid_responses.items():
+            with self.subTest(label=label), patch.object(helper, "api", side_effect=invalid):
+                messages, failed = helper.reconcile(self.root, "owner/repo", prs[:1], {}, self.root / "state.json")
+
+            self.assertTrue(failed, messages)
+            self.assertEqual(helper.observed(self.root, "feature-event"), head)
+
+        invalid_state = {"1": {"base_ref": "master", "base_sha": self.base,
+                               "head_ref": "feature-event", "head_sha": base}}
+
+        with patch.object(helper, "api", side_effect=AssertionError("unexpected recovery")):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs[:1], invalid_state, self.root / "state.json")
+
+        self.assertTrue(failed, messages)
+        self.assertEqual(helper.observed(self.root, "feature-event"), head)
+
+        with (
+            patch.object(helper, "api", side_effect=responses),
+            patch.object(helper, "protected", return_value=False),
+            patch.object(helper, "assert_live_pr"),
+        ):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+        self.assertFalse(failed, messages)
+
+        for branch in ("feature-event", "feature-none"):
+            updated = helper.observed(self.root, branch)
+            self.assertEqual(self.git("rev-parse", f"{updated}^"), base)
+            self.assertEqual(self.git("show", f"{updated}:feature.txt"), "feature")
+
+    def test_single_commit_boundary_rejects_multiple_commits_and_merge_heads(self):
+        helper = load_script()
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("feature.txt", "feature", "feature")
+        feature = self.git("rev-parse", "HEAD")
+        self.commit("other.txt", "other", "other")
+        multiple = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "-b", "merge", self.base)
+        self.git("merge", "--quiet", "--no-ff", feature, "-m", "merge")
+        merge = self.git("rev-parse", "HEAD")
+
+        self.assertEqual(helper.single_commit_boundary(self.root, feature, merge), None)
+        self.assertEqual(helper.single_commit_boundary(self.root, self.base, multiple), None)
+        self.assertEqual(helper.single_commit_boundary(self.root, self.base, feature), self.base)
+
+    def test_single_commit_fallback_does_not_push_on_conflict(self):
+        helper = load_script()
+        remote = self.root / "remote.git"
+        self.git("init", "--bare", "--quiet", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("checkout", "--quiet", "-b", "feature")
+        self.commit("base.txt", "feature", "feature")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "master")
+        self.commit("base.txt", "new base", "new base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "origin", "master", "feature")
+        prs = [{"number": 1, "base_ref": "master", "base_sha": base,
+                "head_ref": "feature", "head_sha": head}]
+        responses = [{"id": 42}, [{"total_count": 0, "workflow_runs": []}]]
+
+        with patch.object(helper, "api", side_effect=responses), patch.object(helper, "protected", return_value=False):
+            messages, failed = helper.reconcile(self.root, "owner/repo", prs, {}, self.root / "state.json")
+
+        self.assertTrue(failed)
+        self.assertIn("manual conflict resolution", messages[0])
+        self.assertEqual(helper.observed(self.root, "feature"), head)
 
     def test_unverified_workflow_history_never_updates_a_stale_branch(self):
         helper = load_script()
@@ -724,6 +848,8 @@ class AutoRebaseGitTest(unittest.TestCase):
         )
         head = result.stdout.strip()
         helper = load_script()
+
+        self.assertEqual(helper.single_commit_boundary(self.root, self.base, head), self.base)
 
         with self.assertRaisesRegex(helper.RebaseError, "signed commits"):
             helper.rebase_branch(self.root, self.base, self.base, head)

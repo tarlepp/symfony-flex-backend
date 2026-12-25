@@ -12,9 +12,9 @@
 #
 # Details:
 #   Runs on the GitHub runner from the trusted default-branch checkout. Reads
-#   previous snapshots from trusted artifacts or verified workflow-run metadata,
-#   and records new snapshots in RUNNER_TEMP for upload. Rebases only verified
-#   same-repository histories.
+#   previous snapshots from trusted artifacts, verified workflow-run metadata, or
+#   a provable single-commit boundary, and records new snapshots in RUNNER_TEMP
+#   for upload. Rebases only verified same-repository histories.
 #   It skips unsafe chains and exits nonzero when a chain requires attention.
 #
 # Effects:
@@ -52,6 +52,10 @@ class RebaseError(RuntimeError):
 
 class RebaseAbortError(RebaseError):
     """A failed rebase could not be cleaned up."""
+
+
+class HistoricalHeadBoundaryError(RebaseError):
+    """Historical base is current but was not yet included in the PR head."""
 
 
 def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -551,10 +555,28 @@ def workflow_boundary(repo: Path, repository: str, pr: dict[str, Any], base: str
 
     boundary = candidates.pop()
 
-    if not is_ancestor(repo, boundary, head) or not is_ancestor(repo, boundary, base):
+    if not is_ancestor(repo, boundary, base):
         raise RebaseError("historical workflow base ancestry cannot be verified")
 
+    if not is_ancestor(repo, boundary, head):
+        raise HistoricalHeadBoundaryError("historical workflow base ancestry cannot be verified")
+
     return boundary
+
+
+def single_commit_boundary(repo: Path, base: str, head: str) -> str | None:
+    """Identify a single linear commit whose parent is already in the base."""
+    count = git(repo, "rev-list", "--count", f"{base}..{head}").stdout.strip()
+
+    if count != "1":
+        return None
+
+    parents = git(repo, "rev-list", "--parents", "--max-count=1", head).stdout.split()
+
+    if len(parents) != 2 or parents[0] != head or not SHA.fullmatch(parents[1]):
+        return None
+
+    return parents[1] if is_ancestor(repo, parents[1], base) else None
 
 
 def store_state(path: Path, state: dict[str, Any]) -> None:
@@ -639,7 +661,16 @@ def reconcile(
             previous = state.get(str(number))
 
             if not isinstance(previous, dict):
-                boundary = workflow_boundary(repo, repository, pr, base, head)
+                try:
+                    boundary = workflow_boundary(repo, repository, pr, base, head)
+                except HistoricalHeadBoundaryError:
+                    boundary = single_commit_boundary(repo, base, head)
+
+                    if boundary is None:
+                        raise
+
+                if boundary is None:
+                    boundary = single_commit_boundary(repo, base, head)
 
                 if boundary is None:
                     raise RebaseError("no trusted previous base snapshot is available")

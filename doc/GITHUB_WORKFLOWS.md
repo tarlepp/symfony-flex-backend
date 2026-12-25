@@ -672,12 +672,15 @@ snapshots only where the current base is already an ancestor of the head. If no
 snapshot is available for a stale PR, the workflow can recover its boundary from
 GitHub pull-request workflow-run metadata. The repository, PR, branch references
 and exact head must match, every matching record must agree on one base, and
-that base must be an ancestor of both the head and current base. Incomplete
-history, duplicate run IDs, the 1,000-result search limit, conflicting records
-or invalid ancestry block the rebase. An existing snapshot that no longer
-matches is not replaced by this fallback. PRs without verified boundaries
-require manual handling. The workflow fails when eligible chains need attention
-rather than treating a skip as a successful rebase.
+that base must be an ancestor of both the head and current base. If no matching
+record exists, or its base is in the current base but not in the PR head, a
+single linear PR commit can use its parent as the boundary when that parent is
+already in the current base. Signed commits and conflicts remain blocked.
+Incomplete records, duplicate run IDs, the 1,000-result search limit, conflicting
+records or a historical base outside the current base block the rebase. An
+existing snapshot that no longer matches is not replaced by either fallback. PRs
+without verified boundaries require manual handling. The workflow fails when
+eligible chains need attention rather than treating a skip as a successful rebase.
 
 To request a real reconciliation, select **Actions > Rebase pull requests > Run
 workflow**, choose the default branch and confirm. A manual run from another
