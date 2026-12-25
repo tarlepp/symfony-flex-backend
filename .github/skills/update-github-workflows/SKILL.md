@@ -59,6 +59,23 @@ replacement for their actual event filters and conditions:
   summary outcomes explicit.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
+* `.github/workflows/resolve-pr-conflicts.yml`: checks all open PRs on manual
+  dispatch and one unreported default-branch conflict after rebase completion.
+  It calls the paired `ai-conflict-proposals.md` and generated `.lock.yml` through
+  a sequential matrix. Preserve fresh per-PR checks, fork exclusions, parent
+  ordering, independent sibling results and explicit blockers. The separate
+  publication job accepts only independently certified documentation resolutions,
+  validated against trusted tooling with exact revisions and branch protection.
+  Code or ambiguous logic remains proposal-only; never enable automatic merges.
+
+  Regenerate with the pinned `gh aw` compiler. Do not hand-edit generated YAML.
+  Keep action metadata, source hashes and authored shell checks consistent.
+  Generated framework steps still receive syntax, shell and security validation.
+
+  Routine Action maintenance excludes agentic sources and compiled locks. Review
+  their pins when regenerating with the pinned compiler.
+
+  See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#ai-conflict-resolution).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major
   image version and digest updates, pin verification, maintenance PR creation
   against the selected branch, a successful default-branch push CI fallback

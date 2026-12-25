@@ -26,6 +26,7 @@ application or publishes application images.
       * [Gates and cancellation](#gates-and-cancellation)
     * [Containers and test setup](#containers-and-test-setup)
     * [Security and maintenance workflows](#security-and-maintenance-workflows)
+      * [AI conflict resolution](#ai-conflict-resolution)
       * [Automatic PR rebasing](#automatic-pr-rebasing)
       * [Overlapping dependency updates](#overlapping-dependency-updates)
       * [CVE remediation](#manual-cve-remediation)
@@ -132,6 +133,7 @@ trigger these push filters. Maintenance workflows can react to core CI completio
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 | [Rebase pull requests][auto-rebase] | Push to master, CI completion, hourly | Yes; API dispatch |
+| [Resolve pull request conflicts][resolve-pr-conflicts] | After PR rebase completion | Yes; checks all open PRs |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -143,6 +145,7 @@ trigger these push filters. Maintenance workflows can react to core CI completio
 [cve-remediation]: ../.github/workflows/cve-remediation.yml
 [composer-updates]: ../.github/workflows/composer-updates.yml
 [symfony-recipe-updates]: ../.github/workflows/symfony-recipe-updates.yml
+[resolve-pr-conflicts]: ../.github/workflows/resolve-pr-conflicts.yml
 [auto-rebase]: ../.github/workflows/auto-rebase.yml
 
 Core CI, Dependency Review and CodeQL handle PR `opened`, `synchronize` (new
@@ -642,6 +645,84 @@ analyzer jobs and optional SonarCloud reporting.
 **Scorecard** assesses repository supply-chain practices, publishes results to
 OpenSSF for this public repository, and uploads SARIF to artifacts and code
 scanning. It does not run on ordinary PRs and is not required for merging.
+
+### AI conflict resolution [ᐞ](#table-of-contents)
+
+<a id="ai-conflict-resolution"></a>
+
+**Resolve pull request conflicts** runs after **Rebase pull requests** completes.
+Automatic runs select one unreported, ready, same-repository conflict targeting
+the default branch. Manual runs inspect every open PR, including drafts, and
+queue conflicts and dependent same-repository PRs parent first. Each queued PR
+receives a fresh check. Forks and ambiguous branch graphs are reported without
+branch updates.
+
+Use **Actions > Resolve pull request conflicts > Run workflow**, select
+`master`, and run the workflow. The workflow must first exist on `master` for
+GitHub to show the manual button. From the repository root on the Docker host:
+
+```bash
+gh workflow run resolve-pr-conflicts.yml --ref master
+gh run list --workflow resolve-pr-conflicts.yml --branch master --limit 5
+```
+
+This is not a dry run. Eligible PR branches can be rewritten.
+
+The sequential matrix continues checking other PRs when a sibling fails. GitHub
+limits the batch to 256 jobs; an oversized batch fails explicitly instead of
+dropping PRs.
+
+The reusable Copilot workflow reads immutable evidence prepared by trusted
+default-branch code. It cannot choose a publication target or push branches.
+
+A separate job recomputes each resolution and runs Markdown and link checks.
+Automatic updates require a provable single unsigned commit modifying at most
+five regular `doc/*.md` files. Compatible anchored sections and navigation entries
+retain both versions. Divergent existing-section edits remain blocked.
+
+Branch updates use the existing rebase App or PAT, exact head leases, live base
+checks and branch-protection checks. The workflow never checks out PR code for
+execution, bypasses protection or merges a PR. Updated branches run normal PR CI.
+
+Code conflicts and uncertified histories receive proposals, not automatic fixes.
+
+The AI asks a focused question only for concrete contradictory requirements.
+Technical blockers do not request routine approval.
+
+PR comments record exact revisions and link to their run. Automatic runs skip
+unchanged reported pairs.
+
+For this personal repository, configure `COPILOT_GITHUB_TOKEN` as a repository
+Actions secret using a fine-grained PAT with **Copilot Requests** permission and
+an account with Copilot access. Do not grant that token branch-write permission.
+
+Missing inference or branch-update credentials are explicit failures.
+
+Use the GitHub secret editor to configure the token. Alternatively, enter the
+token interactively on the Docker host:
+
+```bash
+gh secret set COPILOT_GITHUB_TOKEN --repo tarlepp/symfony-flex-backend
+```
+
+Maintain the paired agentic source and generated lock, not the lock by hand.
+Routine Action maintenance excludes compiled locks and agentic Markdown sources.
+Review source pins and compiler-owned pins when regenerating this workflow.
+
+Use the pinned compiler from the repository root on the Docker host:
+
+```bash
+gh extension install github/gh-aw --pin v1.4.8
+gh aw compile ai-conflict-proposals --gh-aw-ref v1.4.8
+```
+
+Commit compiler-generated action metadata and attributes with the workflow.
+
+The CI gate checks source hashes and authored shell commands. Workflow lint also
+audits generated YAML, with narrowly scoped exceptions for documented GitHub
+fields missing from actionlint v1.7.12.
+
+Local checks do not prove hosted inference or a branch update succeeded.
 
 ### Automatic PR rebasing [ᐞ](#table-of-contents)
 

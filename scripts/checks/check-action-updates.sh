@@ -194,8 +194,10 @@ discover_action_files() {
 }
 
 discover_actions() {
+    # Agentic workflow pins belong to their source and pinned compiler.
     discover_action_files "$WORKFLOW_DIR" Workflow \
-        -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \)
+        -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) \
+        ! -name '*.lock.yml' ! -name '*.lock.yaml'
 
     discover_action_files "$ACTIONS_DIR" Actions \
         -type f \( -name action.yml -o -name action.yaml \)

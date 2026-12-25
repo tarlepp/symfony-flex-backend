@@ -118,6 +118,9 @@ class WorkflowOutputTest(unittest.TestCase):
         for workflow in (ROOT / ".github/workflows").glob("*.yml"):
             shutil.copyfile(workflow, self.root / ".github/workflows" / workflow.name)
 
+        for workflow in (ROOT / ".github/workflows").glob("*.md"):
+            shutil.copyfile(workflow, self.root / ".github/workflows" / workflow.name)
+
         # Stand-ins let each nested suite fail without running unrelated tests.
         for path, variable in (
             ("scripts/ci/tests/composer-cache-test.py", "CACHE_TEST_EXIT"),
@@ -125,6 +128,8 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/ci/tests/ci-workflow-steps-test.py", "CORE_WORKFLOW_TEST_EXIT"),
             ("scripts/ci/tests/standalone-workflow-steps-test.py", "STANDALONE_WORKFLOW_TEST_EXIT"),
             ("scripts/ci/tests/auto-rebase-test.py", "AUTO_REBASE_TEST_EXIT"),
+            ("scripts/ci/tests/conflict-resolution-policy-test.py", "CONFLICT_POLICY_TEST_EXIT"),
+            ("scripts/ci/tests/ai-conflict-proposals-test.py", "AI_CONFLICT_TEST_EXIT"),
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
@@ -289,7 +294,8 @@ esac
             f"Prepare and verify ShellCheck {FIXTURE_TAGS['SHELLCHECK']}",
             f"Prepare and verify action-validator {FIXTURE_TAGS['VALIDATOR']}",
             f"Prepare and verify zizmor {FIXTURE_TAGS['ZIZMOR']}",
-            "Workflow syntax and embedded shell (11 files)",
+            "Workflow syntax and embedded shell (12 files)",
+            "Generated agentic workflow syntax and embedded shell",
             "Workflow and action security audit (zizmor)",
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",
@@ -300,6 +306,8 @@ esac
             "Core workflow script regressions (offline)",
             "Standalone workflow script regressions (offline)",
             "Automatic PR rebase regressions (offline)",
+            "Mechanical documentation conflict regressions (offline)",
+            "AI conflict workflow regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -386,6 +394,8 @@ esac
             "Core workflow script regressions (offline)",
             "Standalone workflow script regressions (offline)",
             "Automatic PR rebase regressions (offline)",
+            "Mechanical documentation conflict regressions (offline)",
+            "AI conflict workflow regressions (offline)",
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
@@ -1142,6 +1152,8 @@ esac
             ("CORE_WORKFLOW_TEST_EXIT", "Core workflow script regressions (offline)"),
             ("STANDALONE_WORKFLOW_TEST_EXIT", "Standalone workflow script regressions (offline)"),
             ("AUTO_REBASE_TEST_EXIT", "Automatic PR rebase regressions (offline)"),
+            ("CONFLICT_POLICY_TEST_EXIT", "Mechanical documentation conflict regressions (offline)"),
+            ("AI_CONFLICT_TEST_EXIT", "AI conflict workflow regressions (offline)"),
         ):
             with self.subTest(suite=variable):
                 result, _ = self.run_script(**{variable: "7"})

@@ -39,6 +39,7 @@ def allowed_path(name: str) -> Path:
     workflow = (
         len(parts) == 3 and parts[:2] == (".github", "workflows")
         and path.suffix in (".yml", ".yaml")
+        and not path.name.endswith((".lock.yml", ".lock.yaml"))
     )
     action = (
         len(parts) >= 4 and parts[:2] == (".github", "actions")

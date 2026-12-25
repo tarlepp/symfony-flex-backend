@@ -54,6 +54,21 @@ def fixture_pins():
 
 
 class ToolUpdatesTest(unittest.TestCase):
+    def test_generated_workflow_pins_are_owned_by_the_compiler(self):
+        result = self.run_checker(
+            "", mode="--current-pins-md",
+            files={
+                "workflows/check.lock.yml": f"steps:\n  - uses: generated/action@{SHA} # v1.0.0\n",
+                "workflows/check.lock.yaml": f"steps:\n  - uses: generated/action@{SHA} # v1.0.0\n",
+                "workflows/check.md": f"---\nsteps:\n  - uses: generated/action@{SHA} # v1.0.0\n---\n",
+                "workflows/ordinary.yml": f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n",
+            },
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("example/action", result.stdout)
+        self.assertNotIn("generated/action", result.stdout)
+
     def run_checker(self, refs, mode="--tools-only", pin=None, git_status=0,
                     action=False, color=False, sha_failure=False, wrapped=False,
                     action_refs=None, action_path="example/action",
@@ -839,6 +854,20 @@ class ToolUpdatesTest(unittest.TestCase):
 
             self.assertNotEqual(invalid.returncode, 0)
             self.assertIn("Unexpected Action source path", invalid.stderr)
+
+            for name in ("check.lock.yml", "check.lock.yaml"):
+                generated = workflow.with_name(name)
+                content = f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n"
+                generated.write_text(content)
+                plan.write_bytes(record(f".github/workflows/{name}:2"))
+                rejected = subprocess.run(
+                    ["python3", str(ACTION_PR)], cwd=root, text=True,
+                    capture_output=True, check=False,
+                )
+
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn("Unexpected Action source path", rejected.stderr)
+                self.assertEqual(generated.read_text(), content)
 
             plan.write_bytes("\0".join((
                 "example/action", "v2.0.0", SHA, "v1.0.0", NEW_SHA,

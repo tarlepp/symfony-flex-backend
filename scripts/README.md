@@ -102,6 +102,14 @@ language-specific details.
     regressions use isolated Git repositories and run through `make lint-workflows`.
 
     See [operator guide](../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
+* [AI conflict workflow](ci/ai-conflict-proposals.py)
+  * Discovers manual batches and automatic candidates, prepares immutable
+    context, verifies resolutions and publishes guarded updates or PR decisions.
+    The [mechanical policy](ci/conflict-resolution-policy.py) preserves compatible
+    document sections and navigation without accepting AI-authored file contents.
+    Both offline suites run through `make lint-workflows`.
+
+    See [operator guide](../doc/GITHUB_WORKFLOWS.md#ai-conflict-resolution).
 * [CI analyzer runner](ci/ci-run-analyzer.sh)
   * Runs the selected analyzer on the GitHub runner and captures PHP Insights
     output for its separate job summary.
@@ -1120,6 +1128,10 @@ translates recipe failures to its own nonzero status.
 `show-action-pins` preserves Markdown stdout without upstream lookups, with
 statuses on stderr. Read checker diagnostics to distinguish updates from
 discovery or lookup failures; Make does not preserve the exact checker code.
+
+Agentic Markdown sources and generated workflow locks are excluded from routine
+Action updates. Review those pins through the pinned compiler when regenerating
+the paired workflow. Both Action publication guards reject direct lock edits.
 
 Underlying checker exit codes (not Make exit codes):
 

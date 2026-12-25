@@ -23,6 +23,8 @@
 #     - `scripts/checks/lint-workflows.sh` loads this suite through
 #       `scripts/tests/run-workflow-tests.py` before preparing validator binaries.
 
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -101,6 +103,50 @@ class CiGatesTest(unittest.TestCase):
 
         for path in sorted(WORKFLOWS.glob("*.yml")):
             data = yaml.safe_load(path.read_text())
+
+            if path.name == "ai-conflict-proposals.lock.yml":
+                source = path.with_name("ai-conflict-proposals.md").read_text()
+                match = re.fullmatch(r"---\n(.*?)\n---\n(.*)", source, re.DOTALL)
+                self.assertIsNotNone(match)
+                assert match is not None
+                frontmatter, body = match.groups()
+                authored = yaml.safe_load(frontmatter)
+                metadata = json.loads(path.read_text().splitlines()[0].split(": ", 1)[1])
+
+                # Only the pinned, paired compiler output has vendor shell steps.
+                # Authored steps retain this test's single-command contract.
+                self.assertEqual(metadata["compiler_version"], "v1.4.8")
+                self.assertIs(metadata["strict"], True)
+                self.assertNotIn("imports", authored)
+                self.assertNotIn("${{", body)
+                canonical = json.dumps(
+                    {"frontmatter-text": frontmatter.strip()},
+                    separators=(",", ":"), ensure_ascii=False,
+                )
+                self.assertEqual(
+                    metadata["frontmatter_hash"],
+                    hashlib.sha256(canonical.encode()).hexdigest(),
+                )
+                self.assertEqual(
+                    metadata["body_hash"],
+                    hashlib.sha256(body.strip().encode()).hexdigest(),
+                )
+
+                groups = list(authored["jobs"].items()) + list(authored["safe-outputs"]["jobs"].items())
+
+                for name, job in groups:
+                    steps = job.get("steps", [])
+                    check_steps(steps, path.name)
+                    compiled = data["jobs"][name.replace("-", "_")].get("steps", [])
+
+                    for step in steps:
+                        if "run" in step:
+                            matches = [item for item in compiled if item.get("name") == step["name"]]
+                            self.assertEqual(len(matches), 1)
+                            self.assertEqual(matches[0]["run"], step["run"])
+
+                check_steps(authored.get("steps", []), path.name)
+                continue
 
             for item in data["jobs"].values():
                 check_steps(item.get("steps", []), path.name)
@@ -1382,7 +1428,12 @@ class CiGatesTest(unittest.TestCase):
             git("restore", "--staged", ".")
             output.unlink()
 
-            for name in ("comma,name.yml", "newline\nname.yml"):
+            for name, diagnostic in (
+                ("comma,name.yml", "cannot be represented in the publication input"),
+                ("newline\nname.yml", "cannot be represented in the publication input"),
+                ("check.lock.yml", "Generated Action pins require compiler regeneration"),
+                ("check.lock.yaml", "Generated Action pins require compiler regeneration"),
+            ):
                 unsupported = workflow_file.parent / name
                 unsupported.write_text("original\n")
                 git("add", "--", f":(literal).github/workflows/{name}")
@@ -1396,7 +1447,7 @@ class CiGatesTest(unittest.TestCase):
 
                 self.assertNotEqual(rejected_path.returncode, 0)
                 self.assertIn(
-                    "cannot be represented in the publication input",
+                    diagnostic,
                     rejected_path.stderr,
                 )
                 self.assertFalse(output.exists())
