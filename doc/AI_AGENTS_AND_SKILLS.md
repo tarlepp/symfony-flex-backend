@@ -32,6 +32,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable feature request](#reusable-feature-request)
     * [Reusable API change request](#reusable-api-change-request)
     * [Reusable bug requests](#reusable-bug-requests)
+    * [Reusable refactoring request](#reusable-refactoring-request)
     * [Reading the outcome](#reading-the-outcome)
     * [Reusable CI investigation request](#reusable-ci-investigation-request)
     * [Reusable PR planning request](#reusable-pr-planning-request)
@@ -541,6 +542,33 @@ Follow the [bug workflow](FEATURE_AGENTS.md#tdd-and-review).
 
 A request to fix a bug does not replace the required approvals or permit
 production changes during diagnosis.
+
+## Reusable refactoring request [ᐞ](#table-of-contents)
+
+<a id="reusable-refactoring-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Replace the placeholders with the intended scope and behavior.
+
+```text
+Review <paths or changes> for a behavior-preserving refactoring.
+
+Current behavior to preserve: <observable contracts and compatibility needs>.
+Scope and non-goals: <allowed paths and excluded changes>.
+Existing evidence: <relevant tests or "please investigate">.
+
+Identify concrete improvements that reduce meaningful complexity. Explain the
+benefit, risks, and affected test boundaries for each suggestion. Distinguish
+defects from optional improvements, and say when no refactoring is warranted.
+Propose a focused plan without editing files; wait for approval before making
+changes. Report missing context or validation evidence.
+```
+
+An approved refactor must preserve behavior and use checks appropriate to the
+affected boundaries. Follow existing review and approval requirements; this
+request does not replace independent verification.
+
+This is a copyable chat request, not a `.prompt.md` slash command.
 
 ## Reading the outcome [ᐞ](#table-of-contents)
 
