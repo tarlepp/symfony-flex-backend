@@ -2,3 +2,5 @@
 
 composer.lock binary -text diff
 symfony.lock binary -text diff
+
+.github/workflows/*.lock.yml linguist-generated=true

@@ -26,6 +26,7 @@
 #     - `.github/workflows/composer-updates.yml`.
 #     - `.github/workflows/action-updates.yml`.
 #     - `.github/workflows/auto-rebase.yml`.
+#     - `.github/workflows/ai-conflict-proposals.lock.yml` uses the auto-rebase mode.
 #
 
 set -e

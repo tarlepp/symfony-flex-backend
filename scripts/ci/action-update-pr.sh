@@ -38,6 +38,12 @@ case "${1:-}" in
         } > "$reports/paths"
 
         while IFS= read -r -d '' path; do
+            if [[ "$path" == .github/workflows/*.lock.yml ||
+                  "$path" == .github/workflows/*.lock.yaml ]]; then
+                printf '::error::Generated Action pins require compiler regeneration: %s\n' "$path" >&2
+                exit 1
+            fi
+
             if [[ ! "$path" =~ ^\.github/workflows/[^/]+\.ya?ml$ &&
                   ! "$path" =~ ^\.github/actions/(.*/)?action\.ya?ml$ ]]; then
                 printf '::error::Unexpected Action update path: %s\n' "$path" >&2

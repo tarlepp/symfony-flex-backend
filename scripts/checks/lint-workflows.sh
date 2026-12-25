@@ -122,6 +122,17 @@ if (( ${#workflows[@]} == 0 || ${#actions[@]} == 0 )); then
     exit 1
 fi
 
+authored_workflows=()
+agentic_workflows=()
+
+for workflow in "${workflows[@]}"; do
+    if [[ "$workflow" == .github/workflows/ai-conflict-proposals.lock.yml ]]; then
+        agentic_workflows+=("$workflow")
+    else
+        authored_workflows+=("$workflow")
+    fi
+done
+
 printf '\n' >&2
 OUTPUT_STATUS_INDENT='' output_status RUN '3/5 - Validate workflows'
 
@@ -129,12 +140,26 @@ output_run "Validate workflow concurrency queues" \
     python3 scripts/checks/check-workflow-concurrency.py "${workflows[@]}"
 
 # actionlint does not yet support GitHub's queue key: rhysd/actionlint#654.
-output_run "Workflow syntax and embedded shell (${#workflows[@]} files)" \
+output_run "Workflow syntax and embedded shell (${#authored_workflows[@]} files)" \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/output/native-output.py --indent \
     "$tools/actionlint" -shellcheck "$tools/shellcheck" \
     -ignore '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$' \
-    "${workflows[@]}"
+    "${authored_workflows[@]}"
+
+# GitHub documents these fields; actionlint v1.7.12 does not recognize them:
+# rhysd/actionlint#705 and rhysd/actionlint#762. The paired source and compiler
+# hashes are checked by the CI gate suite above. All other diagnostics remain.
+if (( ${#agentic_workflows[@]} > 0 )); then
+    output_run 'Generated agentic workflow syntax and embedded shell' \
+        python3 scripts/output/native-output.py --indent \
+        python3 scripts/output/native-output.py --indent \
+        "$tools/actionlint" -shellcheck "$tools/shellcheck" \
+        -ignore '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$' \
+        -ignore '^property "workflow_(repository|sha|ref|file_path)" is not defined in object type \{check_run_id: number; container: \{id: string; network: string\}; services: \{string => \{id: string; network: string; ports: \{string => string\}\}\}; status: string\}$' \
+        -ignore '^unexpected key "cache-mode" for "job" section\. expected one of ' \
+        "${agentic_workflows[@]}"
+fi
 
 # Offline mode skips audits that need the GitHub API, so no token is needed.
 output_run 'Workflow and action security audit (zizmor)' \
@@ -204,6 +229,14 @@ output_run 'Standalone workflow script regressions (offline)' \
 output_run 'Automatic PR rebase regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/auto-rebase-test.py
+
+output_run 'Mechanical documentation conflict regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/conflict-resolution-policy-test.py
+
+output_run 'AI conflict workflow regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/ci/tests/ai-conflict-proposals-test.py
 
 output_run 'Docker maintenance workflow regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
