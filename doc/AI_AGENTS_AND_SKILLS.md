@@ -26,6 +26,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable dependency assessment request](#reusable-dependency-assessment-request)
     * [How skills support the agents](#how-skills-support-the-agents)
     * [Reusable code-review request](#reusable-code-review-request)
+    * [Reusable documentation review request](#reusable-documentation-review-request)
     * [Choose a starting skill](#choose-a-starting-skill)
     * [Reusable test request](#reusable-test-request)
     * [Your first request](#your-first-request)
@@ -331,6 +332,50 @@ not authorize edits or Git actions. It does not replace required reviewers or
 independent verification.
 
 See the [review workflow](FEATURE_AGENTS.md#tdd-and-review).
+
+## Reusable documentation review request [ᐞ](#table-of-contents)
+
+<a id="reusable-documentation-review-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Specify the documentation and its audience. For a review of
+changed documentation, also identify the comparison baseline.
+
+```text
+Review <documentation paths, PR, or branch comparison> without editing files
+or executing the documented examples.
+
+Audience and purpose: <who uses the documentation and what it should explain>.
+Baseline: <comparison base for changes, or "review current documentation">.
+Source references: <implementation, configuration, scripts, CI, or "investigate">.
+Available evidence: <check results or observed behavior, or "not available">.
+Scope and non-goals: <topics to review and excluded work>.
+
+Compare the documentation with current repository behavior and authoritative
+sources. Check factual accuracy, prerequisites, complete commands, working
+directories, host/container boundaries, links, anchors, and internal consistency.
+Identify missing steps and contradictions that could mislead the reader.
+
+Report each actionable finding with severity, file and line, supporting evidence,
+and a proposed correction. Explain whether the discrepancy belongs in
+documentation or implementation without fixing either.
+If there are no actionable findings, say so and identify the content reviewed.
+State inaccessible sources and unverified examples. Passing Markdown or link
+checks alone does not prove that an example works.
+```
+
+Use the [documentation ownership map](AI_RULES.md#documentation-ownership) and
+[writing rules](../.github/skills/shared-guidance.md#updating-documentation) for
+review context.
+
+Consult [maintain-ai-guidance](../.github/skills/maintain-ai-guidance/SKILL.md)
+for AI documentation.
+
+[update-api-documentation](../.github/skills/update-api-documentation/SKILL.md)
+covers OpenAPI-specific evidence.
+
+This is a copyable chat request, not a `.prompt.md` slash command. A review does
+not authorize edits, execution of setup or deployment examples, or Git actions.
 
 ## Choose a starting skill [ᐞ](#table-of-contents)
 
