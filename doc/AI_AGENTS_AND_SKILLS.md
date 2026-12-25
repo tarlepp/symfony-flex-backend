@@ -26,6 +26,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [How skills support the agents](#how-skills-support-the-agents)
     * [Reusable code-review request](#reusable-code-review-request)
     * [Choose a starting skill](#choose-a-starting-skill)
+    * [Reusable test request](#reusable-test-request)
     * [Your first request](#your-first-request)
     * [Reusable feature request](#reusable-feature-request)
     * [Reusable bug requests](#reusable-bug-requests)
@@ -322,6 +323,36 @@ its precise trigger.
 For example, adding a resource with a new entity and input validation may use
 several skills. Changing a DTO alone should not trigger resource scaffolding, a
 migration, or a full unrelated test suite.
+
+## Reusable test request [ᐞ](#table-of-contents)
+
+<a id="reusable-test-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Replace the placeholders with the behavior and scope to test.
+
+```text
+Identify and add focused tests for <behavior and affected paths>.
+
+Expected behavior: <observable outcomes and relevant edge cases>.
+Existing evidence: <known tests or results, or "please investigate">.
+Constraints and non-goals: <scope, dependencies, and excluded changes>.
+
+Inspect existing tests and identify meaningful coverage gaps. Add tests at the
+appropriate behavior boundary using existing helpers and conventions. Run the
+smallest relevant checks in the required environment, and report exact results
+and anything not verified. Do not change application behavior or weaken existing
+assertions; report an observed defect rather than fixing it without approval.
+```
+
+Consult [write-tests](../.github/skills/write-tests/SKILL.md) for PHPUnit.
+
+For tooling regressions, use the relevant script guidance in the skills index.
+
+The [testing guide](TESTING.md#selecting-validation) explains check selection.
+
+This request does not replace approvals or required workflows. It is a copyable
+chat request, not a `.prompt.md` slash command.
 
 ## Your first request [ᐞ](#table-of-contents)
 
