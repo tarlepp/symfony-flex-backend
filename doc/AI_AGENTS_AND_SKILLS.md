@@ -34,6 +34,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable bug requests](#reusable-bug-requests)
     * [Reading the outcome](#reading-the-outcome)
     * [Reusable CI investigation request](#reusable-ci-investigation-request)
+    * [Reusable PR planning request](#reusable-pr-planning-request)
     * [Where to go next](#where-to-go-next)
 
 ## Agents versus skills [ᐞ](#table-of-contents)
@@ -593,6 +594,58 @@ See [local reproduction](GITHUB_WORKFLOWS.md#reproducing-checks-locally).
 
 Any subsequent fix, workflow rerun, or state-changing Git action needs approval.
 This copyable request is not a `.prompt.md` slash command.
+
+## Reusable PR planning request [ᐞ](#table-of-contents)
+
+<a id="reusable-pr-planning-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Describe the change and any required base or delivery order.
+
+```text
+Plan pull requests for <change request>. Do not edit files, run implementation
+or tests, or perform state-changing Git or GitHub operations.
+
+Outcome and acceptance criteria: <required behavior and success conditions>.
+Scope and non-goals: <included work and excluded changes>.
+Constraints: <compatibility, deployment, and required delivery order>.
+Requested base: <master or an explicitly requested parent branch>.
+Existing work: <relevant branches, PRs, and local changes, or "investigate">.
+Available evidence: <implementation, tests, and check results, or "investigate">.
+
+Inspect relevant implementation, tests, documentation, and available Git/PR
+history read-only. Do not assume references are current or the checked-out
+branch is the intended base. Distinguish verified dependencies from assumptions.
+
+Compare one cohesive PR, independent PRs, and a dependency stack. Recommend
+meaningful review boundaries, not a separate PR for every file, layer, or commit.
+Sharing files alone does not establish a dependency. Keep changes together when
+splitting would create an unsafe intermediate or deployment state.
+
+For each proposed PR, state its purpose, grouped changes, base, dependencies,
+validation plan, safe merge and deployment boundary, and merge order. Include
+related tests and documentation with the behavior they cover. Mark suggested
+branches as proposed rather than existing.
+
+For a stack, identify the specific unmerged parent changes each child needs.
+Account for parent-first merges, later PRs staying draft, retargeting, restacks,
+and repeated checks. Do not silently override a requested base or delivery order.
+Confirm the intended parent with the user before executing a stack.
+
+Explain the recommendation, a reasonable alternative, and their tradeoffs.
+State missing evidence and assumptions. Ask for decisions when uncertainty
+affects the structure, parent, or compatibility. A plan is not implementation
+approval or proof that checks passed. Obtain fresh approval before each
+subsequent state-changing Git or GitHub operation.
+```
+
+Use [plan-pull-requests](../.github/skills/plan-pull-requests/SKILL.md) for the
+structure criteria.
+
+Follow the [branch and approval rules](../.github/skills/shared-guidance.md#preparing-a-change)
+before executing a plan.
+
+This is a copyable chat request, not a `.prompt.md` slash command.
 
 ## Where to go next [ᐞ](#table-of-contents)
 
