@@ -23,6 +23,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [When verification finds a problem](#when-verification-finds-a-problem)
     * [When branches conflict](#when-branches-conflict)
     * [When a CVE blocks CI](#when-a-cve-blocks-ci)
+    * [Reusable dependency assessment request](#reusable-dependency-assessment-request)
     * [How skills support the agents](#how-skills-support-the-agents)
     * [Reusable code-review request](#reusable-code-review-request)
     * [Choose a starting skill](#choose-a-starting-skill)
@@ -234,6 +235,36 @@ it actually covers; pending or skipped jobs are not passing evidence. For
 packages shared by image targets, each affected image needs installed-version
 and blocking-scan evidence. Cached-build checks must also prove the fix actually
 executes; one clean image is not enough.
+
+## Reusable dependency assessment request [ᐞ](#table-of-contents)
+
+<a id="reusable-dependency-assessment-request"></a>
+
+Copy this request into a VS Code Copilot chat or Copilot CLI session opened in
+this repository. Replace the placeholders with the available scope and evidence.
+
+```text
+Assess <dependency update or reported vulnerability> without changing files.
+
+Scope: <packages, images, tools, or "please identify the affected inputs">.
+Evidence: <advisory ID, failed run and job, or update request>.
+Constraints: <supported versions, excluded upgrades, and compatibility needs>.
+
+Inspect the relevant manifests, locks, artifacts, and upstream evidence. Identify
+installed and candidate versions, affected components, compatibility risks, and
+the smallest suitable update. For a vulnerability, identify fixed versions,
+distinguish applicability from the failing gate, and identify the scanner
+evidence needed to verify a fix. Report missing evidence, incompatible fixes,
+and checks not performed. Propose the next step without editing files, changing
+dependencies, or dispatching workflows.
+```
+
+For routine Composer updates, see [update-dependencies](../.github/skills/update-dependencies/SKILL.md).
+For a reported CVE or failing vulnerability gate, start with [fix-cve](../.github/skills/fix-cve/SKILL.md)
+and follow the relevant package or image guidance.
+
+This assessment does not approve a fix, a workflow dispatch, or a Git action. It
+is a copyable chat request, not a `.prompt.md` slash command.
 
 ## How skills support the agents [ᐞ](#table-of-contents)
 
