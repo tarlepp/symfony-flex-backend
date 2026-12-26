@@ -20,7 +20,7 @@ import sys
 import tempfile
 from typing import Any
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "ai-conflict-proposals.py"
@@ -72,9 +72,113 @@ class ConflictProposalTest(unittest.TestCase):
     def test_unknown_mergeability_is_not_no_conflicts(self):
         item = pr(mergeable=None)
 
-        with patch.object(MODULE.REBASE, "api", side_effect=[[item], item]):
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[[item], item, item, item]) as api,
+            patch.object(MODULE.time, "sleep") as sleep,
+        ):
             with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "mergeability"):
                 MODULE.choose_pr(REPOSITORY, "master")
+
+            self.assertEqual(api.call_count, 4)
+            self.assertEqual(sleep.call_args_list, [call(2), call(2)])
+
+    def test_discovery_retries_transient_mergeability(self):
+        for mergeable in (False, True):
+            with self.subTest(mergeable=mergeable):
+                item = pr(mergeable=None)
+                resolved = pr(mergeable=mergeable)
+                responses: list[object] = [[item], item, resolved]
+
+                if not mergeable:
+                    responses.append([[]])
+
+                with (
+                    patch.dict(os.environ, {"GITHUB_EVENT_NAME": "workflow_run",
+                                           "DEFAULT_BRANCH": "master"}, clear=True),
+                    patch.object(MODULE.REBASE, "api", side_effect=responses) as api,
+                    patch.object(MODULE.REBASE, "observed", return_value=BASE),
+                    patch.object(MODULE.time, "sleep") as sleep,
+                    patch.object(MODULE, "output") as output,
+                    patch.object(MODULE, "report"),
+                ):
+                    MODULE.discover(REPOSITORY)
+                    values = dict(item.args for item in output.call_args_list)
+                    self.assertEqual(json.loads(values["matrix"]),
+                                     {"include": [] if mergeable else [{"number": 1}]})
+                    self.assertEqual(values["selected"], "false" if mergeable else "true")
+                    self.assertEqual(api.call_count, 3 if mergeable else 4)
+                    sleep.assert_called_once_with(2)
+
+    def test_unknown_candidate_does_not_block_a_known_conflict(self):
+        unknown, conflict = pr(1, mergeable=None), pr(2)
+
+        with (
+            patch.object(MODULE.REBASE, "api",
+                         side_effect=[[unknown, conflict], unknown, unknown, unknown, conflict, [[]]]),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+            patch.object(MODULE.time, "sleep") as sleep,
+        ):
+            self.assertEqual(MODULE.choose_pr(REPOSITORY, "master"), conflict)
+            self.assertEqual(sleep.call_args_list, [call(2), call(2)])
+
+    def test_manual_selection_retries_unknown_mergeability(self):
+        unknown, conflict = pr(mergeable=None), pr()
+
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[unknown, unknown, conflict]) as api,
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+            patch.object(MODULE.time, "sleep") as sleep,
+        ):
+            self.assertEqual(MODULE.choose_pr(REPOSITORY, "master", manual=True, number="1"), conflict)
+            self.assertEqual(api.call_count, 3)
+            self.assertEqual(sleep.call_args_list, [call(2), call(2)])
+
+    def test_retry_rejects_a_changed_pr_identity(self):
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[pr(mergeable=None), pr(2)]),
+            patch.object(MODULE.time, "sleep"),
+            patch.object(MODULE.REBASE, "observed") as observed,
+        ):
+            with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "identity changed"):
+                MODULE.choose_pr(REPOSITORY, "master", manual=True, number="1")
+
+            observed.assert_not_called()
+
+    def test_discovery_rejects_an_initial_response_for_another_pr(self):
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[[pr(1)], pr(2), [[]]]),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE) as observed,
+        ):
+            with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "identity changed"):
+                MODULE.choose_pr(REPOSITORY, "master")
+
+            observed.assert_not_called()
+
+    def test_prepare_rejects_an_initial_response_for_another_pr(self):
+        with (
+            patch.dict(os.environ, {"PR_NUMBER": "1", "DEFAULT_BRANCH": "master"}, clear=True),
+            patch.object(MODULE.REBASE, "api", return_value=pr(2, mergeable=True)),
+            patch.object(MODULE, "build_context") as build,
+            patch.object(MODULE, "output") as output,
+            patch.object(MODULE, "report"),
+        ):
+            with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "identity changed"):
+                MODULE.prepare(REPOSITORY)
+
+            build.assert_not_called()
+            output.assert_not_called()
+
+    def test_retry_rechecks_the_default_branch_target(self):
+        unknown, child = pr(mergeable=None), pr()
+        child["base"]["ref"] = "feature-2"
+
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[[unknown], unknown, child]),
+            patch.object(MODULE.time, "sleep"),
+            patch.object(MODULE.REBASE, "observed") as observed,
+        ):
+            self.assertIsNone(MODULE.choose_pr(REPOSITORY, "master"))
+            observed.assert_not_called()
 
     def test_forks_and_drafts_are_not_selected(self):
         fork = pr()
