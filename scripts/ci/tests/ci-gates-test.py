@@ -157,6 +157,31 @@ class CiGatesTest(unittest.TestCase):
             if data["runs"]["using"] == "composite":
                 check_steps(data["runs"]["steps"], str(path))
 
+    def test_conflict_dispatcher_grants_only_required_worker_permissions(self):
+        dispatcher = yaml.safe_load((WORKFLOWS / "resolve-pr-conflicts.yml").read_text())
+        caller = dispatcher["jobs"]["resolve"]
+        self.assertEqual(caller["uses"], "./.github/workflows/ai-conflict-proposals.lock.yml")
+        worker = yaml.safe_load((WORKFLOWS / "ai-conflict-proposals.lock.yml").read_text())
+        ceiling = caller["permissions"]
+        levels = {"none": 0, "read": 1, "write": 2}
+        required = {}
+
+        for name, job in worker["jobs"].items():
+            permissions = job.get("permissions", worker.get("permissions", {}))
+            self.assertIsInstance(permissions, dict)
+
+            for scope, requested in permissions.items():
+                with self.subTest(job=name, scope=scope):
+                    self.assertLessEqual(
+                        levels[requested], levels[ceiling.get(scope, "none")],
+                        f"{name} requests {scope}: {requested} above the caller ceiling",
+                    )
+
+                if levels[requested] > levels[required.get(scope, "none")]:
+                    required[scope] = requested
+
+        self.assertEqual(ceiling, required, "Keep the permission ceiling minimal")
+
     def test_statistics_summary_preserves_output_and_failure(self):
         helper = WORKFLOW.parents[2] / "scripts/ci/ci-statistics-summary.sh"
 

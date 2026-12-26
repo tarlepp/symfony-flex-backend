@@ -675,6 +675,12 @@ dropping PRs.
 The reusable Copilot workflow reads immutable evidence prepared by trusted
 default-branch code. It cannot choose a publication target or push branches.
 
+The caller's `resolve` job grants the generated framework `checks: read`,
+`issues: write` and `id-token: write` for reporting and authentication.
+
+The workflow token remains read-only for repository contents. Branch writes
+still require the separate App or PAT.
+
 A separate job recomputes each resolution and runs Markdown and link checks.
 Automatic updates require a provable single unsigned commit modifying at most
 five regular `doc/*.md` files. Compatible anchored sections and navigation entries

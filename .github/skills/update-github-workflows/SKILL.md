@@ -72,6 +72,10 @@ replacement for their actual event filters and conditions:
   Keep action metadata, source hashes and authored shell checks consistent.
   Generated framework steps still receive syntax, shell and security validation.
 
+  Match the caller's permission ceiling to every generated job, including
+  framework activation and conclusion jobs. Keep the grant minimal and scoped to
+  the reusable call.
+
   Routine Action maintenance excludes agentic sources and compiled locks. Review
   their pins when regenerating with the pinned compiler.
 

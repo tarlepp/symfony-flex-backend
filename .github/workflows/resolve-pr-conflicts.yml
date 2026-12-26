@@ -55,7 +55,10 @@ jobs:
     if: ${{ needs.discover.outputs.selected == 'true' }}
     permissions:
       actions: read
+      checks: read
       contents: read
+      id-token: write
+      issues: write
       pull-requests: write
     strategy:
       fail-fast: false
