@@ -133,7 +133,7 @@ trigger these push filters. Maintenance workflows can react to core CI completio
 | [Update Composer packages][composer-updates] | Twice daily; CI recovery on generated PRs | Yes |
 | [Update Symfony recipes][symfony-recipe-updates] | Daily | Yes |
 | [Rebase pull requests][auto-rebase] | Push to master, CI completion, hourly | Yes; API dispatch |
-| [Resolve pull request conflicts][resolve-pr-conflicts] | After PR rebase completion | Yes; checks all open PRs |
+| [Resolve pull request conflicts][resolve-pr-conflicts] | After PR rebase completion | Yes; one PR targeting master |
 
 [ci]: ../.github/workflows/main.yml
 [dependency-review]: ../.github/workflows/dependency-review.yml
@@ -652,10 +652,12 @@ scanning. It does not run on ordinary PRs and is not required for merging.
 
 **Resolve pull request conflicts** runs after **Rebase pull requests** completes.
 Automatic runs select one unreported, ready, same-repository conflict targeting
-the default branch. Manual runs inspect every open PR, including drafts, and
-queue conflicts and dependent same-repository PRs parent first. Each queued PR
-receives a fresh check. Forks and ambiguous branch graphs are reported without
-branch updates.
+the default branch. Manual runs also select at most one default-branch conflict.
+Stacked children remain untouched until they target the default branch.
+
+Manual runs accept an optional `pull_request` number to select a specific PR,
+including a draft or an already reported conflict. Without a number, the workflow
+selects the lowest-numbered unreported eligible PR. Forks cannot be updated.
 
 Use **Actions > Resolve pull request conflicts > Run workflow**, select
 `master`, and run the workflow. The workflow must first exist on `master` for
@@ -668,12 +670,19 @@ gh run list --workflow resolve-pr-conflicts.yml --branch master --limit 5
 
 This is not a dry run. Eligible PR branches can be rewritten.
 
-The sequential matrix continues checking other PRs when a sibling fails. GitHub
-limits the batch to 256 jobs; an oversized batch fails explicitly instead of
-dropping PRs.
+To select #4175 explicitly, enter `4175` in the manual PR-number field, or run
+this command from the repository root on the Docker host:
+
+```bash
+gh workflow run resolve-pr-conflicts.yml --ref master -f pull_request=4175
+```
 
 The reusable Copilot workflow reads immutable evidence prepared by trusted
 default-branch code. It cannot choose a publication target or push branches.
+
+Preparation pins the live base branch tip directly from Git. The PR API's
+`base.sha` can be an older snapshot and is not treated as the current base. The
+live base is rechecked before publication.
 
 The caller's `resolve` job grants the generated framework `checks: read`,
 `issues: write` and `id-token: write` for reporting and authentication.

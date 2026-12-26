@@ -103,8 +103,11 @@ language-specific details.
 
     See [operator guide](../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
 * [AI conflict workflow](ci/ai-conflict-proposals.py)
-  * Discovers manual batches and automatic candidates, prepares immutable
-    context, verifies resolutions and publishes guarded updates or PR decisions.
+  * Selects one default-branch conflict, optionally by PR number on manual runs,
+    and leaves stacked children untouched. Pins the live base tip, prepares
+    immutable context, verifies resolutions and publishes guarded updates or PR
+    decisions.
+
     The [mechanical policy](ci/conflict-resolution-policy.py) preserves compatible
     document sections and navigation without accepting AI-authored file contents.
     Both offline suites run through `make lint-workflows`.
