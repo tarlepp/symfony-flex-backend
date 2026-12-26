@@ -151,6 +151,23 @@ def pin_live_base(pr: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def refresh_mergeability(repository: str, number: int, pr: dict[str, Any]) -> dict[str, Any]:
+    for attempt in range(3):
+        validate_pr(pr, repository)
+
+        if pr["number"] != number:
+            fail("Pull request identity changed while checking mergeability")
+
+        if pr.get("mergeable") is not None:
+            break
+
+        if attempt < 2:
+            time.sleep(2)
+            pr = REBASE.api(f"repos/{repository}/pulls/{number}")
+
+    return pr
+
+
 def choose_pr(
     repository: str, default_branch: str, *, manual: bool = False, number: str = "",
 ) -> dict[str, Any] | None:
@@ -182,7 +199,7 @@ def choose_pr(
 
     for candidate in sorted(candidates, key=lambda pr: pr["number"]):
         pr = candidate if number else REBASE.api(f"repos/{repository}/pulls/{candidate['number']}")
-        validate_pr(pr, repository)
+        pr = refresh_mergeability(repository, candidate["number"], pr)
 
         if (pr["draft"] and not manual) or pr["base"]["ref"] != default_branch:
             continue
@@ -590,20 +607,9 @@ def prepare(repository: str) -> None:
     if not re.fullmatch(r"[1-9][0-9]*", number):
         fail("The reusable workflow requires one positive PR number")
 
-    pr = None
+    pr = refresh_mergeability(repository, int(number), REBASE.api(f"repos/{repository}/pulls/{number}"))
 
-    for attempt in range(3):
-        current = REBASE.api(f"repos/{repository}/pulls/{number}")
-        validate_pr(current, repository)
-
-        if current.get("mergeable") is not None:
-            pr = current
-            break
-
-        if attempt < 2:
-            time.sleep(2)
-
-    if pr is None:
+    if pr.get("mergeable") is None:
         fail("GitHub mergeability is still unknown after bounded retries")
 
     if type(pr["mergeable"]) is not bool:
