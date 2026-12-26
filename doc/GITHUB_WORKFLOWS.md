@@ -680,6 +680,13 @@ gh workflow run resolve-pr-conflicts.yml --ref master -f pull_request=4175
 The reusable Copilot workflow reads immutable evidence prepared by trusted
 default-branch code. It cannot choose a publication target or push branches.
 
+Discovery and preparation retry unknown mergeability up to three requests, with
+two-second waits. Discovery can still select another known conflict. If no
+eligible conflict is found and mergeability remains unknown, the run fails
+explicitly rather than reporting that all PRs are clean.
+
+Every response must match the requested PR number before it is used.
+
 Preparation pins the live base branch tip directly from Git. The PR API's
 `base.sha` can be an older snapshot and is not treated as the current base. The
 live base is rechecked before publication.
