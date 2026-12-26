@@ -50,16 +50,23 @@ class ConflictProposalTest(unittest.TestCase):
             "user": {"login": "github-actions[bot]"},
             "body": MODULE.marker(first) + "\n",
         }
-        responses: list[object] = [[first, second], first, [[comment]], second, [[]]]
+        metadata = {**first, "base": {**first["base"], "sha": "c" * 40}}
+        responses: list[object] = [[first, second], metadata, [[comment]], second, [[]]]
 
-        with patch.object(MODULE.REBASE, "api", side_effect=responses):
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=responses),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+        ):
             self.assertEqual(MODULE.choose_pr(REPOSITORY, "master")["number"], 2)
 
     def test_user_cannot_forge_processed_marker(self):
         item = pr()
         comment = {"user": {"login": "contributor"}, "body": MODULE.marker(item) + "\n"}
 
-        with patch.object(MODULE.REBASE, "api", side_effect=[[item], item, [[comment]]]):
+        with (
+            patch.object(MODULE.REBASE, "api", side_effect=[[item], item, [[comment]]]),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+        ):
             self.assertEqual(MODULE.choose_pr(REPOSITORY, "master"), item)
 
     def test_unknown_mergeability_is_not_no_conflicts(self):
@@ -102,15 +109,25 @@ class ConflictProposalTest(unittest.TestCase):
     def test_live_base_and_head_are_both_required(self):
         item = pr()
         context = {"repository": REPOSITORY, "pr": item}
+        metadata = pr()
+        metadata["base"]["sha"] = "c" * 40
 
-        with patch.object(MODULE.REBASE, "api", return_value=pr()):
+        with (
+            patch.object(MODULE.REBASE, "api", return_value=metadata),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+        ):
             MODULE.assert_current(context)
 
         for kind in ("base", "head"):
             changed = pr()
-            changed[kind]["sha"] = "c" * 40
 
-            with patch.object(MODULE.REBASE, "api", return_value=changed):
+            if kind == "head":
+                changed["head"]["sha"] = "c" * 40
+
+            with (
+                patch.object(MODULE.REBASE, "api", return_value=changed),
+                patch.object(MODULE.REBASE, "observed", return_value="c" * 40 if kind == "base" else BASE),
+            ):
                 with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "changed"):
                     MODULE.assert_current(context)
 
@@ -121,27 +138,69 @@ class ConflictProposalTest(unittest.TestCase):
                      "doc/link.md/secret", "secrets/key.md", "doc/-../file.md"):
             self.assertIsNone(MODULE.DOCUMENT.fullmatch(path))
 
-    def test_manual_batch_checks_all_open_prs_in_parent_order(self):
+    def test_manual_run_selects_one_default_branch_pr_and_leaves_children(self):
         parent = pr(1)
-        child = pr(2, True)
+        child = pr(2)
         child["base"]["ref"] = parent["head"]["ref"]
         child["draft"] = True
         fork = pr(3)
         fork["head"]["repo"]["full_name"] = "fork/repository"
-        responses: list[object] = [[child, fork, parent], child, parent]
+        second = pr(4)
+        candidates = [child, second, fork, parent]
+
+        def response(endpoint, *, paginate=False):
+            if "/pulls?" in endpoint:
+                return candidates
+
+            if "/comments?" in endpoint:
+                self.assertTrue(paginate)
+                return [[]]
+
+            return next(item for item in candidates if endpoint.endswith(f"/{item['number']}"))
 
         with (
-            patch.dict(os.environ, {"GITHUB_EVENT_NAME": "workflow_dispatch"}),
-            patch.object(MODULE.REBASE, "api", side_effect=responses) as api,
+            patch.dict(os.environ, {"GITHUB_EVENT_NAME": "workflow_dispatch", "DEFAULT_BRANCH": "master",
+                                   "PR_NUMBER": ""}),
+            patch.object(MODULE.REBASE, "api", side_effect=response) as api,
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
             patch.object(MODULE, "output") as output,
-            patch.object(MODULE, "report") as report,
+            patch.object(MODULE, "report"),
         ):
             MODULE.discover(REPOSITORY)
-            self.assertEqual(api.call_count, 3)
             values = dict(call.args for call in output.call_args_list)
-            self.assertEqual(json.loads(values["matrix"]), {"include": [{"number": 1}, {"number": 2}]})
+            self.assertEqual(json.loads(values["matrix"]), {"include": [{"number": 1}]})
             self.assertEqual(values["selected"], "true")
-            self.assertTrue(any("fork" in call.args[1] for call in report.call_args_list))
+            self.assertEqual(api.call_count, 3)
+
+    def test_manual_run_can_retry_a_reported_draft_root(self):
+        item = pr()
+        item["draft"] = True
+
+        with (
+            patch.object(MODULE.REBASE, "api", return_value=item) as api,
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+        ):
+            self.assertEqual(MODULE.choose_pr(REPOSITORY, "master", manual=True, number="1"), item)
+            api.assert_called_once_with(f"repos/{REPOSITORY}/pulls/1")
+
+    def test_requested_children_and_invalid_pr_numbers_are_rejected(self):
+        child = pr(2)
+        child["base"]["ref"] = "feature-1"
+
+        with patch.object(MODULE.REBASE, "api", return_value=child):
+            with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "stacked children"):
+                MODULE.choose_pr(REPOSITORY, "master", manual=True, number="2")
+
+        with patch.object(MODULE.REBASE, "api", return_value=pr(1)):
+            with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "identity changed"):
+                MODULE.choose_pr(REPOSITORY, "master", manual=True, number="2")
+
+        for manual, number in ((True, "0"), (True, "-1"), (True, "1 2"), (False, "1")):
+            with self.subTest(manual=manual, number=number):
+                with patch.object(MODULE.REBASE, "api") as api:
+                    with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "positive PR number"):
+                        MODULE.choose_pr(REPOSITORY, "master", manual=manual, number=number)
+                    api.assert_not_called()
 
     def test_automatic_batch_remains_one_pr(self):
         with (
@@ -154,9 +213,22 @@ class ConflictProposalTest(unittest.TestCase):
             values = dict(call.args for call in output.call_args_list)
             self.assertEqual(json.loads(values["matrix"]), {"include": [{"number": 4}]})
 
+    def test_manual_run_passes_the_requested_pr_number(self):
+        with (
+            patch.dict(os.environ, {"GITHUB_EVENT_NAME": "workflow_dispatch", "DEFAULT_BRANCH": "master",
+                                   "PR_NUMBER": "4175"}),
+            patch.object(MODULE, "choose_pr", return_value=pr(4175)) as choose,
+            patch.object(MODULE, "output") as output,
+            patch.object(MODULE, "report"),
+        ):
+            MODULE.discover(REPOSITORY)
+            choose.assert_called_once_with(REPOSITORY, "master", manual=True, number="4175")
+            values = dict(call.args for call in output.call_args_list)
+            self.assertEqual(json.loads(values["matrix"]), {"include": [{"number": 4175}]})
+
     def test_no_current_conflict_skips_inference(self):
         with (
-            patch.dict(os.environ, {"PR_NUMBER": "1"}, clear=True),
+            patch.dict(os.environ, {"PR_NUMBER": "1", "DEFAULT_BRANCH": "master"}, clear=True),
             patch.object(MODULE.REBASE, "api", return_value=pr(mergeable=True)),
             patch.object(MODULE, "build_context") as build,
             patch.object(MODULE, "output") as output,
@@ -168,12 +240,48 @@ class ConflictProposalTest(unittest.TestCase):
 
     def test_missing_inference_credential_blocks_before_context(self):
         with (
-            patch.dict(os.environ, {"PR_NUMBER": "1"}, clear=True),
+            patch.dict(os.environ, {"PR_NUMBER": "1", "DEFAULT_BRANCH": "master"}, clear=True),
             patch.object(MODULE.REBASE, "api", return_value=pr()),
             patch.object(MODULE, "build_context") as build,
         ):
             with self.assertRaisesRegex(MODULE.REBASE.RebaseError, "COPILOT_GITHUB_TOKEN"):
                 MODULE.prepare(REPOSITORY)
+            build.assert_not_called()
+
+    def test_prepare_pins_live_base_instead_of_pr_metadata_snapshot(self):
+        item = pr()
+        item["base"]["sha"] = "c" * 40
+
+        with (
+            patch.dict(os.environ, {"PR_NUMBER": "1", "DEFAULT_BRANCH": "master",
+                                   "COPILOT_GITHUB_TOKEN": "fixture"}, clear=True),
+            patch.object(MODULE.REBASE, "api", return_value=item),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
+            patch.object(MODULE.REBASE, "git", return_value=subprocess.CompletedProcess([], 0, BASE + "\n")),
+            patch.object(MODULE, "build_context", return_value={"reason": "fixture"}) as build,
+            patch.object(MODULE, "temporary", return_value=Path("/unused")),
+            patch.object(MODULE, "write_json"),
+            patch.object(MODULE, "output"),
+            patch.object(MODULE, "report"),
+        ):
+            MODULE.prepare(REPOSITORY)
+            self.assertEqual(build.call_args.args[1]["base"]["sha"], BASE)
+            self.assertEqual(item["base"]["sha"], "c" * 40)
+
+    def test_prepare_never_resolves_a_stacked_child(self):
+        child = pr(2)
+        child["base"]["ref"] = "feature-1"
+
+        with (
+            patch.dict(os.environ, {"PR_NUMBER": "2", "DEFAULT_BRANCH": "master",
+                                   "MANUAL_RUN": "true"}, clear=True),
+            patch.object(MODULE.REBASE, "api", return_value=child),
+            patch.object(MODULE, "build_context") as build,
+            patch.object(MODULE, "output") as output,
+            patch.object(MODULE, "report"),
+        ):
+            MODULE.prepare(REPOSITORY)
+            output.assert_called_once_with("selected", "false")
             build.assert_not_called()
 
     def test_failed_documentation_validation_never_pushes(self):
@@ -187,6 +295,7 @@ class ConflictProposalTest(unittest.TestCase):
             patch.dict(os.environ, {"RUNNER_TEMP": "/tmp", "DOCUMENTATION_RESULT": "failure"}, clear=True),
             patch.object(MODULE, "read_json", return_value=state),
             patch.object(MODULE.REBASE, "api", return_value=pr()),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
             patch.object(MODULE.REBASE, "git") as git,
             patch.object(MODULE.subprocess, "run") as run,
         ):
@@ -211,6 +320,7 @@ class ConflictProposalTest(unittest.TestCase):
             patch.dict(os.environ, {"RUNNER_TEMP": "/tmp", "GITHUB_RUN_ID": "123"}, clear=True),
             patch.object(MODULE, "read_json", return_value=state),
             patch.object(MODULE.REBASE, "api", return_value=pr()),
+            patch.object(MODULE.REBASE, "observed", return_value=BASE),
             patch.object(MODULE.REBASE, "git") as git,
             patch.object(MODULE.subprocess, "run", side_effect=comment_response) as run,
             patch.object(MODULE, "report"),
@@ -267,6 +377,7 @@ class ConflictProposalTest(unittest.TestCase):
             git(source, "init", "--quiet", "--initial-branch=master")
             git(source, "config", "user.name", "Fixture")
             git(source, "config", "user.email", "fixture@example.invalid")
+            git(source, "remote", "add", "origin", str(source))
             path = "doc/AI_AGENTS_AND_SKILLS.md"
             (source / "doc").mkdir()
             (source / path).write_text(base_text)
@@ -318,6 +429,7 @@ class ConflictProposalTest(unittest.TestCase):
                             "explanation": "Preserve both document additions."},
                 "publish": True, "new_head": new_head,
             }
+            metadata = {**item, "base": {**item["base"], "sha": boundary}}
             native_run = subprocess.run
             comments = []
             pushes = []
@@ -343,9 +455,10 @@ class ConflictProposalTest(unittest.TestCase):
             with (
                 patch.dict(os.environ, {"DOCUMENTATION_RESULT": "success", "REBASE_TOKEN": "fixture",
                                         "GITHUB_RUN_ID": "123"}),
+                patch.object(MODULE.Path, "cwd", return_value=source),
                 patch.object(MODULE, "temporary", return_value=root / "job"),
                 patch.object(MODULE, "read_json", return_value=state),
-                patch.object(MODULE.REBASE, "api", return_value=item),
+                patch.object(MODULE.REBASE, "api", return_value=metadata),
                 patch.object(MODULE, "open_prs", return_value=[item]),
                 patch.object(MODULE.REBASE, "protected", return_value=False),
                 patch.object(MODULE.REBASE, "git", side_effect=publish_git),

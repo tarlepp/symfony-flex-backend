@@ -14,8 +14,9 @@
 #
 # Details:
 #   The trusted dispatcher calls discover; the reusable workflow calls prepare,
-#   verify and publish. Manual discovery checks every open PR, including drafts.
-#   Automatic discovery selects one ready default-branch conflict.
+#   verify and publish. Each run selects one default-branch conflict; manual
+#   runs can request a specific PR, retry reported conflicts and include drafts.
+#   Stacked children remain untouched until they target the default branch.
 #   Only provable single unsigned commits changing regular documentation files
 #   can be rebased automatically. Resolutions preserve both document versions;
 #   agent text cannot select a target or supply executable changes.
@@ -140,12 +141,39 @@ def same_repository(pr: dict[str, Any], repository: str) -> bool:
     )
 
 
-def choose_pr(repository: str, default_branch: str) -> dict[str, Any] | None:
-    candidates = [
-        pr for pr in open_prs(repository)
-        if same_repository(pr, repository)
-        and pr.get("draft") is not True and pr["base"].get("ref") == default_branch
-    ]
+def pin_live_base(pr: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **pr,
+        "base": {
+            **pr["base"],
+            "sha": REBASE.observed(Path.cwd(), pr["base"]["ref"]),
+        },
+    }
+
+
+def choose_pr(
+    repository: str, default_branch: str, *, manual: bool = False, number: str = "",
+) -> dict[str, Any] | None:
+    if number:
+        if not manual or not re.fullmatch(r"[1-9][0-9]*", number):
+            fail("Only manual runs can request one positive PR number")
+
+        selected = REBASE.api(f"repos/{repository}/pulls/{number}")
+        validate_pr(selected, repository)
+
+        if selected["number"] != int(number):
+            fail("The requested PR identity changed")
+
+        if selected["base"]["ref"] != default_branch:
+            fail("The requested PR must target the default branch; stacked children are excluded")
+
+        candidates = [selected]
+    else:
+        candidates = [
+            pr for pr in open_prs(repository)
+            if same_repository(pr, repository)
+            and (manual or pr.get("draft") is not True) and pr["base"].get("ref") == default_branch
+        ]
 
     for candidate in candidates:
         validate_pr(candidate, repository)
@@ -153,10 +181,10 @@ def choose_pr(repository: str, default_branch: str) -> dict[str, Any] | None:
     unknown = False
 
     for candidate in sorted(candidates, key=lambda pr: pr["number"]):
-        pr = REBASE.api(f"repos/{repository}/pulls/{candidate['number']}")
+        pr = candidate if number else REBASE.api(f"repos/{repository}/pulls/{candidate['number']}")
         validate_pr(pr, repository)
 
-        if pr["draft"] or pr["base"]["ref"] != default_branch:
+        if (pr["draft"] and not manual) or pr["base"]["ref"] != default_branch:
             continue
 
         if pr.get("mergeable") is None:
@@ -168,6 +196,11 @@ def choose_pr(repository: str, default_branch: str) -> dict[str, Any] | None:
 
         if pr["mergeable"]:
             continue
+
+        pr = pin_live_base(pr)
+
+        if number:
+            return pr
 
         comments = REBASE.api(
             f"repos/{repository}/issues/{pr['number']}/comments?per_page=100",
@@ -374,9 +407,11 @@ def assert_current(context: dict[str, Any]) -> None:
     current = REBASE.api(f"repos/{repository}/pulls/{original['number']}")
     validate_pr(current, repository)
 
-    if current["draft"] != original["draft"] or any(
-        current[kind][field] != original[kind][field]
-        for kind in ("base", "head") for field in ("ref", "sha")
+    if (
+        current["draft"] != original["draft"]
+        or current["base"]["ref"] != original["base"]["ref"]
+        or any(current["head"][field] != original["head"][field] for field in ("ref", "sha"))
+        or REBASE.observed(Path.cwd(), original["base"]["ref"]) != original["base"]["sha"]
     ):
         fail("PR base, head or readiness changed after discovery")
 
@@ -533,57 +568,20 @@ def rebase_candidate(context: dict[str, Any]) -> str:
 
 
 def discover(repository: str) -> None:
-    if os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
-        pr = choose_pr(repository, os.environ["DEFAULT_BRANCH"])
-        numbers = [pr["number"]] if pr else []
-    else:
-        candidates = []
-
-        for item in open_prs(repository):
-            context = {"repository": repository, "pr": item}
-
-            if not same_repository(item, repository):
-                report(context, "Checked: fork or unavailable head; no branch update is permitted.")
-                continue
-
-            pr = REBASE.api(f"repos/{repository}/pulls/{item['number']}")
-            validate_pr(pr, repository)
-            mergeable = pr.get("mergeable")
-
-            if mergeable is not None and type(mergeable) is not bool:
-                fail("Invalid mergeability metadata")
-
-            report(
-                context,
-                "Checked: " + ("conflicting" if mergeable is False else
-                               "no current conflict" if mergeable is True else
-                               "mergeability pending") + "; queued for a fresh check.",
-            )
-            candidates.append({
-                "number": pr["number"], "head_ref": pr["head"]["ref"],
-                "base_ref": pr["base"]["ref"], "check": mergeable is not True,
-            })
-
-        ordered, blocked = REBASE.order_prs(candidates)
-
-        for number in sorted(blocked):
-            report({"repository": repository, "pr": {"number": number}},
-                   "Checked: ambiguous or cyclic PR graph; automatic update blocked.")
-
-        numbers = []
-        changing: set[str] = set()
-
-        for pr in ordered:
-            if pr["check"] or pr["base_ref"] in changing:
-                numbers.append(pr["number"])
-                changing.add(pr["head_ref"])
-
-    if len(numbers) > 256:
-        fail("The manual batch exceeds GitHub's 256-job matrix limit")
+    pr = choose_pr(
+        repository, os.environ["DEFAULT_BRANCH"],
+        manual=os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch",
+        number=os.environ.get("PR_NUMBER", ""),
+    )
+    numbers = [pr["number"]] if pr else []
 
     output("matrix", json.dumps({"include": [{"number": number} for number in numbers]}))
     output("selected", "true" if numbers else "false")
-    report(None, f"Queued {len(numbers)} PRs; each PR is rechecked before any inference or update.")
+    report(
+        {"repository": repository, "pr": pr} if pr else None,
+        "Selected one default-branch conflict; stacked children are not updated."
+        if pr else "No eligible default-branch conflict.",
+    )
 
 
 def prepare(repository: str) -> None:
@@ -611,7 +609,11 @@ def prepare(repository: str) -> None:
     if type(pr["mergeable"]) is not bool:
         fail("Invalid mergeability metadata")
 
-    if pr["mergeable"] or (pr["draft"] and os.environ.get("MANUAL_ALL") != "true"):
+    if (
+        pr["base"]["ref"] != os.environ["DEFAULT_BRANCH"]
+        or pr["mergeable"]
+        or (pr["draft"] and os.environ.get("MANUAL_RUN") != "true")
+    ):
         output("selected", "false")
         report({"repository": repository, "pr": pr},
                "No eligible conflict; no inference or branch update requested.")
@@ -620,7 +622,7 @@ def prepare(repository: str) -> None:
     if not os.environ.get("COPILOT_GITHUB_TOKEN"):
         fail("Configure COPILOT_GITHUB_TOKEN with Copilot Requests permission; no inference was started")
 
-    context = build_context(repository, pr)
+    context = build_context(repository, pin_live_base(pr))
     context["source_sha"] = REBASE.git(Path.cwd(), "rev-parse", "HEAD").stdout.strip()
     write_json(temporary() / "context.json", context)
     output("selected", "true")

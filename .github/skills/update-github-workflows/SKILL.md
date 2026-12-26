@@ -59,14 +59,18 @@ replacement for their actual event filters and conditions:
   summary outcomes explicit.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#automatic-pr-rebasing).
-* `.github/workflows/resolve-pr-conflicts.yml`: checks all open PRs on manual
-  dispatch and one unreported default-branch conflict after rebase completion.
-  It calls the paired `ai-conflict-proposals.md` and generated `.lock.yml` through
-  a sequential matrix. Preserve fresh per-PR checks, fork exclusions, parent
-  ordering, independent sibling results and explicit blockers. The separate
-  publication job accepts only independently certified documentation resolutions,
-  validated against trusted tooling with exact revisions and branch protection.
-  Code or ambiguous logic remains proposal-only; never enable automatic merges.
+* `.github/workflows/resolve-pr-conflicts.yml`: selects at most one conflict
+  targeting the default branch on manual dispatch or after rebase completion.
+  Manual runs accept an optional PR number; stacked children stay untouched.
+
+  It calls the paired `ai-conflict-proposals.md` and generated `.lock.yml`.
+  Preserve fresh PR checks, fork exclusions and explicit blockers. Pin the live
+  base branch tip rather than the PR API's potentially stale snapshot.
+
+  The separate publication job accepts only independently certified documentation
+  resolutions, validated against trusted tooling with exact revisions and branch
+  protection. Code or ambiguous logic remains proposal-only; never enable
+  automatic merges.
 
   Regenerate with the pinned `gh aw` compiler. Do not hand-edit generated YAML.
   Keep action metadata, source hashes and authored shell checks consistent.

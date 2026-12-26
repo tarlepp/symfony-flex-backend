@@ -1,6 +1,12 @@
 name: Resolve pull request conflicts
 on:
   workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Optional PR number targeting master; empty selects the next eligible PR
+        type: string
+        required: false
+        default: ''
   workflow_run: # zizmor: ignore[dangerous-triggers] Only trusted default-branch code and numeric PR identities are used.
     workflows:
       - Rebase pull requests
@@ -20,7 +26,7 @@ concurrency:
 
 jobs:
   discover:
-    name: Check open pull requests
+    name: Select one default-branch conflict
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
@@ -42,11 +48,12 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      - name: Discover all open PRs for manual runs
+      - name: Select one conflicting PR targeting the default branch
         id: discover
         env:
           GH_TOKEN: ${{ github.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ inputs.pull_request }}
         run: python3 scripts/ci/ai-conflict-proposals.py discover
 
   resolve:
