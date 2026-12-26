@@ -329,6 +329,7 @@ reading order for its guidance:
   client tool-access diagnostics
 * [`.github/pull_request_template.md`](.github/pull_request_template.md) for the
   human review checklist when preparing pull requests
+* [`AI_TODO.md`](AI_TODO.md) for the AI audit backlog and implementation status
 
 This is a reading order, not a precedence rule: platform instructions apply
 first, and the implementation, tests, configuration, and CI remain the source of
