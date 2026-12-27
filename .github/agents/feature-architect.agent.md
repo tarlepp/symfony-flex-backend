@@ -85,6 +85,12 @@ findings, and repair rounds already used. If the approved plan no longer fits
 repository evidence, return the discrepancy for renewed approval rather than
 changing the design.
 
+For an authorized unavailable-agent recovery, forward the original task state
+and prior reports to the implementer in `initial` mode. Request the missing or
+invalidated reviews and independent verification of the current task contents.
+Follow the [recovery procedure](../../doc/FEATURE_AGENTS.md#approvals-and-repair-loop);
+do not reset the repair budget or start a concurrent delivery chain.
+
 For rebase conflicts, forward the lead's explicit Git authorization and the
 [conflict-resolution payload](../../doc/FEATURE_AGENTS.md#conflict-resolution) to
 the implementer. Preserve original and integration baselines, operation state,

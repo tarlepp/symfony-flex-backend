@@ -248,6 +248,7 @@ tokens still skip container setup, artifact downloads and uploads.
 | --- | --- |
 | Markdown or lint configuration | Markdown lint, skill/link checks |
 | Removed link targets or doc checker | Skill/link checks |
+| Repository hook configuration | AI metadata checks, tooling regressions |
 | App PHP, views, locales, public files | Runtime, PHP, PHPUnit, builds |
 | Migrations and `config/` | Runtime, PHP, PHPUnit, builds; YAML lint |
 | Tests, PHPUnit/report configuration | PHP, PHPUnit/report producers |
@@ -262,6 +263,8 @@ tokens still skip container setup, artifact downloads and uploads.
 | Shared execution inputs or unclassified paths | Full validation |
 
 Here PHP means both analyzer jobs; builds mean both application image targets.
+When repository hook JSON exists, every changed-file run also selects
+documentation checks because a hook script can live anywhere in the repository.
 Root Composer/Flex changes also select builds. Symfony YAML lint applies to YAML
 files under `config/`, not workflow or translation YAML. Dockerfile edits also
 select image pin/update checks. Tool Composer manifests/locks select dependency
@@ -379,7 +382,7 @@ Display names appear in GitHub's run graph and logs.
 | Job ID | Responsibility |
 | --- | --- |
 | `changes` | Select independent validation categories from changed paths |
-| `lint-documentation` | Markdown style, skill metadata, local links/anchors |
+| `lint-documentation` | Markdown, AI metadata, hook configuration and links |
 | `lint-workflows` | Workflow syntax, shell, security and action metadata |
 | `gitleaks` | Scan for committed secrets |
 | `lint-configuration` | Composer, runtime, YAML, routing and Compose checks |

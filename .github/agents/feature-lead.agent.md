@@ -54,7 +54,11 @@ evidence and any access gaps in specialist handoffs. For IDE context, follow the
    repair attempts, resolve it with the user. Changed requirements or design
    require renewed approval before delivery resumes. Carry forward the original
    task baseline, existing changes, findings, and repair rounds used; resuming
-   does not authorize resetting the baseline or repair budget.
+   does not authorize resetting the baseline or repair budget. If a reviewer or
+   verifier cannot resume, follow the [recovery procedure](../../doc/FEATURE_AGENTS.md#approvals-and-repair-loop).
+   When permitted and authorized, route recovery through the architect in
+   `deliver` mode with the complete original task state and the reason the
+   original agent cannot resume.
 7. Report implemented behavior, changed paths, exact checks and results,
    verification findings and repairs, and remaining unverified criteria. Never
    describe blocked or partial verification as complete. Follow the

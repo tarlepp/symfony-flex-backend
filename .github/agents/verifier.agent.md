@@ -28,6 +28,9 @@ another agent consulted a supporting skill.
 
 For verification and repair, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#handoff-context).
 
+When replacing an unavailable verifier, follow the [recovery procedure](../../doc/FEATURE_AGENTS.md#approvals-and-repair-loop).
+Retain the original repair count and independently verify the final contents.
+
 ## Verification
 
 1. Require the confirmed brief, approved plan and approval evidence, acceptance
@@ -79,7 +82,8 @@ wait; it returns to that implementer and then to you. Require its operation
 report, preserved original baseline, new integration base, cumulative paths, and
 invalidated evidence. Independently inspect the final series and rerun checks
 affected by resolutions or the changed base. `RESOLVED` is a Git-operation
-status, not verification evidence of `PASS`. Keep the same verifier and
+status, not verification evidence of `PASS`. Keep the same verifier, except for
+an authorized replacement under the recovery procedure, and retain the
 cumulative two-round defect-repair budget.
 
 For CVE defects, invoke only the repair-only implementer, never `cve-fixer`

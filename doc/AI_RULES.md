@@ -132,7 +132,9 @@ approval, branch protection, review, or CI.
 
 Use version `1` command-hook configuration under `.github/hooks/*.json`, with
 camelCase event names for the Copilot payload. Do not configure HTTP or prompt
-hooks. Consider only these events for the initial implementation:
+hooks. Each command must be a direct executable repository script path without
+arguments, so the checker can validate its reference. Consider only these events
+for the initial implementation:
 
 * `sessionStart`: use `cwd` and, when needed, `source` for a read-only branch,
   worktree, guidance, and container-availability preflight. Return JSON
@@ -252,8 +254,10 @@ For AI guidance changes, select validation using the [testing guide](TESTING.md#
 and distinguish these types of evidence:
 
 * **Static checks:** `make lint-markdown` checks Markdown style. `make check-skills`
-  checks skill metadata, index coverage, and local Markdown links and anchors;
-  it does not validate agent front matter or fetch external links.
+  checks skill and agent metadata, local agent references, repository hook
+  configuration, skill index coverage, and local Markdown links and anchors. It
+  does not inspect hook behavior, fetch external links, or verify client
+  capabilities and permissions.
 * **Manual contract review:** Inspect the complete diff, affected profiles and
   their callers for consistent role boundaries, approvals, and handoffs. Review
   profile fields and tool identifiers against the intended client's current
