@@ -1220,16 +1220,16 @@
         },
         {
             "name": "php-standard-library/php-standard-library",
-            "version": "6.4.3",
+            "version": "6.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-standard-library/php-standard-library.git",
-                "reference": "3484aa144bb4d74aceaf5f4a186a535a4c8a47b1"
+                "reference": "4db9868970620c76e890ddfab7988a7a3efa28b4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-standard-library/php-standard-library/zipball/3484aa144bb4d74aceaf5f4a186a535a4c8a47b1",
-                "reference": "3484aa144bb4d74aceaf5f4a186a535a4c8a47b1",
+                "url": "https://api.github.com/repos/php-standard-library/php-standard-library/zipball/4db9868970620c76e890ddfab7988a7a3efa28b4",
+                "reference": "4db9868970620c76e890ddfab7988a7a3efa28b4",
                 "shasum": ""
             },
             "require": {
@@ -1495,7 +1495,7 @@
             "description": "PHP Standard Library",
             "support": {
                 "issues": "https://github.com/php-standard-library/php-standard-library/issues",
-                "source": "https://github.com/php-standard-library/php-standard-library/tree/6.4.3"
+                "source": "https://github.com/php-standard-library/php-standard-library/tree/6.4.4"
             },
             "funding": [
                 {
@@ -1507,8 +1507,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-26T06:08:04+00:00",
-            "published-time": "2026-12-26T06:20:36+00:00"
+            "time": "2026-12-26T12:18:38+00:00",
+            "published-time": "2026-12-26T12:49:46+00:00"
         },
         {
             "name": "phpstan/phpdoc-parser",
