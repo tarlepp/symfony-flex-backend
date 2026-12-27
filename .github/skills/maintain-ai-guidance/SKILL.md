@@ -44,7 +44,7 @@ consumers, not just the requested file:
   [Copilot instructions](../../copilot-instructions.md) are its entry point.
 * [CLAUDE.md](../../../CLAUDE.md): architecture and workflow context.
 * [AI rules](../../../doc/AI_RULES.md): guidance ownership, recurrence, non-overlap
-  criteria, and CI alignment.
+  criteria, CI alignment, and the [repository hook contract](../../../doc/AI_RULES.md#repository-hook-contract).
 * [Skills index](../README.md) and [shared guidance](../shared-guidance.md): skill
   format, inventory, and common preparation, validation, and handoff.
 * [Feature-agent guide](../../../doc/FEATURE_AGENTS.md) and profiles: [lead](../../agents/feature-lead.agent.md),
