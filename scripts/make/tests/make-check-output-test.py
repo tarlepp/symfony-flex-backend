@@ -113,6 +113,125 @@ CHECKS = (
 )
 
 
+class AiMetadataCheckerTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="ai-metadata-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+
+        for path in (
+            "README.md", "AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md",
+            "doc/AI_RULES.md", ".github/pull_request_template.md",
+        ):
+            self.write(path, "# Fixture\n")
+
+        self.write(".github/skills/README.md", "## Available skills\n\n[Example](example/SKILL.md)\n")
+        self.write(
+            ".github/skills/example/SKILL.md",
+            "---\nname: example\ndescription: Example skill\n---\n# Example\n",
+        )
+        self.write(
+            ".github/agents/worker.agent.md",
+            "---\nname: worker\ndescription: Example worker\ntools: ['read']\n"
+            "agents: []\nuser-invocable: false\n---\n# Worker\n",
+        )
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+        return path
+
+    def check(self):
+        return subprocess.run(
+            ["python3", str(ROOT / "scripts/checks/check-skills.py"), "--root", str(self.root)],
+            text=True, capture_output=True, check=False,
+            env=dict(os.environ, COLOR="never", NO_COLOR="1"),
+        )
+
+    def test_existing_skill_and_agent_metadata_and_valid_hook_pass(self):
+        script = self.write("scripts/hooks/preflight.sh", "#!/bin/sh\n")
+        script.chmod(0o755)
+        self.write(
+            ".github/hooks/preflight.json",
+            json.dumps({"version": 1, "hooks": {
+                "sessionStart": [{"type": "command", "bash": "./scripts/hooks/preflight.sh",
+                                  "timeoutSec": 5}],
+            }}),
+        )
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_agent_metadata_errors_are_reported(self):
+        for metadata, diagnostic in (
+            ("name: wrong\ndescription: Valid\nagents: []", "name"),
+            ("name: worker\ndescription: Valid\nagents: [missing]", "missing"),
+            ("name: worker\ndescription: [invalid]\nagents: []", "description"),
+            ("name: worker\nname: worker\ndescription: Valid\nagents: []", "duplicate"),
+            ("name: worker\ndescription: Valid\nagents: []\nuser-invocable: nope", "boolean"),
+            ("name: worker\ndescription: Valid\nagents: [unterminated", "YAML"),
+        ):
+            with self.subTest(metadata=metadata):
+                self.write(".github/agents/worker.agent.md", f"---\n{metadata}\n---\n# Worker\n")
+
+                result = self.check()
+
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+
+    def test_invalid_hook_configuration_is_rejected(self):
+        script = self.write("scripts/hooks/preflight.sh", "#!/bin/sh\n")
+        script.chmod(0o755)
+        for entry, diagnostic in (
+            ({"type": "http", "url": "https://example.invalid", "timeoutSec": 5}, "command"),
+            ({"bash": "./scripts/hooks/missing.sh", "timeoutSec": 5}, "missing"),
+            ({"bash": "./scripts/hooks/preflight.sh --unsafe", "timeoutSec": 5}, "script"),
+            ({"bash": "./scripts/hooks/preflight.sh", "timeoutSec": 6}, "timeoutSec"),
+            ({"bash": "./scripts/hooks/preflight.sh", "timeoutSec": True}, "timeoutSec"),
+            ({"bash": "../outside.sh", "timeoutSec": 5}, "outside"),
+            ({"bash": "./scripts/hooks/preflight.sh", "timeoutSec": 5, "cwd": "../"}, "cwd"),
+            ({"bash": "./scripts/hooks/preflight.sh", "timeoutSec": 5, "cwd": "\u0000"}, "cwd"),
+            ({"bash": "./scripts/hooks/preflight.sh", "timeoutSec": 5, "args": ["extra"]}, "fields"),
+        ):
+            with self.subTest(entry=entry):
+                self.write(".github/hooks/test.json", json.dumps({
+                    "version": 1, "hooks": {"preToolUse": [entry]},
+                }))
+
+                result = self.check()
+
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_unknown_hook_event_and_invalid_json_fail(self):
+        for content in (
+            '{"version": 1, "hooks": {"postToolUse": []}}',
+            '{"version": 1, "version": 1, "hooks": {}}',
+            "{",
+        ):
+            with self.subTest(content=content):
+                self.write(".github/hooks/test.json", content)
+
+                result = self.check()
+
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(".github/hooks/test.json", result.stderr)
+
+    def test_existing_skill_inventory_and_link_failures_are_reported(self):
+        self.write(".github/skills/README.md", "## Available skills\n\n[Missing](missing/SKILL.md)\n")
+        self.write("README.md", "[Broken anchor](doc/AI_RULES.md#missing)\n")
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("must be listed exactly once", result.stderr)
+        self.assertIn("missing anchor", result.stderr)
+
+
 class MakeCheckOutputTest(unittest.TestCase):
     def setUp(self):
         """Copy the Make and output helpers, replacing the commands they wrap."""

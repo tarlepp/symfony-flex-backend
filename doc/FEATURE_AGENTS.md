@@ -126,6 +126,23 @@ Only explicit user authorization can extend the repair budget. Resume with the
 original task baseline, accumulated changes, approvals, findings, and repair
 history, rather than treating existing task edits as unrelated work.
 
+When a reviewer or verifier cannot be resumed, the lead may authorize a
+replacement only if the host and higher-priority instructions permit it. First
+confirm the original is no longer active and record why it cannot resume. Pass
+the original brief, plan, approvals, baseline, accumulated changes, findings,
+checks, reviewer reports, and repair history to the replacement. A replacement
+reviewer reviews the complete current diff. A replacement verifier independently
+verifies the final contents and affected checks; it does not inherit a `PASS`.
+Keep the original repair budget and do not run concurrent verifiers. If the
+original status or required evidence is unknown, or replacement is unsupported,
+return `BLOCKED`.
+
+Route authorized recovery through lead, architect in `deliver` mode, and
+implementer in `initial` mode. The implementer obtains missing or invalidated
+reviews before handing the accumulated task state to the replacement verifier.
+This route does not authorize a repair worker to start a verifier or change the
+approved scope.
+
 `PASS` requires all criteria verified on the final contents; `FAIL` means
 unresolved defects; `BLOCKED` means missing evidence or a decision. If branch or
 worktree state is unknown, the implementer performs read-only Git inspection and
@@ -163,7 +180,8 @@ implementer returns to the existing verifier. Reviewers and reproducer never
 delegate or publish. Missing required evidence or unsupported delegation,
 including depth-five repair reviews, is `BLOCKED`, not a clean review or `PASS`.
 Keep reviewer findings, test outcomes, original baseline, cumulative paths, and
-repair rounds in the handoff. Do not silently substitute another agent.
+repair rounds in the handoff. Do not silently substitute another agent; use the
+documented replacement procedure only when permitted.
 
 ## Handoff context [ᐞ](#table-of-contents)
 
@@ -187,7 +205,8 @@ Add context for each boundary:
   branch/worktree handling, and repair rounds used.
 * **Repair:** Complete original approved payload, verifier findings,
   reproduction evidence, expected behavior, and current repair round. Return
-  repairs and exact outcomes to the existing verifier.
+  repairs and exact outcomes to the existing verifier, or to an authorized
+  replacement under the recovery procedure above.
 * **Bounded worker:** Approved task context and cumulative state, plus the
   operation-specific payload.
 
@@ -570,13 +589,13 @@ make lint-markdown
 make check-skills
 ```
 
-`check-skills` checks repository Markdown links and skill metadata; it does not
-validate custom-agent frontmatter or execute this multi-agent workflow. Profile
-changes also need frontmatter and routing review, plus client-level discovery
-and delegation checks where the intended host is available. Review the
-resolver's no-delegation tools and hidden visibility, its two caller modes, and
-the sole-writer exception alongside all producers and consumers. For tool-access
-changes, run the [read-only review smoke request](AI_AGENT_CLIENT_SETUP.md#tool-access-diagnostics)
+`check-skills` checks repository Markdown links, skill and agent metadata, and
+hook configuration; it does not execute this multi-agent workflow. Profile
+changes also need routing review and client-level discovery and delegation
+checks where the intended host is available. Review the resolver's no-delegation
+tools and hidden visibility, its two caller modes, and the sole-writer exception
+alongside all producers and consumers. For tool-access changes, run the
+[read-only review smoke request](AI_AGENT_CLIENT_SETUP.md#tool-access-diagnostics)
 in VS Code and JetBrains.
 
 When PhpStorm MCP entries change, also run the [PhpStorm MCP smoke request](AI_AGENT_CLIENT_SETUP.md#phpstorm-mcp-tools).

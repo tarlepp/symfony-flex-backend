@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate skill metadata, index coverage, and repository Markdown links."""
+"""Validate AI metadata, hook configuration, and repository Markdown links."""
 
 #
 # Usage:
@@ -18,8 +18,9 @@
 #   and is disabled by TERM=dumb.
 #
 # Details:
-#   Checks skill front matter, index entries, canonical AI documents, and
-#   local Markdown links and anchors. It does not fetch external links.
+#   Checks skill and agent metadata, hook configuration, index entries,
+#   canonical AI documents, and local Markdown links and anchors. Requires
+#   PyYAML. It does not fetch external links or execute hooks.
 #
 # Exit Status:
 #   0: validation passed; the summary is written to stdout.
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import os
 import re
 import sys
@@ -46,6 +48,8 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+import yaml
 
 
 LINK_PATTERN = re.compile(
@@ -56,6 +60,8 @@ HEADING_PATTERN = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
 ANCHOR_PATTERN = re.compile(r"""<a\b[^>]*\sid=["']([^"']+)["'][^>]*>""", re.IGNORECASE)
 FRONT_MATTER_FIELD_PATTERN = re.compile(r"^([A-Za-z0-9_-]+):\s*(.*)$")
 FENCE_PATTERN = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+HOOK_SCRIPT_PATTERN = re.compile(r"^(?:\./)?[A-Za-z0-9_./-]+$")
+HOOK_EVENTS = {"sessionStart", "preToolUse", "agentStop"}
 CANONICAL_AI_DOCS = (
     "README.md",
     "AGENTS.md",
@@ -175,6 +181,174 @@ def parse_front_matter(skill_file: Path, root: Path, errors: list[str]) -> dict[
         )
 
     return fields
+
+
+def check_agents(root: Path, errors: list[str]) -> None:
+    agent_files = sorted((root / ".github/agents").glob("*.agent.md"))
+    known_agents = {path.name.removesuffix(".agent.md") for path in agent_files}
+
+    for path in agent_files:
+        display = relative_path(path, root)
+        lines = path.read_text(encoding="utf-8").splitlines()
+
+        if not lines or lines[0] != "---" or "---" not in lines[1:]:
+            errors.append(f"{display}: missing YAML front matter delimiters")
+            continue
+
+        closing = lines.index("---", 1)
+        source = "\n".join(lines[1:closing])
+
+        try:
+            node = yaml.compose(source, Loader=yaml.SafeLoader)
+            metadata = yaml.safe_load(source)
+        except yaml.YAMLError as error:
+            errors.append(f"{display}: invalid YAML front matter: {error}")
+            continue
+
+        if not isinstance(metadata, dict) or not isinstance(node, yaml.MappingNode):
+            errors.append(f"{display}: YAML front matter must be a mapping")
+            continue
+
+        keys = [key.value for key, _ in node.value if isinstance(key, yaml.ScalarNode)]
+
+        if len(keys) != len(set(keys)):
+            errors.append(f"{display}: duplicate YAML front matter field")
+
+        name = metadata.get("name")
+        description = metadata.get("description")
+
+        if not isinstance(name, str) or name != path.name.removesuffix(".agent.md"):
+            errors.append(f"{display}: name must match the agent filename")
+
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"{display}: description must be a non-empty string")
+
+        for field in ("tools", "agents"):
+            value = metadata.get(field)
+
+            if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+                errors.append(f"{display}: {field} must be a list of non-empty strings")
+                continue
+
+            if len(value) != len(set(value)):
+                errors.append(f"{display}: {field} contains duplicate entries")
+
+            if field == "agents":
+                for agent in value:
+                    if agent not in known_agents:
+                        errors.append(f"{display}: unknown local agent reference: {agent}")
+
+        for field in ("user-invocable", "disable-model-invocation"):
+            if field in metadata and not isinstance(metadata[field], bool):
+                errors.append(f"{display}: {field} must be a boolean")
+
+
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+
+        result[key] = value
+
+    return result
+
+
+def check_hooks(root: Path, errors: list[str]) -> None:
+    for path in sorted((root / ".github/hooks").glob("*.json")):
+        display = relative_path(path, root)
+
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_object)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            errors.append(f"{display}: invalid JSON: {error}")
+            continue
+
+        if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
+            errors.append(f"{display}: hook configuration requires version 1")
+            continue
+
+        hooks = data.get("hooks")
+
+        if not isinstance(hooks, dict):
+            errors.append(f"{display}: hooks must be an object")
+            continue
+
+        if set(data) != {"version", "hooks"}:
+            errors.append(f"{display}: unsupported top-level hook configuration fields")
+
+        for event, entries in hooks.items():
+            if event not in HOOK_EVENTS:
+                errors.append(f"{display}: unsupported hook event: {event}")
+                continue
+
+            if not isinstance(entries, list):
+                errors.append(f"{display}: {event} must be an array")
+                continue
+
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    errors.append(f"{display}: {event} hook must be an object")
+                    continue
+
+                if entry.get("type", "command") != "command":
+                    errors.append(f"{display}: {event} requires a command hook")
+
+                if set(entry) - {"type", "bash", "command", "exec", "cwd", "timeoutSec", "matcher", "env"}:
+                    errors.append(f"{display}: {event} has unsupported command hook fields")
+
+                timeout = entry.get("timeoutSec")
+
+                if (
+                    not isinstance(timeout, (int, float))
+                    or isinstance(timeout, bool)
+                    or not 0 < timeout <= 5
+                ):
+                    errors.append(f"{display}: {event} timeoutSec must be greater than 0 and at most 5")
+
+                if "matcher" in entry and not isinstance(entry["matcher"], str):
+                    errors.append(f"{display}: {event} matcher must be a string")
+
+                if "env" in entry and (
+                    not isinstance(entry["env"], dict)
+                    or not all(isinstance(key, str) and isinstance(value, str)
+                               for key, value in entry["env"].items())
+                ):
+                    errors.append(f"{display}: {event} env must contain string values")
+
+                cwd = entry.get("cwd", ".")
+
+                if not isinstance(cwd, str) or Path(cwd).is_absolute():
+                    errors.append(f"{display}: {event} cwd must be a repository-relative directory")
+                    continue
+
+                try:
+                    workdir = (root / cwd).resolve()
+                except (OSError, RuntimeError, ValueError):
+                    errors.append(f"{display}: {event} cwd could not be resolved")
+                    continue
+
+                if not workdir.is_relative_to(root) or not workdir.is_dir():
+                    errors.append(f"{display}: {event} cwd must be an existing repository directory")
+                    continue
+
+                commands = [entry[key] for key in ("bash", "command", "exec") if key in entry]
+
+                if len(commands) != 1 or not isinstance(commands[0], str) or not HOOK_SCRIPT_PATTERN.fullmatch(commands[0]):
+                    errors.append(f"{display}: {event} requires one direct repository script path")
+                    continue
+
+                try:
+                    script = (workdir / commands[0]).resolve()
+                except (OSError, RuntimeError, ValueError):
+                    errors.append(f"{display}: {event} script path could not be resolved")
+                    continue
+
+                if not script.is_relative_to(root) or not script.is_file():
+                    errors.append(f"{display}: {event} script is missing or outside the repository")
+                elif not os.access(script, os.X_OK):
+                    errors.append(f"{display}: {event} script must be executable")
 
 
 def markdown_slug(text: str) -> str:
@@ -413,6 +587,8 @@ def check_documentation(root: Path) -> list[str]:
         return errors
 
     check_index_coverage(root, skill_files, errors)
+    check_agents(root, errors)
+    check_hooks(root, errors)
 
     for relative_doc in CANONICAL_AI_DOCS:
         markdown_file = root / relative_doc

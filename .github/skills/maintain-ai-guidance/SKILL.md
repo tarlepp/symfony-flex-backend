@@ -125,14 +125,16 @@ invariants from the profiles and [feature-agent guide](../../../doc/FEATURE_AGEN
   client-dependent routing aids, not isolation boundaries.
 * Initial implementation pauses during verification. The verifier may call an
   implementer in `repair-only` mode; that worker returns to the existing
-  verifier and must not start another verification chain. Preserve the
-  cumulative two-round repair limit across resumptions unless the user
-  explicitly authorizes more.
+  verifier and must not start another verification chain. When a host permits
+  recovery from an unavailable verifier, follow the explicit replacement
+  procedure in the feature-agent guide. Preserve the cumulative two-round repair
+  limit across resumptions unless the user explicitly authorizes more.
 * Feature and bug changes use the test-first and pre-staging review workflow.
   The implementer calls the bug reproducer for diagnostic evidence and both
   read-only reviewers for the final task diff. Workers return to the same
   implementer; they do not edit or replace independent verification. Preserve
   review invalidation and report unavailable required delegation as blocked.
+  Replacement reviewers must follow the feature-agent recovery procedure.
 * Only the implementer may invoke the hidden conflict resolver, in initial or
   repair-only mode, with explicit Git authorization. The implementer pauses; the
   resolver never delegates or publishes and returns to that caller. Repair-only
@@ -178,10 +180,11 @@ Inspect the complete diff, including new files, for scope, duplicate policy,
 contradictory instructions, stale paths, and agreement between contracts and
 their callers. Apply the shared [Markdown wrapping guidance](../shared-guidance.md#updating-documentation)
 to skill text and other documentation, including lines exempt from lint.
-`check-skills` validates skill metadata, index coverage, and local Markdown
-links and anchors. It does not validate custom-agent front matter, tool
-availability, permissions, approval enforcement, or delegation. `make lint-yaml`
-checks Symfony configuration, not agent front matter.
+`check-skills` validates skill and agent metadata, local agent references,
+repository hook configuration, index coverage, and local Markdown links and
+anchors. It does not validate hook behavior, tool availability, permissions,
+approval enforcement, or delegation. `make lint-yaml` checks Symfony
+configuration, not agent front matter.
 
 For profile changes, review fields and tool identifiers against the intended
 client's current documentation linked from the [compatibility guide](../../../doc/FEATURE_AGENTS.md#compatibility-and-limitations).

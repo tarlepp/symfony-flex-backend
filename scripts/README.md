@@ -1101,11 +1101,17 @@ make check-skills
 Python automatically uses `/home/dev/.venv` in the container. See [Python tooling](../.devcontainer/README.md#python-tooling)
 for details.
 
-This standard-library Python check also runs via `make check-skills` in the
-documentation CI job, using the existing Compose `php` development service
-rather than running Python directly on the runner. It validates local file links
-and Markdown anchors across repository Markdown files, in addition to checking
-skill metadata and index coverage.
+This Python check uses the installed PyYAML package and also runs via
+`make check-skills` in the documentation CI job, using the existing Compose
+`php` development service rather than running Python directly on the runner. It
+validates local file links and Markdown anchors across repository Markdown files,
+skill metadata and index coverage, agent declarations and local agent references,
+and repository hook configuration.
+
+Hook checks cover the [repository contract](../doc/AI_RULES.md#repository-hook-contract)
+and require each command to be a direct executable repository script path
+without arguments. They do not execute scripts, inspect script behavior, verify
+tool availability or permissions, or prove that any client loads the hooks.
 
 ### GitHub Actions update checker [ᐞ](#table-of-contents)
 

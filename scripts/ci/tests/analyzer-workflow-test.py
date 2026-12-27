@@ -2283,6 +2283,43 @@ class TestReportProcessingTest(unittest.TestCase):
 
 
 class ChangeDetectionTest(unittest.TestCase):
+    def test_hook_configuration_selects_documentation_and_tooling_checks(self):
+        hook = self.root / ".github/hooks/preflight.json"
+        hook.parent.mkdir(parents=True)
+        hook.write_text("{}\n")
+        self.commit()
+
+        self.detect()
+
+        self.assertEqual(self.outputs["documentation"], "true")
+        self.assertEqual(self.outputs["tooling"], "true")
+
+    def test_hook_markdown_selects_markdown_documentation_and_tooling(self):
+        hook = self.root / ".github/hooks/README.md"
+        hook.parent.mkdir(parents=True)
+        hook.write_text("# Hooks\n")
+        self.commit()
+
+        self.detect()
+
+        self.assertEqual(self.outputs["markdown"], "true")
+        self.assertEqual(self.outputs["documentation"], "true")
+        self.assertEqual(self.outputs["tooling"], "true")
+
+    def test_existing_hooks_select_documentation_for_referenced_file_changes(self):
+        hook = self.root / ".github/hooks/preflight.json"
+        hook.parent.mkdir(parents=True)
+        hook.write_text('{"version": 1, "hooks": {}}\n')
+        self.commit()
+        self.base = self.git("rev-parse", "HEAD")
+
+        (self.root / "source.php").write_text("<?php echo 1;\n")
+        self.commit()
+
+        self.detect()
+
+        self.assertEqual(self.outputs["documentation"], "true")
+
     labels = {
         "markdown": "Markdown lint",
         "documentation": "Documentation links and skill metadata",

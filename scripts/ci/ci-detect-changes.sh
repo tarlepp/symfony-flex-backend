@@ -92,6 +92,13 @@ classify_path() {
     current_reason="Changed file: $file (example)"
 
     case "$file" in
+        .github/hooks/*)
+            enable_checks documentation tooling
+
+            case "$file" in
+                *.md) enable_checks markdown ;;
+            esac
+            ;;
         *.md)
             enable_checks markdown documentation
             ;;
@@ -305,6 +312,11 @@ detect_changes() {
     while IFS= read -r file; do
         classify_path "$file"
     done <<< "$changed_files"
+
+    if compgen -G '.github/hooks/*.json' > /dev/null; then
+        current_reason='Repository hook references may depend on changed files'
+        enable_checks documentation
+    fi
 
     # Deleted/renamed non-Markdown targets can break existing links.
     if deleted_files=$(git diff --no-renames --name-only --diff-filter=D "$comparison"); then

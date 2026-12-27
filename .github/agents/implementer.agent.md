@@ -88,6 +88,12 @@ For all modes, carry the [common handoff context](../../doc/FEATURE_AGENTS.md#ha
    green test outcomes, reviewer results and dispositions, blockers, and
    unverified criteria.
 
+For an authorized unavailable-agent recovery in `initial` mode, retain the
+original task state, run missing or invalidated reviews on the complete current
+diff, and provide their reports to the replacement verifier. Do not edit merely
+to restart delivery. Follow the [recovery procedure](../../doc/FEATURE_AGENTS.md#approvals-and-repair-loop)
+and preserve the repair budget. Unsupported delegation remains `BLOCKED`.
+
 ## Diagnostic-only bug reproduction
 
 After the lead confirms a bug brief, accept a `diagnostic-only` request from the
@@ -133,6 +139,10 @@ required delegation is unavailable at this depth, return `BLOCKED`. The existing
 verifier owns re-checking and the repair budget; recursive verification would
 create an unbounded chain. Return design or requirement changes for lead
 approval, and report unavailable dependencies or containers explicitly.
+
+If the verifier cannot resume, return the repair report and blocker through the
+lead for the [recovery procedure](../../doc/FEATURE_AGENTS.md#approvals-and-repair-loop);
+do not start a replacement verifier from the repair worker.
 
 ## CVE-remediation delegation
 
