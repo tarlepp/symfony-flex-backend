@@ -15,6 +15,9 @@ does not restate day-to-day coding instructions.
     * [Purpose and scope](#purpose-and-scope)
     * [Guidance roles and precedence](#guidance-roles-and-precedence)
     * [Documentation ownership](#documentation-ownership)
+    * [Repository hook contract](#repository-hook-contract)
+      * [Events and data](#hook-events-and-data)
+      * [Execution and failure limits](#hook-execution-and-failure-limits)
     * [Maintaining task-specific skills](#maintaining-task-specific-skills)
     * [Enforcement model](#enforcement-model)
     * [Current CI alignment](#current-ci-alignment)
@@ -91,12 +94,103 @@ describes the implementation accurately.
 | Feature-agent roles, routing, and handoffs | [Feature-agent reference and linked profiles](FEATURE_AGENTS.md#agents-and-routing) together | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for an overview; actual client capabilities must be verified |
 | Agent IDE setup and tool diagnostics | [Client setup reference](AI_AGENT_CLIENT_SETUP.md) | [Feature-agent reference](FEATURE_AGENTS.md#compatibility-and-limitations) for workflow limitations and evidence |
 | AI guidance maintenance and enforcement decisions | This document | [maintain-ai-guidance skill](../.github/skills/maintain-ai-guidance/SKILL.md) for the workflow |
+| Repository hook design and limits | [Repository hook contract](#repository-hook-contract) | Client documentation and observed runtime evidence |
 | CI execution and merge policy | Workflow files, including [core CI](../.github/workflows/main.yml), for execution; [required checks](REQUIRED_CHECKS.md) for merge policy | [CI guide](GITHUB_WORKFLOWS.md) for explanation and troubleshooting |
 
 When a change crosses topics, update each affected owner and check its
 summaries, links, and consumers. Keep approval gates, role permissions, and
 other established contracts consistent; clarifying ownership alone does not
 authorize changing them.
+
+## Repository hook contract [ᐞ](#table-of-contents)
+
+<a id="repository-hook-contract"></a>
+
+This contract defines boundaries for future hooks. It does not install hooks,
+prove client compatibility, or authorize Git or GitHub operations. The
+[GitHub hook reference](https://docs.github.com/en/copilot/reference/hooks-reference)
+and [VS Code hook guide](https://code.visualstudio.com/docs/agent-customization/hooks)
+describe the upstream formats; recheck them when implementing a hook.
+
+The initial targets are Copilot CLI and the VS Code **Copilot** session target
+on a Unix-like execution host. VS Code's Local, Claude, and Codex harnesses have
+different contracts. GitHub documents the CLI in a JetBrains terminal, but the
+JetBrains Copilot plugin's repository-hook behavior has not been verified. A CLI
+test does not establish plugin support. Cloud agent and Windows are not initial
+targets; their events, environment, and interactivity must be verified before
+support is claimed. Record client version, harness, environment, scenario, and
+result separately for each tested target.
+
+Repository hooks require a trusted workspace and may be disabled or restricted
+by the client or organization. Other hook sources can run independently. A hook
+is not an isolation boundary and does not replace permissions, per-action user
+approval, branch protection, review, or CI.
+
+### Events and data [ᐞ](#table-of-contents)
+
+<a id="hook-events-and-data"></a>
+
+Use version `1` command-hook configuration under `.github/hooks/*.json`, with
+camelCase event names for the Copilot payload. Do not configure HTTP or prompt
+hooks. Consider only these events for the initial implementation:
+
+* `sessionStart`: use `cwd` and, when needed, `source` for a read-only branch,
+  worktree, guidance, and container-availability preflight. Return JSON
+  `additionalContext` with concise, non-sensitive status, or `{}`.
+* `preToolUse`: inspect `cwd`, `toolName`, and `toolArgs` to deny only explicitly
+  approved, recognizable risky operations. Arguments are untrusted and may have
+  different shapes. Return `{}` for no decision, or `permissionDecision: "deny"`
+  with a sanitized `permissionDecisionReason`.
+* `agentStop`: provide an advisory completion reminder only when its scope is
+  reliably determined. Use only fields needed to identify the event and avoid
+  repeated reminders. Do not return a blocking decision or force continuation;
+  verify the advisory channel in each target client.
+
+Future guard patterns and their exact failure policy require separate approval
+before implementation. An unknown tool or an operation outside the approved
+scope is not proof of safety. Do not emit `allow`, modify tool arguments, or
+approve a mutation; a no-decision result retains the client's normal permission
+flow. Test malformed payloads and each supported tool alias explicitly.
+
+Command hooks receive JSON on stdin. Parse and validate only the fields needed
+for the event, and treat paths and arguments as data rather than shell code.
+Write at most one final JSON object to stdout; keep concise, sanitized
+diagnostics on stderr. Do not log, persist, or transmit raw prompts, tool
+arguments, results, transcripts, environment variables, or credentials. Do not
+make network calls. Use synthetic data for fixtures and diagnostics.
+
+### Execution and failure limits [ᐞ](#table-of-contents)
+
+<a id="hook-execution-and-failure-limits"></a>
+
+Hooks run where the selected agent runtime runs, not necessarily in the PHP
+container. A hook may use a documented local shell and Git for read-only
+preflight and may check Docker availability without starting services. It must
+not run repository PHP, Composer, Python, Node, tests, or linters on the host;
+project tooling retains the existing container boundary. Document each actual
+executable and version requirement, working directory, supported platform, and
+missing-dependency behavior with the hook. Do not install dependencies, start
+services, change repository files or Git state, or launch background processes
+from a hook.
+
+Set an explicit `timeoutSec` no greater than five seconds and keep normal
+execution shorter. A timeout can let a tool call proceed through normal
+permission handling. In the documented Copilot runtime, a `preToolUse` command
+error denies the call, but a timeout does not; these facts do not guarantee
+equivalent behavior in another client. Report missing prerequisites and failures
+without printing sensitive input. Do not present an unavailable or timed-out
+hook as a successful check.
+
+Completion reminders must not block planning or questions, force another agent
+turn, or create a continuation loop. If reliable task-completion evidence or an
+advisory channel is unavailable, omit the reminder and report that limitation.
+No hook may commit, push, dispatch a workflow, or grant permission.
+
+For each implementation, add focused synthetic-payload tests for its supported
+event, input shapes, working directories, failures, and output. Check configured
+paths and metadata with the existing checker. Static checks do not prove that a
+client loads or enforces hooks; run a separately authorized, non-production
+scenario in each intended client and report unverified paths explicitly.
 
 ## Maintaining task-specific skills [ᐞ](#table-of-contents)
 
