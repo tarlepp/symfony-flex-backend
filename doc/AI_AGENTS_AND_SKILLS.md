@@ -27,6 +27,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [How skills support the agents](#how-skills-support-the-agents)
     * [Reusable code-review request](#reusable-code-review-request)
     * [Reusable documentation review request](#reusable-documentation-review-request)
+    * [Conflict publication verification](#conflict-publication-verification)
     * [Choose a starting skill](#choose-a-starting-skill)
     * [Reusable test request](#reusable-test-request)
     * [Your first request](#your-first-request)
@@ -377,6 +378,12 @@ covers OpenAPI-specific evidence.
 
 This is a copyable chat request, not a `.prompt.md` slash command. A review does
 not authorize edits, execution of setup or deployment examples, or Git actions.
+
+## Conflict publication verification [ᐞ](#table-of-contents)
+
+<a id="conflict-publication-verification"></a>
+
+This temporary section is a disposable conflict-publication test fixture.
 
 ## Choose a starting skill [ᐞ](#table-of-contents)
 
