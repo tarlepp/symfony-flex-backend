@@ -308,9 +308,9 @@ For detailed usage, UID/GID notes, and port mappings, see
 
 <a id="ai-assisted-development"></a>
 
-New to the project agents and skills? Start with the [visual introduction](doc/AI_AGENTS_AND_SKILLS.md)
-for roles, approval steps, repair, conflict and CVE flows, and practical skill
-selection.
+New to the project agents and skills? Start with the [AI development map](doc/AI_AGENTS_AND_SKILLS.md#ai-development-map)
+for guidance, automation, and verification boundaries. The same guide explains
+roles, approvals, repair, conflict and CVE flows, and skill selection.
 
 If you use AI assistance in this repository, use this canonical inventory and
 reading order for its guidance:

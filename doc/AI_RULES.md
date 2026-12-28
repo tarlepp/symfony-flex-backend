@@ -88,6 +88,7 @@ describes the implementation accurately.
 | Topic | Primary owner | Supporting references |
 | --- | --- | --- |
 | AI documentation inventory and reading order | [README](../README.md#ai-assisted-development) | [Documentation index](README.md) |
+| Contributor-facing AI development map | [Visual introduction](AI_AGENTS_AND_SKILLS.md#ai-development-map) | [Client setup reference](AI_AGENT_CLIENT_SETUP.md) |
 | Repository-wide agent requirements | [AGENTS.md](../AGENTS.md) | [Copilot entry point](../.github/copilot-instructions.md), [CLAUDE.md](../CLAUDE.md) for context |
 | Common skill preparation, validation, and handoff | [Shared guidance](../.github/skills/shared-guidance.md) | `AGENTS.md` for repository-wide requirements |
 | Skill selection, inventory, and format | [Skills index](../.github/skills/README.md) | [Visual introduction](AI_AGENTS_AND_SKILLS.md) for common starting points |

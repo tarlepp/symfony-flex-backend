@@ -13,12 +13,37 @@ Profile permissions and approval gates remain in that workflow and its profiles.
 
 * [What is this](#what-is-this)
   * [Table of Contents](#table-of-contents)
+    * [Client capabilities and hook verification](#client-capabilities-and-hook-verification)
     * [IDE and tool setup](#ide-and-tool-setup)
       * [IDE setup](#ide-setup)
       * [VS Code setup](#vs-code-setup)
       * [JetBrains setup](#jetbrains-setup)
       * [Tool-access diagnostics](#tool-access-diagnostics)
       * [PhpStorm MCP tools](#phpstorm-mcp-tools)
+
+## Client capabilities and hook verification [ᐞ](#table-of-contents)
+
+<a id="client-capabilities-and-hook-verification"></a>
+
+The [AI map][ai-map] distinguishes instructions, profiles, skills, copyable requests,
+hooks, and hosted workflows. The [README][ai-inventory] defines the reading order.
+Neither a profile nor a hook configuration grants tools, bypasses client policy,
+or replaces user approvals.
+
+The [hook contract][h] initially targets Copilot CLI and the VS Code Copilot session
+target on Unix-like hosts. Inspect `.github/hooks/*.json` in the revision being
+used: the contract is not evidence that a particular hook is installed. Other
+harnesses can use different payloads and discovery rules. Copilot CLI running in
+a JetBrains terminal does not establish that the JetBrains Copilot plugin loads
+repository hooks. Cloud agent and Windows are outside the initial target.
+
+Before relying on a hook or agent workflow, use a separately authorized,
+non-production scenario in each intended client and harness. Record the client
+and version, repository revision, scenario, result, and any unverified paths
+using the [compatibility evidence guide](FEATURE_AGENTS.md#recording-compatibility-evidence).
+Do not include credentials or private task data. A static metadata check does
+not prove live discovery, enforcement, tool access, or delegation; a passing
+scenario does not establish support in another client.
 
 ## IDE and tool setup [ᐞ](#table-of-contents)
 
@@ -266,6 +291,9 @@ checks. Truncated or incomplete inspection output is not a passing check.
 PHP container: use the existing host-safe Make targets or explicit
 `docker compose exec -T php` commands from the repository root.
 
+[ai-map]: AI_AGENTS_AND_SKILLS.md#ai-development-map
+[ai-inventory]: ../README.md#ai-assisted-development
+[h]: AI_RULES.md#repository-hook-contract
 [github-mcp-setup]: https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server
 [github-mcp-remote]: https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md
 [ide-mcp]: https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/extend-copilot-chat-with-mcp
