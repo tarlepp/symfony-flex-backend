@@ -176,7 +176,7 @@ make network calls. Use synthetic data for fixtures and diagnostics.
 
 <a id="current-pre-tool-guard"></a>
 
-The repository configures one direct executable hook:
+The repository configures this direct executable pre-tool hook:
 
 * Configuration: [pre-tool guard](../.github/hooks/pre-tool-guard.json)
 * Script: [guard script](../.github/hooks/pre-tool-guard.sh)
@@ -196,8 +196,9 @@ recognizable `git reset --hard` and `git clean -f` forms, including
 Denials apply even if a person previously approved the operation. The hook never
 emits `allow`; unknown tools, unrecognized operations, malformed or oversized
 input, unsupported shell syntax, missing parser prerequisites, and parser errors
-return `{}` with only a sanitized diagnostic on stderr. A no-decision result is
-not proof that a command is safe.
+return `{}`. Invalid or unsupported input and prerequisite or parser failures
+also produce a sanitized diagnostic on stderr. A no-decision result is not proof
+that a command is safe.
 
 The lexer does not inspect pipelines, redirections, substitutions, shell
 expansion, or nested container wrappers such as `docker compose exec`. It does
