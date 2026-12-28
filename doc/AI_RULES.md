@@ -148,6 +148,16 @@ for the initial implementation:
   repeated reminders. Do not return a blocking decision or force continuation;
   verify the advisory channel in each target client.
 
+The repository's `sessionStart` hook validates that `cwd` resolves within its
+own checkout and that Git identifies the same checkout. It reports a sanitized
+branch or detached/unavailable state, tracked and untracked work without
+filenames, fixed guidance-file availability, and the named PHP development
+container's state through the local Docker Unix socket only. Missing
+prerequisites, malformed input, and failed or timed-out queries remain explicit
+unavailable or unknown statuses when Bash starts the hook. If Bash is
+unavailable, the hook cannot emit a status. The synthetic regression suite and
+static configuration checks do not prove that a client loads the hook.
+
 Future guard patterns and their exact failure policy require separate approval
 before implementation. An unknown tool or an operation outside the approved
 scope is not proof of safety. Do not emit `allow`, modify tool arguments, or

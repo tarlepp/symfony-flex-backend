@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "./scripts/hooks/session-start.sh",
+        "cwd": ".",
+        "timeoutSec": 4
+      }
+    ]
+  }
+}

@@ -2286,6 +2286,44 @@ class TestReportProcessingTest(unittest.TestCase):
         self.assertNotEqual(self.run_report("unknown").returncode, 0)
 
 
+class SessionStartChangeDetectionTest(unittest.TestCase):
+    def test_session_start_inputs_select_workflow_validation(self):
+        with tempfile.TemporaryDirectory(prefix="ci-session-start-") as directory:
+            root = Path(directory)
+            binary = root / "bin"
+            binary.mkdir()
+            git = binary / "git"
+            git.write_text(
+                '#!/usr/bin/env bash\n'
+                'if [[ "$*" != *"--diff-filter=D"* ]]; then printf "%s\\n" "$CHANGED_PATH"; fi\n'
+            )
+            git.chmod(0o755)
+            output = root / "output"
+            environment = dict(
+                os.environ, PATH=f"{binary}{os.pathsep}{os.environ['PATH']}",
+                EVENT_NAME="pull_request", BASE_SHA="base", HEAD_SHA="head",
+                GITHUB_OUTPUT=str(output), GITHUB_ACTIONS="false", GITHUB_STEP_SUMMARY="",
+                COLOR="never", NO_COLOR="",
+            )
+
+            for path in (
+                ".github/hooks/session-start.json",
+                "scripts/hooks/session-start.sh",
+                "scripts/checks/tests/session-start-hook-test.py",
+            ):
+                with self.subTest(path=path):
+                    output.unlink(missing_ok=True)
+                    result = subprocess.run(
+                        ["bash", str(WORKFLOW.parents[2] / "scripts/ci/ci-detect-changes.sh")],
+                        cwd=root, env=dict(environment, CHANGED_PATH=path),
+                        text=True, capture_output=True, check=False, timeout=10,
+                    )
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                    self.assertEqual(outputs["workflows"], "true")
+
+
 class ChangeDetectionTest(unittest.TestCase):
     def test_hook_configuration_selects_documentation_and_tooling_checks(self):
         hook = self.root / ".github/hooks/preflight.json"
