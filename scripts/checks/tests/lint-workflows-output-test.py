@@ -133,6 +133,7 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
+            ("scripts/checks/tests/session-start-hook-test.py", "SESSION_START_TEST_EXIT"),
             ("scripts/checks/tests/composite-action-shell-test.py", "COMPOSITE_TEST_EXIT"),
         ):
             (self.root / path).write_text(
@@ -311,6 +312,7 @@ esac
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
+            "Session start hook regressions (offline)",
         ):
             self.assertIn("[RUN] " + label, result.stderr)
             self.assertIn("[OK] " + label, result.stderr)
@@ -399,6 +401,7 @@ esac
             "Docker maintenance workflow regressions (offline)",
             "CVE remediation regressions (offline)",
             "Composer package update regressions (offline)",
+            "Session start hook regressions (offline)",
         ):
             self.assertRegex(
                 result.stderr,
@@ -1095,6 +1098,13 @@ esac
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn("[FAIL] CVE remediation regressions (offline)", result.stderr)
         self.assertNotIn("[OK] CVE remediation regressions (offline)", result.stderr)
+
+    def test_session_start_regression_failure_blocks_validation(self):
+        result, _ = self.run_script(SESSION_START_TEST_EXIT="7")
+
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("[FAIL] Session start hook regressions (offline)", result.stderr)
+        self.assertNotIn("[OK] Session start hook regressions (offline)", result.stderr)
 
     def test_composer_update_regression_failure_blocks_validation(self):
         result, _ = self.run_script(COMPOSER_UPDATE_TEST_EXIT="7")
