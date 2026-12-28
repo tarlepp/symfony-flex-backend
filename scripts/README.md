@@ -47,6 +47,7 @@ not replacements for the supported Make entrypoints.
 | `ci/` | CI setup, validation, reporting, and job gates |
 | `checks/` | Repository checks, workflow validation, and their tests |
 | `docker/` | Docker image and maintenance tooling, with Docker tests |
+| `hooks/` | Read-only AI session preflight hooks and focused tests |
 | `make/` | Make dispatch, shell integration, Compose, and pre-PR checks |
 | `output/` | Shared output helpers and output-contract tests |
 | `reports/` | Project/tool inventories and report preparation |
@@ -65,6 +66,12 @@ language-specific details.
 * [Project stats script](reports/project-stats.sh)
   * This script is used to generate simple project stats. It will generate
     output with some basic stats about project.
+* [Session start hook](hooks/session-start.sh)
+  * `.github/hooks/session-start.json` registers this read-only `sessionStart`
+    preflight. It reports sanitized branch, worktree, guidance, and PHP
+    development-container availability. Its offline regression suite runs from
+    `make lint-workflows`; static checks do not prove live-client support. If Bash
+    is unavailable, the hook cannot start or emit an unavailable status.
 * [Skill documentation checker](checks/check-skills.py)
   * Validates skill front matter, exact skills-index coverage, and relative
     Markdown links and anchors across repository Markdown files. Dependency and
