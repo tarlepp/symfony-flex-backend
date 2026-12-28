@@ -2,9 +2,9 @@
 
 <a id="what-is-this"></a>
 
-A practical introduction to this project's AI agents and skills: who does what,
-how work moves between them, and where you stay in control. Start here if the
-agent profiles and skill files feel too detailed.
+A practical introduction to this project's AI guidance, agents, skills, hooks,
+and automation: who does what, how work moves between them, and where you stay
+in control. Start here if the individual references feel too detailed.
 
 This is a visual explanation, not a new workflow or permission grant. The
 [agent workflow reference](FEATURE_AGENTS.md) defines the detailed contracts, and
@@ -17,6 +17,7 @@ the [skills index](../.github/skills/README.md) lists available workflows.
 
 * [What is this](#what-is-this)
   * [Table of Contents](#table-of-contents)
+    * [AI development map](#ai-development-map)
     * [Agents versus skills](#agents-versus-skills)
     * [Meet the agents](#meet-the-agents)
     * [From request to verified result](#from-request-to-verified-result)
@@ -38,6 +39,44 @@ the [skills index](../.github/skills/README.md) lists available workflows.
     * [Reusable CI investigation request](#reusable-ci-investigation-request)
     * [Reusable PR planning request](#reusable-pr-planning-request)
     * [Where to go next](#where-to-go-next)
+
+## AI development map [ᐞ](#table-of-contents)
+
+<a id="ai-development-map"></a>
+
+Use the [README inventory][ai-inventory] for the canonical reading order and the
+[ownership map][ai-ownership] when changing guidance. The repository code, configuration,
+and CI determine what actually runs on a given revision.
+
+| Part | Purpose and starting point |
+| --- | --- |
+| Instructions | [`AGENTS.md`](../AGENTS.md) contains repository-wide requirements; the [Copilot entry point](../.github/copilot-instructions.md) links to them. [`CLAUDE.md`](../CLAUDE.md) adds architecture and workflow context. |
+| Agents | [Agent roles and routing](FEATURE_AGENTS.md#agents-and-routing) describe the profiles in `.github/agents/` and their approval and handoff limits. |
+| Skills | The [skills index](../.github/skills/README.md) lists task-specific references. [Shared guidance](../.github/skills/shared-guidance.md) owns common branch, approval, validation, and handoff rules. |
+| Prompts | The reusable requests on this page are copyable chat text, not native `.prompt.md` commands. Start with a [feature](#reusable-feature-request), [bug](#reusable-bug-requests), [review](#reusable-code-review-request), or [PR planning](#reusable-pr-planning-request) request. |
+| Hooks | The [hook contract](AI_RULES.md#repository-hook-contract) defines events and safety limits. Inspect `.github/hooks/*.json` in the checked-out revision to see what is configured; the contract alone does not install a hook. |
+| Clients | [Client setup](AI_AGENT_CLIENT_SETUP.md) covers IDE tools and hook verification. [Compatibility and limitations](FEATURE_AGENTS.md#compatibility-and-limitations) covers discovery, delegation, and evidence. |
+| Automation | The [CI and maintenance guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows) describes repository automation and its actual execution boundaries. |
+
+Rule-based, non-inference automation includes checks, dependency update discovery,
+and [automatic PR rebasing][auto-rebase]. The [conflict][conflict] workflow combines
+Copilot inference with trusted preparation, independent verification, and bounded
+publication. The AI does not choose the publication target or write the branch
+directly. A successful discovery or static check alone does not prove that
+inference, publication, client discovery, or delegation worked.
+
+For documentation changes, run the following from the repository root on the
+Docker host with the development services running:
+
+```bash
+make lint-markdown
+make check-skills
+```
+
+These checks cover Markdown, local links, and supported metadata. They do not
+exercise clients or hosted workflows. Record live-client and hosted-run evidence
+separately, or identify those paths as unverified. Hooks and agent profiles do
+not replace permissions, branch protection, review, or per-action approval.
 
 ## Agents versus skills [ᐞ](#table-of-contents)
 
@@ -733,6 +772,11 @@ This is a copyable chat request, not a `.prompt.md` slash command.
   duplicate rules.
 * [Validation selection](TESTING.md#selecting-validation): choose checks for the
   behavior and files actually affected.
+
+[ai-inventory]: ../README.md#ai-assisted-development
+[ai-ownership]: AI_RULES.md#documentation-ownership
+[auto-rebase]: GITHUB_WORKFLOWS.md#automatic-pr-rebasing
+[conflict]: GITHUB_WORKFLOWS.md#ai-conflict-resolution
 
 ---
 
