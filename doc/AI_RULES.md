@@ -17,6 +17,7 @@ does not restate day-to-day coding instructions.
     * [Documentation ownership](#documentation-ownership)
     * [Repository hook contract](#repository-hook-contract)
       * [Events and data](#hook-events-and-data)
+        * [Current pre-tool guard](#current-pre-tool-guard)
       * [Execution and failure limits](#hook-execution-and-failure-limits)
     * [Maintaining task-specific skills](#maintaining-task-specific-skills)
     * [Enforcement model](#enforcement-model)
@@ -170,6 +171,50 @@ Write at most one final JSON object to stdout; keep concise, sanitized
 diagnostics on stderr. Do not log, persist, or transmit raw prompts, tool
 arguments, results, transcripts, environment variables, or credentials. Do not
 make network calls. Use synthetic data for fixtures and diagnostics.
+
+### Current pre-tool guard
+
+<a id="current-pre-tool-guard"></a>
+
+The repository configures one direct executable hook:
+
+* Configuration: [pre-tool guard](../.github/hooks/pre-tool-guard.json)
+* Script: [guard script](../.github/hooks/pre-tool-guard.sh)
+
+The hook runs before Copilot Bash calls. It requires Bash, the standard
+`head -c` utility, and jq 1.6 or newer. It caps raw input at 16 KiB plus one
+overflow byte, then inspects only camelCase `toolName` equal to `bash` and
+object-valued `toolArgs.command`. Its limited lexer recognizes literal words,
+ordinary quotes, simple environment assignments, `env` and `command` wrappers,
+supported Git global options, and chains separated by `;`, `&&`, and `||`. It
+does not evaluate or execute command text.
+
+The guard returns `permissionDecision: "deny"` with a fixed reason for
+recognizable `git reset --hard` and `git clean -f` forms, including
+`git clean -fd` and simple `git -C` options. It also denies recognizable
+`git clean -nf`, which can block a read-only dry-run as a conservative tradeoff.
+Denials apply even if a person previously approved the operation. The hook never
+emits `allow`; unknown tools, unrecognized operations, malformed or oversized
+input, unsupported shell syntax, missing parser prerequisites, and parser errors
+return `{}` with only a sanitized diagnostic on stderr. A no-decision result is
+not proof that a command is safe.
+
+The lexer does not inspect pipelines, redirections, substitutions, shell
+expansion, or nested container wrappers such as `docker compose exec`. It does
+not deny host Composer, PHPUnit, or Symfony commands because the hook cannot
+reliably determine where a tool command will execute. These gaps are expected:
+the guard is not a security boundary and does not replace per-action
+permissions, review, or explicit user approval. A recognized denial remains a
+denial regardless of prior human approval.
+
+The configured five-second timeout is a client limit, not a guarantee of
+blocking behavior. The upstream Copilot CLI documentation says a command-hook
+error denies a tool call, while a timeout falls through to normal permission
+handling. This script handles parser and prerequisite failures by printing `{}`
+and exiting successfully, so they do not become implicit denials. A launcher
+failure before the script starts (for example, a missing executable or
+interpreter) is distinct and follows the client runtime's error behavior.
+Live-client loading and enforcement compatibility remain unverified.
 
 ### Execution and failure limits [ᐞ](#table-of-contents)
 

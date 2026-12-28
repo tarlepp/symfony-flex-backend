@@ -2858,6 +2858,12 @@ class ChangeDetectionTest(unittest.TestCase):
             ".github/workflows/scorecard.yml": {"workflows"},
             ".github/actionlint.yaml": {"workflows"},
             ".github/zizmor.yml": {"workflows"},
+            ".github/hooks/pre-tool-guard.json": {
+                "documentation", "tooling", "workflows",
+            },
+            ".github/hooks/pre-tool-guard.sh": {
+                "documentation", "tooling", "workflows",
+            },
             "scripts/ci/tests/ci-gates-test.py": {"workflows", "tooling"},
             "scripts/ci/tests/ci-workflow-steps-test.py": {"workflows", "tooling"},
             "scripts/ci/tests/standalone-workflow-steps-test.py": {"workflows", "tooling"},
@@ -2886,6 +2892,7 @@ class ChangeDetectionTest(unittest.TestCase):
             "scripts/checks/check-composite-action-shell.py": {"workflows", "tooling"},
             "scripts/checks/check-workflow-concurrency.py": {"workflows", "tooling"},
             "scripts/checks/tests/composite-action-shell-test.py": {"workflows"},
+            "scripts/checks/tests/pre-tool-guard-test.py": {"workflows"},
             "scripts/ci/ci-prerequisite-gate.sh": {"workflows", "tooling"},
             "scripts/ci/ci-result-gate.sh": {"workflows", "tooling"},
             "scripts/ci/ci-gate-common.sh": {"workflows", "tooling"},
