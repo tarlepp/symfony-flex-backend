@@ -385,6 +385,8 @@ not authorize edits, execution of setup or deployment examples, or Git actions.
 
 This temporary section is a disposable conflict-publication test fixture.
 
+This child fixture checks whether dependent branches remain untouched.
+
 ## Choose a starting skill [ᐞ](#table-of-contents)
 
 <a id="choose-a-starting-skill"></a>
