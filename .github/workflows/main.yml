@@ -212,7 +212,7 @@ jobs:
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' && needs.changes.outputs.markdown == 'true' }}
         run: bash scripts/make/make.sh lint-markdown
 
-      - name: Validate skill metadata, index coverage, and repository Markdown links
+      - name: Validate skill and agent metadata, repository hook configuration, and Markdown links
         id: documentation
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         run: bash scripts/make/make.sh check-skills

@@ -335,7 +335,12 @@ def check_hooks(root: Path, errors: list[str]) -> None:
 
                 commands = [entry[key] for key in ("bash", "command", "exec") if key in entry]
 
-                if len(commands) != 1 or not isinstance(commands[0], str) or not HOOK_SCRIPT_PATTERN.fullmatch(commands[0]):
+                if (
+                    len(commands) != 1
+                    or not isinstance(commands[0], str)
+                    or "/" not in commands[0]
+                    or not HOOK_SCRIPT_PATTERN.fullmatch(commands[0])
+                ):
                     errors.append(f"{display}: {event} requires one direct repository script path")
                     continue
 
@@ -565,28 +570,25 @@ def check_documentation(root: Path) -> list[str]:
 
     if not skills_dir.is_dir():
         errors.append(f"{relative_path(skills_dir, root)}: missing skills directory")
+    else:
+        skill_files = []
 
-        return errors
+        for directory in sorted(path for path in skills_dir.iterdir() if path.is_dir()):
+            skill_file = directory / "SKILL.md"
 
-    skill_files = []
+            if not skill_file.is_file():
+                errors.append(f"{relative_path(directory, root)}: missing SKILL.md")
 
-    for directory in sorted(path for path in skills_dir.iterdir() if path.is_dir()):
-        skill_file = directory / "SKILL.md"
+                continue
 
-        if not skill_file.is_file():
-            errors.append(f"{relative_path(directory, root)}: missing SKILL.md")
+            skill_files.append(skill_file)
+            parse_front_matter(skill_file, root, errors)
 
-            continue
+        if not skill_files:
+            errors.append(f"{relative_path(skills_dir, root)}: no skills found")
+        else:
+            check_index_coverage(root, skill_files, errors)
 
-        skill_files.append(skill_file)
-        parse_front_matter(skill_file, root, errors)
-
-    if not skill_files:
-        errors.append(f"{relative_path(skills_dir, root)}: no skills found")
-
-        return errors
-
-    check_index_coverage(root, skill_files, errors)
     check_agents(root, errors)
     check_hooks(root, errors)
 

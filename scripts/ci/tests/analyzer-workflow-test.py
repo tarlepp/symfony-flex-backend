@@ -1688,6 +1688,10 @@ class AnalyzerWorkflowTest(unittest.TestCase):
             "needs.changes.outputs.markdown == 'true' }}\n"
             "        run: bash scripts/make/make.sh lint-markdown\n", section,
         )
+        self.assertIn(
+            "- name: Validate skill and agent metadata, repository hook configuration, "
+            "and Markdown links\n", section,
+        )
         self.assertIn("run: bash scripts/make/make.sh check-skills\n", section)
 
         for output in (
@@ -2322,7 +2326,7 @@ class ChangeDetectionTest(unittest.TestCase):
 
     labels = {
         "markdown": "Markdown lint",
-        "documentation": "Documentation links and skill metadata",
+        "documentation": "Repository documentation, agent metadata, and hook configuration",
         "runtime": "Application information and requirements",
         "composer": "Root Composer validation",
         "yaml": "Symfony YAML lint",

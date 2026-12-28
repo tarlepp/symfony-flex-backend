@@ -680,7 +680,7 @@ if name == "phpstan" and "-v" in sys.argv:
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("\033[32m[OK]\033[0m Check PHP coding style", result.stderr)
-        self.assertIn("[OK]\033[0m Skill metadata and documentation links", result.stderr)
+        self.assertIn("[OK]\033[0m Skill, agent, hook, and documentation checks", result.stderr)
 
         result, _ = self.run_target("ecs", COLOR="always", NO_COLOR="1")
 
