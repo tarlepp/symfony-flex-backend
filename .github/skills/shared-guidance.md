@@ -105,13 +105,15 @@ rules alongside the task-specific workflow in the skill.
   guidance text, with no code, workflow, configuration, or script changes), the
   branch must be named `chore(docs)/<short-kebab-case-description>` and the pull
   request title must be `Chore(docs) - <concise change summary>`. When that
-  documentation is only AI guidance (`AGENTS.md`, `CLAUDE.md`,
-  `.github/copilot-instructions.md`, `.github/skills/`, `doc/AI_RULES.md`), use
+  documentation is only AI guidance, use
   `chore(ai)/<short-kebab-case-description>` and
-  `Chore(ai) - <concise change summary>` instead. Do not use `docs/...` or
-  another type or scope for such changes. Changes that mix documentation with
-  other areas, or AI guidance with other documentation, use the scope of the
-  broader area (`docs` for the latter) or the functional change.
+  `Chore(ai) - <concise change summary>` instead. Examples include `AGENTS.md`,
+  `CLAUDE.md`, `.github/agents/`, `.github/skills/`,
+  `.github/copilot-instructions.md`, `doc/AI_RULES.md`, `doc/FEATURE_AGENTS.md`,
+  `doc/AI_AGENTS_AND_SKILLS.md`, and `doc/AI_AGENT_CLIENT_SETUP.md`. Do not use
+  `docs/...` or another type or scope for such changes. Changes that mix
+  documentation with other areas, or AI guidance with other documentation, use
+  the scope of the broader area (`docs` for the latter) or the functional change.
 * Decide the base branch before creating the task branch and state it in the
   proposal. The default base is `master`. If the user names another base branch,
   or the current branch is not `master` and has unmerged work for another task,

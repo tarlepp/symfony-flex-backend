@@ -143,12 +143,16 @@ assisted work:
   capitalize the type and keep the scope lowercase. Common types in this
   repository include `feat`, `fix`, `chore`, and `docs`; choose a scope that
   identifies the affected area, such as `console`, `ci`, `env`, `ai`, or `docs`.
-  Always use `chore(docs)` for documentation-only changes, in both the branch
-  (`chore(docs)/...`) and the pull request title (`Chore(docs) - ...`); never
-  use `docs/...` as a branch prefix. When only AI guidance changes (`AGENTS.md`,
-  `CLAUDE.md`, `.github/skills/`, `doc/AI_RULES.md`), use `chore(ai)/...` and
-  `Chore(ai) - ...`. Use a type such as `feat` or `fix` when documentation
-  accompanies that functional change.
+  For documentation-only changes outside AI guidance, use `chore(docs)` in both
+  the branch (`chore(docs)/...`) and pull request title (`Chore(docs) - ...`);
+  never use `docs/...` as a branch prefix. When only AI guidance changes, for
+  example `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`,
+  `.github/agents/`, `.github/skills/`, `doc/AI_RULES.md`,
+  `doc/FEATURE_AGENTS.md`, `doc/AI_AGENTS_AND_SKILLS.md`, or
+  `doc/AI_AGENT_CLIENT_SETUP.md`, use `chore(ai)/...` and `Chore(ai) - ...`.
+  Changes mixing AI guidance with other documentation use `chore(docs)`. Use a
+  type such as `feat` or `fix` when documentation accompanies that functional
+  change.
 * Keep the description specific to the change. Use the same type and scope in
   the branch and title, and keep their change summaries aligned. The formats are
   intentionally different; for AI-assisted work, decide the proposed PR title
