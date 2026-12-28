@@ -65,7 +65,7 @@ CHECKS = (
      "./scripts/checks/check-action-updates.sh --tools-only"),
     ("check-action-updates-strict", "Action and workflow-tool updates (strict)",
      "./scripts/checks/check-action-updates.sh"),
-    ("check-skills", "Skill metadata and documentation links", "python3 scripts/checks/check-skills.py"),
+    ("check-skills", "Skill, agent, hook, and documentation checks", "python3 scripts/checks/check-skills.py"),
     ("lint-workflows", "GitHub workflows and local action metadata", "bash scripts/checks/lint-workflows.sh"),
     ("check-requirements", "Application runtime requirements", "php ./vendor/bin/requirements-checker"),
     ("test-make-routing", "Make container routing (offline mocked tests)",
@@ -181,6 +181,69 @@ class AiMetadataCheckerTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(diagnostic, result.stderr)
+
+    def test_no_skills_still_reports_agent_and_hook_errors(self):
+        shutil.rmtree(self.root / ".github/skills/example")
+        self.write(".github/agents/worker.agent.md", "---\nname: wrong\n---\n# Worker\n")
+        self.write(".github/hooks/test.json", "{")
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(".github/skills: no skills found", result.stderr)
+        self.assertIn(".github/agents/worker.agent.md: name must match", result.stderr)
+        self.assertIn(".github/hooks/test.json: invalid JSON", result.stderr)
+
+    def test_missing_skills_directory_still_reports_agent_and_hook_errors(self):
+        shutil.rmtree(self.root / ".github/skills")
+        self.write(".github/agents/worker.agent.md", "---\nname: wrong\n---\n# Worker\n")
+        self.write(".github/hooks/test.json", "{")
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(".github/skills: missing skills directory", result.stderr)
+        self.assertIn(".github/agents/worker.agent.md: name must match", result.stderr)
+        self.assertIn(".github/hooks/test.json: invalid JSON", result.stderr)
+
+    def test_existing_non_executable_hook_script_is_rejected(self):
+        script = self.write("scripts/hooks/preflight.sh", "#!/bin/sh\n")
+        script.chmod(0o644)
+        self.write(".github/hooks/test.json", json.dumps({
+            "version": 1, "hooks": {
+                "sessionStart": [{"bash": "./scripts/hooks/preflight.sh", "timeoutSec": 5}],
+            },
+        }))
+
+        result = self.check()
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(".github/hooks/test.json: sessionStart script must be executable", result.stderr)
+
+    def test_bare_hook_command_is_rejected_but_relative_paths_are_accepted(self):
+        root_script = self.write("preflight.sh", "#!/bin/sh\n")
+        root_script.chmod(0o755)
+        nested_script = self.write("scripts/hooks/preflight.sh", "#!/bin/sh\n")
+        nested_script.chmod(0o755)
+
+        for command in ("preflight.sh", "./preflight.sh", "scripts/hooks/preflight.sh"):
+            with self.subTest(command=command):
+                self.write(".github/hooks/test.json", json.dumps({
+                    "version": 1, "hooks": {
+                        "sessionStart": [{"command": command, "timeoutSec": 5}],
+                    },
+                }))
+
+                result = self.check()
+
+                if "/" not in command:
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(
+                        ".github/hooks/test.json: sessionStart requires one direct repository script path",
+                        result.stderr,
+                    )
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_invalid_hook_configuration_is_rejected(self):
         script = self.write("scripts/hooks/preflight.sh", "#!/bin/sh\n")

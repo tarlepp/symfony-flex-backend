@@ -50,7 +50,7 @@ declare -A job_labels job_states job_notes
 
 declare -A category_labels=(
     [markdown]='Markdown lint'
-    [documentation]='Documentation links and skill metadata'
+    [documentation]='Repository documentation, agent metadata, and hook configuration'
     [runtime]='Application information and requirements'
     [composer]='Root Composer validation'
     [yaml]='Symfony YAML lint'

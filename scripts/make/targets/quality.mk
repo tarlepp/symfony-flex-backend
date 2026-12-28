@@ -35,8 +35,8 @@ check-requirements: ## Check application runtime requirements
 		$(INDENT_OUTPUT) \
 		bash scripts/output/native-output.sh env TERM_PROGRAM=$(if $(filter always,$(NATIVE_COLOR)),Hyper,) XDEBUG_MODE=off php ./vendor/bin/requirements-checker
 
-check-skills: ## Validate skill metadata and repository Markdown links
-	@bash scripts/output/command-output.sh "Skill metadata and documentation links" \
+check-skills: ## Validate skill and agent metadata, hook configuration, and repository Markdown links
+	@bash scripts/output/command-output.sh "Skill, agent, hook, and documentation checks" \
 		$(INDENT_OUTPUT) python3 scripts/checks/check-skills.py
 
 composer-require-checker: ## Check declared Composer dependencies against code
