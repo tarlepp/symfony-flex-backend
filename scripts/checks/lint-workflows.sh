@@ -186,6 +186,11 @@ output_run 'Local composite action shell (ShellCheck)' \
 output_run 'Composite action shell regressions (offline)' \
     python3 scripts/output/native-output.py --indent \
     python3 scripts/tests/run-workflow-tests.py scripts/checks/tests/composite-action-shell-test.py "$tools/shellcheck"
+
+output_run 'Pre-tool guard regressions (offline)' \
+    python3 scripts/output/native-output.py --indent \
+    python3 scripts/tests/run-workflow-tests.py scripts/checks/tests/pre-tool-guard-test.py
+
 OUTPUT_STATUS_INDENT='' output_status OK '4/5 - Validate local actions'
 
 printf '\n' >&2

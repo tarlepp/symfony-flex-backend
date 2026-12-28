@@ -135,6 +135,7 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
             ("scripts/checks/tests/session-start-hook-test.py", "SESSION_START_TEST_EXIT"),
             ("scripts/checks/tests/composite-action-shell-test.py", "COMPOSITE_TEST_EXIT"),
+            ("scripts/checks/tests/pre-tool-guard-test.py", "PRE_TOOL_GUARD_TEST_EXIT"),
         ):
             (self.root / path).write_text(
                 "import os\nimport sys\nimport unittest\n"
@@ -301,6 +302,7 @@ esac
             "Local action metadata: .github/actions/example/action.yml",
             "Local composite action shell (ShellCheck)",
             "Composite action shell regressions (offline)",
+            "Pre-tool guard regressions (offline)",
             "Repository shell scripts (ShellCheck)",
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
@@ -391,6 +393,7 @@ esac
 
         for label in (
             "Composite action shell regressions (offline)",
+            "Pre-tool guard regressions (offline)",
             "Composer cache mount regressions (offline)",
             "Analyzer job and gate regressions (offline)",
             "Core workflow script regressions (offline)",
@@ -1179,6 +1182,13 @@ esac
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn("[FAIL] Composite action shell regressions (offline)", result.stderr)
         self.assertNotIn("[RUN] 5/5", result.stderr)
+
+    def test_pre_tool_guard_regression_failure_blocks_validation(self):
+        result, _ = self.run_script(PRE_TOOL_GUARD_TEST_EXIT="7")
+
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("[FAIL] Pre-tool guard regressions (offline)", result.stderr)
+        self.assertNotIn("[RUN] Repository shell scripts (ShellCheck)", result.stderr)
 
     def test_invalid_composite_metadata_blocks_shell_validation(self):
         (self.root / ".github/actions/example/action.yml").write_text("runs: [")

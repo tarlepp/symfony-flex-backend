@@ -93,7 +93,7 @@ classify_path() {
 
     case "$file" in
         .github/hooks/*)
-            enable_checks documentation tooling
+            enable_checks documentation tooling workflows
 
             case "$file" in
                 .github/hooks/session-start.json) enable_checks workflows ;;
@@ -214,6 +214,7 @@ classify_path() {
             ;;
         .github/workflows/*|.github/actionlint.yaml|.github/zizmor.yml|\
         scripts/checks/tests/composite-action-shell-test.py|\
+        scripts/checks/tests/pre-tool-guard-test.py|\
         scripts/ci/check-composer-cache.sh|\
         scripts/ci/tests/analyzer-workflow-test.py|scripts/ci/tests/composer-cache-test.py|\
         scripts/docker/tests/docker-image-workflow-test.py)
