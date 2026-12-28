@@ -173,6 +173,22 @@ elif mode == "stopped":
             self.assertIn(f"{Path(path).name}=available", context)
         self.assert_no_private_values(result, "private-prompt")
 
+    def test_unicode_checkout_and_branch_are_sanitized(self):
+        unicode_root = self.work / "checkout-å"
+        self.root.rename(unicode_root)
+        self.root = unicode_root
+        self.hook = self.root / "scripts/hooks/session-start.sh"
+        self.git("checkout", "-q", "-b", "feature/café")
+
+        result = self.run_hook({"cwd": str(self.root), "initialPrompt": "private-é"})
+        context = self.context(result)
+
+        self.assertIn("checkout=verified", context)
+        self.assertIn("branch=feature/caf?", context)
+        self.assertIn("tracked work=no", context)
+        self.assertIn("untracked work=no", context)
+        self.assert_no_private_values(result, str(self.root), "private-é")
+
     def test_tracked_and_untracked_work_are_reported_without_names(self):
         tracked_name = "tracked.txt"
         untracked_name = "untracked-private-sentinel.txt"
