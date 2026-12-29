@@ -96,14 +96,20 @@ publication separately.
   repository tooling. Preserve normal permissions and per-action approvals. Test
   real tool payloads, malformed input, compound commands, denials, and timeout
   limitations.
-* [ ] **7. P2: Add scoped completion reminders.** Remind completed
-  implementation tasks about selected validation, blockers, and handoff
-  evidence. Do not block planning or questions, run all checks after every tool,
-  commit or push automatically, or create continuation loops.
-* [ ] **8. P2: Verify supported clients.** Record client, version, harness, and
-  bounded non-production evidence for hook loading, tool availability,
-  delegation, and repair behavior. Check CLI, VS Code, and intended JetBrains
-  use. Unsupported or unavailable paths remain explicit limitations.
+* [ ] **7. P2: Add scoped completion reminders.**
+
+  Status: dropped on 29 December 2026. The hook payload does not reliably
+  identify a completed implementation task, and a reminder forces another turn,
+  contrary to the hook contract.
+* [x] **8. P2: Verify supported clients.**
+
+  Status: verified on 29 December 2026. See the [hook compatibility
+  evidence](doc/AI_RULES.md#hook-compatibility-evidence).
+
+  Record client, version, harness, and bounded non-production evidence for
+  loading and behavior of the hooks from items 5 and 6. Check CLI, VS Code, and
+  intended JetBrains use. Unsupported or unavailable paths remain explicit
+  limitations.
 * [x] **9. P2: Verify hosted conflict publication.**
 
   Status: verified on 28 December 2026 with disposable root #4205 and child
@@ -148,7 +154,7 @@ not confirmed defects. Assess them only when those clients are intended targets.
 | --- | --- | --- |
 | 4 | 3 | Hook validation needs an approved contract. |
 | 5, 6, 7 | 3, 4 | Implement hooks against approved and checked metadata. |
-| 8 | 5, 6, 7 | Live verification needs the implemented hooks. |
+| 8 | 5, 6 | Live verification needs the implemented hooks. |
 | 9 | 1 | Verify publication with the discovery repair in place. |
 
 Items without listed prerequisites are independent. Sharing files does not
