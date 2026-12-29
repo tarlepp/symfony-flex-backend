@@ -80,7 +80,7 @@ start_group() {
 }
 
 cleanup() {
-    rm -f "$WORK/bin/docker" "$WORK/manifest.json" "$WORK/output" "$WORK/summary" \
+    rm -f "$WORK/bin/docker" "$WORK/manifest.json" "$WORK/output" "$WORK/digest-output" "$WORK/summary" \
         "$WORK/advisory-summary" \
         "$WORK/bin/curl" "$WORK/tags.json" "$WORK/requests" \
         "$WORK/bin/sleep" "$WORK/docker-attempts" "$WORK/retry-delays" \
@@ -484,9 +484,11 @@ grep -Fxq '[OK] All Dockerfiles use valid multi-platform image pins' "$WORK/outp
 PROGRESS=always IMAGE=unmatched:fixture make --no-print-directory APPLICATION_CONFIG=unused INSIDE_CONTAINER_RUNTIME=0 \
     docker-image-digest > "$WORK/output" 2>&1
 
-grep -q -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/output"
+# Remove text erased by the progress relay before checking rendered spacing.
+awk '{ sub(/^.*\r\033\[K/, ""); print }' "$WORK/output" > "$WORK/digest-output"
+grep -q -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/digest-output"
 
-if grep -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/output" | grep -q '^$'; then
+if grep -B 1 '^\[OK\] Inspected unmatched:fixture' "$WORK/digest-output" | grep -q '^$'; then
     printf 'FAIL: image digest has blank padding before its main outcome\n'
     exit 1
 fi

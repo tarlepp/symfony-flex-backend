@@ -1231,21 +1231,58 @@ class CommandOutputTest(unittest.TestCase):
                 ROOT / "scripts/docker/docker-images.sh",
                 scripts / "docker/docker-images.sh",
             )
+            fixture_script = scripts / "docker/docker-images.sh"
+            script_content = fixture_script.read_text()
+            outcome = '    output_outcome OK "Inspected ${IMAGE}; multi-platform pin reference shown above"'
+
+            self.assertEqual(script_content.count(outcome), 1)
+
             content = SUITE.read_text()
             marker = '    IMAGE="$image" bash "$SCRIPT" check-updates'
+            capture = '    docker-image-digest > "$WORK/output" 2>&1\n'
 
             self.assertEqual(content.count(marker), 1)
+            self.assertEqual(content.count(capture), 1)
 
             suite = tests / SUITE.name
+            progress_output = Path(directory) / "progress-output"
 
-            suite.write_text(content.replace(marker, '    exit 9\n' + marker))
+            suite.write_text(content.replace(marker, '    exit 9\n' + marker).replace(
+                capture, capture + 'cp "$WORK/output" "$PROGRESS_CAPTURE"\n',
+            ))
 
-            result = self.run_command(["bash", str(suite)])
+            for padding_timing in ("none", "before", "after"):
+                with self.subTest(padding_timing=padding_timing):
+                    before = 'printf "\\n"; ' if padding_timing == "before" else ""
+                    after = (
+                        'printf "\\n"; python3 -c "import time; time.sleep(0.5)"; '
+                        if padding_timing == "after" else ""
+                    )
+                    fixture_script.write_text(script_content.replace(
+                        outcome,
+                        '    if [ "$IMAGE" = unmatched:fixture ]; then '
+                        + before + 'python3 -c "import time; time.sleep(0.5)"; '
+                        + after + 'fi\n' + outcome,
+                    ))
 
-            self.assertEqual(result.returncode, 9)
-            self.assertIn("[FAIL] stable major upgrade", result.stderr)
-            self.assertNotIn("[OK] stable major upgrade", result.stderr)
-            self.assertIn("scenarios passed before failure", result.stderr)
+                    result = self.run_command(
+                        ["bash", str(suite)],
+                        OUTPUT_PROGRESS_DELAY="0.01",
+                        PROGRESS_CAPTURE=str(progress_output),
+                    )
+
+                    self.assertIn(
+                        b"\r\x1b[K[OK] Inspected unmatched:fixture",
+                        progress_output.read_bytes(),
+                    )
+                    if padding_timing != "none":
+                        self.assertEqual(result.returncode, 1, result.stderr)
+                        self.assertIn("image digest has blank padding", result.stdout)
+                    else:
+                        self.assertEqual(result.returncode, 9, result.stderr)
+                        self.assertIn("[FAIL] stable major upgrade", result.stderr)
+                        self.assertNotIn("[OK] stable major upgrade", result.stderr)
+                        self.assertIn("scenarios passed before failure", result.stderr)
 
     def test_contract_runner_stops_on_failure_and_missing_python(self):
         with tempfile.TemporaryDirectory(prefix="output-contract-runner-") as directory:
