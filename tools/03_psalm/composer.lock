@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "60b1681df2a04b2808b6fb94ae667ffb",
+    "content-hash": "254d8ed6382e203256eb7fdfb6e4baec",
     "packages": [],
     "packages-dev": [
         {
@@ -1986,16 +1986,16 @@
         },
         {
             "name": "psalm/plugin-laravel",
-            "version": "v4.36.0",
+            "version": "v4.37.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-laravel.git",
-                "reference": "fa2bf6ac5566850d9e653e4a9baee32c3b6ffa66"
+                "reference": "92604059045d9880219fe9af24013d5e4668d39a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/fa2bf6ac5566850d9e653e4a9baee32c3b6ffa66",
-                "reference": "fa2bf6ac5566850d9e653e4a9baee32c3b6ffa66",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/92604059045d9880219fe9af24013d5e4668d39a",
+                "reference": "92604059045d9880219fe9af24013d5e4668d39a",
                 "shasum": ""
             },
             "require": {
@@ -2008,20 +2008,20 @@
                 "psalm/psalm-plugin-api": "^0.4.5 || ^0.5",
                 "sebastian/diff": "^4.0 || ^5.0 || ^6.0 || ^7.0 || ^8.0 || ^9.0",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
-                "vimeo/psalm": "^7.56.0@stable"
+                "vimeo/psalm": "^7.57.0@stable"
             },
             "conflict": {
                 "laravel/framework": "<12.27 || 13.0.0 || >=13.1 <13.20",
                 "orchestra/testbench-core": "<10.0"
             },
             "require-dev": {
-                "alies-dev/psalm-tester": "^0.4",
                 "boundwize/structarmed": "^0.24",
                 "brianium/paratest": "^7.7",
                 "friendsofphp/php-cs-fixer": "^3.94",
                 "laravel/framework": "^12.27 || ^13.20",
                 "orchestra/testbench-core": "^10.0 || ^11.0",
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.0",
+                "psalm/tester": "^0.2",
                 "ramsey/collection": "^1.3",
                 "rector/rector": "^2.8.3",
                 "symfony/http-foundation": "^7.1 || ^8.0",
@@ -2075,8 +2075,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T00:43:24+00:00",
-            "published-time": "2026-12-28T00:47:40+00:00"
+            "time": "2026-12-29T22:30:13+00:00",
+            "published-time": "2026-12-29T22:36:03+00:00"
         },
         {
             "name": "psalm/plugin-mockery",
@@ -2145,23 +2145,23 @@
         },
         {
             "name": "psalm/plugin-phpunit",
-            "version": "1.6.4",
+            "version": "1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-phpunit.git",
-                "reference": "e52ea59d436ecb52a7e13a186cde961a2b8014ce"
+                "reference": "1d5a79ec07d253d8ac3b4d3a833d2db84983e52d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/e52ea59d436ecb52a7e13a186cde961a2b8014ce",
-                "reference": "e52ea59d436ecb52a7e13a186cde961a2b8014ce",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/1d5a79ec07d253d8ac3b4d3a833d2db84983e52d",
+                "reference": "1d5a79ec07d253d8ac3b4d3a833d2db84983e52d",
                 "shasum": ""
             },
             "require": {
                 "ext-simplexml": "*",
                 "php": ">=8.2",
                 "psalm/psalm-plugin-api": "^0.5.9",
-                "vimeo/psalm": "^7.57 || dev-master"
+                "vimeo/psalm": "^7.58 || dev-master"
             },
             "conflict": {
                 "phpspec/prophecy": "<1.20.0",
@@ -2203,8 +2203,8 @@
                 "issues": "https://github.com/psalm/psalm-plugin-phpunit/issues",
                 "source": "https://github.com/psalm/psalm-plugin-phpunit"
             },
-            "time": "2026-12-29T16:35:22+00:00",
-            "published-time": "2026-12-29T16:38:20+00:00"
+            "time": "2026-12-29T22:27:18+00:00",
+            "published-time": "2026-12-29T22:44:07+00:00"
         },
         {
             "name": "psalm/plugin-symfony",
