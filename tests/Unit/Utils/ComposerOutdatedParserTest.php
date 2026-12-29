@@ -127,7 +127,6 @@ final class ComposerOutdatedParserTest extends TestCase
         if ($missing) {
             unset($package[$field]);
         } else {
-            /** @psalm-suppress MixedAssignment Intentional malformed response value. */
             $package[$field] = $value;
         }
 
