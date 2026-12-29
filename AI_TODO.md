@@ -48,25 +48,37 @@ A checked box means the item has landed on `master`, not merely that a branch
 was implemented or a pull request opened. Record implementation progress and
 publication separately.
 
-* [ ] **1. P1: Retry transient mergeability checks.**
+* [x] **1. P1: Retry transient mergeability checks.**
 
-  Status: implemented; awaiting PR review and merge.
+  Status: landed in #4196.
 
   Reuse bounded metadata retries in conflict discovery. Cover transitions from
   unknown to clean or conflicting, and exhaustion. Preserve explicit failures,
   single-root selection, exclusions, and publication safeguards.
-* [ ] **2. P1: Recover the refactoring prompt.** Confirm the recovery approach
-  for closed, unmerged #4175 and reopen or replace it with separate approval.
-  Preserve the intended prompt and correct the obsolete operator example. Avoid
-  closing references to PRs used only as regression examples.
-* [ ] **3. P1: Define the hook contract.** Specify supported clients, events,
-  trust, payloads, execution boundaries, dependencies, privacy, timeouts, and
-  continuation limits. Verify JetBrains support rather than assuming it. Obtain
-  approval before changing role authority or permission behavior.
-* [ ] **4. P2: Extend AI metadata checks.** Extend the existing checker for agent
-  declarations and approved hook configuration, with focused fixtures for
-  metadata, index coverage, links, and references. Wire hook paths into the
-  appropriate CI checks. Static checks must not claim runtime compatibility.
+* [x] **2. P1: Recover the refactoring prompt.**
+
+  Status: landed in #4175.
+
+  Confirm the recovery approach for closed, unmerged #4175 and reopen or replace
+  it with separate approval. Preserve the intended prompt and correct the
+  obsolete operator example. Avoid closing references to PRs used only as
+  regression examples.
+* [x] **3. P1: Define the hook contract.**
+
+  Status: landed in #4198.
+
+  Specify supported clients, events, trust, payloads, execution boundaries,
+  dependencies, privacy, timeouts, and continuation limits. Verify JetBrains
+  support rather than assuming it. Obtain approval before changing role
+  authority or permission behavior.
+* [x] **4. P2: Extend AI metadata checks.**
+
+  Status: landed in #4199 and #4201.
+
+  Extend the existing checker for agent declarations and approved hook
+  configuration, with focused fixtures for metadata, index coverage, links, and
+  references. Wire hook paths into the appropriate CI checks. Static checks must
+  not claim runtime compatibility.
 * [ ] **5. P1: Add a session-start preflight.** Report branch, existing work,
   relevant guidance, and container availability. Test payloads, working
   directories, and missing prerequisites. Do not start services, install
@@ -87,9 +99,13 @@ publication separately.
   one-root documentation conflict after the retry repair lands. Verify real
   publication, exact leases, live-base checks, normal PR CI, and untouched
   children. Successful discovery with a skipped worker is not publication proof.
-* [ ] **10. P2: Land pending prompt PRs.** Review and land #4182, #4191, and
-  #4195 individually under fresh approvals. Preserve independent review
-  boundaries and required checks. Do not reimplement existing prompt branches.
+* [x] **10. P2: Land pending prompt PRs.**
+
+  Status: landed in #4182, #4191, and #4195.
+
+  Review and land #4182, #4191, and #4195 individually under fresh approvals.
+  Preserve independent review boundaries and required checks. Do not reimplement
+  existing prompt branches.
 * [ ] **11. P2: Document the complete AI map.** Expand existing overview and
   client guides with instructions, agents, skills, prompts, hooks, ownership,
   automation, and verification limits. Distinguish deterministic maintenance
