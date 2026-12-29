@@ -104,10 +104,19 @@ publication separately.
   bounded non-production evidence for hook loading, tool availability,
   delegation, and repair behavior. Check CLI, VS Code, and intended JetBrains
   use. Unsupported or unavailable paths remain explicit limitations.
-* [ ] **9. P2: Verify hosted conflict publication.** Use an approved disposable
-  one-root documentation conflict after the retry repair lands. Verify real
-  publication, exact leases, live-base checks, normal PR CI, and untouched
-  children. Successful discovery with a skipped worker is not publication proof.
+* [x] **9. P2: Verify hosted conflict publication.**
+
+  Status: verified on 28 December 2026 with disposable root #4205 and child
+  #4206, both closed without merging. Workflow run `52352762951` published the
+  root and normal PR CI passed. The child was force-pushed only later, by the
+  separate automatic rebase run `52354534421`. Exact lease and live-base guards
+  were confirmed in the publisher code; their rejection paths were not exercised
+  on the hosted runner.
+
+  Use an approved disposable one-root documentation conflict after the retry
+  repair lands. Verify real publication, exact leases, live-base checks, normal
+  PR CI, and untouched children. Successful discovery with a skipped worker is
+  not publication proof.
 * [x] **10. P2: Land pending prompt PRs.**
 
   Status: landed in #4182, #4191, and #4195.
