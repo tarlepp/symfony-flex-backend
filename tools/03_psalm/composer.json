@@ -6,7 +6,7 @@
 		"php": "^8.5.14"
 	},
 	"require-dev": {
-		"psalm/plugin-phpunit": "1.6.4",
+		"psalm/plugin-phpunit": "1.7.0",
 		"psalm/plugin-symfony": "5.20.1",
 		"roave/security-advisories": "dev-latest",
 		"vimeo/psalm": "7.58.0",
