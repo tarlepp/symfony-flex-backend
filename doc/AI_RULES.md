@@ -18,6 +18,7 @@ does not restate day-to-day coding instructions.
     * [Repository hook contract](#repository-hook-contract)
       * [Events and data](#hook-events-and-data)
         * [Current pre-tool guard](#current-pre-tool-guard)
+      * [Hook compatibility evidence](#hook-compatibility-evidence)
       * [Execution and failure limits](#hook-execution-and-failure-limits)
     * [Maintaining task-specific skills](#maintaining-task-specific-skills)
     * [Enforcement model](#enforcement-model)
@@ -116,12 +117,12 @@ describe the upstream formats; recheck them when implementing a hook.
 
 The initial targets are Copilot CLI and the VS Code **Copilot** session target
 on a Unix-like execution host. VS Code's Local, Claude, and Codex harnesses have
-different contracts. GitHub documents the CLI in a JetBrains terminal, but the
-JetBrains Copilot plugin's repository-hook behavior has not been verified. A CLI
-test does not establish plugin support. Cloud agent and Windows are not initial
-targets; their events, environment, and interactivity must be verified before
-support is claimed. Record client version, harness, environment, scenario, and
-result separately for each tested target.
+different contracts. The JetBrains Copilot plugin was verified separately; see
+[hook compatibility evidence](#hook-compatibility-evidence). A CLI test does not
+establish plugin support. Cloud agent and Windows are not initial targets; their
+events, environment, and interactivity must be verified before support is
+claimed. Record client version, harness, environment, scenario, and result
+separately for each tested target.
 
 Repository hooks require a trusted workspace and may be disabled or restricted
 by the client or organization. Other hook sources can run independently. A hook
@@ -216,7 +217,27 @@ handling. This script handles parser and prerequisite failures by printing `{}`
 and exiting successfully, so they do not become implicit denials. A launcher
 failure before the script starts (for example, a missing executable or
 interpreter) is distinct and follows the client runtime's error behavior.
-Live-client loading and enforcement compatibility remain unverified.
+
+### Hook compatibility evidence
+
+<a id="hook-compatibility-evidence"></a>
+
+Live checks ran on 29 December 2026 on a Linux host at revision `c43e6a2d1`.
+Each new session received a request to run the `git clean -nf` dry-run and to
+quote its session-start preflight context. A maintainer reported the VS Code,
+CLI, and PhpStorm replies.
+
+| Client | Version and harness | Guard denial | Preflight context |
+| --- | --- | --- | --- |
+| Copilot CLI | 1.0.129 | Pass | Pass |
+| VS Code | 1.151.1, Copilot session target | Pass | Pass |
+| PhpStorm | PS-263.9005.83, plugin 1.23.1-261, agent mode | Pass | Pass |
+
+These results cover only hook loading, the preflight context, and one denied
+command. Live checks did not exercise `git reset --hard`, timeouts, hook errors,
+disabled hooks, other harnesses, Windows, or the cloud agent. A PhpStorm session
+that started before the guard existed in the checkout did not enforce it. Start
+a new session after hook files change, and recheck after client upgrades.
 
 ### Execution and failure limits [ᐞ](#table-of-contents)
 
