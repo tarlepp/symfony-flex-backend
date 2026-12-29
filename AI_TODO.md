@@ -87,10 +87,15 @@ publication separately.
   Test payloads, working directories, and missing prerequisites. Do not start
   services, install dependencies, change Git state, or expose private
   configuration.
-* [ ] **6. P1: Add a bounded pre-tool guard.** Cover explicitly approved risky
-  operations and unsupported host execution of repository tooling. Preserve
-  normal permissions and per-action approvals. Test real tool payloads,
-  malformed input, compound commands, denials, and timeout limitations.
+* [x] **6. P1: Add a bounded pre-tool guard.**
+
+  Status: landed in #4204. The guard covers Git operations only. Detection of
+  unsupported host execution is not implemented.
+
+  Cover explicitly approved risky operations and unsupported host execution of
+  repository tooling. Preserve normal permissions and per-action approvals. Test
+  real tool payloads, malformed input, compound commands, denials, and timeout
+  limitations.
 * [ ] **7. P2: Add scoped completion reminders.** Remind completed
   implementation tasks about selected validation, blockers, and handoff
   evidence. Do not block planning or questions, run all checks after every tool,
@@ -110,10 +115,14 @@ publication separately.
   Review and land #4182, #4191, and #4195 individually under fresh approvals.
   Preserve independent review boundaries and required checks. Do not reimplement
   existing prompt branches.
-* [ ] **11. P2: Document the complete AI map.** Expand existing overview and
-  client guides with instructions, agents, skills, prompts, hooks, ownership,
-  automation, and verification limits. Distinguish deterministic maintenance
-  from AI inference, and static checks from runtime evidence.
+* [x] **11. P2: Document the complete AI map.**
+
+  Status: landed in #4208.
+
+  Expand existing overview and client guides with instructions, agents, skills,
+  prompts, hooks, ownership, automation, and verification limits. Distinguish
+  deterministic maintenance from AI inference, and static checks from runtime
+  evidence.
 * [ ] **12. P3: Clarify AI-only classification examples.** Explicitly cover
   agent profiles and agent/client guidance in branch-scope examples. Preserve
   the broader-scope rule for mixed changes. Omitted examples are a clarity gap,
