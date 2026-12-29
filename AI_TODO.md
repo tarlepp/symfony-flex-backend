@@ -79,10 +79,14 @@ publication separately.
   configuration, with focused fixtures for metadata, index coverage, links, and
   references. Wire hook paths into the appropriate CI checks. Static checks must
   not claim runtime compatibility.
-* [ ] **5. P1: Add a session-start preflight.** Report branch, existing work,
-  relevant guidance, and container availability. Test payloads, working
-  directories, and missing prerequisites. Do not start services, install
-  dependencies, change Git state, or expose private configuration.
+* [x] **5. P1: Add a session-start preflight.**
+
+  Status: landed in #4203.
+
+  Report branch, existing work, relevant guidance, and container availability.
+  Test payloads, working directories, and missing prerequisites. Do not start
+  services, install dependencies, change Git state, or expose private
+  configuration.
 * [ ] **6. P1: Add a bounded pre-tool guard.** Cover explicitly approved risky
   operations and unsupported host execution of repository tooling. Preserve
   normal permissions and per-action approvals. Test real tool payloads,
