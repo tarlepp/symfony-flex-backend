@@ -13,6 +13,7 @@ use function in_array;
 use function is_array;
 use function is_scalar;
 use function is_string;
+use function preg_match;
 use function strcasecmp;
 use function strtolower;
 
@@ -50,6 +51,10 @@ final readonly class Comparison
         }
 
         [$field, $operator] = $values;
+
+        if (preg_match('/\A[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*\z/', $field) !== 1) {
+            throw new InvalidArgumentException('Criteria fields must be identifier paths.');
+        }
 
         if (is_array($values[2])) {
             $elements = [];

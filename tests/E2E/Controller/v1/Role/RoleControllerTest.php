@@ -8,9 +8,11 @@ declare(strict_types = 1);
 namespace App\Tests\E2E\Controller\v1\Role;
 
 use App\Tests\E2E\TestCase\WebTestCase;
+use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function getenv;
@@ -67,6 +69,52 @@ final class RoleControllerTest extends WebTestCase
 
         self::assertNotFalse($content);
         self::assertResponseStatusCode(Response::HTTP_OK, $response);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith([''])]
+    #[TestWith(['/count'])]
+    public function testThatSubqueryFieldsReturn400(string $path): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . $path, [
+            'where' => JSON::encode([
+                'and' => [['(SELECT COUNT(r.id) FROM App\Entity\Role r)', 'gt', 0]],
+            ]),
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_BAD_REQUEST, $response);
+        self::assertJsonStringEqualsJsonString(JSON::encode([
+            'message' => 'Criteria fields must be identifier paths.',
+            'code' => Response::HTTP_BAD_REQUEST,
+            'status' => Response::HTTP_BAD_REQUEST,
+        ]), $content);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['{"id":"ROLE_ADMIN"}'])]
+    #[TestWith(['{"and":[["entity.id","eq","ROLE_ADMIN"]]}'])]
+    public function testThatIdentifierFieldFiltersStillMatch(string $where): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . '/count', [
+            'where' => $where,
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+        self::assertJsonStringEqualsJsonString('{"count":1}', $content);
     }
 
     /**

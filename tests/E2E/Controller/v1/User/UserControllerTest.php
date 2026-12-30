@@ -369,6 +369,32 @@ final class UserControllerTest extends WebTestCase
      */
     public static function dataProviderTestThatMalformedCriteriaReturns400(): Generator
     {
+        yield 'find expression filter key' => [
+            '',
+            JSON::encode([
+                '(SELECT COUNT(r.id) FROM App\Entity\Role r)' => 0,
+            ]),
+            'Criteria fields must be identifier paths.',
+        ];
+
+        yield 'count subquery field' => [
+            '/count',
+            JSON::encode([
+                'and' => [['(SELECT COUNT(r.id) FROM App\Entity\Role r)', 'gt', 0]],
+            ]),
+            'Criteria fields must be identifier paths.',
+        ];
+
+        yield 'ids nested expression field' => [
+            '/ids',
+            JSON::encode([
+                'or' => [[
+                    'and' => [['LOWER(entity.username)', 'eq', 'john-admin']],
+                ]],
+            ]),
+            'Criteria fields must be identifier paths.',
+        ];
+
         yield 'find scalar group' => ['', '{"and":"invalid"}', 'Criteria AND/OR groups must be arrays.'];
 
         yield 'count null list element' => [

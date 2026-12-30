@@ -8,6 +8,7 @@ use App\Tests\Utils\StringableArrayObject;
 use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Stringable;
@@ -58,6 +59,35 @@ final class ComparisonTest extends TestCase
         $comparison = Comparison::fromArray(['entity.name', 'CONCAT', 'suffix']);
 
         self::assertSame('concat', $comparison->operator);
+    }
+
+    #[TestWith(['username'])]
+    #[TestWith(['entity.username'])]
+    #[TestWith(['related_alias.field_2'])]
+    #[TestWith(['entity.embedded.field'])]
+    public function testThatIdentifierPathsAreAccepted(string $field): void
+    {
+        self::assertSame($field, Comparison::fromArray([$field, 'eq', 'text'])->field);
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['entity.username '])]
+    #[TestWith(["entity.username\n"])]
+    #[TestWith(["entity.username\0"])]
+    #[TestWith(['entity..username'])]
+    #[TestWith(['.username'])]
+    #[TestWith(['entity.'])]
+    #[TestWith(['entity.1'])]
+    #[TestWith(['LOWER(entity.username)'])]
+    #[TestWith(['entity.username = 1 OR 1'])]
+    #[TestWith(['entity.username/*comment*/'])]
+    #[TestWith(['(SELECT COUNT(r.id) FROM App\Entity\Role r)'])]
+    public function testThatExpressionFieldsAreRejected(string $field): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('Criteria fields must be identifier paths.');
+
+        Comparison::fromArray([$field, 'eq', 'text']);
     }
 
     /**

@@ -102,7 +102,6 @@ final class GroupTest extends TestCase
                 'first' => 1,
                 4 => 'text',
             ],
-            7 => true,
         ]);
 
         self::assertTrue($group->conjunction);
@@ -120,7 +119,6 @@ final class GroupTest extends TestCase
                     4 => 'text',
                 ],
             ],
-            ['entity.7', 'eq', '1'],
         ];
 
         self::assertCount(count($expected), $group->children);
@@ -176,6 +174,10 @@ final class GroupTest extends TestCase
      */
     public static function dataProviderTestThatInvalidCriteriaAreRejected(): Generator
     {
+        yield 'numeric filter field' => [[
+            7 => true,
+        ], true, 'Criteria fields must be identifier paths.'];
+
         $groupMessage = 'Criteria groups must contain comparison arrays or nested groups.';
         $filterGroupMessage = 'Criteria AND/OR groups must be arrays.';
         $filterMessage = 'Criteria filters must be scalars, stringable objects, or arrays.';
