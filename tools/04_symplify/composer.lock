@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7ef67b1308b4650cc567c2ce47e08253",
+    "content-hash": "43acc113c5d1f522073ebc404eaaa30e",
     "packages": [],
     "packages-dev": [
         {
@@ -1464,12 +1464,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "a7d251f606cb50be616bc373d49983ab7cdf7988"
+                "reference": "e21bc161be01385a694a8cf822570d86de69c38b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/a7d251f606cb50be616bc373d49983ab7cdf7988",
-                "reference": "a7d251f606cb50be616bc373d49983ab7cdf7988",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/e21bc161be01385a694a8cf822570d86de69c38b",
+                "reference": "e21bc161be01385a694a8cf822570d86de69c38b",
                 "shasum": ""
             },
             "conflict": {
@@ -2018,7 +2018,7 @@
                 "leantime/leantime": "<3.10",
                 "lexik/jwt-authentication-bundle": "<2.10.7|>=2.11,<2.11.3",
                 "libreform/libreform": ">=2,<=2.0.8",
-                "librenms/librenms": "<26.7",
+                "librenms/librenms": "<26.11",
                 "liftkit/database": "<2.13.2",
                 "lightsaml/lightsaml": "<1.3.5",
                 "limesurvey/limesurvey": "<=7.0.0.0-beta1",
@@ -2756,8 +2756,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-29T02:10:58+00:00",
-            "published-time": "2026-12-29T02:11:03+00:00"
+            "time": "2026-12-30T00:07:26+00:00",
+            "published-time": "2026-12-30T00:07:31+00:00"
         },
         {
             "name": "sebastian/diff",
@@ -4060,16 +4060,16 @@
         },
         {
             "name": "symfony/process",
-            "version": "v8.1.15",
+            "version": "v8.1.16",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/process.git",
-                "reference": "40b982efba3bbccf83995c31cd27d0dfa52b7335"
+                "reference": "5d7b64ca89bc8b2e13116865e4e92ef9d5ddc116"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/process/zipball/40b982efba3bbccf83995c31cd27d0dfa52b7335",
-                "reference": "40b982efba3bbccf83995c31cd27d0dfa52b7335",
+                "url": "https://api.github.com/repos/symfony/process/zipball/5d7b64ca89bc8b2e13116865e4e92ef9d5ddc116",
+                "reference": "5d7b64ca89bc8b2e13116865e4e92ef9d5ddc116",
                 "shasum": ""
             },
             "require": {
@@ -4101,7 +4101,7 @@
             "description": "Executes commands in sub-processes",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/process/tree/v8.1.15"
+                "source": "https://github.com/symfony/process/tree/v8.1.16"
             },
             "funding": [
                 {
@@ -4121,8 +4121,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T16:55:30+00:00",
-            "published-time": "2026-12-16T08:34:57+00:00"
+            "time": "2026-12-29T16:15:04+00:00",
+            "published-time": "2026-12-30T11:03:45+00:00"
         },
         {
             "name": "symfony/service-contracts",
@@ -4281,16 +4281,16 @@
         },
         {
             "name": "symfony/string",
-            "version": "v7.4.27",
+            "version": "v7.4.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/string.git",
-                "reference": "d39baf11e1cac9723195f1392a80a6ca19faf82e"
+                "reference": "9c9f9a7787044e1d216a967ca55de6c623b3d899"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/string/zipball/d39baf11e1cac9723195f1392a80a6ca19faf82e",
-                "reference": "d39baf11e1cac9723195f1392a80a6ca19faf82e",
+                "url": "https://api.github.com/repos/symfony/string/zipball/9c9f9a7787044e1d216a967ca55de6c623b3d899",
+                "reference": "9c9f9a7787044e1d216a967ca55de6c623b3d899",
                 "shasum": ""
             },
             "require": {
@@ -4348,7 +4348,7 @@
                 "utf8"
             ],
             "support": {
-                "source": "https://github.com/symfony/string/tree/v7.4.27"
+                "source": "https://github.com/symfony/string/tree/v7.4.28"
             },
             "funding": [
                 {
@@ -4368,8 +4368,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T14:11:19+00:00",
-            "published-time": "2026-12-16T08:30:16+00:00"
+            "time": "2026-12-30T09:44:06+00:00",
+            "published-time": "2026-12-30T10:58:58+00:00"
         },
         {
             "name": "symfony/var-exporter",
@@ -4625,16 +4625,16 @@
         },
         {
             "name": "symplify/easy-coding-standard",
-            "version": "13.3.28",
+            "version": "13.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ecsphp/ecs.git",
-                "reference": "ced6855dae5d666f49ed41f96add344d6e0ab938"
+                "reference": "b5d16699ff65d0ae5928360e92fbcc32a97f27a2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/ced6855dae5d666f49ed41f96add344d6e0ab938",
-                "reference": "ced6855dae5d666f49ed41f96add344d6e0ab938",
+                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/b5d16699ff65d0ae5928360e92fbcc32a97f27a2",
+                "reference": "b5d16699ff65d0ae5928360e92fbcc32a97f27a2",
                 "shasum": ""
             },
             "require": {
@@ -4667,10 +4667,10 @@
             ],
             "support": {
                 "issues": "https://github.com/ecsphp/ecs/issues",
-                "source": "https://github.com/ecsphp/ecs/tree/13.3.28"
+                "source": "https://github.com/ecsphp/ecs/tree/13.4.0"
             },
-            "time": "2026-12-22T15:07:40+00:00",
-            "published-time": "2026-12-22T15:07:47+00:00"
+            "time": "2026-12-30T11:55:44+00:00",
+            "published-time": "2026-12-30T12:04:33+00:00"
         },
         {
             "name": "webmozart/assert",
