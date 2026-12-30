@@ -65,9 +65,11 @@ Dockerfile package lists are not a fixed list of packages to update.
 
 For UI-triggered automation, see [manual CVE remediation](../../../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation).
 It accepts a completed same-repository run at the selected branch HEAD,
-rediscovers current Composer and image findings, and proposes only stable
-same-minor Composer patches and targeted Debian upgrades. Unsupported findings
-block publication; no AI agent or broad dependency update is used. Generated PRs
+rediscovers current Composer and image findings, and proposes stable same-minor
+Composer patches, targeted Debian upgrades, or same-major updates to the
+Dockerfile-pinned global pnpm for findings within its installed tree. Both
+proposed images must pass fresh scans before publication; unsupported findings
+block publication. No AI agent or broad dependency update is used. Generated PRs
 remain package-only and await final-commit CI, including both image scans and
 application/tool Composer audits. Workflow dispatch publishes changes and requires
 explicit user authorization when performed by an assistant.
