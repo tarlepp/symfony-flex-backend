@@ -1176,15 +1176,23 @@ outside the checkout, so cache files do not interfere with the package-only
 publication guard. Debian findings generate targeted upgrade blocks before each
 affected target's entrypoint, after source copies, with minimum-version checks.
 Only affected installed packages and required apt dependencies are upgraded,
-using configured repositories. No package names, CVEs or fixed versions are
-hard-coded into the workflow or these instructions.
+using configured repositories. For findings in the pinned global pnpm's own
+development-image installation, the workflow selects the newest stable pnpm
+release within the pinned major. Other Node package locations remain unsupported.
+No CVEs or fixed versions are hard-coded into the workflow.
+
+After preparing changes, the workflow rebuilds both proposed images without
+cache and blocks publication if either Trivy scan reports a fixable HIGH or
+CRITICAL OS or library finding. Registry failures, no newer same-major pnpm
+release, and unsuccessful candidate builds or scans block publication.
 
 Unsupported ecosystem findings, missing evidence and solver failures block PRs.
-Dependency additions/removals, broader releases and base-branch changes also block
-publication. This is deliberately not a universal automated fixer. A clean fresh
-discovery can produce no diff and therefore no PR, even if the historical run
-failed. A clean uncached rebuild does not repair cached CI images; rerun the
-original scanner with its cache bypassed before declaring that finding resolved.
+Composer dependency additions/removals, broader Composer releases and base-branch
+changes also block publication. This is deliberately not a universal automated
+fixer. A clean fresh discovery can produce no diff and therefore no PR, even if
+the historical run failed. A clean uncached rebuild does not repair cached CI
+images; rerun the original scanner with its cache bypassed before declaring that
+finding resolved.
 
 When core CI fails on an open, same-repository bot-generated CVE PR targeting the
 default branch, the workflow performs fresh Composer audits, uncached image
@@ -1224,13 +1232,12 @@ allowlist is a second boundary, not a substitute for this check.
 
 Generated PRs contain only affected manifests, lockfiles and Dockerfile package
 updates, never documentation. They preserve the PR template and distinguish
-fresh discovery from final validation. Proposed Debian upgrades have not yet
-been built or scanned: normal PR CI validates the final images, packages and
-application. Core security CI audits application and tool lockfiles, including
-tools not installed in production. Neither successful preparation nor opening
-the PR proves that the original CVEs are fixed; require the matching final-commit
-checks before merging. Existing vulnerability thresholds and required gates
-remain unchanged.
+fresh discovery and pre-publication scans from final-commit validation. Normal
+PR CI validates the final images, packages and application. Core security CI
+audits application and tool lockfiles, including tools not installed in
+production. Neither successful preparation nor opening the PR proves that the
+original CVEs are fixed; require the matching final-commit checks before merging.
+Existing vulnerability thresholds and required gates remain unchanged.
 
 ### Composer package updates [ᐞ](#table-of-contents)
 

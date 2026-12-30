@@ -175,8 +175,8 @@ language-specific details.
     existing focused Make regression targets for local validation.
 * [CVE source-run validation](docker/cve-source-run.sh) and [bounded remediation](docker/cve-remediation.py)
   * Validate same-repository CI evidence on the runner, audit application/tool
-    lockfiles in the development container, and prepare patch-only Composer and
-    targeted Debian updates. The [manual workflow guide](../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation)
+    lockfiles in the development container, and prepare patch-only Composer,
+    targeted Debian and bounded pnpm updates. The [manual workflow guide](../doc/GITHUB_WORKFLOWS.md#manual-cve-remediation)
     covers UI inputs, supported fixes, credentials and pending PR CI.
 * [Composer package updater](checks/update-composer-packages.py) and
   [major-upgrade issue reconciliation](ci/composer-major-issues.sh)
