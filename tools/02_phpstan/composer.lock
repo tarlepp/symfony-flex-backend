@@ -316,12 +316,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "a7d251f606cb50be616bc373d49983ab7cdf7988"
+                "reference": "e21bc161be01385a694a8cf822570d86de69c38b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/a7d251f606cb50be616bc373d49983ab7cdf7988",
-                "reference": "a7d251f606cb50be616bc373d49983ab7cdf7988",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/e21bc161be01385a694a8cf822570d86de69c38b",
+                "reference": "e21bc161be01385a694a8cf822570d86de69c38b",
                 "shasum": ""
             },
             "conflict": {
@@ -870,7 +870,7 @@
                 "leantime/leantime": "<3.10",
                 "lexik/jwt-authentication-bundle": "<2.10.7|>=2.11,<2.11.3",
                 "libreform/libreform": ">=2,<=2.0.8",
-                "librenms/librenms": "<26.7",
+                "librenms/librenms": "<26.11",
                 "liftkit/database": "<2.13.2",
                 "lightsaml/lightsaml": "<1.3.5",
                 "limesurvey/limesurvey": "<=7.0.0.0-beta1",
@@ -1608,8 +1608,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-29T02:10:58+00:00",
-            "published-time": "2026-12-29T02:11:03+00:00"
+            "time": "2026-12-30T00:07:26+00:00",
+            "published-time": "2026-12-30T00:07:31+00:00"
         }
     ],
     "aliases": [],
