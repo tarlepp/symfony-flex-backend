@@ -326,8 +326,13 @@ for what doctrine itself is providing)
   for examples. Simple filters map field names to scalar values or lists of
   scalar values. Advanced `and`/`or` groups contain comparison tuples with
   exactly three values: field name, Doctrine expression method name, and
-  operand. Groups can be nested; traversal order determines parameter binding
-  order. Repository criteria are validated after controller/resource
+  operand. Fields must be identifier paths such as `username`, `entity.username`,
+  or `related_alias.field_2`. Each segment starts with an ASCII letter or
+  underscore and contains only ASCII letters, digits, or underscores. DQL
+  expressions, functions, subqueries, whitespace, and comments are rejected.
+  Simple filters without an alias use `entity`. Doctrine still validates field
+  mappings and aliases. Groups can be nested; traversal order determines parameter
+  binding order. Repository criteria are validated after controller/resource
   customization and converted to typed comparison/group nodes. Direct PHP
   callers may also supply stringable operands. List elements cannot be null or
   nested arrays; `in` /`notIn` require arrays. Numeric strings retain their
