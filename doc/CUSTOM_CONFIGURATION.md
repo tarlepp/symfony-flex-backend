@@ -94,7 +94,7 @@ Doctrine ORM uses its schema editor API for schema generation and comparison.
 
 <a id="external-links-resources"></a>
 
-* [Nov 2018 Changes to .env & How to Update](https://symfony.com/doc/current/configuration/dot-env-changes.html)
+* [Changes to .env and how to update](https://symfony.com/doc/current/configuration/dot-env-changes.html)
 * [New in Symfony 4.2: Define env vars per environment](https://symfony.com/blog/new-in-symfony-4-2-define-env-vars-per-environment)
 * [How to Master and Create new Environments](https://symfony.com/doc/current/configuration/environments.html)
 * [Configuring Symfony (and Environments)](https://symfony.com/doc/current/configuration.html)
