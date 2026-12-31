@@ -100,9 +100,10 @@ language-specific details.
     to the standalone workflow's advisory or failure result, writing an Action
     plan only after complete discovery.
 * [Action update PR preparation](ci/action-update-pr.py)
-  * Applies the checker's candidates to exact workflow and local action source
-    lines. The [publication guard](ci/action-update-pr.sh) verifies the checkout,
-    changed paths and unchanged base before the workflow creates a reviewable PR.
+  * Applies candidates to exact workflow, agentic frontmatter and local Action
+    lines. The [publication guard](ci/action-update-pr.sh) uses the pinned compiler
+    for agentic locks and checks the checkout, generated changes, changed paths
+    and unchanged base before creating a reviewable PR.
 * [Automatic PR rebasing](ci/auto-rebase.py)
   * Runs only from the trusted default-branch workflow and uses recorded branch
     tips or verified workflow-run metadata to rebase eligible PR stacks. Offline
@@ -1145,9 +1146,11 @@ translates recipe failures to its own nonzero status.
 statuses on stderr. Read checker diagnostics to distinguish updates from
 discovery or lookup failures; Make does not preserve the exact checker code.
 
-Agentic Markdown sources and generated workflow locks are excluded from routine
-Action updates. Review those pins through the pinned compiler when regenerating
-the paired workflow. Both Action publication guards reject direct lock edits.
+Agentic Markdown frontmatter is included in routine Action updates. The workflow
+regenerates paired locks with the pinned compiler and rejects unrelated generated
+changes. Compiler-owned pins are reported separately and never added to the
+update plan. Shared or expanded old pins block publication of the batch because
+the guard cannot identify which generated references are authored.
 
 Underlying checker exit codes (not Make exit codes):
 

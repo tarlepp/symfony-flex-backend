@@ -82,10 +82,9 @@ That gives:
 
 <a id="current-action-pins"></a>
 
-The current pin list is generated from top-level `.yml`/`.yaml` workflows in
-`.github/workflows/`, recursive `action.yml`/`action.yaml` metadata under
-`.github/actions/`, and the tool manifest in `scripts/checks/workflow-validators.json`,
-so it does not become stale.
+The current pin list includes top-level workflow YAML, Action references in
+agentic Markdown frontmatter, compiler-owned pins from paired lock manifests,
+recursive local Action metadata, and the workflow-tool manifest.
 
 From the repository root on the Docker host with development services running,
 or inside the PHP development container, print current pins as Markdown:
@@ -292,7 +291,8 @@ What it does:
 
 * Discovers pinned actions from top-level `.yml` and `.yaml` files in
   `.github/workflows/` and recursively from `action.yml` and `action.yaml`
-  metadata under `.github/actions/`.
+  metadata under `.github/actions/`. It parses agentic Markdown frontmatter and
+  separately reports compiler-owned pins from generated lock manifests.
 * Compares version comments against the latest stable `X.Y` or `X.Y.Z` tag, with
   an optional `v` prefix. Prerelease, build-metadata and other suffix tags are
   excluded.
@@ -362,8 +362,13 @@ workflow rather than adding a second checker workflow. It runs daily at 06:17
 UTC and on manual dispatch, bootstraps the development container without Composer
 installation, and runs the checker inside that container. Action candidates,
 including major upgrades and moved tags, create or refresh a PR for review.
-Workflow-tool updates remain advisory; incomplete checks (exit 2) and unexpected
-failures fail the workflow. See the [workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows)
+Workflow-tool and compiler-owned updates remain advisory; incomplete checks
+(exit 2) and unexpected failures fail the workflow. Agentic source updates
+require a reproducible baseline and a verified regeneration with the pinned
+compiler. Shared or expanded old pins cannot be verified automatically and block
+publication of the batch.
+
+See [the workflow guide](GITHUB_WORKFLOWS.md#security-and-maintenance-workflows)
 for manual-run instructions and where to inspect results.
 
 For a blocking Make check, run from the repository root on the Docker host with
@@ -378,6 +383,7 @@ Requirements:
 * `git`
 * `timeout`
 * `bash`
+* Python 3 with PyYAML
 
 Important behavior:
 
@@ -391,9 +397,9 @@ Important behavior:
 * The script continues checks even when discovery warnings are present.
 * Review release notes and compatibility, and obtain explicit agreement before
   applying a major upgrade suggestion.
-* Discovery is line-based and limited to the paths above, including both
-  `.yml`/`.yaml` workflows and recursive `action.yml`/`action.yaml` metadata.
-  Inspect files outside those paths and unusual reference forms separately.
+* Workflow YAML and local Action discovery is line-based. Agentic discovery
+  parses frontmatter and excludes the prompt body. Inspect unusual reference
+  forms and files outside the paths above separately.
 * An Action is current only when its version label and pinned SHA match the
   latest candidate tag and resolved commit. Older version pins are compared with
   the latest candidate, not independently verified against their old tag. Review

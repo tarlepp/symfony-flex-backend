@@ -731,17 +731,23 @@ gh secret set COPILOT_GITHUB_TOKEN --repo tarlepp/symfony-flex-backend
 ```
 
 Maintain the paired agentic source and generated lock, not the lock by hand.
-Routine Action maintenance excludes compiled locks and agentic Markdown sources.
-Review source pins and compiler-owned pins when regenerating this workflow.
+Routine Action maintenance proposes source pin updates and regenerates the lock.
+Compiler-owned updates are advisory and require separate review.
 
 Use the pinned compiler from the repository root on the Docker host:
 
 ```bash
 gh extension install github/gh-aw --pin v1.4.8
-gh aw compile ai-conflict-proposals --gh-aw-ref v1.4.8
+gh aw compile --gh-aw-ref v1.4.8
 ```
 
-Commit compiler-generated action metadata and attributes with the workflow.
+Compile all workflows: compiling one workflow skips compiler post-processing and
+can change unrelated failure-issue expiry behavior. Commit compiler-generated
+action metadata and attributes with the workflow.
+
+The automated updater pins the compiler version, source commit and Linux binary
+checksum in `scripts/ci/action-update-pr.sh`. Verify and update all three
+together when upgrading the compiler, including the corresponding test fixture.
 
 The CI gate checks source hashes and authored shell commands. Workflow lint also
 audits generated YAML, with narrowly scoped exceptions for documented GitHub
@@ -826,13 +832,21 @@ merging. Discovery, pin and lookup failures fail the workflow without publishing
 The run summary distinguishes findings and PR outcomes; unavailable means no
 finding was produced. This workflow does not alter the required core CI gate.
 
-The PR changes only discovered workflow and local action SHA pins and version
-comments. It uses the same App or PAT and workflow-write permission described
-below for image maintenance; missing credentials fail when a PR is needed. The
-publication step stages only verified changed files using literal Git pathspecs,
-so absent workflow extensions do not cause unmatched-glob failures. The checker
-resolves candidate tags, but the PR and normal CI do not prove upstream
-compatibility. Tool validator metadata and checksums remain manual updates.
+The PR changes discovered workflow and local action SHA pins and version
+comments. Agentic updates also include their compiler-generated locks. The job
+verifies the pinned compiler checksum, reproduces the unchanged baseline, and
+rejects generated changes outside the source pin plan. Compiler-owned findings
+remain advisory. If an old pin has more generated occurrences than planned
+source changes, the job cannot identify which occurrences are authored and fails
+without publishing the batch. Fingerprint verification also fails closed for
+sources with imports, inlined imports, or template expressions in the Markdown
+body; update those workflows manually. It uses the same App or PAT and
+workflow-write permission described below for image maintenance; missing
+credentials fail when a PR is needed. The publication step stages only verified
+changed files using literal Git pathspecs, so absent workflow extensions do not
+cause unmatched-glob failures. The checker resolves candidate tags, but the PR
+and normal CI do not prove upstream compatibility. Tool validator metadata and
+checksums remain manual updates.
 
 Scheduled checks use `master`, the default branch, after the workflow is merged
 there. To update a selected branch manually, choose **Actions > Update GitHub

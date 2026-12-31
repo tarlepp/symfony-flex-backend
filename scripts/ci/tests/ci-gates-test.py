@@ -1409,6 +1409,7 @@ class CiGatesTest(unittest.TestCase):
             self.assertIn("has_updates=false", output.read_text())
             output.unlink()
             workflow_file.write_text("updated\n")
+            (report / "prepared-allowed").write_bytes(b".github/workflows/check.yml\0")
             result = subprocess.run(
                 ["bash", str(helper), "verify"], cwd=root, env=env,
                 text=True, capture_output=True, check=False,
@@ -1435,6 +1436,9 @@ class CiGatesTest(unittest.TestCase):
             git("commit", "-m", "metadata fixture")
             env["SOURCE_SHA"] = git("rev-parse", "HEAD")
             metadata.write_text("updated\n")
+            (report / "prepared-allowed").write_bytes(
+                b".github/workflows/check.yml\0.github/actions/nested/[check]/action.yaml\0"
+            )
             mixed = subprocess.run(
                 ["bash", str(helper), "verify"], cwd=root, env=env,
                 text=True, capture_output=True, check=False,
@@ -1465,6 +1469,10 @@ class CiGatesTest(unittest.TestCase):
                 git("commit", "-m", "unsupported path fixture")
                 env["SOURCE_SHA"] = git("rev-parse", "HEAD")
                 unsupported.write_text("updated\n")
+                (report / "prepared-allowed").write_bytes(
+                    b".github/workflows/check.yml\0.github/actions/nested/[check]/action.yaml\0"
+                    + f".github/workflows/{name}".encode() + b"\0"
+                )
                 rejected_path = subprocess.run(
                     ["bash", str(helper), "verify"], cwd=root, env=env,
                     text=True, capture_output=True, check=False,
@@ -1497,6 +1505,135 @@ class CiGatesTest(unittest.TestCase):
             self.assertNotEqual(missing.returncode, 0)
             self.assertIn("Cannot verify the remote base branch", missing.stderr)
             self.assertFalse(output.exists())
+
+    def test_action_update_guard_allows_only_verified_agentic_pairs(self):
+        helper = WORKFLOW.parents[2] / "scripts/ci/action-update-pr.sh"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / ".github/workflows/check.md"
+            lock = source.with_suffix(".lock.yml")
+            unplanned = source.with_name("unplanned.yml")
+            report = root / "build/action-updates"
+            source.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            (root / ".gitignore").write_text("build/\noutput\n")
+            source.write_text("before\n")
+            lock.write_text("before\n")
+            unplanned.write_text("before\n")
+            subprocess.run(["git", "init", "-qb", "master"], cwd=root, check=True)
+            subprocess.run(["git", "add", ".gitignore", ".github"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "commit", "-qm", "fixture"], cwd=root, check=True,
+            )
+            subprocess.run(["git", "remote", "add", "origin", str(root)], cwd=root, check=True)
+            sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True,
+            ).stdout.strip()
+            source.write_text("after\n")
+            lock.write_text("after\n")
+            allowed = report / "agentic-allowed"
+            allowed.write_bytes(b".github/workflows/check.md\0.github/workflows/check.lock.yml\0")
+            (report / "prepared-allowed").write_bytes(b".github/workflows/check.md\0")
+            env = {**os.environ, "PATH": os.defpath, "SOURCE_SHA": sha, "BASE_BRANCH": "master",
+                   "GITHUB_OUTPUT": str(root / "output")}
+
+            def verify():
+                return subprocess.run(
+                    ["bash", str(helper), "verify"], cwd=root, env=env,
+                    text=True, capture_output=True, check=False,
+                )
+
+            accepted = verify()
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertIn(":(literal).github/workflows/check.md", (root / "output").read_text())
+            self.assertIn(":(literal).github/workflows/check.lock.yml", (root / "output").read_text())
+            (root / "output").unlink()
+            unplanned.write_text("unexpected\n")
+            rejected_unplanned = verify()
+            self.assertNotEqual(rejected_unplanned.returncode, 0)
+            self.assertFalse((root / "output").exists())
+            unplanned.write_text("before\n")
+            allowed.write_bytes(b".github/workflows/check.md\0")
+            rejected = verify()
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("require compiler regeneration", rejected.stderr)
+            self.assertFalse((root / "output").exists())
+
+    def test_agentic_compiler_phases_fail_closed(self):
+        helper = WORKFLOW.parents[2] / "scripts/ci/action-update-pr.sh"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = root / "build/action-updates"
+            temp = root / "tmp"
+            report.mkdir(parents=True)
+            temp.mkdir()
+            (root / ".gitignore").write_text("build/\ntmp/\n")
+            tracked = root / "tracked"
+            tracked.write_text("unchanged\n")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", ".gitignore", "tracked"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "commit", "-qm", "fixture"], cwd=root, check=True,
+            )
+            (report / "plan").write_bytes(b"fixture\0.github/workflows/check.md:3\0")
+            compiler = temp / "compiler"
+            compiler.write_text(
+                "#!/bin/bash\n"
+                "if [[ $1 == version ]]; then\n"
+                "  if [[ ${BAD_VERSION:-0} == 1 ]]; then echo 'gh aw version v0.0.0';\n"
+                "  else echo 'gh aw version v1.4.8'; fi\n"
+                "  exit 0\n"
+                "fi\n"
+                "[[ $1 == compile ]] || exit 64\n"
+                "[[ ${FAIL_COMPILER:-0} != 1 ]] || exit 1\n"
+                "if [[ ${DIRTY_COMPILER:-0} == 1 ]]; then echo changed > tracked; fi\n"
+            )
+            compiler.chmod(0o755)
+            gh = temp / "gh"
+            gh.write_text(
+                "#!/bin/bash\n"
+                '[[ "$*" == *"release download v1.4.8"* ]] || exit 64\n'
+                'cp "$FAKE_COMPILER" "$RUNNER_TEMP/agentic-compiler/linux-amd64"\n'
+            )
+            gh.chmod(0o755)
+            checksum = temp / "sha256sum"
+            checksum.write_text(
+                "#!/bin/bash\n"
+                "if [[ ${BAD_CHECKSUM:-0} == 1 ]]; then echo 'bad  fixture'; exit 0; fi\n"
+                "echo '706ecc3eb412d19e0fa4059c87bf8e18c945e61d1e599792697e76886a567826  fixture'\n"
+            )
+            checksum.chmod(0o755)
+            env = {**os.environ, "PATH": f"{temp}:{os.defpath}", "RUNNER_TEMP": str(temp),
+                   "FAKE_COMPILER": str(compiler)}
+
+            def run(phase, **extra):
+                return subprocess.run(
+                    ["bash", str(helper), phase], cwd=root, env={**env, **extra},
+                    text=True, capture_output=True, check=False,
+                )
+
+            for failure in ("FAIL_COMPILER", "BAD_VERSION", "BAD_CHECKSUM"):
+                with self.subTest(failure=failure):
+                    failed = run("compiler-baseline", **{failure: "1"})
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertFalse((report / "agentic-compiler-ready").exists())
+            baseline = run("compiler-baseline")
+            self.assertEqual(baseline.returncode, 0, baseline.stderr)
+            self.assertTrue((report / "agentic-compiler-ready").exists())
+            failed = run("compiler-regenerate", FAIL_COMPILER="1")
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertFalse((report / "agentic-compiled").exists())
+            regenerated = run("compiler-regenerate")
+            self.assertEqual(regenerated.returncode, 0, regenerated.stderr)
+            self.assertTrue((report / "agentic-compiled").exists())
+            (report / "agentic-compiler-ready").unlink()
+            dirty = run("compiler-baseline", DIRTY_COMPILER="1")
+            self.assertNotEqual(dirty.returncode, 0)
+            self.assertFalse((report / "agentic-compiler-ready").exists())
 
     def test_gates_run_after_failed_dependencies_but_not_cancelled_workflows(self):
         for job in ("ci-summary", "ci-result"):

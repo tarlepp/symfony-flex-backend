@@ -13,8 +13,16 @@
 #
 
 from pathlib import Path
+import hashlib
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.checks.agentic_workflow import action_lines, verify_frontmatter_hash, verify_lock  # noqa: E402
 
 
 ROOT = Path(".")
@@ -38,7 +46,7 @@ def allowed_path(name: str) -> Path:
 
     workflow = (
         len(parts) == 3 and parts[:2] == (".github", "workflows")
-        and path.suffix in (".yml", ".yaml")
+        and path.suffix in (".yml", ".yaml", ".md")
         and not path.name.endswith((".lock.yml", ".lock.yaml"))
     )
     action = (
@@ -74,6 +82,7 @@ def prepare() -> None:
     files: dict[Path, list[str]] = {}
     seen: set[tuple[Path, int]] = set()
     changes: set[tuple[str, str, str, str, str]] = set()
+    agentic: dict[Path, dict[tuple[str, str, str, str, str], int]] = {}
 
     for index in range(0, len(fields), 6):
         action, old_version, old_sha, new_version, new_sha, source = (
@@ -109,6 +118,9 @@ def prepare() -> None:
         if line_index >= len(lines):
             raise ValueError(f"Stale Action source location: {source}")
 
+        if path.suffix == ".md" and line_index + 1 not in action_lines(path):
+            raise ValueError(f"Action source is not in workflow frontmatter: {source}")
+
         pattern = re.compile(
             rf"(\buses:\s*{re.escape(action)}@){re.escape(old_sha)}"
             rf"(\s+#\s*){re.escape(old_version)}(?=\s|$)"
@@ -122,6 +134,15 @@ def prepare() -> None:
             raise ValueError(f"Action source no longer matches plan: {source}")
 
         changes.add((action, old_version, old_sha, new_version, new_sha))
+        if path.suffix == ".md":
+            lock = path.with_suffix(".lock.yml")
+
+            if lock.is_symlink() or not lock.is_file():
+                raise ValueError(f"Missing regular generated workflow: {lock}")
+
+            key = (action, old_version, old_sha, new_version, new_sha)
+            per_file = agentic.setdefault(path, {})
+            per_file[key] = per_file.get(key, 0) + 1
 
     template = (ROOT / ".github/pull_request_template.md").read_text()
     summary = (
@@ -145,12 +166,110 @@ def prepare() -> None:
     for path, lines in files.items():
         path.write_bytes("".join(lines).encode("utf-8"))
 
+    prepared = {
+        str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in files
+    }
+    (REPORT / "prepared-files.json").write_text(json.dumps(prepared))
+    agentic_plan = []
+    for path, updates in agentic.items():
+        agentic_plan.append({
+            "source": str(path),
+            "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "changes": [
+                {"action": action, "old_version": old_version, "old_sha": old_sha,
+                 "new_version": new_version, "new_sha": new_sha, "count": count}
+                for (action, old_version, old_sha, new_version, new_sha), count in updates.items()
+            ],
+        })
+
+    (REPORT / "agentic-changes.json").write_text(json.dumps(agentic_plan))
     (REPORT / "pr.md").write_text(body)
+
+
+def verify_agentic() -> None:
+    """Verify prepared sources and regenerated locks before publication."""
+    (REPORT / "agentic-allowed").unlink(missing_ok=True)
+    (REPORT / "prepared-allowed").unlink(missing_ok=True)
+    prepared = json.loads((REPORT / "prepared-files.json").read_text())
+
+    if not isinstance(prepared, dict):
+        raise ValueError("Invalid prepared Action source list")
+
+    for name, fingerprint in prepared.items():
+        path = allowed_path(name)
+
+        if hashlib.sha256(path.read_bytes()).hexdigest() != fingerprint:
+            raise ValueError(f"Action source changed after preparation: {path}")
+
+    prepared_allowed = b"".join(name.encode() + b"\0" for name in prepared)
+    plan = json.loads((REPORT / "agentic-changes.json").read_text())
+
+    if not isinstance(plan, list):
+        raise ValueError("Invalid agentic update plan")
+
+    if not plan:
+        (REPORT / "agentic-allowed").write_bytes(b"")
+        (REPORT / "prepared-allowed").write_bytes(prepared_allowed)
+        return
+
+    if not (REPORT / "agentic-compiler-ready").is_file() or not (REPORT / "agentic-compiled").is_file():
+        raise ValueError("Pinned compiler did not complete both compilation phases")
+
+    source_sha = os.environ.get("SOURCE_SHA", "")
+
+    if not SHA.fullmatch(source_sha):
+        raise ValueError("Invalid source commit")
+
+    allowed = []
+    seen: set[Path] = set()
+    for entry in plan:
+        path = allowed_path(entry["source"])
+        lock = path.with_suffix(".lock.yml")
+
+        if path.suffix != ".md" or path in seen or lock.is_symlink() or not lock.is_file() or not entry["changes"]:
+            raise ValueError(f"Invalid agentic workflow pair: {path}")
+
+        seen.add(path)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != entry["source_sha256"]:
+            raise ValueError(f"Agentic source changed after preparation: {path}")
+
+        original_source = subprocess.run(
+            ["git", "show", f"{source_sha}:{path}"], capture_output=True, check=True,
+        ).stdout
+
+        if original_source == path.read_bytes():
+            raise ValueError(f"Agentic source did not change: {path}")
+
+        original = subprocess.run(
+            ["git", "show", f"{source_sha}:{lock}"], capture_output=True, check=True,
+        ).stdout
+
+        with tempfile.TemporaryDirectory(prefix="agentic-lock-") as directory:
+            baseline = Path(directory) / "baseline.lock.yml"
+            baseline.write_bytes(original)
+            verify_frontmatter_hash(path, lock)
+            verify_lock(baseline, lock, entry["changes"])
+
+        if original == lock.read_bytes():
+            raise ValueError(f"Generated workflow did not change: {lock}")
+
+        allowed.extend((str(path), str(lock)))
+
+    (REPORT / "agentic-allowed").write_bytes(
+        b"".join(path.encode() + b"\0" for path in allowed)
+    )
+    (REPORT / "prepared-allowed").write_bytes(prepared_allowed)
 
 
 if __name__ == "__main__":
     try:
-        prepare()
-    except (OSError, UnicodeError, ValueError) as error:
+        if len(sys.argv) == 1:
+            prepare()
+        elif sys.argv[1:] == ["verify-agentic"]:
+            verify_agentic()
+        else:
+            raise ValueError("Unsupported Action update preparation mode")
+    except (OSError, UnicodeError, ValueError, subprocess.CalledProcessError) as error:
         print(f"::error::Action update preparation failed: {error}", file=sys.stderr)
         sys.exit(1)

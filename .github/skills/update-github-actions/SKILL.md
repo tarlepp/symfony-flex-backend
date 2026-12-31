@@ -57,7 +57,8 @@ the exact checker code.
 The inventory mode needs no upstream lookup. The check mode needs network access
 to GitHub through `git ls-remote` and uses `timeout`. It scans top-level
 `.yml`/`.yaml` workflows in `.github/workflows/` and recursively finds
-`action.yml`/`action.yaml` metadata under `.github/actions/`, groups action
+`action.yml`/`action.yaml` metadata under `.github/actions/`. It also parses
+agentic frontmatter, reports compiler-owned manifest pins separately, groups
 references by path and version comment, and reports source locations. It also
 inventories workflow-tool JSON records through
 `scripts/checks/workflow-validator-pins.py`. Update each record's `repository`,
@@ -82,11 +83,13 @@ underlying checker uses these codes; they are not Make exit codes:
   fall back to major-only tags if no stable dotted tags exist. Candidates may
   cross major versions and do not enforce compatibility; treat the result as a
   candidate, not approval.
-* Discovery is line-based, not a complete YAML parser. Local action references
-  and reusable-workflow references are skipped. Top-level `.yml`/`.yaml`
-  workflows and recursive `action.yml`/`action.yaml` metadata are discovered
-  automatically. Files outside those paths, unusual quoting, and other reference
-  forms need manual inspection when present.
+* YAML workflow and local Action discovery is line-based. Agentic frontmatter is
+  parsed separately, and the Markdown prompt body is excluded. Local action
+  references and reusable-workflow references are skipped. Files outside those
+  paths, unusual quoting, and other reference forms need manual inspection.
+* Agentic updates fail closed when old pins have more generated occurrences than
+  planned source changes. The workflow cannot distinguish shared or expanded
+  generated references and does not publish that batch.
 
 ## Workflow [ᐞ](#table-of-contents)
 

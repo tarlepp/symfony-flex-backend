@@ -44,8 +44,23 @@ jobs:
         id: updates
         run: bash scripts/ci/ci-action-update-status.sh
 
+      - name: Verify agentic compiler baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/action-update-pr.sh compiler-baseline
+
       - name: Prepare Action update pull request
         run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T php python3 scripts/ci/action-update-pr.py
+
+      - name: Regenerate agentic workflow locks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/action-update-pr.sh compiler-regenerate
+
+      - name: Verify regenerated workflow locks
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: docker compose -f compose.yaml -f docker/ci-compose.yaml exec -T -e SOURCE_SHA php python3 scripts/ci/action-update-pr.py verify-agentic
 
       - name: Verify Action update diff and unchanged base
         id: details
