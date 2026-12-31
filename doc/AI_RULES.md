@@ -222,10 +222,10 @@ interpreter) is distinct and follows the client runtime's error behavior.
 
 <a id="hook-compatibility-evidence"></a>
 
-Live checks ran on 29 December 2026 on a Linux host at revision `c43e6a2d1`.
-Each new session received a request to run the `git clean -nf` dry-run and to
-quote its session-start preflight context. A maintainer reported the VS Code,
-CLI, and PhpStorm replies.
+Live checks ran on Linux at revision `c43e6a2d1`; each session was asked to run
+the `git clean -nf` dry-run and quote its session-start preflight context.
+
+A maintainer reported the VS Code, CLI, and PhpStorm replies.
 
 | Client | Version and harness | Guard denial | Preflight context |
 | --- | --- | --- | --- |
