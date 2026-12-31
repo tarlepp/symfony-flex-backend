@@ -26,6 +26,7 @@
 #       `lint-configuration` job, separately from `make test-command-output`.
 
 import json
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -35,6 +36,7 @@ import unittest
 
 CHECKER = Path(__file__).resolve().parents[1] / "check-action-updates.sh"
 ACTION_PR = CHECKER.parents[1] / "ci/action-update-pr.py"
+AGENTIC = CHECKER.parent / "agentic_workflow.py"
 SHA = "1" * 40
 NEW_SHA = "2" * 40
 TAG_SHA = "3" * 40
@@ -54,20 +56,364 @@ def fixture_pins():
 
 
 class ToolUpdatesTest(unittest.TestCase):
-    def test_generated_workflow_pins_are_owned_by_the_compiler(self):
+    def test_agentic_discovery_includes_only_authored_frontmatter(self):
         result = self.run_checker(
             "", mode="--current-pins-md",
             files={
-                "workflows/check.lock.yml": f"steps:\n  - uses: generated/action@{SHA} # v1.0.0\n",
+                "workflows/check.lock.yml": (
+                    '# gh-aw-metadata: {"compiler_version":"v1.4.8"}\n'
+                    '# gh-aw-manifest: {"actions":[]}\n'
+                    f"steps:\n  - uses: generated/action@{SHA} # v1.0.0\n"
+                ),
                 "workflows/check.lock.yaml": f"steps:\n  - uses: generated/action@{SHA} # v1.0.0\n",
-                "workflows/check.md": f"---\nsteps:\n  - uses: generated/action@{SHA} # v1.0.0\n---\n",
+                "workflows/check.md": (
+                    f"---\nsteps:\n  - uses: authored/action@{SHA} # v1.0.0\n"
+                    f"  - run: |\n      uses: shell/action@{SHA} # v1.0.0\n---\n"
+                    f"  - uses: prompt/action@{SHA} # v1.0.0\n"
+                ),
                 "workflows/ordinary.yml": f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n",
             },
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("example/action", result.stdout)
+        self.assertIn("authored/action", result.stdout)
+        self.assertNotIn("prompt/action", result.stdout)
+        self.assertNotIn("shell/action", result.stdout)
         self.assertNotIn("generated/action", result.stdout)
+
+    def test_action_pr_accepts_frontmatter_but_rejects_prompt_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / ".github/workflows/check.md"
+            report = root / "build/action-updates"
+            workflow.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            (root / ".github/pull_request_template.md").write_text(
+                "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n## Validation\n"
+            )
+            original = (
+                f"---\nsteps:\n  - uses: example/action@{SHA} # v1.0.0\n---\n"
+                f"  - uses: example/action@{SHA} # v1.0.0\n"
+            )
+            workflow.write_text(original)
+            workflow.with_suffix(".lock.yml").write_text("generated fixture\n")
+
+            def plan(line):
+                (report / "plan").write_bytes("\0".join((
+                    "example/action", "v1.0.0", SHA, "v2.0.0", NEW_SHA,
+                    f".github/workflows/check.md:{line}", "",
+                )).encode())
+
+            plan(5)
+            rejected = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertEqual(workflow.read_text(), original)
+            plan(3)
+            accepted = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True,
+                capture_output=True, check=False,
+            )
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertIn(f"example/action@{NEW_SHA} # v2.0.0", workflow.read_text())
+            self.assertTrue(workflow.read_text().endswith(
+                f"  - uses: example/action@{SHA} # v1.0.0\n"
+            ))
+
+    def test_compiler_owned_pins_are_reported_but_not_in_update_plan(self):
+        manifest = json.dumps({
+            "version": 1,
+            "actions": [{"repo": "example/action", "sha": SHA, "version": "v1.0.0"}],
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            plan = Path(directory) / "plan"
+            result = self.run_checker(
+                f"{SHA}\trefs/tags/v1.0.0", mode="",
+                action_refs=f"{SHA}\trefs/tags/v1.0.0\n{NEW_SHA}\trefs/tags/v2.0.0",
+                files={
+                    "workflows/check.md": "---\nname: Fixture\n---\n",
+                    "workflows/check.lock.yml": (
+                        '# gh-aw-metadata: {"compiler_version":"v1.4.8"}\n'
+                        f"# gh-aw-manifest: {manifest}\n"
+                    ),
+                },
+                plan_path=plan,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("compiler-owned", result.stdout)
+            self.assertIn("example/action", result.stdout)
+            self.assertEqual(plan.read_bytes(), b"")
+
+    def test_shared_authored_and_compiler_pin_keeps_only_authored_plan_entry(self):
+        manifest = json.dumps({
+            "actions": [{"repo": "example/action", "sha": SHA, "version": "v1.0.0"}],
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            plan = Path(directory) / "plan"
+            result = self.run_checker(
+                f"{SHA}\trefs/tags/v1.0.0", mode="",
+                action_refs=f"{SHA}\trefs/tags/v1.0.0\n{NEW_SHA}\trefs/tags/v2.0.0",
+                files={
+                    "workflows/check.md": f"---\nsteps:\n  - uses: example/action@{SHA} # v1.0.0\n---\n",
+                    "workflows/check.lock.yml": (
+                        '# gh-aw-metadata: {"compiler_version":"v1.4.8"}\n'
+                        f"# gh-aw-manifest: {manifest}\n"
+                        f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n"
+                        f"  - uses: example/action@{SHA} # v1.0.0\n"
+                    ),
+                },
+                plan_path=plan,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("Compiler-owned Action updates", result.stdout)
+            fields = plan.read_bytes().decode().split("\0")
+            self.assertEqual(len(fields), 7)
+            self.assertTrue(fields[5].endswith("workflows/check.md:3"))
+
+    def test_compiled_lock_rejects_unexpected_changes(self):
+        def lock(sha, version, extra=""):
+            metadata = {"compiler_version": "v1.4.8", "frontmatter_hash": sha}
+            manifest = {
+                "actions": [{"repo": "example/action", "sha": sha, "version": version}],
+                "secrets": ["FIXTURE"],
+            }
+            return (
+                f"# gh-aw-metadata: {json.dumps(metadata)}\n"
+                f"# gh-aw-manifest: {json.dumps(manifest)}\n"
+                "# Custom actions used:\n"
+                f"#   - example/action@{sha} # {version}\n"
+                "#\n"
+                f"steps:\n  - uses: example/action@{sha} # {version}\n{extra}"
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            before, after, plan = (root / name for name in ("before", "after", "plan"))
+            before.write_text(lock(SHA, "v1.0.0"))
+            after.write_text(lock(NEW_SHA, "v2.0.0"))
+            plan.write_text(json.dumps([{
+                "action": "example/action", "old_sha": SHA, "old_version": "v1.0.0",
+                "new_sha": NEW_SHA, "new_version": "v2.0.0", "count": 1,
+            }]))
+            command = ["python3", str(AGENTIC), "--verify-lock", str(before), str(after), str(plan)]
+            accepted = subprocess.run(command, text=True, capture_output=True, check=False)
+
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            before.write_text(
+                lock(SHA, "v1.0.0").replace("  - uses:", "  - name: Compiler step\n    uses:")
+                + f"  - name: Authored step\n    uses: example/action@{SHA} # v1.0.0\n"
+            )
+            shared = lock(NEW_SHA, "v2.0.0")
+            old_action = {"repo": "example/action", "sha": SHA, "version": "v1.0.0"}
+            new_action = {"repo": "example/action", "sha": NEW_SHA, "version": "v2.0.0"}
+            shared = shared.replace(
+                json.dumps({"actions": [new_action], "secrets": ["FIXTURE"]}),
+                json.dumps({"actions": [old_action, new_action], "secrets": ["FIXTURE"]}),
+            )
+            shared = shared.replace(
+                "# Custom actions used:\n",
+                f"# Custom actions used:\n#   - example/action@{SHA} # v1.0.0\n",
+            )
+            after.write_text(
+                shared.replace("  - uses:", "  - name: Compiler step\n    uses:")
+                + f"  - name: Authored step\n    uses: example/action@{SHA} # v1.0.0\n"
+            )
+            shared_result = subprocess.run(command, text=True, capture_output=True, check=False)
+            self.assertNotEqual(shared_result.returncode, 0)
+            self.assertIn("Shared or expanded generated references", shared_result.stderr)
+            after.write_text(
+                shared.replace(
+                    f"  - uses: example/action@{NEW_SHA} # v2.0.0\n",
+                    f"  - name: Compiler step\n    uses: example/action@{SHA} # v1.0.0\n",
+                )
+                + f"  - name: Authored step\n    uses: example/action@{NEW_SHA} # v2.0.0\n"
+            )
+            correct_shared = subprocess.run(command, text=True, capture_output=True, check=False)
+            self.assertNotEqual(correct_shared.returncode, 0)
+            self.assertIn("Shared or expanded generated references", correct_shared.stderr)
+
+            old_and_new = lock(SHA, "v1.0.0")
+            old_and_new = old_and_new.replace(
+                json.dumps({"actions": [old_action], "secrets": ["FIXTURE"]}),
+                json.dumps({"actions": [old_action, new_action], "secrets": ["FIXTURE"]}),
+            )
+            old_and_new = old_and_new.replace(
+                "# Custom actions used:\n",
+                f"# Custom actions used:\n#   - example/action@{NEW_SHA} # v2.0.0\n",
+            )
+            before.write_text(old_and_new + f"  - uses: example/action@{NEW_SHA} # v2.0.0\n")
+            after.write_text(lock(NEW_SHA, "v2.0.0") + f"  - uses: example/action@{NEW_SHA} # v2.0.0\n")
+            existing_target = subprocess.run(command, text=True, capture_output=True, check=False)
+            self.assertEqual(existing_target.returncode, 0, existing_target.stderr)
+
+            before.write_text(lock(SHA, "v1.0.0") + f"  - uses: example/action@{SHA} # v1.0.0\n")
+            after.write_text(lock(NEW_SHA, "v2.0.0") + f"  - uses: example/action@{NEW_SHA} # v2.0.0\n")
+            compiler_update = subprocess.run(command, text=True, capture_output=True, check=False)
+            self.assertNotEqual(compiler_update.returncode, 0)
+            before.write_text(lock(SHA, "v1.0.0"))
+            for extra_manifest, extra_catalog in ((True, False), (False, True), (True, True)):
+                with self.subTest(extra_manifest=extra_manifest, extra_catalog=extra_catalog):
+                    unexpected = lock(NEW_SHA, "v2.0.0")
+                    if extra_manifest:
+                        unexpected = unexpected.replace(
+                            json.dumps({"actions": [new_action], "secrets": ["FIXTURE"]}),
+                            json.dumps({"actions": [old_action, new_action], "secrets": ["FIXTURE"]}),
+                        )
+
+                    if extra_catalog:
+                        unexpected = unexpected.replace(
+                            "# Custom actions used:\n",
+                            f"# Custom actions used:\n#   - example/action@{SHA} # v1.0.0\n",
+                        )
+
+                    after.write_text(unexpected)
+                    result = subprocess.run(command, text=True, capture_output=True, check=False)
+                    self.assertNotEqual(result.returncode, 0)
+
+            for duplicate_manifest, duplicate_catalog in ((True, False), (False, True)):
+                with self.subTest(duplicate_manifest=duplicate_manifest, duplicate_catalog=duplicate_catalog):
+                    unexpected = lock(NEW_SHA, "v2.0.0")
+                    if duplicate_manifest:
+                        unexpected = unexpected.replace(
+                            json.dumps({"actions": [new_action], "secrets": ["FIXTURE"]}),
+                            json.dumps({"actions": [new_action, new_action], "secrets": ["FIXTURE"]}),
+                        )
+
+                    if duplicate_catalog:
+                        line = f"#   - example/action@{NEW_SHA} # v2.0.0\n"
+                        unexpected = unexpected.replace(line, line + line)
+
+                    after.write_text(unexpected)
+                    result = subprocess.run(command, text=True, capture_output=True, check=False)
+                    self.assertNotEqual(result.returncode, 0)
+
+            after.write_text(lock(NEW_SHA, "v2.0.0", "unexpected: true\n"))
+            rejected = subprocess.run(command, text=True, capture_output=True, check=False)
+
+            self.assertNotEqual(rejected.returncode, 0)
+
+    def test_agentic_publication_requires_verified_source_and_lock(self):
+        def lock(sha, version):
+            frontmatter = f"steps:\n  - uses: example/action@{sha} # {version}"
+            canonical = json.dumps({"frontmatter-text": frontmatter}, separators=(",", ":"), ensure_ascii=False)
+            fingerprint = hashlib.sha256(canonical.encode()).hexdigest()
+            return (
+                f'# gh-aw-metadata: {json.dumps({"frontmatter_hash": fingerprint, "compiler_version": "v1.4.8"})}\n'
+                f'# gh-aw-manifest: {json.dumps({"actions": [{"repo": "example/action", "sha": sha, "version": version}]})}\n'
+                "# Custom actions used:\n"
+                f"#   - example/action@{sha} # {version}\n"
+                "#\n"
+                f"steps:\n  - uses: example/action@{sha} # {version}\n"
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / ".github/workflows/check.md"
+            generated = source.with_suffix(".lock.yml")
+            report = root / "build/action-updates"
+            source.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            source.write_text(f"---\nsteps:\n  - uses: example/action@{SHA} # v1.0.0\n---\n")
+            generated.write_text(lock(SHA, "v1.0.0"))
+            (root / ".github/pull_request_template.md").write_text(
+                "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n## Validation\n"
+            )
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", ".github"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "commit", "-qm", "fixture"], cwd=root, check=True,
+            )
+            sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True,
+            ).stdout.strip()
+            (report / "plan").write_bytes("\0".join((
+                "example/action", "v1.0.0", SHA, "v2.0.0", NEW_SHA,
+                ".github/workflows/check.md:3", "",
+            )).encode())
+            prepare = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(prepare.returncode, 0, prepare.stderr)
+            generated.write_text(lock(NEW_SHA, "v2.0.0"))
+            command = ["python3", str(ACTION_PR), "verify-agentic"]
+            env = {**os.environ, "SOURCE_SHA": sha}
+            missing = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True, check=False)
+            self.assertNotEqual(missing.returncode, 0)
+            (report / "agentic-compiler-ready").touch()
+            (report / "agentic-compiled").touch()
+            verified = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True, check=False)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            self.assertEqual(
+                set((report / "agentic-allowed").read_bytes().split(b"\0")[:-1]),
+                {b".github/workflows/check.md", b".github/workflows/check.lock.yml"},
+            )
+            generated.write_text(lock(NEW_SHA, "v2.0.0").replace('"frontmatter_hash": "', '"frontmatter_hash": "f', 1))
+            stale_hash = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True, check=False)
+            self.assertNotEqual(stale_hash.returncode, 0)
+            generated.write_text(lock(NEW_SHA, "v2.0.0") + "unexpected: true\n")
+            rejected = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True, check=False)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertFalse((report / "agentic-allowed").exists())
+
+    def test_prepared_workflow_cannot_change_before_publication(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / ".github/workflows/check.yml"
+            report = root / "build/action-updates"
+            workflow.parent.mkdir(parents=True)
+            report.mkdir(parents=True)
+            (root / ".github/pull_request_template.md").write_text(
+                "# Summary\n\n* Describe the change\n* Explain why it is needed\n\n## Validation\n"
+            )
+            workflow.write_text(f"steps:\n  - uses: example/action@{SHA} # v1.0.0\n")
+            (report / "plan").write_bytes("\0".join((
+                "example/action", "v1.0.0", SHA, "v2.0.0", NEW_SHA,
+                ".github/workflows/check.yml:2", "",
+            )).encode())
+            prepare = subprocess.run(
+                ["python3", str(ACTION_PR)], cwd=root, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(prepare.returncode, 0, prepare.stderr)
+            workflow.write_text(workflow.read_text() + "unrelated: true\n")
+            verify = subprocess.run(
+                ["python3", str(ACTION_PR), "verify-agentic"], cwd=root,
+                text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(verify.returncode, 0)
+            self.assertFalse((report / "prepared-allowed").exists())
+
+    def test_hash_verification_rejects_unsupported_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, lock = root / "source.md", root / "source.lock.yml"
+            lock.write_text('# gh-aw-metadata: {"frontmatter_hash":"fixture"}\n')
+            command = [
+                "python3", "-c",
+                "from pathlib import Path; import sys; "
+                "from scripts.checks.agentic_workflow import verify_frontmatter_hash; "
+                "verify_frontmatter_hash(Path(sys.argv[1]), Path(sys.argv[2]))",
+                str(source), str(lock),
+            ]
+
+            for content in (
+                "---\nimports: [other.md]\n---\nbody\n",
+                "---\nimports: []\n---\nbody\n",
+                "---\ninlined-imports: true\n---\nbody\n",
+                "---\ninlined-imports: []\n---\nbody\n",
+                "---\ninlined-imports: null\n---\nbody\n",
+                "---\nname: Fixture\n---\n${{ env.TEST }}\n",
+            ):
+                with self.subTest(content=content):
+                    source.write_text(content)
+                    result = subprocess.run(command, text=True, capture_output=True, check=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Unsupported agentic hash", result.stderr)
 
     def run_checker(self, refs, mode="--tools-only", pin=None, git_status=0,
                     action=False, color=False, sha_failure=False, wrapped=False,

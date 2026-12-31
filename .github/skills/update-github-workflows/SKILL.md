@@ -80,8 +80,9 @@ replacement for their actual event filters and conditions:
   framework activation and conclusion jobs. Keep the grant minimal and scoped to
   the reusable call.
 
-  Routine Action maintenance excludes agentic sources and compiled locks. Review
-  their pins when regenerating with the pinned compiler.
+  Routine Action maintenance updates authored pins and regenerates paired locks
+  with the pinned compiler. Compiler-owned updates remain advisory; shared or
+  expanded old pins block publication when their generated ownership is unclear.
 
   See [operator guide](../../../doc/GITHUB_WORKFLOWS.md#ai-conflict-resolution).
 * `.github/workflows/docker-image-updates.yml`: twice-daily/manual same-major

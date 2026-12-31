@@ -19,7 +19,7 @@
 #   validator manifest in `scripts/checks/workflow-validators.json`.
 #
 # Requirements:
-#   - Python 3, git and timeout (for bounded git ls-remote lookups)
+#   - Python 3 with PyYAML, git and timeout (for bounded git ls-remote lookups)
 #
 # Environment:
 #   - GIT_BIN
@@ -98,10 +98,27 @@ DISCOVERY_WARNINGS=0
 
 discover_actions_in_file() {
     local file=$1 line line_number=0 uses_ref comment_version repo ref version
-    local action_key existing_ref source
+    local action_key existing_ref source agentic_inventory agentic_line agentic=false
+    local -A agentic_lines=()
+
+    if [[ "$file" == *.md ]]; then
+        agentic=true
+        if ! agentic_inventory=$(python3 "$(dirname "$0")/agentic_workflow.py" "$file"); then
+            return 1
+        fi
+
+        while IFS= read -r agentic_line; do
+            [ -n "$agentic_line" ] || continue
+            agentic_lines["$agentic_line"]=1
+        done <<< "$agentic_inventory"
+    fi
 
     while IFS= read -r line; do
         line_number=$((line_number + 1))
+
+        if [ "$agentic" = true ] && [ -z "${agentic_lines[$line_number]}" ]; then
+            continue
+        fi
 
         [[ "$line" == *uses:* ]] || continue
 
@@ -194,13 +211,42 @@ discover_action_files() {
 }
 
 discover_actions() {
-    # Agentic workflow pins belong to their source and pinned compiler.
     discover_action_files "$WORKFLOW_DIR" Workflow \
-        -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) \
+        -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' -o -name '*.md' \) \
         ! -name '*.lock.yml' ! -name '*.lock.yaml'
 
     discover_action_files "$ACTIONS_DIR" Actions \
         -type f \( -name action.yml -o -name action.yaml \)
+
+    discover_compiler_actions
+}
+
+discover_compiler_actions() {
+    local inventory repo version ref source key
+
+    if ! inventory=$(python3 "$(dirname "$0")/agentic_workflow.py" --compiler-actions "$WORKFLOW_DIR"); then
+        DISCOVERY_WARNINGS=$((DISCOVERY_WARNINGS + 1))
+        return
+    fi
+
+    while IFS=$'\t' read -r repo version ref source; do
+        [ -n "$repo" ] || continue
+        key="$repo@$version"
+
+        if [ -n "${ACTION_REFS[$key]}" ] && [ "${ACTION_REFS[$key]}" != "$ref" ]; then
+            output_status WARN "Conflicting compiler pin for $key: $source"
+            DISCOVERY_WARNINGS=$((DISCOVERY_WARNINGS + 1))
+            continue
+        fi
+
+        ACTIONS["$key"]="$version"
+        ACTION_REFS["$key"]="$ref"
+        if [ -n "${ACTION_SOURCES[$key]}" ]; then
+            ACTION_SOURCES["$key"]+=$'\n'"$source"
+        else
+            ACTION_SOURCES["$key"]="$source"
+        fi
+    done <<< "$inventory"
 }
 
 print_current_pins_markdown() {
@@ -544,6 +590,31 @@ check_repositories() {
     done < <(printf '%s\n' "${!repository_keys[@]}" | sort)
 }
 
+print_compiler_updates() {
+    local key source found=false
+
+    while IFS= read -r key; do
+        [ -n "$key" ] || continue
+        [ "${ACTION_RESULTS[$key]}" = update ] || continue
+
+        while IFS= read -r source; do
+            [[ "$source" == compiler-owned:* ]] || continue
+
+            if [ "$found" = false ]; then
+                printf '%s[INFO]%s Compiler-owned Action updates (advisory only)\n' "$OUTPUT_BLUE" "$NC"
+                found=true
+            fi
+
+            printf '   %s: %s -> %s (%s)\n' "${key%@*}" "${ACTIONS[$key]}" \
+                "${ACTION_LATEST[$key]}" "${source#compiler-owned:}"
+        done <<< "${ACTION_SOURCES[$key]}"
+    done < <(printf '%s\n' "${!ACTION_RESULTS[@]}" | sort)
+
+    if [ "$found" = true ]; then
+        printf '   Review compiler updates separately; these pins are not added to the PR plan.\n\n'
+    fi
+}
+
 print_summary() {
     output_status INFO 'Action/tool update summary'
     printf 'Actions/tools checked:   %s\n' "$TOTAL"
@@ -595,6 +666,7 @@ write_action_plan() {
 
         while IFS= read -r source; do
             [ -n "$source" ] || continue
+            [[ "$source" != compiler-owned:* ]] || continue
 
             if ! printf '%s\0%s\0%s\0%s\0%s\0' \
                 "${key%@*}" "${ACTIONS[$key]}" "${ACTION_REFS[$key]}" \
@@ -653,6 +725,7 @@ main() {
     printf 'Checking %s GitHub Actions and workflow tools for updates...\n\n' "${#ACTIONS[@]}"
 
     check_repositories
+    print_compiler_updates
     print_summary
 
     if [ "$DISCOVERY_WARNINGS" -eq 0 ] && [ -n "${ACTION_UPDATE_PLAN:-}" ]; then

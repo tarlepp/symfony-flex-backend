@@ -74,6 +74,7 @@ class WorkflowOutputTest(unittest.TestCase):
 
         for name in (
             "checks/lint-workflows.sh",
+            "checks/agentic_workflow.py",
             "checks/check-workflow-concurrency.py",
             "checks/check-composite-action-shell.py",
             "checks/download-workflow-validator.sh",
@@ -361,7 +362,7 @@ esac
         gate_start = result.stderr.index("[RUN] CI gate regressions (offline)\n")
         gate_end = result.stderr.index("[OK] CI gate regressions (offline)\n")
 
-        self.assertIn("Ran 32 tests", result.stderr[gate_start:gate_end])
+        self.assertIn("Ran 34 tests", result.stderr[gate_start:gate_end])
         self.assertTrue(result.stderr.startswith(
             "[RUN] 1/5 - Validate CI gate contracts\n"
             "  [RUN] CI gate regressions (offline)\n",
@@ -384,7 +385,7 @@ esac
 
         self.assertRegex(
             result.stderr,
-            r"\n    Ran 32 tests in [^\n]+\n  \[OK\] CI gate regressions \(offline\)\n",
+            r"\n    Ran 34 tests in [^\n]+\n  \[OK\] CI gate regressions \(offline\)\n",
         )
         self.assertNotIn("\nOK\n", result.stderr)
         self.assertNotIn("\n  OK\n", result.stderr)
