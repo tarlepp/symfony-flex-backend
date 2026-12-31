@@ -85,7 +85,7 @@ jobs:
     if: ${{ needs.prepare.outputs.selected == 'true' }}
 steps:
   - name: Read prepared context
-    uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+    uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
     with:
       name: conflict-context
       path: /tmp/gh-aw/agent/conflict
@@ -118,7 +118,7 @@ safe-outputs:
             ref: ${{ github.event.repository.default_branch }}
             persist-credentials: false
         - name: Read authoritative selected context
-          uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+          uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
           with:
             name: conflict-context
             path: ${{ runner.temp }}/ai-conflict
