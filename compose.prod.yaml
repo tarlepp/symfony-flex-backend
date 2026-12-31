@@ -41,12 +41,24 @@ services:
         tmpfs: !reset []
 
     mariadb:
+        ports: !reset []
         healthcheck:
             test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
             interval: 5s
             timeout: 5s
             start_period: 30s
             retries: 12
+
+    dozzle:
+        profiles:
+            - development-tools
+        ports: !reset []
+        volumes: !reset []
+
+    adminer:
+        profiles:
+            - development-tools
+        ports: !reset []
 
 volumes:
     production-app:

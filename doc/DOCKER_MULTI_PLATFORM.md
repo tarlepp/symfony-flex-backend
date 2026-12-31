@@ -246,9 +246,9 @@ because they share container names, ports and the MariaDB volume.
 
 Open **<http://localhost:8001>**. This mode uses the production nginx
 configuration: local HTTPS on port `8000` and the development nginx status route
-are not enabled. Adminer (`8200`), Dozzle (`8100`) and MariaDB (`33060`) remain
-available as local development conveniences. This is not a hardened deployment
-configuration.
+are not enabled. Adminer and Dozzle are disabled by default, and neither they
+nor MariaDB publish host ports in this mode. This is a local production-mode
+check, not a hardened deployment configuration.
 
 When Docker runs inside a VM using NAT, forward host TCP port `8001` to guest
 TCP port `8001`, then use <http://localhost:8001> on the host.
