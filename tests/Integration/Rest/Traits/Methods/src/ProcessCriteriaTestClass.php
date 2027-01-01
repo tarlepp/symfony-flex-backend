@@ -16,9 +16,11 @@ use App\Rest\Traits\Methods\FindMethod;
 use App\Rest\Traits\Methods\IdsMethod;
 use Override;
 use Symfony\Component\HttpFoundation\Request;
+use function array_filter;
+use function array_values;
 
 /**
- * Class ProcessCriteriaTestClass - records the method names that `processCriteria` receives.
+ * Class ProcessCriteriaTestClass - records what `processCriteria` receives and how it matches the method names.
  */
 final class ProcessCriteriaTestClass extends Controller
 {
@@ -30,6 +32,11 @@ final class ProcessCriteriaTestClass extends Controller
      * @var list<string>
      */
     public array $methods = [];
+
+    /**
+     * @var list<list<string>>
+     */
+    public array $matches = [];
 
     /**
      * @param RestResourceInterface<EntityInterface> $resource
@@ -47,5 +54,11 @@ final class ProcessCriteriaTestClass extends Controller
     public function processCriteria(array &$criteria, Request $request, string $method): void
     {
         $this->methods[] = $method;
+        $this->matches[] = array_values(
+            array_filter(
+                [self::METHOD_FIND, self::METHOD_COUNT, self::METHOD_IDS, 'Method', ''],
+                fn (string $restMethod): bool => $this->isRestMethod($method, $restMethod),
+            ),
+        );
     }
 }
