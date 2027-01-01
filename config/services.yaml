@@ -17,6 +17,9 @@ parameters:
     env(CORS_ALLOW_ORIGIN): '%env(string:key:CORS_ALLOW_ORIGIN:json:file:APPLICATION_CONFIG)%'
     env(TRUSTED_PROXIES): '%env(string:key:TRUSTED_PROXIES:json:file:APPLICATION_CONFIG)%'
     locale: 'en'
+    # User cannot log in when there are this many login failures within the given minutes
+    app.login_lock.max_failures: 10
+    app.login_lock.minutes: 15
 
 services:
     # default configuration for services in *this* file

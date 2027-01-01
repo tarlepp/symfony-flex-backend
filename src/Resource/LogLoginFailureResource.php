@@ -13,6 +13,7 @@ use App\Entity\LogLoginFailure as Entity;
 use App\Entity\User;
 use App\Repository\LogLoginFailureRepository as Repository;
 use App\Rest\RestResource;
+use DateTimeImmutable;
 use Throwable;
 
 /**
@@ -49,5 +50,16 @@ class LogLoginFailureResource extends RestResource
     {
         $this->getRepository()
             ->clear($user);
+    }
+
+    /**
+     * Method to count login failures of specified user after specified time, which must be in UTC.
+     *
+     * @throws Throwable
+     */
+    public function countSince(string $userId, DateTimeImmutable $since): int
+    {
+        return $this->getRepository()
+            ->countSince($userId, $since);
     }
 }

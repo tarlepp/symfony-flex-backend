@@ -15,6 +15,7 @@ use App\Repository\LogLoginFailureRepository;
 use App\Resource\LogLoginFailureResource;
 use App\Rest\RestResource;
 use App\Tests\Integration\TestCase\ResourceTestCase;
+use DateTimeImmutable;
 use Override;
 use PHPUnit\Framework\MockObject\MockObject;
 use Throwable;
@@ -57,6 +58,23 @@ final class LogLoginFailureResourceTest extends ResourceTestCase
 
         new LogLoginFailureResource($repository)
             ->reset($user);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testThatCountSinceMethodCallsExpectedRepositoryMethod(): void
+    {
+        $repository = $this->getRepository();
+        $since = new DateTimeImmutable();
+
+        $repository
+            ->expects($this->once())
+            ->method('countSince')
+            ->with('user-id', $since)
+            ->willReturn(5);
+
+        self::assertSame(5, new LogLoginFailureResource($repository)->countSince('user-id', $since));
     }
 
     /**

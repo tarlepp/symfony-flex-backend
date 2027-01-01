@@ -8,10 +8,10 @@ declare(strict_types = 1);
 namespace App\Tests\Unit\EventSubscriber;
 
 use App\EventSubscriber\LockedUserSubscriber;
-use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
 final class LockedUserSubscriberTest extends KernelTestCase
 {
@@ -27,8 +27,7 @@ final class LockedUserSubscriberTest extends KernelTestCase
                 'onAuthenticationSuccess',
                 128,
             ],
-            AuthenticationFailureEvent::class => 'onAuthenticationFailure',
-            'lexik_jwt_authentication.on_authentication_failure' => 'onAuthenticationFailure',
+            LoginFailureEvent::class => 'onLoginFailure',
         ];
 
         self::assertSame($expected, LockedUserSubscriber::getSubscribedEvents());

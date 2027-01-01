@@ -23,6 +23,7 @@ security:
         login:
             pattern: ^/v1/auth/get_token$
             stateless: true
+            user_checker: App\Security\LoginUserChecker
             json_login:
                 provider: security_user_provider
                 check_path: /v1/auth/get_token

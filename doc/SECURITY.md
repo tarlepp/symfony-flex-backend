@@ -108,6 +108,16 @@ This project supports multiple authentication methods:
 * **API Keys:** Application-level API key authentication for programmatic
   access.
 
+Login with a username and password is locked temporarily after too many
+failures: by default 10 failures within 15 minutes. The lock opens when fewer
+than 10 failures remain within the last 15 minutes, and login attempts during
+the lock do not extend it. A successful login clears the failures. The response
+is the same as for a wrong password, so it does not reveal the lock. Already
+issued tokens and API keys are not affected.
+
+Change the limits with the `app.login_lock.max_failures` and
+`app.login_lock.minutes` parameters in `config/services.yaml`.
+
 Authorization uses role-based access control (RBAC):
 
 * `ROLE_API` - API consumer role

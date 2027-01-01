@@ -11,10 +11,13 @@ use App\Entity\LogLoginFailure as Entity;
 use App\Entity\User;
 use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
+use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
 use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
+use Throwable;
 
 /**
  * @extends BaseRepository<Entity>
@@ -62,5 +65,24 @@ class LogLoginFailureRepository extends BaseRepository
         // Return deleted row count
         return (int)$queryBuilder->getQuery()
             ->execute();
+    }
+
+    /**
+     * Method to count login failures of specified user after specified time, which must be in UTC.
+     *
+     * @throws Throwable
+     */
+    public function countSince(string $userId, DateTimeImmutable $since): int
+    {
+        $queryBuilder = $this
+            ->createQueryBuilder('logLoginFailure')
+            ->select('COUNT(logLoginFailure.id)')
+            ->where('logLoginFailure.user = :user')
+            ->andWhere('logLoginFailure.timestamp > :since')
+            ->setParameter('user', $userId, UuidBinaryOrderedTimeType::NAME)
+            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE);
+
+        return (int)$queryBuilder->getQuery()
+            ->getSingleScalarResult();
     }
 }
