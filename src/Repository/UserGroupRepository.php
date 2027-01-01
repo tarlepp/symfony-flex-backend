@@ -11,8 +11,10 @@ use App\Entity\UserGroup as Entity;
 use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
 use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Override;
+use function in_array;
 
 /**
  * @extends BaseRepository<Entity>
@@ -39,7 +41,7 @@ class UserGroupRepository extends BaseRepository
      * @var array<int, string>
      */
     #[Override]
-    protected static array $searchColumns = ['role', 'name'];
+    protected static array $searchColumns = ['role.id', 'name'];
 
     public function __construct(
         #[Override]
@@ -49,5 +51,16 @@ class UserGroupRepository extends BaseRepository
         #[Override]
         protected UuidTypeResolver $uuidTypeResolver,
     ) {
+    }
+
+    #[Override]
+    public function processQueryBuilder(QueryBuilder $queryBuilder): void
+    {
+        parent::processQueryBuilder($queryBuilder);
+
+        // The `role.id` search column needs this join, unless the caller has already added it
+        if (!in_array('role', $queryBuilder->getAllAliases(), true)) {
+            $queryBuilder->leftJoin('entity.role', 'role');
+        }
     }
 }

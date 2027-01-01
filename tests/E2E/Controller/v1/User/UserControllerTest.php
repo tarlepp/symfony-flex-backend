@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
+use function array_column;
 use function getenv;
 
 final class UserControllerTest extends WebTestCase
@@ -260,6 +261,84 @@ final class UserControllerTest extends WebTestCase
         self::assertNotFalse($content);
         self::assertResponseStatusCode(Response::HTTP_OK, $response);
         self::assertJsonStringEqualsJsonString('{"count":0}', $content);
+    }
+
+    /**
+     * @param list<string> $expected
+     *
+     * @throws Throwable
+     */
+    #[TestWith(['{"and":["doe","admin"]}', ['john-admin']])]
+    #[TestWith(['{"and":["doe","nope"]}', []])]
+    #[TestWith(['{"and":["doe"],"or":["admin","root"]}', ['john-admin', 'john-root']])]
+    #[TestDox('Search `$search` requires each `and` term to match at least one search column')]
+    public function testThatAndSearchMatchesEachTermInAnyColumn(string $search, array $expected): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl, [
+            'search' => $search,
+            'order' => 'username',
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+        self::assertSame($expected, array_column((array)JSON::decode($content, true), 'username'));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Several `populate` values add each requested serialization group to the response')]
+    public function testThatMultiplePopulateValuesAreSupported(): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl, [
+            'where' => '{"username":"john-root"}',
+            'populate' => ['User.userGroups', 'UserGroup.name'],
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        /** @var array<int, array<string, mixed>> $users */
+        $users = JSON::decode($content, true);
+
+        self::assertCount(1, $users);
+        self::assertSame('john-root', $users[0]['username']);
+        self::assertSame(
+            [
+                [
+                    'id' => '10000000-0000-1000-8000-000000000005',
+                    'name' => 'Root users',
+                ],
+            ],
+            $users[0]['userGroups'],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Nested `populate` values return HTTP 400')]
+    public function testThatNestedPopulateValuesReturn400(): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl, [
+            'populate' => [['User.userGroups']],
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_BAD_REQUEST, $response);
+        self::assertStringContainsString('Populate values must be strings.', $content);
     }
 
     /**

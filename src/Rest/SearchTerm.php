@@ -30,7 +30,7 @@ final class SearchTerm implements SearchTermInterface
      * @param array<int, string>|string|null $column
      * @param array<int, string>|string|null $search
      *
-     * @return array<string, array<string, array<string, array<int, string>>>>|null
+     * @return array<string, array<string, array<int, array<int|string, mixed>>>>|null
      */
     #[Override]
     public static function getCriteria(
@@ -59,7 +59,7 @@ final class SearchTerm implements SearchTermInterface
      * @param array<int, string> $columns
      * @param array<int, string> $searchTerms
      *
-     * @return array<string, array<string, array<string, array<int, string>>>>|null
+     * @return array<string, array<string, array<int, array<int|string, mixed>>>>|null
      */
     private static function createCriteria(array $columns, array $searchTerms, string $operand, int $mode): ?array
     {
@@ -68,7 +68,7 @@ final class SearchTerm implements SearchTermInterface
         /**
          * Get criteria
          *
-         * @var array<string, array<string, array<int, string>>>
+         * @var array<int, array<int, array<int, string>>>
          */
         $criteria = array_filter(array_map($iteratorTerm, $searchTerms));
 
@@ -77,10 +77,22 @@ final class SearchTerm implements SearchTermInterface
 
         // We have some generated criteria
         if ($criteria !== []) {
+            $terms = array_values($criteria);
+
+            // Each AND term must match at least one of the columns, not all of them
+            $comparisons = $operand === self::OPERAND_AND
+                ? array_map(
+                    static fn (array $columnComparisons): array => [
+                        self::OPERAND_OR => $columnComparisons,
+                    ],
+                    $terms,
+                )
+                : array_merge(...$terms);
+
             // Create used criteria array
             $output = [
                 'and' => [
-                    $operand => array_merge(...array_values($criteria)),
+                    $operand => $comparisons,
                 ],
             ];
         }

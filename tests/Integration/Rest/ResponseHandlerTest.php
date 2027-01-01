@@ -14,6 +14,7 @@ use Exception;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormErrorIterator;
@@ -256,6 +257,57 @@ final class ResponseHandlerTest extends KernelTestCase
         ];
 
         self::assertSame($expectedContext, $output);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith([Request::METHOD_GET])]
+    #[TestWith([Request::METHOD_POST])]
+    #[TestDox('Test that `getSerializeContext` uses only given groups with `populateOnly` and `$method` request')]
+    public function testThatGetSerializeContextSupportsMultiplePopulateValues(string $method): void
+    {
+        self::bootKernel();
+
+        $serializerStub = self::createStub(SerializerInterface::class);
+        $resource = static::getContainer()->get(ApiKeyResource::class);
+
+        $request = Request::create(
+            '?populateOnly',
+            $method,
+            [
+                'populate' => ['ApiKey.id', 'ApiKey.userGroups'],
+            ],
+        );
+
+        $output = new ResponseHandler($serializerStub)
+            ->getSerializeContext($request, $resource);
+
+        self::assertSame(
+            [
+                'groups' => ['ApiKey.id', 'ApiKey.userGroups'],
+            ],
+            $output,
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `getSerializeContext` still accepts a scalar `populate` value that is not a string')]
+    public function testThatGetSerializeContextAcceptsScalarPopulateValue(): void
+    {
+        $request = new Request(request: [
+            'populate' => 1,
+        ]);
+
+        self::assertSame(
+            [
+                'groups' => ['default', '1'],
+            ],
+            new ResponseHandler(self::createStub(SerializerInterface::class))
+                ->getSerializeContext($request),
+        );
     }
 
     /**
