@@ -13,6 +13,7 @@ use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use App\Rest\Traits\Methods\CountMethod;
 use App\Rest\Traits\Methods\FindMethod;
+use App\Rest\Traits\Methods\FindOneMethod;
 use App\Rest\Traits\Methods\IdsMethod;
 use Override;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +27,7 @@ final class ProcessCriteriaTestClass extends Controller
 {
     use CountMethod;
     use FindMethod;
+    use FindOneMethod;
     use IdsMethod;
 
     /**
@@ -56,7 +58,7 @@ final class ProcessCriteriaTestClass extends Controller
         $this->methods[] = $method;
         $this->matches[] = array_values(
             array_filter(
-                [self::METHOD_FIND, self::METHOD_COUNT, self::METHOD_IDS, 'Method', ''],
+                [self::METHOD_FIND, self::METHOD_COUNT, self::METHOD_IDS],
                 fn (string $restMethod): bool => $this->isRestMethod($method, $restMethod),
             ),
         );
