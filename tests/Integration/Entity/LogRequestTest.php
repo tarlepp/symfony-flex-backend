@@ -13,6 +13,7 @@ use App\Entity\User;
 use App\Tests\Integration\TestCase\EntityTestCase;
 use App\Tests\Utils\PhpUnitUtil;
 use App\Tests\Utils\StringableArrayObject;
+use App\Utils\SensitiveDataMasker;
 use Doctrine\Common\Collections\ArrayCollection;
 use Generator;
 use Override;
@@ -208,6 +209,44 @@ final class LogRequestTest extends EntityTestCase
         self::assertSame($parameters, $request->request->all('0'));
     }
 
+    #[TestDox('Test that URI with unencoded JSON is cleaned')]
+    public function testThatUriWithUnencodedJsonIsCleaned(): void
+    {
+        $request = Request::create('http://localhost/path?where={"token":"a%26b&synthetic-secret"}');
+        $request->server->set('REQUEST_URI', '/path?where={"token":"a&synthetic-secret"}');
+
+        $logRequest = new LogRequest(['token'], $request, new Response());
+
+        $expected = '/path?where=%7B%22token%22%3A%22*** REPLACED ***%22%7D';
+
+        self::assertSame('http://localhost' . $expected, $logRequest->getUri());
+        self::assertSame($expected, $logRequest->getQueryString());
+    }
+
+    /**
+     * @param StringableArrayObject<string> $expected
+     */
+    #[DataProvider('dataProviderTestThatFormDataParametersAreCleaned')]
+    #[TestDox('Test that parameters are `$expected` when form data content is `$content`')]
+    public function testThatFormDataParametersAreCleaned(string $content, StringableArrayObject $expected): void
+    {
+        $request = Request::create('', 'POST', content: $content);
+        $logRequest = new LogRequest(['password'], $request, new Response());
+
+        self::assertSame($expected->getArrayCopy(), $logRequest->getParameters());
+        self::assertStringNotContainsString('synthetic-secret', $logRequest->getContent());
+        self::assertStringContainsString('*** REPLACED ***', $logRequest->getContent());
+    }
+
+    #[DataProvider('dataProviderTestThatParametersAreEmptyWhenContentIsNotStructured')]
+    #[TestDox('Test that parameters are empty when content is `$content`')]
+    public function testThatParametersAreEmptyWhenContentIsNotStructured(string $content): void
+    {
+        $request = Request::create('', 'POST', content: $content);
+
+        self::assertSame([], new LogRequest(['password'], $request, new Response())->getParameters());
+    }
+
     /**
      * @param StringableArrayObject<string> $expected
      *
@@ -223,7 +262,7 @@ final class LogRequestTest extends EntityTestCase
 
         self::assertSame(
             $expected->getArrayCopy(),
-            PhpUnitUtil::callMethod($logRequest, 'determineParameters', [$request]),
+            PhpUnitUtil::callMethod($logRequest, 'determineParameters', [$request, new SensitiveDataMasker([])]),
         );
     }
 
@@ -331,5 +370,49 @@ final class LogRequestTest extends EntityTestCase
                 'foo' => 'bar',
             ]),
         ];
+    }
+
+    /**
+     * @return Generator<string, array{0: string, 1: StringableArrayObject<string>}>
+     */
+    public static function dataProviderTestThatFormDataParametersAreCleaned(): Generator
+    {
+        $json = '{"password":"*** REPLACED ***"}';
+
+        yield 'JSON value with unencoded separator' => [
+            'data={"password":"a&synthetic-secret"}',
+            new StringableArrayObject([
+                'data' => $json,
+            ]),
+        ];
+
+        yield 'JSON as a name' => [
+            '%7B%22password%22%3A%22synthetic-secret%22%7D=',
+            new StringableArrayObject([
+                $json => '',
+            ]),
+        ];
+
+        yield 'HTML encoded separator' => [
+            'a=1&amp;password=synthetic-secret',
+            new StringableArrayObject([
+                'a' => '1',
+                'amp;password' => '*** REPLACED ***',
+            ]),
+        ];
+    }
+
+    /**
+     * @return Generator<string, array{0: string}>
+     */
+    public static function dataProviderTestThatParametersAreEmptyWhenContentIsNotStructured(): Generator
+    {
+        yield 'malformed JSON object' => ['{"password":"synthetic-secret"'];
+        yield 'malformed JSON list' => [' [{"password":"synthetic-secret"}'];
+        yield 'JSON with byte order mark' => ["\xEF\xBB\xBF{\"password\":\"synthetic-secret==\"}"];
+        yield 'JSON without braces' => ['username: "john", "password": "synthetic-secret=="'];
+        yield 'JSON string' => ['"synthetic-secret"'];
+        yield 'JSON number' => ['123'];
+        yield 'plain text' => ['synthetic-secret'];
     }
 }

@@ -78,12 +78,16 @@ Trace the affected data from its source to every stored or emitted copy:
    content, URLs, client metadata, exception messages, or Monolog context are
    safe. Do not start logging response bodies to implement metadata changes.
 3. Keep redaction at the shared capture boundary rather than duplicating it in
-   controllers. Review `cleanParameters()` and `cleanContent()` separately:
-   structured keys are lowercased before matching configured names and arrays
-   are traversed recursively, while raw content uses a separate regex-based
-   transformation. Do not describe that transformation as a general JSON, form,
-   XML, URL, or multipart sanitizer. Verify actual coverage before claiming that
-   a configured property is protected in every representation. When changing
+   controllers. `LogRequestProcessRequestTrait` passes headers, parameters, raw
+   content, and URLs to `src/Utils/SensitiveDataMasker.php`. It compares names
+   case-insensitively to the end of the property name. Valid JSON, URL-encoded
+   form data, and query strings are masked by structure, including JSON and
+   query strings inside string values.
+
+   Malformed JSON is masked on a best-effort basis and can lose non-sensitive
+   data after a masked name. Do not describe the masker as a general XML, plain
+   text, or multipart sanitizer. Verify actual coverage before claiming that a
+   configured property is protected in every representation. When changing
    redaction, preserve non-sensitive data and explicit handling of malformed
    input; do not fall back to storing unredacted input on errors.
 4. Define and test supported payloads and key matching. Include nested maps and
@@ -142,6 +146,8 @@ Trace the affected data from its source to every stored or emitted copy:
 <a id="validation"></a>
 
 * Follow [write-tests](../write-tests/SKILL.md) for all test changes. Start with
+  `tests/Unit/Utils/SensitiveDataMaskerTest.php`,
+  `tests/E2E/EventSubscriber/RequestLogSubscriberTest.php`,
   `tests/Integration/Entity/LogRequestTest.php`,
   `tests/Integration/Utils/RequestLoggerTest.php`, and
   `tests/Integration/Utils/LoginLoggerTest.php`, then relevant subscriber,

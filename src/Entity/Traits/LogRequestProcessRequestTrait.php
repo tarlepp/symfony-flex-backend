@@ -8,22 +8,16 @@ declare(strict_types = 1);
 namespace App\Entity\Traits;
 
 use App\Utils\JSON;
+use App\Utils\SensitiveDataMasker;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use JsonException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\Attribute\Groups;
-use function array_fill_keys;
-use function array_key_exists;
-use function array_map;
-use function array_walk;
 use function basename;
 use function explode;
 use function is_array;
-use function is_string;
-use function mb_strtolower;
 use function parse_str;
-use function preg_replace;
 use function str_contains;
 
 /**
@@ -31,8 +25,6 @@ use function str_contains;
  */
 trait LogRequestProcessRequestTrait
 {
-    private string $replaceValue = '*** REPLACED ***';
-
     /**
      * @var array<string, array<int, string|null>>|array<int, string|null>
      */
@@ -294,46 +286,30 @@ trait LogRequestProcessRequestTrait
 
     protected function processRequest(Request $request): void
     {
-        $this->processRequestBaseInfo($request);
-        $this->processHeadersAndParameters($request);
+        // All captured data must be cleaned from possible sensitive data before it's stored
+        $masker = new SensitiveDataMasker($this->getSensitiveProperties());
 
+        $this->processRequestBaseInfo($request, $masker);
+
+        /** @var array<string, array<int, string|null>>|array<int, string|null> $headers */
+        $headers = $masker->maskValues($request->headers->all());
+
+        $this->headers = $headers;
+        $this->parameters = $masker->maskValues($this->determineParameters($request, $masker));
         $this->action = $this->determineAction($request);
-        $this->content = $this->cleanContent($request->getContent());
+        $this->content = $masker->maskContent($request->getContent());
     }
 
-    private function processHeadersAndParameters(Request $request): void
-    {
-        $rawHeaders = $request->headers->all();
-
-        // Clean possible sensitive data from parameters
-        array_walk(
-            $rawHeaders,
-            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
-        );
-
-        /** @var array<string, array<int, string|null>>|array<int, string|null> $rawHeaders */
-        $this->headers = $rawHeaders;
-
-        $rawParameters = $this->determineParameters($request);
-
-        // Clean possible sensitive data from parameters
-        array_walk(
-            $rawParameters,
-            fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
-        );
-
-        $this->parameters = $rawParameters;
-    }
-
-    private function processRequestBaseInfo(Request $request): void
+    private function processRequestBaseInfo(Request $request, SensitiveDataMasker $masker): void
     {
         $this->method = $request->getRealMethod();
         $this->scheme = $request->getScheme();
         $this->basePath = $request->getBasePath();
         $this->script = '/' . basename($request->getScriptName());
         $this->path = $request->getPathInfo();
-        $this->queryString = $request->getRequestUri();
-        $this->uri = $request->getUri();
+        $this->queryString = $masker->maskUrl($request->getRequestUri());
+        // `Request::getUri` method reorders query string, and after that unencoded JSON cannot be masked reliably
+        $this->uri = $request->getSchemeAndHttpHost() . $this->queryString;
         $this->controller = (string)$request->attributes->get('_controller', '');
         $this->contentType = (string)$request->getMimeType($request->getContentTypeFormat() ?? '');
         $this->contentTypeShort = (string)$request->getContentTypeFormat();
@@ -353,74 +329,32 @@ trait LogRequestProcessRequestTrait
      *
      * @return array<mixed>
      */
-    private function determineParameters(Request $request): array
+    private function determineParameters(Request $request, SensitiveDataMasker $masker): array
     {
         $rawContent = $request->getContent();
 
         // By default just get whole parameter bag
-        $output = $request->request->all();
+        if ($rawContent === '') {
+            return $request->request->all();
+        }
 
-        // Content given so parse it
-        if ($rawContent) {
-            // First try to convert content to array from JSON
-            try {
-                /** @var array<string, mixed> $output */
-                $output = JSON::decode($rawContent, true);
-            } catch (JsonException) {
-                // Oh noes content isn't JSON so just parse it
-                $output = [];
+        $output = [];
 
-                parse_str($rawContent, $output);
+        // First try to convert content to array from JSON
+        try {
+            /** @var mixed $data */
+            $data = JSON::decode($rawContent, true);
+
+            if (is_array($data)) {
+                $output = $data;
+            }
+        } catch (JsonException) {
+            // Malformed JSON cannot be parsed, and form data must be masked first as names can also contain secrets
+            if (SensitiveDataMasker::isFormData($rawContent)) {
+                parse_str($masker->maskContent($rawContent), $output);
             }
         }
 
         return $output;
-    }
-
-    /**
-     * Helper method to clean parameters / header array of any sensitive data.
-     */
-    private function cleanParameters(mixed &$value, string $key): void
-    {
-        // What keys we should replace so that any sensitive data is not logged
-        $replacements = array_fill_keys($this->sensitiveProperties, $this->replaceValue);
-
-        // Normalize current key
-        $key = mb_strtolower($key);
-
-        // Replace current value
-        if (array_key_exists($key, $replacements)) {
-            $value = $this->cleanContent($replacements[$key]);
-        }
-
-        // Recursive call
-        if (is_array($value)) {
-            array_walk(
-                $value,
-                fn (mixed &$value, string|int $key) => $this->cleanParameters($value, (string)$key),
-            );
-        }
-    }
-
-    /**
-     * Method to clean raw request content of any sensitive data.
-     */
-    private function cleanContent(string $inputContent): string
-    {
-        $iterator = static function (string $search) use (&$inputContent): void {
-            $alteredContent = preg_replace(
-                '/(' . $search . '":)\s*"(.*)"/',
-                '$1"*** REPLACED ***"',
-                $inputContent,
-            );
-
-            if (is_string($alteredContent)) {
-                $inputContent = $alteredContent;
-            }
-        };
-
-        array_map($iterator, $this->getSensitiveProperties());
-
-        return $inputContent;
     }
 }
