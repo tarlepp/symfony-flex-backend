@@ -108,6 +108,8 @@ CHECKS = (
      "python3 scripts/docker/tests/docker-image-workflow-test.py"),
     ("test-cve-remediation", "CVE remediation regressions (offline)",
      "python3 scripts/docker/tests/cve-remediation-test.py"),
+    ("test-local-certificates", "Local HTTPS certificate regressions (offline)",
+     "python3 scripts/docker/tests/local-certificates-test.py"),
     ("docker-image-verify-pins", "Repository Dockerfile pins (live registry verification)",
      "./scripts/docker/docker-images.sh verify"),
 )
@@ -432,6 +434,7 @@ class MakeCheckOutputTest(unittest.TestCase):
             "test-ci-gates", "test-analyzer-workflow", "test-composer-cache",
             "test-ci-workflow-steps", "test-standalone-workflow-steps",
             "test-docker-image-workflow", "test-cve-remediation",
+            "test-local-certificates",
         ):
             environment.update(CHECK_FIXTURE_ENV="1", NATIVE_COLOR="always")
 

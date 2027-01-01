@@ -361,12 +361,13 @@ make test-ci-workflow-steps
 make test-standalone-workflow-steps
 make test-docker-image-workflow
 make test-cve-remediation
+make test-local-certificates
 ```
 
 Each target runs its existing offline suite, clears inherited native-color and
 grouped-output state, and fails when the suite fails. External operations use
 isolated fixtures; these commands do not run hosted jobs, build images, install
-dependencies, or publish changes. `make lint-workflows` retains all seven suites.
+dependencies, or publish changes. `make lint-workflows` retains all eight suites.
 
 Run the standalone Action/tool update regressions from the repository root on
 the Docker host with development services running, or inside the PHP development
@@ -469,7 +470,8 @@ exit
 
 Host-only Make targets are `bash`, `fish`, `logs`, `start`, `start-build`,
 `start-prod`, `daemon`, `daemon-build`, `daemon-prod`, `stop`, `ci-start`,
-`ci-stop`, `pre-pr-checks`, `pre-pr-checks-all`, and all `docker-*` targets.
+`ci-stop`, `trust-ssl-cert`, `pre-pr-checks`, `pre-pr-checks-all`, and all
+`docker-*` targets.
 
 The `pre-pr-checks` target selects local checks from the committed
 `BASE_SHA...HEAD_SHA` range (defaults: `HEAD^` and `HEAD`); uncommitted changes

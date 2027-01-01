@@ -26,6 +26,7 @@ $(call REGISTER_TARGET,test-ci-workflow-steps,tests,direct)
 $(call REGISTER_TARGET,test-standalone-workflow-steps,tests,direct)
 $(call REGISTER_TARGET,test-docker-image-workflow,tests,direct)
 $(call REGISTER_TARGET,test-cve-remediation,tests,direct)
+$(call REGISTER_TARGET,test-local-certificates,tests,direct)
 else
 # Application tests and tooling regressions
 
@@ -175,4 +176,9 @@ test-cve-remediation: ## Test CVE remediation boundaries offline
 	@bash scripts/output/command-output.sh "CVE remediation regressions (offline)" \
 		$(INDENT_OUTPUT) \
 		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/docker/tests/cve-remediation-test.py
+
+test-local-certificates: ## Test local HTTPS certificate creation and browser trust offline
+	@bash scripts/output/command-output.sh "Local HTTPS certificate regressions (offline)" \
+		$(INDENT_OUTPUT) \
+		env -u NATIVE_COLOR -u OUTPUT_RUN_GROUPED -u OUTPUT_RUN_TARGET -u OUTPUT_RUN_TARGET_ACTIVE python3 scripts/docker/tests/local-certificates-test.py
 endif

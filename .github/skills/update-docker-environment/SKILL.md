@@ -38,7 +38,8 @@ Inspect every affected variant, including effective override behavior:
 * Root `Dockerfile` and `.dockerignore`: shared PHP `base`, developer tooling
   and non-root user in `development`, and final default `production` stage.
 * `compose.yaml`: PHP development build, bind mounts, runtime user, tmpfs,
-  nginx, MariaDB named storage, and optional developer-facing services.
+  nginx, the one-shot `certificates` service that nginx waits for, MariaDB named
+  storage, and optional developer-facing services.
 * `compose.prod.yaml`: local production override with development mounts
   replaced, production PHP target, read-only application configuration,
   health-gated dependencies, and shared application volume for nginx.

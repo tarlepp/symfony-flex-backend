@@ -177,6 +177,9 @@ classify_path() {
         docker-sync.yml)
             enable_checks compose tooling
             ;;
+        docker/nginx/ssl/*|docker/nginx/nginx-dev.conf)
+            enable_checks compose docker tooling workflows
+            ;;
         docker/*|.devcontainer/*)
             enable_checks compose docker tooling
 
@@ -230,6 +233,7 @@ classify_path() {
             enable_checks security workflows tooling
             ;;
         scripts/docker/cve-source-run.sh|scripts/docker/tests/cve-remediation-test.py|\
+        scripts/docker/tests/local-certificates-test.py|\
         scripts/checks/update-composer-packages.py|scripts/checks/tests/composer-updates-test.py|\
         scripts/checks/tests/recipe-updates-test.py|scripts/checks/tests/session-start-hook-test.py|\
         scripts/ci/composer-major-issues.sh|scripts/ci/package-maintenance.sh)

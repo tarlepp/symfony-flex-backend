@@ -30,8 +30,13 @@ services:
             start_period: 60s
             retries: 12
 
+    # Local production uses plain HTTP.
+    certificates:
+        profiles:
+            - development-tools
+
     nginx:
-        depends_on:
+        depends_on: !override
             php:
                 condition: service_healthy
         ports: !override

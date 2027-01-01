@@ -1,12 +1,33 @@
-# Extensions to add to a certificate request
-basicConstraints = CA:FALSE
-authorityKeyIdentifier = keyid:always, issuer:always
-keyUsage = nonRepudiation, digitalSignature, keyEncipherment, dataEncipherment
-subjectAltName = @alt_names
+# Used by create-keys.sh
 
-[v3_req]
-subjectAltName = @alt_names
+[req]
+distinguished_name = subject
 
-[alt_names]
-DNS.1 = *.localhost
-DNS.2 = localhost
+[subject]
+
+# The CA is only usable for addresses of the local computer, so that it cannot
+# be misused for any other site even if its key leaks.
+[ca]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign
+subjectKeyIdentifier = hash
+nameConstraints = critical, @local_only
+
+[local_only]
+permitted;DNS.1 = localhost
+permitted;IP.1 = 127.0.0.1/255.255.255.255
+permitted;IP.2 = ::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+[server]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+subjectAltName = @local_names
+
+[local_names]
+DNS.1 = localhost
+DNS.2 = app.localhost
+IP.1 = 127.0.0.1
+IP.2 = ::1

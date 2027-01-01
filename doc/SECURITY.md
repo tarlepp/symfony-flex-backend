@@ -129,6 +129,8 @@ version control.
   control.
 * Store sensitive values in `secrets/` directory or environment variables only.
 * Use `make generate-jwt-keys` to create JWT key pairs (output: not committed).
+* Local HTTPS certificates and keys are created for each computer and are not
+  committed. See the [certificate guide](../docker/nginx/ssl/README.md).
 
 **Input Validation:**
 

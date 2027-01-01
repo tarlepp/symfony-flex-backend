@@ -9,7 +9,8 @@ $(call REGISTER_TARGET,recipe-update,setup,wrapped,OVERWRITE,Update one Symfony 
 $(call REGISTER_TARGET,sync-composer-php,setup,direct,OVERWRITE)
 $(call REGISTER_TARGET,configure-ci,setup,wrapped,OVERWRITE,Configure CI environment and JWT keys)
 $(call REGISTER_TARGET,generate-jwt-keys,setup,wrapped,OVERWRITE,Generate JWT key pair)
-$(call REGISTER_TARGET,generate-ssl-cert,setup,wrapped,OVERWRITE,Generate local TLS certificates)
+$(call REGISTER_TARGET,generate-ssl-cert,setup,wrapped,OVERWRITE,Create local TLS certificates)
+$(call REGISTER_TARGET,trust-ssl-cert,setup,host)
 $(call REGISTER_TARGET,local-configuration,setup,wrapped,OVERWRITE,Create local configuration)
 $(call REGISTER_TARGET,cache-clear,setup,wrapped,DESTRUCTIVE,Clear application cache)
 $(call REGISTER_TARGET,cache-warmup,setup,wrapped,DESTRUCTIVE,Rebuild application cache)
@@ -93,10 +94,17 @@ generate-jwt-keys: ## Generate JWT authentication keys
 	@chmod 644 ${JWT_SECRET_KEY}
 	@chmod 644 ${JWT_PUBLIC_KEY}
 
-generate-ssl-cert: ## Generate self-signed SSL certificates in the PHP container
-	$(call MUTATION_WARNING,Replacing local CA and TLS keys and certificates in docker/nginx/ssl; OpenSSL may prompt for input)
+generate-ssl-cert: ## Create or renew missing or expiring local HTTPS certificates
+	$(call MUTATION_WARNING,Replacing missing or expiring certificates in docker/nginx/ssl/local; valid ones are kept)
 
-	@cd docker/nginx/ssl && ./create-keys.sh
+	@bash docker/nginx/ssl/create-keys.sh
+
+trust-ssl-cert: ## Trust the local HTTPS certificates in the browsers of this computer
+ifeq ($(INSIDE_CONTAINER_RUNTIME), 1)
+	$(HOST_CONTEXT_FAILURE)
+else
+	@HOST_UID=$(HOST_UID) HOST_GID=$(HOST_GID) bash docker/nginx/ssl/trust-ca.sh
+endif
 
 local-configuration: ## Overwrite .env.local and secrets/application.local.json from templates
 	$(call MUTATION_WARNING,Overwriting .env.local and secrets/application.local.json with template configuration)

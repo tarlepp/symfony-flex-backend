@@ -108,6 +108,7 @@ RUN printf '%s\n' \
         fzf \
         gnupg \
         iproute2 \
+        libnss3-tools \
         locales \
         nano \
         python3 \

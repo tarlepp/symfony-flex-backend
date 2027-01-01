@@ -133,6 +133,7 @@ class WorkflowOutputTest(unittest.TestCase):
             ("scripts/ci/tests/ai-conflict-proposals-test.py", "AI_CONFLICT_TEST_EXIT"),
             ("scripts/docker/tests/docker-image-workflow-test.py", "DOCKER_WORKFLOW_TEST_EXIT"),
             ("scripts/docker/tests/cve-remediation-test.py", "CVE_TEST_EXIT"),
+            ("scripts/docker/tests/local-certificates-test.py", "CERTIFICATE_TEST_EXIT"),
             ("scripts/checks/tests/composer-updates-test.py", "COMPOSER_UPDATE_TEST_EXIT"),
             ("scripts/checks/tests/session-start-hook-test.py", "SESSION_START_TEST_EXIT"),
             ("scripts/checks/tests/composite-action-shell-test.py", "COMPOSITE_TEST_EXIT"),
