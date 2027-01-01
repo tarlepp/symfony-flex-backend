@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Rest\Traits\Methods;
 
+use App\Rest\Controller;
 use App\Rest\RequestHandler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,7 @@ trait CountMethod
         try {
             $criteria = RequestHandler::getCriteria($request);
 
-            $this->processCriteria($criteria, $request, __METHOD__);
+            $this->processCriteria($criteria, $request, Controller::METHOD_COUNT);
 
             $count = $resource->count($criteria, $search);
 
