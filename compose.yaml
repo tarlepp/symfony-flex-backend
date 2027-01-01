@@ -2,6 +2,7 @@ services:
     php:
         container_name: symfony-backend-php-fpm
         hostname: php-fpm
+        image: symfony-flex-backend-php
         stop_signal: SIGKILL
         build:
             context: .
@@ -25,6 +26,16 @@ services:
         extra_hosts:
             - "host.docker.internal:host-gateway"
 
+    # Creates missing HTTPS certificates and exits, before Nginx needs them.
+    certificates:
+        container_name: symfony-backend-certificates
+        image: symfony-flex-backend-php
+        pull_policy: never
+        entrypoint: ["bash", "/app/docker/nginx/ssl/create-keys.sh"]
+        user: ${HOST_UID:-1000}:${HOST_GID:-1000}
+        volumes:
+            - ./docker/nginx/ssl/:/app/docker/nginx/ssl/
+
     nginx:
         container_name: symfony-backend-nginx
         hostname: nginx
@@ -32,7 +43,10 @@ services:
         build:
             context: ./docker/nginx/
         depends_on:
-            - php
+            php:
+                condition: service_started
+            certificates:
+                condition: service_completed_successfully
         ports:
             - "8080:80"
             - "8000:443"

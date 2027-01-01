@@ -176,7 +176,7 @@ following ports are exposed on `localhost` on your host machine:
 
 * symfony-backend-nginx - [https://localhost:8000](https://localhost:8000) (nginx)
   * PHP-FPM status page - [https://localhost:8000/status](https://localhost:8000/status)
-  * SSL with self-signed certificates
+  * HTTPS with certificates created for your computer
 * symfony-backend-nginx - [http://localhost:8080](http://localhost:8080) (nginx)
   * PHP-FPM status page - [http://localhost:8080/status](http://localhost:8080/status)
   * Normal HTTP
@@ -187,7 +187,11 @@ following ports are exposed on `localhost` on your host machine:
 
 And this application is usable in your browser at `https://localhost:8000`. When
 you open that site for the first time, you will see a "Your connection is not
-private" warning - see [this](./docker/nginx/ssl/README.md) to resolve that.
+private" warning. Run `make trust-ssl-cert` once on your computer and restart
+your browser to resolve that.
+
+The [certificate guide](./docker/nginx/ssl/README.md#browser-on-another-computer)
+has more details, also for a browser outside a virtual machine.
 
 Another choice is to use `http://localhost:8080`, which does not use SSL.
 

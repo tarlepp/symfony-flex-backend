@@ -684,7 +684,7 @@ Setup and mutation targets also use completion-only status messages: `install`,
 `phpmetrics`. Yellow warnings describe what will change before cleanup,
 overwrites, or dependency operations. `ecs-fix` and `composer-normalize` also
 warn before rewriting files. These warnings do not introduce new confirmation
-prompts; existing Composer hooks and OpenSSL questions remain unchanged.
+prompts; existing Composer hooks remain unchanged.
 
 `make install`, the development entrypoint, and the Dev Container post-create
 hook call `make ensure-config-schema` after installing dependencies. The target
@@ -695,8 +695,9 @@ validation or guarantee that an existing schema is current.
 
 Configuration creation warns before replacing local/CI environment files; JWT
 regeneration warns that existing tokens may become invalid. Warnings never
-display configuration contents or key passphrases. Certificate generation stops
-immediately on an OpenSSL failure instead of continuing through later steps.
+display configuration contents or key passphrases. Certificate generation keeps
+valid files and stops immediately on an OpenSSL failure. The [certificate guide](../docker/nginx/ssl/README.md)
+describes it and the host-only `trust-ssl-cert` target.
 
 `clear-tools` deletes only `vendor` directories beneath `tools`, handles spaces
 in paths, and does not traverse into vendor directories before deleting them.
@@ -1063,9 +1064,8 @@ The table covers Git-tracked working-tree files across the repository, including
 extensionless files and dotfiles, except recognized generated artifacts.
 Exclusions are `*.lock`, `package-lock.json`, `npm-shrinkwrap.json`,
 `pnpm-lock.yaml`, `bun.lockb`, minified JavaScript and CSS (`*.min.js` and
-`*.min.css`), their source maps (`*.js.map` and `*.css.map`),
-`config/reference.php`, and the generated keys and certificates in
-`docker/nginx/ssl/`. Other generated files are included unless covered by these
+`*.min.css`), their source maps (`*.js.map` and `*.css.map`), and
+`config/reference.php`. Other generated files are included unless covered by these
 rules; reviewed Doctrine migrations remain included. Extensions are grouped
 case-insensitively; dotfiles without another suffix are listed by name. The
 summary reports included files, grouped file types, text lines, and the top
@@ -1301,6 +1301,10 @@ The offline CVE suite, `scripts/docker/tests/cve-remediation-test.py`, also runs
 here. It covers discovery, patch-only updates, package-only publication,
 unsupported findings, source-run trust and final-validation reporting.
 
+The local certificate suite, `scripts/docker/tests/local-certificates-test.py`,
+also runs here. It covers creation, renewal, address limits, Nginx startup order
+and browser trust commands, with real OpenSSL and mocked system commands.
+
 Run individual CI/Docker suites from the repository root on the Docker host with
 the PHP development service running, or inside that container. Select the
 command matching the area you are investigating; running every command is not
@@ -1314,12 +1318,13 @@ make test-ci-workflow-steps
 make test-standalone-workflow-steps
 make test-docker-image-workflow
 make test-cve-remediation
+make test-local-certificates
 ```
 
 These targets run the existing offline fixtures with isolated output state and
 preserve failures. They do not execute hosted jobs, build images, install
 dependencies, or publish changes. The aggregate workflow validator retains all
-seven suites.
+eight suites.
 
 The Composer suite, `scripts/checks/tests/composer-updates-test.py`, also runs
 here. It covers discovery, exact pins, same-major bounds, Symfony release lines,

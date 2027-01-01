@@ -44,5 +44,8 @@ phpunit.xml
 .phplint-cache
 .phplint.cache
 
+### Local HTTPS certificates, created for each computer
+/docker/nginx/ssl/local/
+
 ### Python bytecode cache
 __pycache__/

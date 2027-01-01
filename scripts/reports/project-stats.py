@@ -39,11 +39,6 @@ import sys
 
 GENERATED_FILES = {
     "config/reference.php",
-    "docker/nginx/ssl/rootCA.key",
-    "docker/nginx/ssl/rootCA.pem",
-    "docker/nginx/ssl/tls.crt",
-    "docker/nginx/ssl/tls.csr",
-    "docker/nginx/ssl/tls.key",
 }
 LOCKFILE_NAMES = {"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "bun.lockb"}
 GENERATED_ASSET_SUFFIXES = (".min.js", ".min.css", ".js.map", ".css.map")

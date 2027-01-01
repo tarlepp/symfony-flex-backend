@@ -883,6 +883,15 @@ if name == "phpstan" and "-v" in sys.argv:
                     1,
                 )
 
+            if name == "openssl":
+                # Certificate creation moves the files that OpenSSL writes.
+                content += (
+                    'while [ "$#" -gt 1 ]; do\n'
+                    '    if [ "$1" = -out ]; then printf "fixture\\n" > "$2"; fi\n'
+                    '    shift\n'
+                    'done\n'
+                )
+
             file.write_text(content)
             file.chmod(0o755)
 
@@ -921,7 +930,7 @@ if name == "phpstan" and "-v" in sys.argv:
             ("cache-warmup", "Rebuild application cache", "console"),
             ("local-configuration", "Create local configuration", "cp"),
             ("generate-jwt-keys", "Generate JWT key pair", "openssl"),
-            ("generate-ssl-cert", "Generate local TLS certificates", "openssl"),
+            ("generate-ssl-cert", "Create local TLS certificates", "openssl"),
             ("clear", "Remove application and tool dependencies", "rm"),
             ("phpmetrics", "Generate PhpMetrics report", "phpmetrics"),
         )
@@ -942,7 +951,7 @@ if name == "phpstan" and "-v" in sys.argv:
                 self.assertNotIn("[OK]", result.stderr)
 
                 if target == "generate-ssl-cert":
-                    self.assertEqual(calls.count("openssl "), 1)
+                    self.assertNotIn("openssl req", calls)
 
     def test_cache_warmup_without_console_is_an_explicit_skip(self):
         (self.root / "config").mkdir(exist_ok=True)

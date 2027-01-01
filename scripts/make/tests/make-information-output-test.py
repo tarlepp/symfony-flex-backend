@@ -1223,6 +1223,7 @@ exit 0
                 "test-ci-gates", "test-analyzer-workflow", "test-composer-cache",
                 "test-ci-workflow-steps", "test-standalone-workflow-steps",
                 "test-docker-image-workflow", "test-cve-remediation",
+                "test-local-certificates",
                 "run-tests", "run-tests-php", "run-tests-phpdbg", "infection",
             )),
             ("quality", (
@@ -1758,8 +1759,7 @@ exit 0
             "composer.lock", "docs/symfony.lock", "docs/package-lock.json",
             "docs/npm-shrinkwrap.json", "docs/pnpm-lock.yaml", "docs/bun.lockb",
             "docs/app.min.js", "docs/app.min.css", "docs/app.js.map", "docs/app.css.map",
-            "config/reference.php", "docker/nginx/ssl/rootCA.key", "docker/nginx/ssl/rootCA.pem",
-            "docker/nginx/ssl/tls.crt", "docker/nginx/ssl/tls.csr", "docker/nginx/ssl/tls.key",
+            "config/reference.php",
         ):
             file = self.root / name
 
@@ -1771,7 +1771,7 @@ exit 0
 
         subprocess.run(
             ["git", "add", "--", "docs", "Makefile.fixture", "LICENSE", ".example",
-             "composer.lock", "config", "docker"],
+             "composer.lock", "config"],
             cwd=self.root, check=True, capture_output=True,
         )
 
@@ -1836,7 +1836,7 @@ exit 0
         self.assertRegex(stdout, r"(?m)^  Source\s+1\s+2$")
         self.assertRegex(stdout, r"(?m)^  Other\s+9\s+1,007$")
         self.assertIn("  Lockfiles:           6\n", stdout)
-        self.assertIn("  Generated artifacts: 10\n", stdout)
+        self.assertIn("  Generated artifacts: 5\n", stdout)
         self.assertIn("  Files:      0 tests / 1 source\n", stdout)
         self.assertIn("  Text lines: 0 tests / 2 source\n", stdout)
 
