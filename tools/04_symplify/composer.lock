@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4e8c44430a5d11a69acbeb8ea1fcda71",
+    "content-hash": "241a0ab6eee2b7353a26e94f56779999",
     "packages": [],
     "packages-dev": [
         {
@@ -4627,16 +4627,16 @@
         },
         {
             "name": "symplify/easy-coding-standard",
-            "version": "13.4.2",
+            "version": "13.4.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ecsphp/ecs.git",
-                "reference": "2e0da633f20e1a13831b43dfbb61c6348576b0e5"
+                "reference": "74407288bc0934d10e17cd4a6c80fe7f414e6c34"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/2e0da633f20e1a13831b43dfbb61c6348576b0e5",
-                "reference": "2e0da633f20e1a13831b43dfbb61c6348576b0e5",
+                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/74407288bc0934d10e17cd4a6c80fe7f414e6c34",
+                "reference": "74407288bc0934d10e17cd4a6c80fe7f414e6c34",
                 "shasum": ""
             },
             "require": {
@@ -4669,10 +4669,10 @@
             ],
             "support": {
                 "issues": "https://github.com/ecsphp/ecs/issues",
-                "source": "https://github.com/ecsphp/ecs/tree/13.4.2"
+                "source": "https://github.com/ecsphp/ecs/tree/13.4.3"
             },
-            "time": "2026-12-31T12:18:17+00:00",
-            "published-time": "2026-12-31T12:18:27+00:00"
+            "time": "2027-01-01T11:17:28+00:00",
+            "published-time": "2027-01-01T11:17:35+00:00"
         },
         {
             "name": "webmozart/assert",

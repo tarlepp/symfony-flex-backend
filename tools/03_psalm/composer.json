@@ -9,7 +9,7 @@
 		"psalm/plugin-phpunit": "1.7.1",
 		"psalm/plugin-symfony": "5.20.1",
 		"roave/security-advisories": "dev-latest",
-		"vimeo/psalm": "7.61.0",
+		"vimeo/psalm": "7.62.0",
 		"weirdan/doctrine-psalm-plugin": "2.13.2"
 	},
 	"config": {
