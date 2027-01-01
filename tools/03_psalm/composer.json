@@ -6,10 +6,10 @@
 		"php": "^8.5.14"
 	},
 	"require-dev": {
-		"psalm/plugin-phpunit": "1.7.0",
+		"psalm/plugin-phpunit": "1.7.1",
 		"psalm/plugin-symfony": "5.20.1",
 		"roave/security-advisories": "dev-latest",
-		"vimeo/psalm": "7.59.1",
+		"vimeo/psalm": "7.61.0",
 		"weirdan/doctrine-psalm-plugin": "2.13.2"
 	},
 	"config": {
