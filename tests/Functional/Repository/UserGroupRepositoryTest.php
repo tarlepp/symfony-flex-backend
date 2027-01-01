@@ -9,6 +9,7 @@ namespace App\Tests\Functional\Repository;
 
 use App\Entity\UserGroup;
 use App\Repository\UserGroupRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Throwable;
@@ -23,9 +24,6 @@ final class UserGroupRepositoryTest extends KernelTestCase
     public function testThatProcessQueryBuilderJoinsRole(): void
     {
         $repository = self::getContainer()->get(UserGroupRepository::class);
-
-        // An identical join from a caller must not be added twice
-        $repository->addLeftJoin(['entity.role', 'role']);
 
         $groups = $repository->findByAdvanced(
             [
@@ -48,15 +46,39 @@ final class UserGroupRepositoryTest extends KernelTestCase
     /**
      * @throws Throwable
      */
-    #[TestDox('Test that `processQueryBuilder` keeps an inner join that a caller has added with the `role` alias')]
+    #[TestDox('Test that `processQueryBuilder` uses an inner join, because a user group always has a role')]
+    public function testThatProcessQueryBuilderUsesInnerJoin(): void
+    {
+        self::assertSame([Join::INNER_JOIN], $this->getRoleJoinTypes(
+            self::getContainer()->get(UserGroupRepository::class),
+        ));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `processQueryBuilder` keeps the join that a caller has added with the `role` alias')]
     public function testThatProcessQueryBuilderKeepsRoleJoinFromCaller(): void
     {
         $repository = self::getContainer()->get(UserGroupRepository::class);
 
-        $repository->addInnerJoin(['entity.role', 'role']);
+        $repository->addLeftJoin(['entity.role', 'role']);
 
-        self::assertSame(1, $repository->countAdvanced([
-            'role.id' => 'ROLE_ROOT',
-        ]));
+        self::assertSame([Join::LEFT_JOIN], $this->getRoleJoinTypes($repository));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function getRoleJoinTypes(UserGroupRepository $repository): array
+    {
+        $queryBuilder = $repository->createQueryBuilder();
+
+        $repository->processQueryBuilder($queryBuilder);
+
+        /** @var array<string, array<int, Join>> $joins */
+        $joins = $queryBuilder->getDQLPart('join');
+
+        return array_map(static fn (Join $join): string => $join->getJoinType(), $joins['entity'] ?? []);
     }
 }

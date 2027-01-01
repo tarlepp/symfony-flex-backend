@@ -58,9 +58,10 @@ class UserGroupRepository extends BaseRepository
     {
         parent::processQueryBuilder($queryBuilder);
 
-        // The `role.id` search column needs this join, unless the caller has already added it
+        // The `role.id` search column needs this join, unless the caller has already added it. A user group always has
+        // a role, so an inner join does not exclude any groups.
         if (!in_array('role', $queryBuilder->getAllAliases(), true)) {
-            $queryBuilder->leftJoin('entity.role', 'role');
+            $queryBuilder->innerJoin('entity.role', 'role');
         }
     }
 }
