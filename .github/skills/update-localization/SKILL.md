@@ -95,10 +95,11 @@ Inspect the affected source, configuration, and consumers:
    formatting semantics. Do not translate machine-readable identifiers,
    exception codes, or API field names. Check missing keys and fallback using
    the real translator; a catalog file alone does not prove it is loaded.
-   `TranslatedAuthenticationFailureHandler` translates `Invalid credentials.` in
-   the `security` domain and dispatches the authentication-failure event.
-   Preserve that event and generic credential message; translation must not
-   reveal whether a username exists or bypass failure/lockout logging.
+   `TranslatedAuthenticationFailureHandler` translates `Invalid credentials.`, or
+   Symfony's own message when the login is throttled, in the `security` domain
+   and dispatches the authentication-failure event. Preserve that event and
+   generic credential message; translation must not reveal whether a username
+   exists or bypass failure/lockout logging.
 6. For preference changes, preserve create/update/patch and visited-field
    semantics through the DTO and mapper. Verify language/locale enum conversion
    and timezone validation separately. Trace security-user values and newly

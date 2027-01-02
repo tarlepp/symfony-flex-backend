@@ -17,13 +17,16 @@ use App\Resource\LogLoginFailureResource;
 use App\Rest\UuidHelper;
 use App\Security\SecurityUser;
 use Doctrine\Common\Collections\ArrayCollection;
+use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\LockedException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Throwable;
@@ -172,7 +175,7 @@ final class LockedUserSubscriberTest extends KernelTestCase
         ]));
 
         new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock, $requestStack)
-            ->onAuthenticationFailure();
+            ->onAuthenticationFailure(new AuthenticationFailureEvent(new BadCredentialsException(), null));
     }
 
     /**
@@ -214,6 +217,36 @@ final class LockedUserSubscriberTest extends KernelTestCase
             ->method('save');
 
         new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock, $requestStack)
-            ->onAuthenticationFailure();
+            ->onAuthenticationFailure(new AuthenticationFailureEvent(new BadCredentialsException(), null));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `LogLoginFailureResource::save` method is not called when login is throttled')]
+    public function testThatOnAuthenticationFailureDoesNotStoreThrottledLogin(): void
+    {
+        $userRepositoryStub = self::createStub(UserRepository::class);
+        $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $userRepositoryStub
+            ->method('loadUserByIdentifier')
+            ->willReturn(new User());
+
+        $logLoginFailureResourceMock
+            ->expects($this->never())
+            ->method('save');
+
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request([
+            'username' => 'john',
+        ]));
+
+        $event = new AuthenticationFailureEvent(new TooManyLoginAttemptsAuthenticationException(1), null);
+
+        new LockedUserSubscriber($userRepositoryStub, $logLoginFailureResourceMock, $requestStack)
+            ->onAuthenticationFailure($event);
     }
 }

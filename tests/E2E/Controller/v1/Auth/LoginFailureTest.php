@@ -100,7 +100,8 @@ final class LoginFailureTest extends WebTestCase
         $client = static::createClient();
 
         for ($i = 0; $i <= 10; $i++) {
-            $this->makeInvalidLoginRequest($client);
+            // Each request uses an IP of its own, otherwise login throttling would stop these before the lock
+            $this->makeInvalidLoginRequest($client, '192.0.2.' . $i);
 
             $response = $client->getResponse();
 
@@ -118,9 +119,10 @@ final class LoginFailureTest extends WebTestCase
     /**
      * @throws Throwable
      */
-    private function makeInvalidLoginRequest(KernelBrowser $client): void
+    private function makeInvalidLoginRequest(KernelBrowser $client, string $ip = '127.0.0.1'): void
     {
         $server = [
+            'REMOTE_ADDR' => $ip,
             'CONTENT_TYPE' => 'application/json',
             'HTTP_X-Requested-With' => 'XMLHttpRequest',
         ];

@@ -23,8 +23,12 @@ security:
         login:
             pattern: ^/v1/auth/get_token$
             stateless: true
+            provider: security_user_provider
+            # Failed logins per username and IP; one IP gets five times this in total.
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
             json_login:
-                provider: security_user_provider
                 check_path: /v1/auth/get_token
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: App\Security\Handler\TranslatedAuthenticationFailureHandler

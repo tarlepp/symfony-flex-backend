@@ -70,6 +70,7 @@
 		"symfony/process": "8.2.3",
 		"symfony/property-access": "8.2.3",
 		"symfony/property-info": "8.2.3",
+		"symfony/rate-limiter": "8.2.3",
 		"symfony/routing": "8.2.3",
 		"symfony/runtime": "8.2.1",
 		"symfony/security-bundle": "8.2.3",
