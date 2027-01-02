@@ -92,7 +92,7 @@ jobs:
       - name: Create or update Action pull request
         id: pull-request
         if: ${{ steps.details.outputs.has_updates == 'true' }}
-        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
+        uses: peter-evans/create-pull-request@ed93a59139395e0bda6bede05b747788823fdab4 # v8.1.7
         with:
           token: ${{ steps.app-token.outputs.token || secrets.DOCKER_IMAGE_UPDATE_TOKEN }}
           base: ${{ github.ref_name }}
