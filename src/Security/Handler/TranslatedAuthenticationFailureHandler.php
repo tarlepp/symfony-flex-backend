@@ -14,8 +14,10 @@ use Override;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use function max;
 
 class TranslatedAuthenticationFailureHandler extends AuthenticationFailureHandler
 {
@@ -36,13 +38,30 @@ class TranslatedAuthenticationFailureHandler extends AuthenticationFailureHandle
     #[Override]
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
-        $event = new AuthenticationFailureEvent(
-            $exception,
-            new JWTAuthenticationFailureResponse($this->translator->trans('Invalid credentials.', [], 'security')),
-        );
+        $response = $exception instanceof TooManyLoginAttemptsAuthenticationException
+            ? $this->getTooManyLoginAttemptsResponse($exception)
+            : new JWTAuthenticationFailureResponse($this->translator->trans('Invalid credentials.', [], 'security'));
+
+        $event = new AuthenticationFailureEvent($exception, $response);
 
         $this->dispatcher->dispatch($event);
 
         return $event->getResponse() ?? new JWTAuthenticationFailureResponse();
+    }
+
+    private function getTooManyLoginAttemptsResponse(
+        TooManyLoginAttemptsAuthenticationException $exception,
+    ): JWTAuthenticationFailureResponse {
+        $messageData = $exception->getMessageData();
+
+        $response = new JWTAuthenticationFailureResponse(
+            $this->translator->trans($exception->getMessageKey(), $messageData, 'security'),
+            Response::HTTP_TOO_MANY_REQUESTS,
+        );
+
+        // Exception contains only full minutes, and those can be missing or zero
+        $response->headers->set('Retry-After', (string)(max(1, (int)$messageData['%minutes%']) * 60));
+
+        return $response;
     }
 }

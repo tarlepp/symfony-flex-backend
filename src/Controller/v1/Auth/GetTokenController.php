@@ -95,6 +95,28 @@ class GetTokenController
             ],
         ),
     )]
+    #[OA\Response(
+        response: 429,
+        description: 'Too Many Requests',
+        headers: [
+            new OA\Header(
+                header: 'Retry-After',
+                description: 'Seconds to wait before the next login attempt, rounded up to full minutes',
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        content: new JsonContent(
+            properties: [
+                new Property(property: 'code', type: 'integer'),
+                new Property(property: 'message', type: 'string'),
+            ],
+            type: 'object',
+            example: [
+                'code' => 429,
+                'message' => 'Too many failed login attempts, please try again in 1 minute.',
+            ],
+        ),
+    )]
     #[OA\Tag(name: 'Authentication')]
     public function __invoke(): never
     {

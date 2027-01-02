@@ -119,6 +119,23 @@ Authorization uses role-based access control (RBAC):
 JWT and API key credentials should be stored securely and never committed to
 version control.
 
+Failed logins to `POST /v1/auth/get_token` are limited to 5 per minute for each
+username and IP address, and to 25 per minute for each IP address. Successful
+logins are not counted. Further attempts get a `429` response, whether or not
+the user exists, with the time to wait, rounded up to full minutes, in the
+`Retry-After` header. They do not count towards the account lock. Change the
+limits under `login_throttling` in `config/packages/security.yaml`.
+
+* **Counting:** The username and the email address of a user are counted
+  separately. IPv6 addresses are counted by their /64 network. Attempts blocked
+  by the username limit still count towards the limit of the IP address.
+* **Client IP:** The limits rely on the client IP address, so `TRUSTED_PROXIES`
+  must contain only your own proxies. Otherwise, clients can choose their IP
+  address with the `X-Forwarded-For` header.
+* **Multiple servers:** The counters are in the application cache, which uses the
+  local filesystem by default. To share them between servers, configure a shared
+  `cache_pool` for `login_throttling`.
+
 ## Development best practices [ᐞ](#table-of-contents)
 
 <a id="development-best-practices"></a>

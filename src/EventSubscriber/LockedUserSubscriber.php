@@ -20,6 +20,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\LockedException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Throwable;
 use function assert;
@@ -72,8 +73,13 @@ class LockedUserSubscriber implements EventSubscriberInterface
     /**
      * @throws Throwable
      */
-    public function onAuthenticationFailure(): void
+    public function onAuthenticationFailure(AuthenticationFailureEvent $event): void
     {
+        // Credentials of a throttled login are not checked, so it must not count towards the account lock
+        if ($event->getException() instanceof TooManyLoginAttemptsAuthenticationException) {
+            return;
+        }
+
         $request = $this->requestStack->getCurrentRequest();
 
         assert($request instanceof Request);
