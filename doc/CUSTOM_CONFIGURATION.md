@@ -81,6 +81,18 @@ REQUEST_LOG_SENSITIVE_PROPERTIES  = Which request parameters are "sensitive"
                                     log
 ```
 
+`REQUEST_LOG_SENSITIVE_PROPERTIES` names are compared case-insensitively against
+the end of property names in headers, JSON bodies, form data, and query strings.
+For example, `token` also matches `access_token`, `accessToken`, and
+`apiKey.token`, but not `tokenType`. JSON and query strings inside string values
+are masked too. Masked values are shown as `*** REPLACED ***`, also inside
+URL-encoded data.
+
+Malformed JSON is masked on a best-effort basis, so a secret can remain in the
+log if its name or quoting is not recognized. XML, plain text, multipart bodies,
+and values that are URL-encoded twice are not covered. Changing this value or
+the masking does not clean existing log rows.
+
 Doctrine connections default to `utf8mb4` in `config/packages/doctrine.yaml`,
 independently of the table charset default. This avoids provisional platform
 detection during charset inference when `DATABASE_URL` does not specify a server
