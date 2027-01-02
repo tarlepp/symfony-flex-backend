@@ -12,7 +12,9 @@ use JsonException;
 use Override;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use function in_array;
 use function is_array;
 
@@ -36,7 +38,7 @@ class BodySubscriber implements EventSubscriberInterface
      * Implementation of BodySubscriber event. Purpose of this is to convert JSON request data to proper request
      * parameters.
      *
-     * @throws JsonException
+     * @throws HttpException
      */
     public function onKernelRequest(RequestEvent $event): void
     {
@@ -60,12 +62,20 @@ class BodySubscriber implements EventSubscriberInterface
     /**
      * Method to transform JSON type request to proper request parameters.
      *
-     * @throws JsonException
+     * @throws HttpException
      */
     private function transformJsonBody(Request $request): void
     {
-        /** @var mixed $data */
-        $data = JSON::decode($request->getContent(), true);
+        try {
+            /** @var mixed $data */
+            $data = JSON::decode($request->getContent(), true);
+        } catch (JsonException $exception) {
+            throw new HttpException(
+                Response::HTTP_BAD_REQUEST,
+                'Request body is not valid JSON.',
+                $exception,
+            );
+        }
 
         if (is_array($data)) {
             /** @var array<string, mixed> $data */
