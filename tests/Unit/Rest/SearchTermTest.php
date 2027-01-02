@@ -476,8 +476,16 @@ final class SearchTermTest extends KernelTestCase
             new StringableArrayObject([
                 'and' => [
                     'and' => [
-                        ['entity.c1', 'like', '%search%'],
-                        ['entity.c1', 'like', '%word%'],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%search%'],
+                            ],
+                        ],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%word%'],
+                            ],
+                        ],
                     ],
                 ],
             ]),
@@ -488,8 +496,16 @@ final class SearchTermTest extends KernelTestCase
             new StringableArrayObject([
                 'and' => [
                     'and' => [
-                        ['entity.c1', 'like', '%search%'],
-                        ['entity.c1', 'like', '%word%'],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%search%'],
+                            ],
+                        ],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%word%'],
+                            ],
+                        ],
                     ],
                 ],
             ]),
@@ -500,7 +516,11 @@ final class SearchTermTest extends KernelTestCase
             new StringableArrayObject([
                 'and' => [
                     'and' => [
-                        ['entity.c1', 'like', '%search word%'],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%search word%'],
+                            ],
+                        ],
                     ],
                 ],
             ]),
@@ -511,7 +531,11 @@ final class SearchTermTest extends KernelTestCase
             new StringableArrayObject([
                 'and' => [
                     'and' => [
-                        ['entity.c1', 'like', '%search word%'],
+                        [
+                            'or' => [
+                                ['entity.c1', 'like', '%search word%'],
+                            ],
+                        ],
                     ],
                 ],
             ]),

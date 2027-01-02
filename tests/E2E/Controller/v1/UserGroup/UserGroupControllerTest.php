@@ -8,11 +8,14 @@ declare(strict_types = 1);
 namespace App\Tests\E2E\Controller\v1\UserGroup;
 
 use App\Tests\E2E\TestCase\WebTestCase;
+use App\Utils\JSON;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
+use function array_column;
 use function getenv;
 
 final class UserGroupControllerTest extends WebTestCase
@@ -68,6 +71,34 @@ final class UserGroupControllerTest extends WebTestCase
         $response = $client->getResponse();
 
         self::assertResponseStatusCode(Response::HTTP_OK, $response);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['', 'root', '["Root users"]'])]
+    #[TestWith(['', 'ROLE_ADMIN', '["Admin users"]'])]
+    #[TestWith(['/count', 'ROLE_ADMIN', '{"count":1}'])]
+    #[TestWith(['/ids', 'ROLE_ADMIN', '["10000000-0000-1000-8000-000000000004"]'])]
+    #[TestDox('Test that `GET /v1/user_group$path` request with search `$search` returns `$expected`')]
+    public function testThatSearchMatchesNameAndRole(string $path, string $search, string $expected): void
+    {
+        $client = $this->getTestClient('john-admin', 'password-admin');
+        $client->request('GET', $this->baseUrl . $path, [
+            'search' => $search,
+        ]);
+
+        $response = $client->getResponse();
+        $content = $response->getContent();
+
+        self::assertNotFalse($content);
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        if ($path === '') {
+            $content = JSON::encode(array_column((array)JSON::decode($content, true), 'name'));
+        }
+
+        self::assertJsonStringEqualsJsonString($expected, $content);
     }
 
     /**

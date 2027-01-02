@@ -82,7 +82,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    HTTP structured search accepts only `and`/`or` arrays of strings. Reject
    invalid groups and terms with HTTP 400 before repository processing.
    Normalize duplicates and empty strings without discarding `"0"`, and retain
-   the existing plain-text fallback. Direct repository search arguments have
+   the existing plain-text fallback. Each `and` term must match at least one
+   search column. Search columns must be fields, not associations; a related
+   field needs an aliased path and a join. Direct repository search arguments have
    their own broader contract; do not apply HTTP validation to those callers.
 7. Choose joins deliberately: an inner join excludes roots without a match; a
    left join may preserve them until a WHERE predicate excludes them. Select

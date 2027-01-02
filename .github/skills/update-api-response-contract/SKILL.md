@@ -73,7 +73,8 @@ Inspect the affected producers and consumers before editing:
    security configuration and authentication handlers when those failures are in
    scope; do not assume they use `ExceptionSubscriber`'s envelope.
 3. Preserve population semantics unless explicitly changing them. The handler
-   reads `populate` from query parameters before request parameters and builds
+   reads `populate` (one string or a list of strings) from query parameters
+   before request parameters, rejects nested values with HTTP 400, and builds
    `default` groups without a resource, or the entity's short-name group with
    one. With a resource, query-key presence enables `populateAll` and
    `populateOnly`; it is not a boolean-value check. `populateAll` adds

@@ -57,7 +57,7 @@ final class UserGroupRepositoryTest extends RepositoryTestCase
      */
     #[Override]
     protected array $searchColumns = [
-        'role',
+        'role.id',
         'name',
     ];
 }

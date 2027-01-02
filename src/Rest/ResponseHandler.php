@@ -28,6 +28,7 @@ use function array_values;
 use function end;
 use function explode;
 use function implode;
+use function is_scalar;
 use function sprintf;
 use function str_starts_with;
 
@@ -64,13 +65,7 @@ class ResponseHandler implements ResponseHandlerInterface
     #[Override]
     public function getSerializeContext(Request $request, ?RestResourceInterface $restResource = null): array
     {
-        /**
-         * Specify used populate settings
-         *
-         * @var array<int, string>
-         */
-        $populate = (array)($request->query->get('populate') ?? $request->request->get('populate'));
-
+        $populate = $this->getPopulate($request);
         $groups = ['default', ...$populate];
 
         if ($restResource !== null) {
@@ -158,6 +153,32 @@ class ResponseHandler implements ResponseHandlerInterface
         }
 
         throw new HttpException(Response::HTTP_BAD_REQUEST, implode("\n", $errors));
+    }
+
+    /**
+     * Supports both `?populate=Group` and `?populate[]=Group1&populate[]=Group2` formats.
+     *
+     * @return list<string>
+     *
+     * @throws HttpException
+     */
+    private function getPopulate(Request $request): array
+    {
+        /** @psalm-suppress MixedAssignment - request values are validated below */
+        $input = $request->query->all()['populate'] ?? $request->request->all()['populate'] ?? [];
+
+        $populate = [];
+
+        /** @psalm-suppress MixedAssignment */
+        foreach ((array)$input as $value) {
+            if (!is_scalar($value)) {
+                throw new HttpException(Response::HTTP_BAD_REQUEST, 'Populate values must be strings.');
+            }
+
+            $populate[] = (string)$value;
+        }
+
+        return $populate;
     }
 
     /**

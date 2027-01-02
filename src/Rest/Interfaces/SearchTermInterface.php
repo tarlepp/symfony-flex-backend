@@ -23,6 +23,8 @@ interface SearchTermInterface
     /**
      * Static method to get search term criteria for specified columns and search terms with specified operand and mode.
      *
+     * With the AND operand each term must match at least one column. With the OR operand any term may match any column.
+     *
      * @codeCoverageIgnore This is needed because variables are multiline
      *
      * @param string|array<int, string> $column  search column(s), could be a string or an array of strings
@@ -32,7 +34,7 @@ interface SearchTermInterface
      * @param int|null                  $mode    Used mode on LIKE search. See MODE_* constants. Defaults to
      *                                           self::MODE_FULL
      *
-     * @return array<string, array<string, array<string, array<int, string>>>>|null
+     * @return array<string, array<string, array<int, array<int|string, mixed>>>>|null
      */
     public static function getCriteria(
         array|string $column,
