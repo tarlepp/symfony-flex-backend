@@ -29,6 +29,7 @@ use function is_object;
 use function preg_replace;
 use function sprintf;
 use function str_contains;
+use function str_replace;
 use function ucfirst;
 
 abstract class DtoTestCase extends KernelTestCase
@@ -253,6 +254,9 @@ abstract class DtoTestCase extends KernelTestCase
         $type = preg_replace('/^array<.*>$/', 'array', (string)$type);
 
         self::assertNotNull($type);
+
+        // Nullable properties are tested with their actual type
+        $type = str_replace('|null', '', $type);
 
         if (str_contains($type, '|')) {
             $type = explode('|', $type)[1];

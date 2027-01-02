@@ -967,6 +967,15 @@ This command is just a wrapper for following commands:
 ./bin/console api-key:list            # To list API keys
 ```
 
+The token is shown only when an API key is created or its token is changed,
+because only a hash is stored. Set an expiration time in UTC with the
+`--expiresAt` option of `api-key:create`, or in the interactive prompt of
+`api-key:create` and `api-key:edit`. By default API keys never expire;
+
+```bash
+./bin/console api-key:create --expiresAt="2030-12-31 23:59"
+```
+
 #### utils:create-date-dimension-entities [ᐞ](#table-of-contents)
 
 <a id="utilscreate-date-dimension-entities"></a>

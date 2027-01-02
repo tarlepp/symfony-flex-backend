@@ -13,6 +13,7 @@ use App\Entity\Traits\Blameable;
 use App\Entity\Traits\Timestampable;
 use App\Entity\Traits\Uuid;
 use App\Enum\Role as RoleEnum;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -22,26 +23,29 @@ use Override;
 use Ramsey\Uuid\Doctrine\UuidBinaryOrderedTimeType;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints as AssertCollection;
+use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\String\ByteString;
 use Symfony\Component\Validator\Constraints as Assert;
 use Throwable;
 use function array_map;
 use function array_unique;
 use function array_values;
+use function hash;
 
 #[ORM\Entity]
 #[ORM\Table(
     name: 'api_key',
 )]
 #[ORM\UniqueConstraint(
-    name: 'uq_token',
+    name: 'uq_token_hash',
     columns: [
-        'token',
+        'token_hash',
     ],
 )]
 #[ORM\ChangeTrackingPolicy('DEFERRED_EXPLICIT')]
-#[AssertCollection\UniqueEntity('token')]
+#[AssertCollection\UniqueEntity('tokenHash')]
 class ApiKey implements EntityInterface, UserGroupAwareInterface
 {
     use Blameable;
@@ -64,26 +68,43 @@ class ApiKey implements EntityInterface, UserGroupAwareInterface
     private UuidInterface $id;
 
     /**
-     * @var non-empty-string
+     * Token itself is not stored, so this is only available right after it has been generated.
+     *
+     * @var non-empty-string|null
      */
-    #[ORM\Column(
-        name: 'token',
-        type: Types::STRING,
-        length: 40,
-        options: [
-            'comment' => 'Generated API key string for authentication',
-        ],
-    )]
     #[Groups([
         'ApiKey',
         'ApiKey.token',
     ])]
-    #[Assert\NotBlank]
-    #[Assert\NotNull]
+    #[Context([
+        AbstractObjectNormalizer::SKIP_NULL_VALUES => true,
+    ])]
     #[Assert\Length(
         exactly: 40,
     )]
-    private string $token;
+    #[OA\Property(description: 'Returned only when API key is created')]
+    private ?string $token = null;
+
+    #[ORM\Column(
+        name: 'token_hash',
+        type: Types::STRING,
+        length: 64,
+        options: [
+            'comment' => 'SHA-256 hash of the API key token',
+        ],
+    )]
+    private string $tokenHash;
+
+    #[ORM\Column(
+        name: 'expires_at',
+        type: Types::DATETIME_IMMUTABLE,
+        nullable: true,
+    )]
+    #[Groups([
+        'ApiKey',
+        'ApiKey.expiresAt',
+    ])]
+    private ?DateTimeImmutable $expiresAt = null;
 
     #[ORM\Column(
         name: 'description',
@@ -129,8 +150,8 @@ class ApiKey implements EntityInterface, UserGroupAwareInterface
     public function __construct()
     {
         $this->id = $this->createUuid();
-        $this->token = $this->generateToken()
-            ->getToken();
+        $this->tokenHash = $this->generateToken()
+            ->getTokenHash();
         $this->userGroups = new ArrayCollection();
         $this->logsRequest = new ArrayCollection();
     }
@@ -141,10 +162,15 @@ class ApiKey implements EntityInterface, UserGroupAwareInterface
         return $this->id->toString();
     }
 
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
     /**
-     * @return non-empty-string
+     * @return non-empty-string|null
      */
-    public function getToken(): string
+    public function getToken(): ?string
     {
         return $this->token;
     }
@@ -155,6 +181,18 @@ class ApiKey implements EntityInterface, UserGroupAwareInterface
     public function setToken(string $token): self
     {
         $this->token = $token;
+
+        return $this->setTokenHash(self::hashToken($token));
+    }
+
+    public function getTokenHash(): string
+    {
+        return $this->tokenHash;
+    }
+
+    public function setTokenHash(string $tokenHash): self
+    {
+        $this->tokenHash = $tokenHash;
 
         return $this;
     }
@@ -168,6 +206,23 @@ class ApiKey implements EntityInterface, UserGroupAwareInterface
         $token = ByteString::fromRandom(40)->toString();
 
         return $this->setToken($token);
+    }
+
+    public function getExpiresAt(): ?DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function setExpiresAt(?DateTimeImmutable $expiresAt): self
+    {
+        $this->expiresAt = $expiresAt;
+
+        return $this;
+    }
+
+    public function hasExpired(): bool
+    {
+        return $this->expiresAt !== null && $this->expiresAt <= new DateTimeImmutable();
     }
 
     public function getDescription(): string

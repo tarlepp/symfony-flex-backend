@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Tests\Functional\Security\Provider;
 
 use App\Entity\ApiKey;
+use App\Enum\Role;
 use App\Repository\ApiKeyRepository;
 use App\Rest\RepositoryHelper;
 use App\Rest\UuidTypeResolver;
@@ -172,20 +173,14 @@ final class ApiKeyUserProviderTest extends KernelTestCase
      */
     public static function dataProviderTestThatLoadUserByIdentifierWorksAsExpected(): array
     {
-        [$managerRegistry, $rolesService] = self::getServices();
+        [, $rolesService] = self::getServices();
 
-        $repository = new ApiKeyRepository(
-            $managerRegistry,
-            self::getContainer()->get(RepositoryHelper::class),
-            self::getContainer()->get(UuidTypeResolver::class),
-        );
-
-        $iterator = static fn (ApiKey $apiKey): array => [
-            $apiKey->getToken(),
-            new StringableArrayObject([...$rolesService->getInheritedRoles($apiKey->getRoles())]),
+        $iterator = static fn (string $role): array => [
+            str_pad($rolesService->getShort($role), 40, '_'),
+            new StringableArrayObject($rolesService->getInheritedRoles([Role::API->value, $role])),
         ];
 
-        return array_map($iterator, $repository->findAll());
+        return array_map($iterator, $rolesService->getRoles());
     }
 
     /**

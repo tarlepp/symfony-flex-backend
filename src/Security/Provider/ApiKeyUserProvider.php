@@ -56,8 +56,16 @@ class ApiKeyUserProvider implements ApiKeyUserProviderInterface, UserProviderInt
     #[Override]
     public function getApiKeyForToken(string $token): ?ApiKey
     {
-        return $this->apiKeyRepository->findOneBy([
-            'token' => $token,
+        $apiKey = $this->apiKeyRepository->findOneBy([
+            'tokenHash' => ApiKey::hashToken($token),
         ]);
+
+        return $apiKey === null || $apiKey->hasExpired() ? null : $apiKey;
+    }
+
+    #[Override]
+    public function getApiKeyForUser(ApiKeyUser $apiKeyUser): ?ApiKey
+    {
+        return $this->apiKeyRepository->find($apiKeyUser->getApiKeyIdentifier());
     }
 }

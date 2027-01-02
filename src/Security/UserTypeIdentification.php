@@ -33,7 +33,7 @@ class UserTypeIdentification
 
         return $apiKeyUser === null
             ? null
-            : $this->apiKeyUserProvider->getApiKeyForToken($apiKeyUser->getUserIdentifier());
+            : $this->apiKeyUserProvider->getApiKeyForUser($apiKeyUser);
     }
 
     /**

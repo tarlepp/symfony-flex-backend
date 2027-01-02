@@ -126,8 +126,16 @@ final class ControllerTest extends KernelTestCase
             'foo' => ApiKey::class,
         ];
 
+        /** @var array<string, string> $originalDtoClasses */
+        $originalDtoClasses = PhpUnitUtil::getProperty('dtoClasses', $controller);
+
         PhpUnitUtil::setProperty('dtoClasses', $dtoClasses, $controller);
 
-        self::assertSame(ApiKey::class, $controller->getDtoClass('foo'));
+        try {
+            self::assertSame(ApiKey::class, $controller->getDtoClass('foo'));
+        } finally {
+            // Property is static, so without this the change would affect other tests
+            PhpUnitUtil::setProperty('dtoClasses', $originalDtoClasses, $controller);
+        }
     }
 }

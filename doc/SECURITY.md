@@ -106,7 +106,8 @@ This project supports multiple authentication methods:
 * **JWT (JSON Web Tokens):** Stateless token-based authentication via Bearer
   tokens in the `Authorization` header. Configured with public/private key pair.
 * **API Keys:** Application-level API key authentication for programmatic
-  access.
+  access. Only hashes of the tokens are stored, and keys can have an expiration
+  time.
 
 Authorization uses role-based access control (RBAC):
 

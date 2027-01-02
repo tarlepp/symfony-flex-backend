@@ -167,6 +167,24 @@ request header;
 Authorization: ApiKey _APIKEY_TOKEN_HERE_
 ```
 
+Only a SHA-256 hash of the token is stored in the database, so the token itself
+is shown just once: in the response of `POST /v1/api_key` request, or in the
+output of `api-key:create` and `api-key:change-token` commands. Store it right
+away. If the token is lost, generate a new one with the `api-key:change-token`
+command. Tokens are case-sensitive.
+
+An API key can also have an optional `expiresAt` value. After that time,
+requests with the API key get the same `401` response as with an unknown API
+key. API keys without that value never expire. In REST requests use a date and
+time with time zone, and `null` to remove the expiration;
+
+```json
+{
+    "description": "Some integration",
+    "expiresAt": "2030-12-31T23:59:59+00:00"
+}
+```
+
 ## Controllers [ᐞ](#table-of-contents)
 
 <a id="controllers"></a>

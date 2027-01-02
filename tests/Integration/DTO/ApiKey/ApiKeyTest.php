@@ -12,6 +12,7 @@ use App\Entity\ApiKey as ApiKeyEntity;
 use App\Entity\Role as RoleEntity;
 use App\Entity\UserGroup as UserGroupEntity;
 use App\Tests\Integration\TestCase\DtoTestCase;
+use DateTimeImmutable;
 use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Throwable;
@@ -37,15 +38,19 @@ final class ApiKeyTest extends DtoTestCase
             ->setName('test user group')
             ->setRole($roleEntity);
 
+        $expiresAt = new DateTimeImmutable('2100-01-01');
+
         // Create ApiKey entity
         $apiKeyEntity = new ApiKeyEntity()
             ->setDescription('Some description')
+            ->setExpiresAt($expiresAt)
             ->addUserGroup($userGroupEntity);
 
         $dto = new ApiKeyDto()
             ->load($apiKeyEntity);
 
         self::assertSame('Some description', $dto->getDescription());
+        self::assertSame($expiresAt, $dto->getExpiresAt());
         self::assertSame([$userGroupEntity], $dto->getUserGroups());
     }
 

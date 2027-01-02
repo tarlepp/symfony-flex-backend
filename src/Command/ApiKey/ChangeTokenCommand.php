@@ -68,6 +68,6 @@ class ChangeTokenCommand extends Command
         // Update API key
         $this->apiKeyResource->save($apiKey);
 
-        return $this->apiKeyHelper->getApiKeyMessage('API key token updated - have a nice day', $apiKey);
+        return $this->apiKeyHelper->getApiKeyMessage('API key token updated - have a nice day', $apiKey, true);
     }
 }
