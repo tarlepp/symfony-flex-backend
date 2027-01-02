@@ -74,6 +74,8 @@ interface ControllerInterface
      * Method to process current criteria array.
      *
      * @param array<string, string|array<mixed>> $criteria
+     * @param string $method Full name of the generic method that is running, for example
+     *                       App\Rest\Traits\Methods\FindMethod::findMethod
      */
     public function processCriteria(array &$criteria, Request $request, string $method): void;
 }
