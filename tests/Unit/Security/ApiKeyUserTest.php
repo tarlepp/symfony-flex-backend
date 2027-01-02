@@ -39,6 +39,14 @@ final class ApiKeyUserTest extends KernelTestCase
         self::assertEqualsCanonicalizing($expectedRoles->getArrayCopy(), $apiKeyUser->getRoles());
     }
 
+    #[TestDox('Test that user identifier is the id of API key, so that token is not exposed')]
+    public function testThatUserIdentifierIsApiKeyId(): void
+    {
+        $apiKey = new ApiKey();
+
+        self::assertSame($apiKey->getId(), new ApiKeyUser($apiKey, [])->getUserIdentifier());
+    }
+
     /**
      * @return Generator<int, array{0: ApiKey, 1: StringableArrayObject<string>}>
      *

@@ -20,10 +20,12 @@ use Matthias\SymfonyConsoleForm\Console\Helper\FormHelper;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Throwable;
+use function trim;
 
 /**
  * @psalm-import-type TInputOption from HelperConfigure
@@ -46,6 +48,10 @@ class CreateApiKeyCommand extends Command
         [
             'name' => 'description',
             'description' => 'Description',
+        ],
+        [
+            'name' => 'expiresAt',
+            'description' => 'Expiration in UTC, eg. "2030-12-31 23:59", API key does not expire without this',
         ],
     ];
 
@@ -83,6 +89,14 @@ class CreateApiKeyCommand extends Command
     {
         $io = $this->getSymfonyStyle($input, $output);
 
+        /** @var string|null $expiresAt */
+        $expiresAt = $input->getOption('expiresAt');
+
+        // Most likely an unset variable in a script, and that should not create an API key that never expires
+        if ($expiresAt !== null && trim($expiresAt) === '') {
+            throw new InvalidOptionException('The "--expiresAt" option cannot be empty.');
+        }
+
         // Check that user group(s) exists
         $this->checkUserGroups($io, $output, $input->isInteractive());
 
@@ -95,9 +109,8 @@ class CreateApiKeyCommand extends Command
         // Create new API key
         $apiKey = $this->apiKeyResource->create($dto);
 
-        if ($input->isInteractive()) {
-            $io->success($this->apiKeyHelper->getApiKeyMessage('API key created - have a nice day', $apiKey));
-        }
+        // This is the only time when the token is available, so show it also in non-interactive mode
+        $io->success($this->apiKeyHelper->getApiKeyMessage('API key created - have a nice day', $apiKey, true));
 
         return 0;
     }

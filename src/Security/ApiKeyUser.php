@@ -16,10 +16,6 @@ use function array_unique;
 
 class ApiKeyUser implements ApiKeyUserInterface, UserInterface
 {
-    /**
-     * @var non-empty-string
-     */
-    private readonly string $identifier;
     private readonly string $apiKeyIdentifier;
 
     /**
@@ -32,7 +28,6 @@ class ApiKeyUser implements ApiKeyUserInterface, UserInterface
      */
     public function __construct(ApiKey $apiKey, array $roles)
     {
-        $this->identifier = $apiKey->getToken();
         $this->apiKeyIdentifier = $apiKey->getId();
         $this->roles = array_unique([...$roles, Role::API->value]);
     }
@@ -40,7 +35,8 @@ class ApiKeyUser implements ApiKeyUserInterface, UserInterface
     #[Override]
     public function getUserIdentifier(): string
     {
-        return $this->identifier;
+        /** @var non-empty-string */
+        return $this->apiKeyIdentifier;
     }
 
     public function getApiKeyIdentifier(): string

@@ -72,8 +72,8 @@ final class UserTypeIdentificationTest extends KernelTestCase
 
         $apiKeyUserProviderMock
             ->expects($this->once())
-            ->method('getApiKeyForToken')
-            ->with($apiKeyUser->getUserIdentifier())
+            ->method('getApiKeyForUser')
+            ->with($apiKeyUser)
             ->willReturn($apiKey);
 
         self::assertSame(

@@ -44,9 +44,8 @@ class ApiKeyHelper
             }
 
             $message = sprintf(
-                'Is this the correct API key \'[%s] [%s] %s\'?',
+                'Is this the correct API key \'[%s] %s\'?',
                 $apiKey->getId(),
-                $apiKey->getToken(),
                 $apiKey->getDescription(),
             );
 
@@ -64,17 +63,22 @@ class ApiKeyHelper
      *  - User modifies API key
      *  - User removes API key
      *
+     * Token is only available in the first two cases, because just its hash is stored. Those must ask to show it.
+     *
      * @return array<int, string>
      */
-    public function getApiKeyMessage(string $message, ApiKey $apiKey): array
+    public function getApiKeyMessage(string $message, ApiKey $apiKey, bool $showToken = false): array
     {
+        $guid = sprintf('GUID:  %s', $apiKey->getId());
+
+        if (!$showToken) {
+            return [$message, $guid];
+        }
+
         return [
             $message,
-            sprintf(
-                "GUID:  %s\nToken: %s",
-                $apiKey->getId(),
-                $apiKey->getToken(),
-            ),
+            sprintf("%s\nToken: %s", $guid, (string)$apiKey->getToken()),
+            'Store the token now, it cannot be shown again.',
         ];
     }
 
@@ -90,7 +94,7 @@ class ApiKeyHelper
         array_map(
             $this->getApiKeyIterator($choices),
             $this->apiKeyResource->find(orderBy: [
-                'token' => 'ASC',
+                'description' => 'ASC',
             ]),
         );
 
@@ -109,8 +113,7 @@ class ApiKeyHelper
     {
         return function (ApiKey $apiKey) use (&$choices): void {
             $choices[$apiKey->getId()] = sprintf(
-                '[Token: %s] %s - Roles: %s',
-                $apiKey->getToken(),
+                '%s - Roles: %s',
                 $apiKey->getDescription(),
                 implode(', ', $this->rolesService->getInheritedRoles($apiKey->getRoles())),
             );

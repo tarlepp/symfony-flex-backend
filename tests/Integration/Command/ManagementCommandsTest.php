@@ -7,21 +7,26 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Entity\ApiKey;
 use App\Enum\Role as RoleEnum;
 use App\Resource\ApiKeyResource;
 use App\Resource\UserGroupResource;
 use App\Resource\UserResource;
 use App\Tests\DataFixtures\ORM\LoadUserGroupData;
+use LogicException;
 use Matthias\SymfonyConsoleForm\Console\Helper\FormHelper;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Helper\HelperSet;
 use Symfony\Component\Console\Tester\CommandTester;
 use Throwable;
 use function bin2hex;
+use function hash;
+use function preg_match;
 use function random_bytes;
 
 final class ManagementCommandsTest extends KernelTestCase
@@ -134,7 +139,11 @@ final class ManagementCommandsTest extends KernelTestCase
 
             $apiKey = $createdKeys[0];
             $id = $apiKey->getId();
-            $originalToken = $apiKey->getToken();
+            $originalHash = $apiKey->getTokenHash();
+
+            self::assertSame($originalHash, hash('sha256', self::getDisplayedToken($tester)));
+            self::assertNull($apiKey->getExpiresAt());
+
             $changeTokenCommand = $application->find('api-key:change-token');
             $changeTokenTester = new CommandTester($changeTokenCommand);
             $changeTokenTester->setInputs([$id, 'yes']);
@@ -142,7 +151,11 @@ final class ManagementCommandsTest extends KernelTestCase
             self::assertSame(Command::SUCCESS, $changeTokenTester->execute([], [
                 'interactive' => true,
             ]));
-            self::assertNotSame($originalToken, $apiKeys->findOne($id, false)?->getToken());
+
+            $newHash = $apiKeys->findOne($id, false)?->getTokenHash();
+
+            self::assertNotSame($originalHash, $newHash);
+            self::assertSame($newHash, hash('sha256', self::getDisplayedToken($changeTokenTester)));
 
             $removeCommand = $application->find('api-key:remove');
             $removeTester = new CommandTester($removeCommand);
@@ -152,6 +165,7 @@ final class ManagementCommandsTest extends KernelTestCase
                 'interactive' => true,
             ]));
             self::assertNull($apiKeys->findOne($id, false));
+            self::assertStringNotContainsString('Token:', $removeTester->getDisplay());
         } finally {
             $apiKeys = self::getContainer()->get(ApiKeyResource::class);
 
@@ -163,6 +177,132 @@ final class ManagementCommandsTest extends KernelTestCase
                 $apiKeys->delete($apiKey->getId());
             }
         }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Expiration of API key can be set, kept and removed without showing its token')]
+    public function testApiKeyExpirationCanBeManaged(): void
+    {
+        $application = new Application(self::bootKernel());
+        $create = $application->find('api-key:create');
+        $edit = $application->find('api-key:edit');
+        self::addFormHelper($create);
+        self::addFormHelper($edit);
+        $apiKeys = self::getContainer()->get(ApiKeyResource::class);
+        $description = 'Command test API key ' . bin2hex(random_bytes(5));
+        $find = static function () use ($apiKeys, $description): ApiKey {
+            $apiKeys->getRepository()->getEntityManager()->clear();
+
+            return $apiKeys->findOneBy([
+                'description' => $description,
+            ], throwExceptionIfNotFound: true) ?? throw new LogicException('API key not found');
+        };
+
+        try {
+            self::assertSame(Command::SUCCESS, new CommandTester($create)->execute([
+                '--description' => $description,
+                '--expiresAt' => '2020-01-01 12:30',
+            ], [
+                'interactive' => false,
+            ]));
+
+            $id = $find()->getId();
+
+            self::assertSame('2020-01-01 12:30:00', $find()->getExpiresAt()?->format('Y-m-d H:i:s'));
+
+            $listTester = new CommandTester($application->find('api-key:list'));
+            $listTester->execute([]);
+
+            self::assertStringContainsString('2020-01-01 12:30:00 (expired)', $listTester->getDisplay());
+            self::assertStringNotContainsString($find()->getTokenHash(), $listTester->getDisplay());
+
+            foreach (
+                [
+                    // Empty answer keeps the current value
+                    '' => '2020-01-01 12:30:00',
+                    '2100-01-01 00:00' => '2100-01-01 00:00:00',
+                    'never' => null,
+                ] as $answer => $expected
+            ) {
+                $editTester = new CommandTester($edit);
+                $editTester->setInputs([$id, 'yes', '', $answer, LoadUserGroupData::$uuids['Role-user']]);
+
+                self::assertSame(Command::SUCCESS, $editTester->execute([], [
+                    'interactive' => true,
+                ]));
+                self::assertSame($expected, $find()->getExpiresAt()?->format('Y-m-d H:i:s'));
+                self::assertStringNotContainsString('Token:', $editTester->getDisplay());
+            }
+        } finally {
+            foreach (
+                $apiKeys->find([
+                    'description' => $description,
+                ]) as $apiKey
+            ) {
+                $apiKeys->delete($apiKey->getId());
+            }
+        }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Invalid `--expiresAt` option is asked again, so that it does not create API key that never expires')]
+    public function testThatInvalidExpiresAtOptionIsAskedAgain(): void
+    {
+        $application = new Application(self::bootKernel());
+        $command = $application->find('api-key:create');
+        self::addFormHelper($command);
+        $apiKeys = self::getContainer()->get(ApiKeyResource::class);
+        $criteria = [
+            'description' => 'Command test API key ' . bin2hex(random_bytes(5)),
+        ];
+        $tester = new CommandTester($command);
+
+        // Accept the values given as options, select user group and then correct the invalid value
+        $tester->setInputs(['', '', LoadUserGroupData::$uuids['Role-user'], '2100-01-01 00:00']);
+
+        try {
+            self::assertSame(Command::SUCCESS, $tester->execute([
+                '--description' => $criteria['description'],
+                '--expiresAt' => '2100-01-01',
+            ], [
+                'interactive' => true,
+            ]));
+            self::assertStringContainsString('Invalid data provided', $tester->getDisplay());
+            self::assertSame(
+                '2100-01-01 00:00:00',
+                $apiKeys->findOneBy($criteria)?->getExpiresAt()?->format('Y-m-d H:i:s'),
+            );
+        } finally {
+            foreach ($apiKeys->find($criteria) as $apiKey) {
+                $apiKeys->delete($apiKey->getId());
+            }
+        }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith([''])]
+    #[TestWith([' '])]
+    #[TestDox('Empty `--expiresAt` option is rejected, so that it does not create API key that never expires')]
+    public function testThatEmptyExpiresAtOptionIsRejected(string $expiresAt): void
+    {
+        $application = new Application(self::bootKernel());
+        $command = $application->find('api-key:create');
+        self::addFormHelper($command);
+
+        $this->expectException(InvalidOptionException::class);
+
+        new CommandTester($command)->execute([
+            '--description' => 'Command test API key',
+            '--expiresAt' => $expiresAt,
+        ], [
+            'interactive' => false,
+        ]);
     }
 
     /**
@@ -369,6 +509,13 @@ final class ManagementCommandsTest extends KernelTestCase
                 $users->delete($user->getId());
             }
         }
+    }
+
+    private static function getDisplayedToken(CommandTester $tester): string
+    {
+        self::assertSame(1, preg_match('/Token: (\w{40})\b/', $tester->getDisplay(), $matches));
+
+        return $matches[1];
     }
 
     private static function addFormHelper(Command $command): void

@@ -8,6 +8,7 @@ declare(strict_types = 1);
 namespace App\Form\Type\Console;
 
 use App\DTO\ApiKey\ApiKey;
+use App\Form\DataTransformer\ExpiresAtTransformer;
 use App\Form\DataTransformer\UserGroupTransformer;
 use App\Form\Type\FormTypeLabelInterface;
 use App\Form\Type\Traits\AddBasicFieldToForm;
@@ -44,6 +45,14 @@ class ApiKeyType extends AbstractType
                 FormTypeLabelInterface::EMPTY_DATA => '',
             ],
         ],
+        [
+            'expiresAt',
+            Type\TextType::class,
+            [
+                FormTypeLabelInterface::LABEL => 'Expires at (UTC, "YYYY-MM-DD HH:MM" or "never")',
+                FormTypeLabelInterface::REQUIRED => false,
+            ],
+        ],
     ];
 
     public function __construct(
@@ -75,6 +84,9 @@ class ApiKeyType extends AbstractType
                     'empty_data' => '',
                 ],
             );
+
+        $builder->get('expiresAt')
+            ->addModelTransformer(new ExpiresAtTransformer());
 
         $builder->get('userGroups')
             ->addModelTransformer($this->userGroupTransformer);

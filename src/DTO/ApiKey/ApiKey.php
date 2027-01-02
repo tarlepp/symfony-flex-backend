@@ -13,6 +13,7 @@ use App\Entity\Interfaces\EntityInterface;
 use App\Entity\Interfaces\UserGroupAwareInterface;
 use App\Entity\UserGroup as UserGroupEntity;
 use App\Validator\Constraints as AppAssert;
+use DateTimeImmutable;
 use Override;
 use Symfony\Component\Validator\Constraints as Assert;
 use function array_map;
@@ -34,27 +35,13 @@ class ApiKey extends RestDto
     #[Assert\NotNull]
     protected string $description = '';
 
-    protected string $token = '';
+    protected ?DateTimeImmutable $expiresAt = null;
 
     /**
      * @var UserGroupEntity[]|array<int, UserGroupEntity>
      */
     #[AppAssert\EntityReferenceExists(UserGroupEntity::class)]
     protected array $userGroups = [];
-
-    public function getToken(): string
-    {
-        return $this->token;
-    }
-
-    public function setToken(string $token): self
-    {
-        $this->setVisited('token');
-
-        $this->token = $token;
-
-        return $this;
-    }
 
     public function getDescription(): ?string
     {
@@ -66,6 +53,20 @@ class ApiKey extends RestDto
         $this->setVisited('description');
 
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getExpiresAt(): ?DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function setExpiresAt(?DateTimeImmutable $expiresAt): self
+    {
+        $this->setVisited('expiresAt');
+
+        $this->expiresAt = $expiresAt;
 
         return $this;
     }
@@ -100,8 +101,8 @@ class ApiKey extends RestDto
     {
         if ($entity instanceof Entity) {
             $this->id = $entity->getId();
-            $this->token = $entity->getToken();
             $this->description = $entity->getDescription();
+            $this->expiresAt = $entity->getExpiresAt();
 
             $groups = $entity->getUserGroups()
                 ->toArray();

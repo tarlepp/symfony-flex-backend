@@ -9,6 +9,7 @@ namespace App\Command\ApiKey;
 
 use App\Entity\ApiKey;
 use App\Entity\UserGroup;
+use App\Form\DataTransformer\ExpiresAtTransformer;
 use App\Resource\ApiKeyResource;
 use App\Security\RolesService;
 use Closure;
@@ -51,8 +52,8 @@ class ListApiKeysCommand extends Command
 
         $headers = [
             'Id',
-            'Token',
             'Description',
+            'Expires at (UTC)',
             'Groups',
             'Roles (inherited)',
         ];
@@ -75,7 +76,7 @@ class ListApiKeysCommand extends Command
         return array_map(
             $this->getFormatterApiKey(),
             $this->apiKeyResource->find(orderBy: [
-                'token' => 'ASC',
+                'description' => 'ASC',
             ]),
         );
     }
@@ -97,8 +98,9 @@ class ListApiKeysCommand extends Command
 
         return fn (ApiKey $apiToken): array => [
             $apiToken->getId(),
-            $apiToken->getToken(),
             $apiToken->getDescription(),
+            new ExpiresAtTransformer()->transform($apiToken->getExpiresAt())
+                . ($apiToken->hasExpired() ? ' (expired)' : ''),
             implode(",\n", array_map($userGroupFormatter, $apiToken->getUserGroups()->toArray())),
             implode(",\n", $this->rolesService->getInheritedRoles($apiToken->getRoles())),
         ];
