@@ -11,27 +11,30 @@ use App\Entity\LogLoginFailure;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Resource\LogLoginFailureResource;
+use App\Security\LoginUserChecker;
 use App\Security\SecurityUser;
-use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Override;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Security\Core\Exception\LockedException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Throwable;
-use function assert;
-use function count;
-use function is_string;
 
+/**
+ * Keeps track of login failures, that are used to lock the user.
+ *
+ * @see LoginUserChecker
+ */
 class LockedUserSubscriber implements EventSubscriberInterface
 {
+    private const string LOGIN_FIREWALL = 'login';
+
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly LogLoginFailureResource $logLoginFailureResource,
-        private readonly RequestStack $requestStack,
     ) {
     }
 
@@ -50,8 +53,7 @@ class LockedUserSubscriber implements EventSubscriberInterface
                 'onAuthenticationSuccess',
                 128,
             ],
-            AuthenticationFailureEvent::class => 'onAuthenticationFailure',
-            Events::AUTHENTICATION_FAILURE => 'onAuthenticationFailure',
+            LoginFailureEvent::class => 'onLoginFailure',
         ];
     }
 
@@ -62,25 +64,29 @@ class LockedUserSubscriber implements EventSubscriberInterface
     {
         $user = $this->getUser($event->getUser()) ?? throw new UnsupportedUserException('Unsupported user.');
 
-        if (count($user->getLogsLoginFailure()) > 10) {
-            throw new LockedException('Locked account.');
-        }
-
         $this->logLoginFailureResource->reset($user);
     }
 
     /**
      * @throws Throwable
      */
-    public function onAuthenticationFailure(): void
+    public function onLoginFailure(LoginFailureEvent $event): void
     {
-        $request = $this->requestStack->getCurrentRequest();
+        $exception = $event->getException();
+        $passport = $event->getPassport();
 
-        assert($request instanceof Request);
+        // Symfony hides unknown and locked users behind this same exception, with the original one as previous. Those
+        // must not be stored, otherwise login attempts would extend the lock.
+        if (
+            $event->getFirewallName() !== self::LOGIN_FIREWALL
+            || $passport === null
+            || !$exception instanceof BadCredentialsException
+            || $exception->getPrevious() !== null
+        ) {
+            return;
+        }
 
-        $user = $this->getUser(
-            (string)($request->query->get('username') ?? $request->request->get('username', '')),
-        );
+        $user = $this->getUser($passport->getUser());
 
         if ($user !== null) {
             $this->logLoginFailureResource->save(new LogLoginFailure($user), true);
@@ -90,15 +96,10 @@ class LockedUserSubscriber implements EventSubscriberInterface
     /**
      * @throws Throwable
      */
-    private function getUser(string|object $user): ?User
+    private function getUser(UserInterface $user): ?User
     {
-        return match (true) {
-            is_string($user) => $this->userRepository->loadUserByIdentifier($user, false),
-            $user instanceof SecurityUser => $this->userRepository->loadUserByIdentifier(
-                $user->getUserIdentifier(),
-                true,
-            ),
-            default => null,
-        };
+        return $user instanceof SecurityUser
+            ? $this->userRepository->loadUserByIdentifier($user->getUserIdentifier(), true)
+            : null;
     }
 }

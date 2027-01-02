@@ -49,7 +49,8 @@ Trace the affected data from its source to every stored or emitted copy:
 * `AuthenticationSuccessSubscriber`, `AuthenticationFailureSubscriber`, and
   `LockedUserSubscriber` in `src/EventSubscriber/`, plus
   `src/Entity/LogLoginFailure.php`: authentication event registration, priority,
-  audit entries, and the separate failure records used for lockout.
+  audit entries, and the separate failure records used for lockout by
+  `src/Security/LoginUserChecker.php`.
 * Corresponding resources and repositories in `src/Resource/` and
   `src/Repository/`: save/flush behavior, associations, and log consumers.
 * `config/packages/monolog.yaml` and `ExceptionSubscriber`: environment-specific
@@ -118,10 +119,12 @@ Trace the affected data from its source to every stored or emitted copy:
    reintroduce captured secrets.
 8. Keep login audit outcomes separate from lockout accounting. Trace Lexik event
    names and class registrations, priorities, user lookup, nullable identity,
-   and `LogLogin::SUCCESS`/`FAILURE`. `LockedUserSubscriber` maintains
-   `LogLoginFailure` entries and checks/reset behavior independently of
-   `LogLogin`. A logging change must not bypass lockout, alter thresholds,
-   duplicate audit records, or turn failed authentication into success.
+   and `LogLogin::SUCCESS`/`FAILURE`. `LockedUserSubscriber` stores and resets
+   `LogLoginFailure` entries independently of `LogLogin`, and
+   `src/Security/LoginUserChecker.php` uses them to reject locked users before
+   the password is checked. A logging change must not bypass lockout, alter
+   thresholds, duplicate audit records, or turn failed authentication into
+   success.
 9. For Monolog changes, inspect `when@dev`, `when@test`, and `when@prod`
    handlers, channels, destinations, levels, buffering, formatters, and HTTP
    exclusions. Do not assume database redaction sanitizes exception strings or

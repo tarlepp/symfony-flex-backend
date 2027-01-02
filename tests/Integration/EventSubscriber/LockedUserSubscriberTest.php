@@ -7,27 +7,31 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\EventSubscriber;
 
-use App\Entity\User;
+use App\Entity\LogLoginFailure;
 use App\Entity\User as UserEntity;
-use App\Enum\Language;
-use App\Enum\Locale;
 use App\EventSubscriber\LockedUserSubscriber;
 use App\Repository\UserRepository;
 use App\Resource\LogLoginFailureResource;
-use App\Rest\UuidHelper;
 use App\Security\SecurityUser;
-use Doctrine\Common\Collections\ArrayCollection;
+use Generator;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\LockedException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
+use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Throwable;
-use function range;
 
 final class LockedUserSubscriberTest extends KernelTestCase
 {
@@ -45,67 +49,13 @@ final class LockedUserSubscriberTest extends KernelTestCase
         $userRepositoryStub = self::createStub(UserRepository::class);
         $logLoginFailureResourceStub = self::createStub(LogLoginFailureResource::class);
 
-        $requestStack = new RequestStack();
-        $requestStack->push(new Request());
-
         $event = new AuthenticationSuccessEvent(
             [],
             new InMemoryUser('username', 'password'),
             new Response(),
         );
 
-        new LockedUserSubscriber($userRepositoryStub, $logLoginFailureResourceStub, $requestStack)
-            ->onAuthenticationSuccess($event);
-    }
-
-    /**
-     * @throws Throwable
-     */
-    #[TestDox('Test that `onAuthenticationSuccess` throws `LockedException` when user is locked')]
-    public function testThatOnAuthenticationSuccessThrowsLockedException(): void
-    {
-        $this->expectException(LockedException::class);
-        $this->expectExceptionMessageIsOrContains('Locked account.');
-
-        $userRepositoryMock = $this->getMockBuilder(UserRepository::class)->disableOriginalConstructor()->getMock();
-        $logLoginFailureResourceStub = self::createStub(LogLoginFailureResource::class);
-        $userMock = $this->getMockBuilder(UserEntity::class)->getMock();
-
-        $requestStack = new RequestStack();
-        $requestStack->push(new Request());
-
-        $uuid = UuidHelper::getFactory()->uuid1();
-
-        $userMock
-            ->expects($this->once())
-            ->method('getLanguage')
-            ->willReturn(Language::EN);
-
-        $userMock
-            ->expects($this->once())
-            ->method('getLocale')
-            ->willReturn(Locale::EN);
-
-        $userMock
-            ->expects($this->exactly(2))
-            ->method('getId')
-            ->willReturn($uuid->toString());
-
-        $userMock
-            ->expects($this->once())
-            ->method('getLogsLoginFailure')
-            ->willReturn(new ArrayCollection(range(0, 11)));
-
-        $userRepositoryMock
-            ->expects($this->once())
-            ->method('loadUserByIdentifier')
-            ->with($userMock->getId())
-            ->willReturn($userMock);
-
-        $securityUser = new SecurityUser($userMock);
-        $event = new AuthenticationSuccessEvent([], $securityUser, new Response());
-
-        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceStub, $requestStack)
+        new LockedUserSubscriber($userRepositoryStub, $logLoginFailureResourceStub)
             ->onAuthenticationSuccess($event);
     }
 
@@ -121,9 +71,6 @@ final class LockedUserSubscriberTest extends KernelTestCase
         $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
             ->disableOriginalConstructor()
             ->getMock();
-
-        $requestStack = new RequestStack();
-        $requestStack->push(new Request());
 
         $user = new UserEntity();
 
@@ -141,15 +88,69 @@ final class LockedUserSubscriberTest extends KernelTestCase
         $securityUser = new SecurityUser($user);
         $event = new AuthenticationSuccessEvent([], $securityUser, new Response());
 
-        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock, $requestStack)
+        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock)
             ->onAuthenticationSuccess($event);
     }
 
     /**
      * @throws Throwable
      */
-    #[TestDox('Test that `LogLoginFailureResource::save` method is not called when user is not found')]
-    public function testThatOnAuthenticationFailureTestThatResourceMethodsAreNotCalledWhenWrongUser(): void
+    #[TestDox('Test that `onLoginFailure` method stores failure of the tried user')]
+    public function testThatOnLoginFailureStoresFailure(): void
+    {
+        $user = new UserEntity();
+
+        $userRepositoryMock = $this->getMockBuilder(UserRepository::class)->disableOriginalConstructor()->getMock();
+        $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $userRepositoryMock
+            ->expects($this->once())
+            ->method('loadUserByIdentifier')
+            ->with($user->getId(), true)
+            ->willReturn($user);
+
+        $logLoginFailureResourceMock
+            ->expects($this->once())
+            ->method('save')
+            ->with(self::callback(static fn (LogLoginFailure $entity): bool => $entity->getUser() === $user), true);
+
+        $event = $this->getLoginFailureEvent(new BadCredentialsException(), new SecurityUser($user));
+
+        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock)->onLoginFailure($event);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[DataProvider('dataProviderTestThatOnLoginFailureDoesNotStoreFailure')]
+    #[TestDox('Test that `onLoginFailure` method does not store failure with $_dataName')]
+    public function testThatOnLoginFailureDoesNotStoreFailure(
+        AuthenticationException $exception,
+        ?UserInterface $user,
+        string $firewall,
+    ): void {
+        $userRepositoryStub = self::createStub(UserRepository::class);
+        $userRepositoryStub->method('loadUserByIdentifier')->willReturn(new UserEntity());
+
+        $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $logLoginFailureResourceMock
+            ->expects($this->never())
+            ->method(self::anything());
+
+        new LockedUserSubscriber($userRepositoryStub, $logLoginFailureResourceMock)
+            ->onLoginFailure($this->getLoginFailureEvent($exception, $user, $firewall));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `onLoginFailure` method does not store failure when user is not found')]
+    public function testThatOnLoginFailureDoesNotStoreFailureWhenUserIsNotFound(): void
     {
         $userRepositoryMock = $this->getMockBuilder(UserRepository::class)->disableOriginalConstructor()->getMock();
         $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
@@ -159,61 +160,54 @@ final class LockedUserSubscriberTest extends KernelTestCase
         $userRepositoryMock
             ->expects($this->once())
             ->method('loadUserByIdentifier')
-            ->with('test-user')
             ->willReturn(null);
 
         $logLoginFailureResourceMock
             ->expects($this->never())
             ->method(self::anything());
 
-        $requestStack = new RequestStack();
-        $requestStack->push(new Request([
-            'username' => 'test-user',
-        ]));
+        $event = $this->getLoginFailureEvent(new BadCredentialsException(), new SecurityUser(new UserEntity()));
 
-        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock, $requestStack)
-            ->onAuthenticationFailure();
+        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock)->onLoginFailure($event);
     }
 
     /**
-     * @throws Throwable
+     * @return Generator<string, array{0: AuthenticationException, 1: UserInterface|null, 2: string}>
      */
-    #[TestDox('Test that `LogLoginFailureResource::save` method is called when user is found')]
-    public function testThatOnAuthenticationFailureTestThatResourceSaveMethodIsCalled(): void
+    public static function dataProviderTestThatOnLoginFailureDoesNotStoreFailure(): Generator
     {
-        $user = new User();
+        $user = new SecurityUser(new UserEntity());
 
-        $userRepositoryMock = $this->getMockBuilder(UserRepository::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        yield 'other firewall' => [new BadCredentialsException(), $user, 'api'];
+        yield 'missing passport' => [new BadCredentialsException(), null, 'login'];
+        yield 'locked user' => [new LockedException(), $user, 'login'];
+        yield 'hidden locked user' => [
+            new BadCredentialsException(previous: new LockedException()),
+            $user,
+            'login',
+        ];
+        yield 'too many login attempts' => [new TooManyLoginAttemptsAuthenticationException(), $user, 'login'];
+        yield 'not supported user' => [new BadCredentialsException(), new InMemoryUser('john', null), 'login'];
+    }
 
-        $logLoginFailureResourceMock = $this->getMockBuilder(LogLoginFailureResource::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+    private function getLoginFailureEvent(
+        AuthenticationException $exception,
+        ?UserInterface $user,
+        string $firewall = 'login',
+    ): LoginFailureEvent {
+        $passport = $user === null
+            ? null
+            : new SelfValidatingPassport(
+                new UserBadge($user->getUserIdentifier(), static fn (): UserInterface => $user),
+            );
 
-        $userRepositoryMock
-            ->expects($this->once())
-            ->method('loadUserByIdentifier')
-            ->with('john')
-            ->willReturn($user);
-
-        $logLoginFailureResourceMock
-            ->expects($this->once())
-            ->method('save');
-
-        $request = new Request([
-            'username' => 'john',
-            'password' => 'wrong-password',
-        ]);
-
-        $requestStack = new RequestStack();
-        $requestStack->push($request);
-
-        $logLoginFailureResourceMock
-            ->expects(static::once())
-            ->method('save');
-
-        new LockedUserSubscriber($userRepositoryMock, $logLoginFailureResourceMock, $requestStack)
-            ->onAuthenticationFailure();
+        return new LoginFailureEvent(
+            $exception,
+            self::createStub(AuthenticatorInterface::class),
+            new Request(),
+            null,
+            $firewall,
+            $passport,
+        );
     }
 }
