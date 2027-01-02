@@ -36,6 +36,9 @@ have started to use this template.
         match your application configuration - specially you need to generate
         new `JWT_PASSPHRASE` value. Also remember to do those changes to
         [application_test.json](../secrets/application_test.json) files.
+  * [ ] `TRUSTED_PROXIES` Set the value that matches your production
+        environment, the default is only for local development. See
+        [Trusted proxies in production](CUSTOM_CONFIGURATION.md#trusted-proxies-in-production).
   * [ ] [site.webmanifest](../public/site.webmanifest) - check that file
         contents -
         [information](https://developer.mozilla.org/en-US/docs/Web/Manifest) * and
