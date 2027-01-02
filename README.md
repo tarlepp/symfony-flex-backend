@@ -421,6 +421,7 @@ application with the frontend technology of your choice.
 * [Application commands](doc/COMMANDS.md)
 * [GitHub workflows and execution graphs](doc/GITHUB_WORKFLOWS.md)
 * [Required checks and branch protection](doc/REQUIRED_CHECKS.md)
+* [REST API usage guide](doc/REST_API.md)
 * [Security policy](doc/SECURITY.md)
 * [GitHub Actions update guide](doc/ACTIONS_UPDATE.md)
 * [Concepts and features](doc/CONCEPTS_AND_FEATURES.md)
