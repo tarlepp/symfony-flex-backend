@@ -291,7 +291,8 @@ attached to following resource methods;
 
 Each of these you can use `before` and `after` methods within your resource
 service to control your request and response as you like. For more information
-about these see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/Traits/RestResourceLifeCycles.php).
+about these see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/Traits/RestResourceLifeCycles.php)
+and the [callback examples](REST_API.md#callbacks).
 
 ## Event listeners and subscribers [ᐞ](#table-of-contents)
 
@@ -319,7 +320,8 @@ provides by default, but there is couple of extra features within those;
 This application has builtin generic parameter handling to help you with generic
 REST queries. Handling of following generic parameters has been attached to
 _all_ Advanced `find/findBy/count/ids` methods (some of these are replacements
-for what doctrine itself is providing)
+for what doctrine itself is providing). See the [REST API usage guide](REST_API.md)
+for examples of each parameter.
 
 * Handling for `where` parameter, within this you can easily create quite
   complex custom queries - see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L63)
@@ -408,6 +410,9 @@ loading with those.
 
 This will save some serious time on request / response processing + it'll just
 make one query instead of `1+n` queries.
+
+See [query builder callbacks and joins](REST_API.md#query-builder-callbacks-and-joins)
+for complete examples.
 
 ## Argument value resolvers [ᐞ](#table-of-contents)
 
