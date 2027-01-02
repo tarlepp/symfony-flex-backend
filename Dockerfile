@@ -5,7 +5,7 @@ ARG NODE_VERSION=26.12.1
 ARG PNPM_VERSION=12.31.0
 
 FROM php:8.5.14-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2 AS php-upstream
-FROM ghcr.io/mlocati/install-php-extensions:0.14.1@sha256:62387ec48bd0e92fb0f947b62e0132bfa63e3dfc0f5668d976eb22157700a462 AS extension-installer-upstream
+FROM ghcr.io/mlocati/install-php-extensions:0.14.3@sha256:1940fd9adb27098f7bae8d3073d42bceda1de7869707f5b5d67aab08c1bef90b AS extension-installer-upstream
 FROM composer:2.11.4@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer-upstream
 
 FROM php-upstream AS maintenance
