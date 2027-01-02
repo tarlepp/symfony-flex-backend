@@ -17,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use function json_encode;
+use const PHP_INT_MAX;
 
 final class RequestHandlerTest extends KernelTestCase
 {
@@ -575,6 +576,14 @@ final class RequestHandlerTest extends KernelTestCase
                 ]),
                 10,
             ];
+
+            yield [
+                $method,
+                new StringableArrayObject([
+                    'limit' => '99999999999999999999',
+                ]),
+                PHP_INT_MAX,
+            ];
         }
     }
 
@@ -625,6 +634,14 @@ final class RequestHandlerTest extends KernelTestCase
                     'offset' => -10,
                 ]),
                 10,
+            ];
+
+            yield [
+                $method,
+                new StringableArrayObject([
+                    'offset' => '99999999999999999999',
+                ]),
+                PHP_INT_MAX,
             ];
         }
     }

@@ -35,6 +35,8 @@ final class ProcessCriteriaTest extends KernelTestCase
     {
         self::assertSame(
             [
+                // List also counts all the matching items
+                CountMethod::class . '::countMethod',
                 FindMethod::class . '::findMethod',
                 CountMethod::class . '::countMethod',
                 IdsMethod::class . '::idsMethod',
@@ -51,6 +53,8 @@ final class ProcessCriteriaTest extends KernelTestCase
     {
         self::assertSame(
             [
+                // List also counts all the matching items
+                [Controller::METHOD_COUNT],
                 [Controller::METHOD_FIND],
                 [Controller::METHOD_COUNT],
                 [Controller::METHOD_IDS],
@@ -127,9 +131,15 @@ final class ProcessCriteriaTest extends KernelTestCase
 
     private function getController(): ProcessCriteriaTestClass
     {
+        $responseHandlerStub = self::createStub(ResponseHandlerInterface::class);
+
+        $responseHandlerStub
+            ->method('createResponse')
+            ->willReturnCallback(static fn (): Response => new Response());
+
         return new ProcessCriteriaTestClass(
             self::createStub(RestResourceInterface::class),
-            self::createStub(ResponseHandlerInterface::class),
+            $responseHandlerStub,
         );
     }
 

@@ -31,6 +31,7 @@ use function json_validate;
 use function mb_strtoupper;
 use function mb_substr;
 use function str_starts_with;
+use const PHP_INT_MAX;
 
 final class RequestHandler
 {
@@ -134,7 +135,7 @@ final class RequestHandler
     {
         $limit = $request->query->get('limit') ?? $request->request->get('limit');
 
-        return $limit !== null ? (int)abs((float)$limit) : null;
+        return $limit !== null ? self::getAbsoluteInteger($limit) : null;
     }
 
     /**
@@ -147,7 +148,7 @@ final class RequestHandler
     {
         $offset = $request->query->get('offset') ?? $request->request->get('offset');
 
-        return $offset !== null ? (int)abs((float)$offset) : null;
+        return $offset !== null ? self::getAbsoluteInteger($offset) : null;
     }
 
     /**
@@ -171,6 +172,17 @@ final class RequestHandler
         $search = $request->query->get('search') ?? $request->request->get('search');
 
         return $search !== null ? self::getSearchTermCriteria((string)$search) : [];
+    }
+
+    /**
+     * Method to convert given value to an absolute integer. Values that do not fit in an integer are converted to
+     * `PHP_INT_MAX`.
+     */
+    private static function getAbsoluteInteger(bool|float|int|string $value): int
+    {
+        $number = abs((float)$value);
+
+        return $number < PHP_INT_MAX ? (int)$number : PHP_INT_MAX;
     }
 
     /**

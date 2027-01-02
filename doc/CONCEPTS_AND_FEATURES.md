@@ -356,7 +356,8 @@ for examples of each parameter.
 * Handling for `limit/offset` parameters, which you can use for paginator
   features within your application - see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L128)
   and [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L145)
-  for examples.
+  for examples. Each resource has its own limits, and the response headers have
+  the total count - see [paging](REST_API.md#paging-with-limit-and-offset).
 * Handling for `search` parameter, which you can use to make generic search for
   your data out of the box - see [this](https://github.com/tarlepp/symfony-flex-backend/blob/master/src/Rest/RequestHandler.php#L169)
   for examples. Structured JSON search accepts only `and` and `or` groups with
@@ -409,7 +410,11 @@ adding selects to three (3) another entities so that there isn't Doctrine lazy
 loading with those.
 
 This will save some serious time on request / response processing + it'll just
-make one query instead of `1+n` queries.
+make one query instead of `1+n` queries to load those entities.
+
+List requests also count all the matching items. So if you use those joins for
+filtering, or if those are inner joins, add the same joins without the select
+callback in `beforeCount` too.
 
 See [query builder callbacks and joins](REST_API.md#query-builder-callbacks-and-joins)
 for complete examples.

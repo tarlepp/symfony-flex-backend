@@ -24,7 +24,8 @@ behavior with callbacks.
     * [Callbacks](#callbacks)
       * [Controller callback](#controller-callback)
       * [Resource lifecycle callbacks](#resource-lifecycle-callbacks)
-        * [Default sorting and maximum page size](#default-sorting-and-maximum-page-size)
+        * [Default sorting](#default-sorting)
+        * [Limits of a resource](#limits-of-a-resource)
         * [Changing data before it is saved](#changing-data-before-it-is-saved)
         * [Preventing an operation](#preventing-an-operation)
       * [Query builder callbacks and joins](#query-builder-callbacks-and-joins)
@@ -213,15 +214,31 @@ skip. This returns the second page of two users:
 ```
 
 Always use `order` with paging. Without it the database can return rows in any
-order, so the same row can appear on two pages. `offset` without `limit` returns
-all remaining results. `limit=0` returns an empty list.
+order, so the same row can appear on two pages. `limit=0` returns an empty list.
 
-The list response does not contain the total. Get it from `/count` with the same
-`where` and `search` values:
+Each resource has a default limit, which is used when the request does not have
+`limit`, and a maximum limit. Both are 1000 by default, and can be changed in
+the resource class. See [limits of a resource](#limits-of-a-resource). A `limit`
+over the maximum returns a `400` response.
+
+The headers of the list response tell which limits were used, and how many items
+there are in total:
+
+| Header | Value |
+| --- | --- |
+| `X-Total-Count` | Number of all items that match `where` and `search` |
+| `X-Limit` | Limit that was used |
+| `X-Max-Limit` | Maximum limit of the resource |
+| `X-Offset` | Offset that was used |
+
+There are more items to fetch when `X-Offset` plus the number of returned items
+is less than `X-Total-Count`. Use `/count` to get only the total:
 
 ```json
 {"count":6}
 ```
+
+`/ids` does not support paging. It always returns the ids of all matching items.
 
 ### Selecting response fields with populate [ᐞ](#table-of-contents)
 
@@ -299,8 +316,11 @@ The PHP examples omit `use` statements. Add them for the classes you use.
 <a id="controller-callback"></a>
 
 `processCriteria` runs after `where` has been parsed. It runs for the list,
-`/count`, and `/ids` endpoints. This example adds support for `?domain=test.com`.
-Add it to the controller class in `src/Controller/v1/User/UserController.php`:
+`/count`, and `/ids` endpoints. The list runs it twice: first like `/count` to
+get the total, and then for the list itself.
+
+This example adds support for `?domain=test.com`. Add it to the controller class
+in `src/Controller/v1/User/UserController.php`:
 
 ```php
 #[Override]
@@ -356,9 +376,9 @@ with `&` are passed by reference, so assigning to them changes the operation.
 Changes to an entity in an `after` callback can be saved by a later flush in the
 same request. Do not change entities there only to change the response.
 
-#### Default sorting and maximum page size [ᐞ](#table-of-contents)
+#### Default sorting [ᐞ](#table-of-contents)
 
-<a id="default-sorting-and-maximum-page-size"></a>
+<a id="default-sorting"></a>
 
 Add this method to the class in `src/Resource/UserResource.php`:
 
@@ -376,13 +396,41 @@ public function beforeFind(
             'username' => 'ASC',
         ];
     }
-
-    $limit = min($limit ?? 50, 100);
 }
 ```
 
-This also limits calls from PHP code. For example,
-`UserResource::getUsersForGroup()` calls `find()` and expects all users.
+This also sorts the results of `find()` calls from PHP code.
+
+#### Limits of a resource [ᐞ](#table-of-contents)
+
+<a id="limits-of-a-resource"></a>
+
+Override one or both of these properties in the resource class, for example in
+`src/Resource/UserResource.php`:
+
+```php
+class UserResource extends RestResource
+{
+    #[Override]
+    protected int $defaultLimit = 50;
+
+    #[Override]
+    protected int $maxLimit = 100;
+
+    // ...
+}
+```
+
+The default limit is never over the maximum limit, so it is enough to change only
+`$maxLimit` when it is made smaller.
+
+These limits are only for list requests of the REST API. Calls from PHP code are
+not limited. For example, `UserResource::getUsersForGroup()` calls `find()` and
+expects all users.
+
+Do not change `$limit` in `beforeFind`, because the response headers would then
+have a wrong limit. If `beforeFind` changes `$criteria` or `$search`, make the
+same change in `beforeCount`, so that `X-Total-Count` matches the list.
 
 #### Changing data before it is saved [ᐞ](#table-of-contents)
 
@@ -427,6 +475,11 @@ Repository joins and callbacks apply only to the next query that uses them, so
 add them in a `before` callback. They apply to `find`, `findOne`, `count`, and
 `getIds`. They do not apply to `findOneBy`.
 
+A list request runs `count` for the total before it runs `find`. Add every join
+that is used for filtering, every inner join, and every restriction to both
+`beforeFind` and `beforeCount`. Otherwise the total is wrong, or the whole list
+request fails. Only `addSelect` must be left out of `beforeCount`.
+
 For `findOne`, use only joins and `addSelect`. Conditions that a callback adds
 with `where` or `andWhere` are replaced by the id condition, so they do not
 restrict the result. Use a security voter to restrict access to one entity.
@@ -467,14 +520,16 @@ SELECT * FROM role WHERE role = 'ROLE_ROOT';
 -- and so on for each user
 ```
 
-With a join and a select, one query loads everything. The response is the same.
-These are the query counts for the six users in the test data:
+With a join and a select, one query loads all the users with their relations. The
+response is the same. These are the query counts of the list request for the six
+users in the test data. Each count contains one query for the total count, and one
+for the ids of the page:
 
 | Repository customization | Queries |
 | --- | --- |
-| None | 12 |
-| `addLeftJoin` only | 12 |
-| `addLeftJoin` and `addSelect` | 1 |
+| None | 14 |
+| `addLeftJoin` only | 14 |
+| `addLeftJoin` and `addSelect` | 3 |
 
 The number of queries grows with the number of users in the first two cases. It
 stays the same in the last one.
@@ -725,16 +780,16 @@ Clients can now request the group:
 ]
 ```
 
-The list needs one query with this group, or two when the request has a `limit`.
-The number does not depend on the number of users. Requests without the group are
-not changed.
+The number of queries does not depend on the number of users. Requests without
+the group are not changed.
 
 Remember these rules:
 
-* `processCriteria` also runs for `/count` and `/ids`. The `$method` check is
-  needed because those queries must not use `addSelect`. `$method` contains the
-  full method name, so check it with `isRestMethod` and `Controller::METHOD_FIND`,
-  `Controller::METHOD_COUNT`, or `Controller::METHOD_IDS`.
+* `processCriteria` also runs for `/count`, `/ids`, and the total count of the
+  list. The `$method` check is needed because those queries must not use
+  `addSelect`. `$method` contains the full method name, so check it with
+  `isRestMethod` and `Controller::METHOD_FIND`, `Controller::METHOD_COUNT`, or
+  `Controller::METHOD_IDS`.
 * `processCriteria` does not run for `GET /v1/user/{id}`. Use `beforeFindOne` in
   the resource for that request.
 * Use either this example or the resource example for the same relations, not
@@ -827,7 +882,7 @@ as above, because the generic filters use numbered parameters.
 
 Always check the executed queries after you add or change a callback, join, or
 select. A correct response does not prove that the queries are correct. For
-example, the response is the same with 1 and 12 queries.
+example, the response is the same with 3 and 14 queries.
 
 The profiler is available in the development environment. Each response has an
 `X-Debug-Token` header that identifies its profile:

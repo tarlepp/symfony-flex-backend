@@ -59,7 +59,9 @@ Follow the [shared skill guidance](../shared-guidance.md), including
    behavior. Shared update and patch orchestration must preserve DTO preparation,
    validation, save and lifecycle-hook order, including by-reference ID changes.
    Preserve the overridable DTO and persistence methods and the different update
-   and patch loading semantics.
+   and patch loading semantics. Override `$defaultLimit` and `$maxLimit` when the
+   list needs smaller limits than `RestResource` has, for example when its rows
+   are large.
 7. Add or update the controller and route using the closest existing endpoint
    pattern. Generic CRUD endpoints commonly extend `App\Rest\Controller`, use
    role-specific action traits, map create/update/patch methods to their DTO

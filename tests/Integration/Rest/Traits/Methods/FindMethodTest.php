@@ -7,6 +7,7 @@ declare(strict_types = 1);
 
 namespace App\Tests\Integration\Rest\Traits\Methods;
 
+use App\Entity\Interfaces\EntityInterface;
 use App\Rest\Interfaces\ResponseHandlerInterface;
 use App\Rest\Interfaces\RestResourceInterface;
 use App\Tests\Integration\Rest\Traits\Methods\src\FindMethodInvalidTestClass;
@@ -20,6 +21,8 @@ use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,10 +78,12 @@ final class FindMethodTest extends KernelTestCase
         $resourceMock = $this->getMockBuilder(RestResourceInterface::class)->getMock();
         $responseHandlerStub = self::createStub(ResponseHandlerInterface::class);
 
+        self::setLimits($resourceMock);
+
         $resourceMock
             ->expects($this->once())
             ->method('find')
-            ->with([], [], null, null, [])
+            ->with([], [], 50, null, [])
             ->willThrowException($exception);
 
         new FindMethodTestClass($resourceMock, $responseHandlerStub)
@@ -107,6 +112,15 @@ final class FindMethodTest extends KernelTestCase
             ->getMock();
 
         $request = Request::create('/' . $queryString);
+        $response = new Response();
+
+        self::setLimits($resourceMock);
+
+        $resourceMock
+            ->expects($this->once())
+            ->method('count')
+            ->with($criteria->getArrayCopy(), $search->getArrayCopy())
+            ->willReturn(123);
 
         $resourceMock
             ->expects($this->once())
@@ -114,7 +128,7 @@ final class FindMethodTest extends KernelTestCase
             ->with(
                 $criteria->getArrayCopy(),
                 $orderBy->getArrayCopy(),
-                $limit,
+                $limit ?? 50,
                 $offset,
                 $search->getArrayCopy(),
             )
@@ -123,10 +137,47 @@ final class FindMethodTest extends KernelTestCase
         $responseHandlerMock
             ->expects($this->once())
             ->method('createResponse')
-            ->with($request, [], $resourceMock);
+            ->with($request, [], $resourceMock)
+            ->willReturn($response);
 
-        new FindMethodTestClass($resourceMock, $responseHandlerMock)
-            ->findMethod($request);
+        self::assertSame(
+            $response,
+            new FindMethodTestClass($resourceMock, $responseHandlerMock)
+                ->findMethod($request),
+        );
+        self::assertSame('123', $response->headers->get('X-Total-Count'));
+        self::assertSame((string)($limit ?? 50), $response->headers->get('X-Limit'));
+        self::assertSame('100', $response->headers->get('X-Max-Limit'));
+        self::assertSame((string)($offset ?? 0), $response->headers->get('X-Offset'));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['101'])]
+    #[TestWith(['-101'])]
+    #[TestWith(['99999999999999999999'])]
+    #[TestDox('Test that `findMethod` does not make any queries when `?limit=$limit` is over the maximum limit')]
+    public function testThatTraitThrowsAnExceptionWhenLimitIsOverMaximum(string $limit): void
+    {
+        $resourceMock = $this->getMockBuilder(RestResourceInterface::class)->getMock();
+
+        self::setLimits($resourceMock);
+
+        $resourceMock
+            ->expects($this->never())
+            ->method('count');
+
+        $resourceMock
+            ->expects($this->never())
+            ->method('find');
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionCode(Response::HTTP_BAD_REQUEST);
+        $this->expectExceptionMessageIs('Current \'limit\' parameter is too big, maximum is 100.');
+
+        new FindMethodTestClass($resourceMock, self::createStub(ResponseHandlerInterface::class))
+            ->findMethod(Request::create('/?limit=' . $limit));
     }
 
     /**
@@ -144,6 +195,20 @@ final class FindMethodTest extends KernelTestCase
 
         new FindMethodTestClass($resourceStub, $responseHandlerStub)
             ->findMethod(Request::create('/?where=foo'));
+    }
+
+    /**
+     * @param Stub&RestResourceInterface<EntityInterface> $resource
+     */
+    private static function setLimits(Stub&RestResourceInterface $resource): void
+    {
+        $resource
+            ->method('getDefaultLimit')
+            ->willReturn(50);
+
+        $resource
+            ->method('getMaxLimit')
+            ->willReturn(100);
     }
 
     /**

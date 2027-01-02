@@ -12,10 +12,12 @@ use App\Entity\User as UserEntity;
 use App\Repository\UserRepository;
 use App\Resource\UserResource;
 use App\Security\RolesService;
+use App\Tests\Integration\Rest\Traits\EntityRestResource;
 use App\Tests\Utils\StringableArrayObject;
 use Doctrine\Bundle\DoctrineBundle\Registry;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Generator;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -51,6 +53,41 @@ final class GenericResourceTest extends KernelTestCase
         $resource->setDtoClass('foobar');
 
         self::assertSame('foobar', $resource->getDtoClass());
+    }
+
+    #[TestDox('Test that resources share the same limits by default')]
+    public function testThatResourceHasDefaultLimits(): void
+    {
+        $resource = $this->getResource(self::createStub(UserRepository::class));
+
+        self::assertSame(1000, $resource->getDefaultLimit());
+        self::assertSame(1000, $resource->getMaxLimit());
+    }
+
+    #[TestDox('Test that resource can define its own limits')]
+    public function testThatResourceCanDefineItsOwnLimits(): void
+    {
+        $resource = new class(self::createStub(UserRepository::class)) extends EntityRestResource {
+            #[Override]
+            protected int $defaultLimit = 25;
+
+            #[Override]
+            protected int $maxLimit = 50;
+        };
+
+        self::assertSame(25, $resource->getDefaultLimit());
+        self::assertSame(50, $resource->getMaxLimit());
+    }
+
+    #[TestDox('Test that default limit is never over the maximum limit')]
+    public function testThatDefaultLimitIsNotOverMaximumLimit(): void
+    {
+        $resource = new class(self::createStub(UserRepository::class)) extends EntityRestResource {
+            #[Override]
+            protected int $maxLimit = 50;
+        };
+
+        self::assertSame(50, $resource->getDefaultLimit());
     }
 
     /**
