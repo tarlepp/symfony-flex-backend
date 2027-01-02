@@ -201,6 +201,7 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/sebastian/version-requirement" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/cweagans/composer-configurable-plugin" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/cweagans/composer-patches" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/rate-limiter" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

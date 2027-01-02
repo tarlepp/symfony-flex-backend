@@ -200,6 +200,8 @@
       <path value="$PROJECT_DIR$/vendor/sebastian/version-requirement" />
       <path value="$PROJECT_DIR$/vendor/cweagans/composer-patches" />
       <path value="$PROJECT_DIR$/vendor/cweagans/composer-configurable-plugin" />
+      <path value="$PROJECT_DIR$/vendor/myclabs/deep-copy" />
+      <path value="$PROJECT_DIR$/vendor/symfony/rate-limiter" />
     </include_path>
   </component>
   <component name="PhpInterpreters">
