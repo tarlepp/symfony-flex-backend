@@ -17,6 +17,7 @@ For AI-assisted changes to settings or Symfony service wiring, follow the
     * [Prologue](#prologue)
     * [Creating custom files](#creating-custom-files)
     * [Detailed configuration](#detailed-configuration)
+      * [Trusted proxies in production](#trusted-proxies-in-production)
     * [External links / resources](#external-links-resources)
 
 ## Prologue [ᐞ](#table-of-contents)
@@ -79,6 +80,9 @@ CORS_ALLOW_ORIGIN                 = Which IP addresses are allowed to make CORS
 REQUEST_LOG_SENSITIVE_PROPERTIES  = Which request parameters are "sensitive"
                                     ones, this prevent writing those to request
                                     log
+TRUSTED_PROXIES                   = Comma separated IP addresses or subnets of
+                                    the proxies whose `X-Forwarded-*` headers
+                                    are trusted, see below for production
 ```
 
 Doctrine connections default to `utf8mb4` in `config/packages/doctrine.yaml`,
@@ -89,6 +93,48 @@ the connected server's actual version. If a local or deployment URL sets
 `serverVersion`, remove an outdated hint or update it to match that server.
 
 Doctrine ORM uses its schema editor API for schema generation and comparison.
+
+### Trusted proxies in production [ᐞ](#table-of-contents)
+
+<a id="trusted-proxies-in-production"></a>
+
+The default value `127.0.0.1,REMOTE_ADDR` is meant for local development.
+`REMOTE_ADDR` stands for the address that the request comes from, so the
+application trusts the `X-Forwarded-*` headers of every request. In production,
+set `TRUSTED_PROXIES` to match your environment. Otherwise, clients that can
+reach the application directly can choose the IP address, host and scheme that
+it sees. The client IP address is used in the logs and in the check that binds a
+JWT to the client.
+
+Choose the value by what is in front of the bundled Nginx:
+
+* **No proxy or load balancer:** `127.0.0.1`
+* **Proxies with known addresses:** those addresses or subnets, for example
+  `10.0.1.5,10.0.2.0/24`. Use the addresses that the bundled Nginx sees: a proxy
+  on the Docker host usually has the gateway address of the Docker network, not
+  `127.0.0.1`.
+* **Proxy with a changing address:** `REMOTE_ADDR`, but only if nothing else can
+  reach the application
+
+Also note the following:
+
+* The bundled Nginx passes the address of its own client to PHP, so it does not
+  need to be listed.
+* List every proxy that the request goes through. If one is missing, its address
+  is used as the client address for all the users behind it.
+* Configure every proxy to add the address of its own client to the end of the
+  `X-Forwarded-For` header. Otherwise, clients can forge their IP address, or
+  all users appear to share the address of the proxy.
+* Configure the outermost proxy to overwrite or remove the `X-Forwarded-Host`,
+  `X-Forwarded-Proto`, `X-Forwarded-Port` and `X-Forwarded-Prefix` headers that
+  clients send, because the application uses those as they are.
+* Changing the value can change the client IP addresses that the application
+  sees. Users whose address changes need to log in again.
+
+Set the value in the JSON file that `APPLICATION_CONFIG` points to, or with a
+`TRUSTED_PROXIES` environment variable of the PHP container, which takes
+precedence. See also
+[How to Configure Symfony to Work behind a Load Balancer or a Reverse Proxy](https://symfony.com/doc/current/deployment/proxies.html).
 
 ## External links / resources [ᐞ](#table-of-contents)
 
