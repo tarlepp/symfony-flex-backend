@@ -31,6 +31,16 @@ interface RestResourceInterface
     public function getSerializerContext(): array;
 
     /**
+     * Getter method for the limit that REST API list uses when request does not have `limit` parameter.
+     */
+    public function getDefaultLimit(): int;
+
+    /**
+     * Getter method for the biggest `limit` that can be used in REST API list request.
+     */
+    public function getMaxLimit(): int;
+
+    /**
      * Getter method for entity repository.
      *
      * @return BaseRepositoryInterface<TEntity>

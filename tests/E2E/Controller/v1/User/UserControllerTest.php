@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use function array_column;
 use function getenv;
+use function strtolower;
 
 final class UserControllerTest extends WebTestCase
 {
@@ -42,6 +43,67 @@ final class UserControllerTest extends WebTestCase
             $content,
             "Response:\n" . (string)$response,
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestWith(['', 6, 6, 1000, 0])]
+    #[TestWith(['&limit=2', 2, 6, 2, 0])]
+    #[TestWith(['&limit=4&offset=4', 2, 6, 4, 4])]
+    #[TestWith(['&offset=100', 0, 6, 1000, 100])]
+    #[TestWith(['&limit=0', 0, 6, 0, 0])]
+    #[TestWith(['&limit=1&where={"username":["john","john-root"]}', 1, 2, 1, 0])]
+    #[TestWith(['&limit=1&search=john-root', 1, 1, 1, 0])]
+    #[TestDox('Test that `GET /v1/user?order=username$query` has $total as total count and $limit as limit in headers')]
+    public function testThatFindActionReturnsPagingHeaders(
+        string $query,
+        int $items,
+        int $total,
+        int $limit,
+        int $offset,
+    ): void {
+        $client = $this->getTestClient('john-root', 'password-root');
+        $client->request('GET', $this->baseUrl . '?order=username' . $query, server: [
+            'HTTP_ORIGIN' => 'http://localhost:4200',
+        ]);
+
+        $response = $client->getResponse();
+
+        self::assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        /** @var array<int, mixed> $content */
+        $content = JSON::decode((string)$response->getContent(), true);
+
+        self::assertCount($items, $content);
+
+        $headers = [
+            'X-Total-Count' => (string)$total,
+            'X-Limit' => (string)$limit,
+            'X-Max-Limit' => '1000',
+            'X-Offset' => (string)$offset,
+        ];
+        $exposedHeaders = strtolower((string)$response->headers->get('Access-Control-Expose-Headers'));
+
+        foreach ($headers as $name => $value) {
+            self::assertSame($value, $response->headers->get($name), $name);
+            self::assertStringContainsString(strtolower($name), $exposedHeaders);
+        }
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[TestDox('Test that `GET /v1/user` request returns `400` when limit is over the maximum')]
+    public function testThatFindActionReturns400WhenLimitIsOverMaximum(): void
+    {
+        $client = $this->getTestClient('john-root', 'password-root');
+        $client->request('GET', $this->baseUrl . '?limit=1001');
+
+        $response = $client->getResponse();
+
+        self::assertResponseStatusCode(Response::HTTP_BAD_REQUEST, $response);
+        self::assertStringContainsString('maximum is 1000', (string)$response->getContent());
     }
 
     /**

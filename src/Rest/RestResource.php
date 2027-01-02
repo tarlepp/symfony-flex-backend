@@ -16,6 +16,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 use UnexpectedValueException;
 use function array_keys;
+use function min;
 use function sprintf;
 
 /**
@@ -26,6 +27,16 @@ abstract class RestResource implements RestResourceInterface
 {
     /** @use Traits\RestResourceBaseMethods<TEntity> */
     use Traits\RestResourceBaseMethods;
+
+    /**
+     * Limit for REST API list requests without a `limit` parameter. Does not affect `find` calls from PHP code.
+     */
+    protected int $defaultLimit = 1000;
+
+    /**
+     * Biggest `limit` that a REST API list request can use. Does not affect `find` calls from PHP code.
+     */
+    protected int $maxLimit = 1000;
 
     private ValidatorInterface $validator;
     private string $dtoClass = '';
@@ -42,6 +53,18 @@ abstract class RestResource implements RestResourceInterface
     public function getSerializerContext(): array
     {
         return [];
+    }
+
+    #[Override]
+    public function getDefaultLimit(): int
+    {
+        return min($this->defaultLimit, $this->getMaxLimit());
+    }
+
+    #[Override]
+    public function getMaxLimit(): int
+    {
+        return $this->maxLimit;
     }
 
     /**
