@@ -21,6 +21,7 @@ use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
@@ -116,7 +117,7 @@ final class ApiKeyAuthenticatorTest extends KernelTestCase
         $response = $authenticator->onAuthenticationFailure(new Request(), new AuthenticationException());
 
         self::assertInstanceOf(JsonResponse::class, $response);
-        self::assertSame(401, $response->getStatusCode());
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
 
         $content = $response->getContent();
 
